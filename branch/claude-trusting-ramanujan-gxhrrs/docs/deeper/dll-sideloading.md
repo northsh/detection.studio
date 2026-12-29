@@ -17,14 +17,14 @@ Source: https://detection.studio/docs/deeper/dll-sideloading
 
 ## Signed hosts and planted DLLs
 
-Unless a library is on the KnownDLLs list, Windows looks for it in the executable's own folder before it searches `System32`. Sideloading abuses that order. The attacker copies a signed program into a folder they can write to, drops a library the program imports next to it, and runs the program. Your endpoint detection and response (EDR) agent sees a signed vendor binary start up, and the attacker's code runs inside it.
+Sideloading runs the attacker's code inside a signed vendor binary, which is what your endpoint detection and response (EDR) agent sees start up. Unless a library is on the KnownDLLs list, Windows looks for it in the executable's own folder before it searches `System32`. The attacker copies a signed program into a folder they can write to, drops a library the program imports next to it, and runs the program.
 
-ATT&CK revoked DLL Side-Loading (T1574.002) and merged it into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL". It covers sideloading, search order hijacking and phantom DLLs together. Older detections still carry the `t1574.002` tag, so search your repository for both IDs to measure [coverage](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique).
+Search your repository for both `t1574.002` and `t1574.001` to measure [coverage](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique). Older detections still carry the revoked ID. ATT&CK merged DLL Side-Loading (T1574.002) into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL", which covers sideloading, search order hijacking and phantom DLLs together.
 
 > [!FIELD] Google Threat Intelligence Group, 2025
-> UNC6384 delivered an MSI that held `cnmpaui.exe`, described as the Canon IJ Printer Assistant Tool, and a loader named `cnmpaui.dll` that GTIG tracks as CANONSTAGER. Running the Canon tool sideloaded the loader, which deployed SOGU.SEC, also known as PlugX, in memory. A Run key value named `CanonPrinter` pointed at `%APPDATA%\cnmpaui.exe` to start it again at logon.
+> UNC6384 sideloaded PlugX through a Canon printer tool. Its MSI held `cnmpaui.exe`, described as the Canon IJ Printer Assistant Tool, and a loader named `cnmpaui.dll` that GTIG tracks as CANONSTAGER. Running the tool loaded CANONSTAGER, which deployed SOGU.SEC, also known as PlugX, in memory. A Run key value named `CanonPrinter` pointed at `%APPDATA%\cnmpaui.exe` to start it again at logon.
 
-The DFIR Report described the same pattern in a [2025 Bumblebee intrusion](https://thedfirreport.com/2025/08/05/from-bing-search-to-ransomware-bumblebee-and-adaptixc2-deliver-akira/) that ended in Akira ransomware. A trojanized `ManageEngine-OpManager.msi` installed the real product and loaded Bumblebee as `msimg32.dll` through `consent.exe`. The people who ran it were IT administrators looking for the tool on Bing.
+A trojanized `ManageEngine-OpManager.msi` sideloaded Bumblebee in a [2025 intrusion](https://thedfirreport.com/2025/08/05/from-bing-search-to-ransomware-bumblebee-and-adaptixc2-deliver-akira/) that ended in Akira ransomware. The DFIR Report describes how it installed the real product and loaded the malware as `msimg32.dll` through `consent.exe`. The people who ran it were IT administrators looking for the tool on Bing.
 
 <Screenshot src="https://detection.studio/images/docs/dll-sideloading/planted-dll.png" alt="File Explorer showing consent.exe and msimg32.dll side by side in a Temp folder under AppData with the same modified time, above the Properties dialogs of both files" caption="A copy of consent.exe (1) sits in a Temp folder beside msimg32.dll (2), and both were written in the same minute. The program carries a valid Microsoft Windows signature, while the DLL has no Digital Signatures tab at all (3), which is the pairing the fixed rule below looks for." />
 
@@ -61,12 +61,12 @@ level: high
 ]
 ```
 
-This version misses the PlugX loader, as `cnmpaui.dll` belongs to a Canon tool and isn't on any list of Windows DLLs. It also pages you for the Contoso viewer and the `version.dll` it ships. Before reading on, try to catch the Canon loader without adding its name, and keep the viewer quiet without naming it.
+A list of Windows DLL names misses the PlugX loader. `cnmpaui.dll` belongs to a Canon tool. The rule also pages you for the Contoso viewer and the `version.dll` it ships. Before reading on, try to catch the Canon loader without adding its name, and keep the viewer quiet without naming it.
 
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Stop keying on the DLL name and key on where the two files sit. A legitimate install puts the program and its DLLs in `Program Files` or `System32`, which a standard user can't write to. A sideload needs a folder the attacker can write to, and their DLL is rarely signed, so the fixed version asks for a process in a user-writable folder that loads an unsigned DLL from one.
+> Stop keying on the DLL name and key on where the two files sit. A legitimate install puts the program and its DLLs in `Program Files` or `System32`, which a standard user can't write to. A sideload needs a folder the attacker can write to, and their DLL is rarely signed. The fixed version asks for a process in a user-writable folder that loads an unsigned DLL from one.
 
 ```sigma live focus="7-21"
 title: Unsigned DLL loaded by a process in a user-writable folder
@@ -121,11 +121,11 @@ filter:
   condition: not (python_user_install or contoso_inventory)
 ```
 
-Python extension modules (`.pyd`) and PyInstaller bundles are noisy sources, as they load unsigned DLLs from user-writable folders as part of normal use. Each exclusion pins the process path and the DLL's directory together, so the attacker's `python.exe` in `Users\Public` still alerts. SigmaHQ's [Potential Python DLL SideLoading](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_python.yml) carries the same PyInstaller `_MEI` exclusion, and you can borrow its list.
+Python extension modules (`.pyd`) and PyInstaller bundles are noisy sources. They load unsigned DLLs from user-writable folders as part of normal use. Each exclusion pins the process path and the DLL's directory together, so the attacker's `python.exe` in `Users\Public` still alerts. SigmaHQ's [Potential Python DLL SideLoading](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_python.yml) carries the same PyInstaller `_MEI` exclusion. You can borrow its list.
 
-A payload carrying a stolen or purchased certificate doesn't match `Signed: 'false'`, so keep a name-based rule such as SigmaHQ's [Potential System DLL Sideloading From Non System Locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_from_non_system_location.yml) running beside it.
+Keep a name-based rule running beside this one. A payload with a stolen or purchased certificate doesn't match `Signed: 'false'`. SigmaHQ's [Potential System DLL Sideloading From Non System Locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_from_non_system_location.yml) is a good one.
 
-The process selection is there on purpose. Without it, an application in `Program Files` that picks up an unsigned DLL from `AppData` through a writable `PATH` entry would alert too. That's search order hijacking, and it needs a different response. The vulnerable program is installed properly, and the fix is the `PATH` entry or the vendor's patch. Give it its own rule so each alert tells the responder the case they're in.
+The process selection keeps search order hijacking out of this rule. That case needs a different response. Without it, an application in `Program Files` that picks up an unsigned DLL from `AppData` through a writable `PATH` entry would alert too. The vulnerable program there is installed properly, and the fix is the `PATH` entry or the vendor's patch. Give hijacking its own rule so each alert tells the responder the case they're in.
 
 After an alert, pull the file creation events (Sysmon event 11) for both files. A sideload usually shows the executable and the DLL written into the same directory within seconds of each other, by an installer, an archiver or a script, and that parent process is where your timeline starts.
 
@@ -143,9 +143,9 @@ After an alert, pull the file creation events (Sysmon event 11) for both files. 
 
 ## Prevention and testing
 
-Install software for the whole machine, in `Program Files`, where a standard user can't drop a DLL next to it. Application control closes the rest if it checks libraries as well as programs. In AppLocker that's the DLL rule collection, which is off until you enable it.
+Install software for the whole machine, in `Program Files`, where a standard user can't drop a DLL next to it. Application control closes the rest if it checks libraries as well as programs. In AppLocker that's the DLL rule collection. It is off until you enable it.
 
-Atomic Red Team has a sideload that starts Notepad++'s signed updater, `GUP.exe`, next to an unsigned `libcurl.dll` that opens the calculator. The packaged test runs it from `C:\AtomicRedTeam`, outside the rule's folders, and downloads only the EXE. Copy both files to a user-writable folder yourself.
+Copy Atomic Red Team's sideload files to a user-writable folder yourself, as the packaged test runs from `C:\AtomicRedTeam`, outside the rule's folders, and downloads only the EXE. The test starts Notepad++'s signed updater, `GUP.exe`, next to an unsigned `libcurl.dll` that opens the calculator.
 
 ```powershell
 $src = 'C:\AtomicRedTeam\atomics\T1574.001\bin'
@@ -185,3 +185,4 @@ The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the c
 - [Microsoft: Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon)
 - [Microsoft: DeviceFileCertificateInfo table](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicefilecertificateinfo-table)
 - [ATT&CK T1574.001: DLL](https://attack.mitre.org/techniques/T1574/001/)
+- [Elastic Security Labs: Hunting for Suspicious Windows Libraries for Execution and Defense Evasion](https://www.elastic.co/security-labs/blog/Hunting-for-Suspicious-Windows-Libraries-for-Execution-and-Evasion)

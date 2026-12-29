@@ -17,7 +17,7 @@ Source: https://detection.studio/docs/deeper/wmi-execution
 
 ## Events on each side
 
-Remote WMI execution is one call. `Win32_Process.Create`, called over DCOM, starts the new process on the target as a child of the WMI provider host, `WmiPrvSE.exe`, under the caller's logon. Impacket's `wmiexec.py` builds on that by wrapping every command in `cmd.exe` and writing the output to a file on `ADMIN$`. It reads the file back over SMB, so you'll find evidence on both machines, and [T1047](https://attack.mitre.org/techniques/T1047/) covers both sides.
+Remote WMI execution starts the new process on the target as a child of the WMI provider host, `WmiPrvSE.exe`. It runs under the caller's logon. Starting it takes one call to `Win32_Process.Create` over DCOM. Impacket's `wmiexec.py` builds on that by wrapping every command in `cmd.exe` and writing the output to a file on `ADMIN$`. It reads the file back over SMB, so you'll find evidence on both machines. [T1047](https://attack.mitre.org/techniques/T1047/) covers both sides.
 
 | Host | Process | Command line |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Remote WMI execution is one call. `Win32_Process.Create`, called over DCOM, star
 | Target | `powershell.exe`, parent `WmiPrvSE.exe` | whatever the operator passed to `process call create` |
 | Source | `wmic.exe` | `wmic /node:192.0.2.25 process call create "cmd.exe /c ..."` |
 
-The `wmiexec` line is copied from the comments in SigmaHQ's [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml), with `/Q`, `/c`, a loopback `ADMIN$` path and a file name made of two underscores and a Unix timestamp. A fork of the tool can change any of it. The parent can't, because an operator who avoids `WmiPrvSE.exe` has stopped using WMI, so it's best to start your rule there.
+Start your rule at the parent. An operator who avoids `WmiPrvSE.exe` has stopped using WMI. A fork of `wmiexec` can change any part of the command line in the table, with its `/Q`, `/c`, loopback `ADMIN$` path and file name made of two underscores and a Unix timestamp. That line is copied from the comments in SigmaHQ's [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml).
 
 ## Common rule failures
 
@@ -60,11 +60,11 @@ level: high
 ]
 ```
 
-You'll see the SysWOW64 parent and the hyphen switch both fail to match, so before reading on, try to fix both with two modifiers.
+The full path misses the SysWOW64 parent, and the slash-only switch misses the hyphen. Before reading on, try to fix both with two modifiers.
 
 ## Two modifiers
 
-`ParentImage|endswith` covers both provider hosts, and `windash` expands `-node:` into the hyphen, slash and three Unicode dash forms, as on the [windash page](https://detection.studio/docs/deeper/windash). The rule adds `pwsh.exe` and `OriginalFileName` for renamed copies of `wmic`, and keeps SigmaHQ's [localhost exclusion](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmic_remote_execution.yml).
+`ParentImage|endswith` covers both provider hosts. `windash` expands `-node:` into the hyphen, slash and three Unicode dash forms, as on the [windash page](https://detection.studio/docs/deeper/windash). The rule adds `pwsh.exe` and `OriginalFileName` for renamed copies of `wmic`, and keeps SigmaHQ's [localhost exclusion](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmic_remote_execution.yml).
 
 ```sigma live focus="7-28"
 title: Remote WMI process creation
@@ -121,27 +121,29 @@ filter:
   condition: not selection
 ```
 
-You should put the management agent's exclusion in a filter that pins both the service account and the exact script, so an attacker who steals that account and runs anything else still alerts.
+Put the management agent's exclusion in a filter. Pin both the service account and the exact script, so that an attacker who steals that account and runs anything else still alerts.
 
 ## Severity and deployment
 
-Deploy the target-side half on every Windows host and the `wmic` half wherever you have process telemetry on admin workstations. Microsoft has deprecated `wmic`, so you can expect the source side to move to PowerShell's `Invoke-CimMethod`, which this rule doesn't see. The target side catches both, which is one more reason for you to treat it as the main rule.
+Deploy the target-side half on every Windows host and the `wmic` half wherever you have process telemetry on admin workstations. Microsoft has deprecated `wmic`, so expect the source side to move to PowerShell's `Invoke-CimMethod`. This rule doesn't see that. The target side catches both, so treat it as the main rule.
 
-SigmaHQ's broad [WmiPrvSE child rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmiprvse_spawning_process.yml) matches any child and drops processes running as SYSTEM (`LogonId` `0x3e7`), because local WMI event consumers run as SYSTEM and a remote caller runs as itself. You'll want that one as a hunting query, with the shell-only rule above as your alert.
+Run SigmaHQ's broad [WmiPrvSE child rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmiprvse_spawning_process.yml) as a hunting query, with the shell-only rule above as your alert. The broad rule matches any child and drops processes running as SYSTEM (`LogonId` `0x3e7`), because local WMI event consumers run as SYSTEM and a remote caller runs as itself.
 
 - [Remote service creation](https://detection.studio/docs/deeper/remote-services): The service-based route.
 
-Remote execution through `Win32_Process` runs once. An operator who wants WMI to run their payload again after a reboot creates a permanent event subscription instead, which [WMI event subscriptions](https://detection.studio/docs/deeper/wmi-subscriptions) covers. A macro that launches through WMI also gets `WmiPrvSE.exe` as the parent instead of Word or Excel, as [Office child processes](https://detection.studio/docs/deeper/office-child-processes) explains, so this rule catches that route too.
+An operator who wants WMI to run their payload again after a reboot creates a permanent [event subscription](https://detection.studio/docs/deeper/wmi-subscriptions). A `Win32_Process` call runs once. A macro that launches through WMI also gets `WmiPrvSE.exe` as the parent instead of Word or Excel, as [Office child processes](https://detection.studio/docs/deeper/office-child-processes) explains, so this rule catches that route too.
 
 ## Hunting tips
 
-Don't build on the output file name. Mandiant saw UNC3524 run a modified wmiexec that wrote its output to `\\127.0.0.1\ADMIN$\debug\DEBUG.LOG`, and no rule keyed on Impacket's double-underscore files matches that name. The redirect itself survived. Microsoft's hunting query from the Prestige ransomware case keys on it, matching `cmd.exe` under `WmiPrvSE.exe` with ` 1> \\127.0.0.1\`, `/Q `, `/c ` and ` 2>&1` all on one line. You can add those tokens to the shell rule as a second, high-confidence selection.
+Don't key your rule on the output file name. A modified wmiexec can write its output under another one. Mandiant saw UNC3524 run one that wrote to `\\127.0.0.1\ADMIN$\debug\DEBUG.LOG`, which no rule keyed on Impacket's double-underscore files matches. The redirect itself survived, and Microsoft's hunting query from the Prestige ransomware case keys on it, matching `cmd.exe` under `WmiPrvSE.exe` with ` 1> \\127.0.0.1\`, `/Q `, `/c ` and ` 2>&1` all on one line. You can add those tokens to the shell rule as a second, high-confidence selection.
 
-Microsoft advised turning on the attack surface reduction (ASR) rule "Block process creations originating from PSExec and WMI commands" after Prestige. Each launch it blocks writes Defender event 1121, and SigmaHQ's rule in the table below alerts when its process is `WmiPrvSE.exe`. Hosts without process telemetry still show the call on the wire, as Zeek's DCE-RPC log records `IWbemServices` and `ExecMethod`, which SigmaHQ's network rule matches.
+The attack surface reduction (ASR) rule "Block process creations originating from PSExec and WMI commands" stops these launches. Microsoft advised turning it on after Prestige. Each launch it blocks writes Defender event 1121. SigmaHQ's rule in the table below alerts when its process is `WmiPrvSE.exe`. Hosts without process telemetry still show the call on the wire. Zeek's DCE-RPC log records `IWbemServices` and `ExecMethod`, which SigmaHQ's network rule matches.
+
+Sweep `C:\Windows` for leftover `__<timestamp>` files on hosts that had no process logging. Stock wmiexec deletes its output file after each command, so one that remains means the operator pressed Ctrl+C or the run failed, as [CrowdStrike](https://www.crowdstrike.com/en-us/blog/how-to-detect-and-prevent-impackets-wmiexec/) explains. The name gives you the time of execution.
 
 ## Testing the rule
 
-The rule should alert on the command below. A local call through WMI makes `WmiPrvSE.exe` start `cmd.exe`, the same parent and child a remote call leaves on its target, so you can test that half of the rule on one host with no second machine and no remote credentials.
+You can test the target half of the rule on one host. It needs no second machine and no remote credentials. A local call through WMI makes `WmiPrvSE.exe` start `cmd.exe`, the same parent and child a remote call leaves on its target. The rule should alert on the command below.
 
 ```powershell
 $command = @{ CommandLine = 'cmd.exe /c whoami' }
@@ -179,3 +181,4 @@ Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments $command
 - [ATT&CK T1047: Windows Management Instrumentation](https://attack.mitre.org/techniques/T1047/)
 - [Microsoft: New Prestige ransomware impacts organizations in Ukraine and Poland](https://www.microsoft.com/en-us/security/blog/2022/10/14/new-prestige-ransomware-impacts-organizations-in-ukraine-and-poland/)
 - [Mandiant: UNC3524, Eye Spy on Your Email](https://cloud.google.com/blog/topics/threat-intelligence/unc3524-eye-spy-email)
+- [CrowdStrike: How to detect and prevent Impacket's wmiexec](https://www.crowdstrike.com/en-us/blog/how-to-detect-and-prevent-impackets-wmiexec/)

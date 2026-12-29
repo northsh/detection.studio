@@ -20,28 +20,28 @@ Source: https://detection.studio/docs/deeper/clickfix
 
 ## Paste-and-run lures
 
-ClickFix skips the exploit and the attachment. A web page shows a fake CAPTCHA or a "fix this error" dialog and copies a command to the clipboard when you click it. It then tells you to press Win+R, Ctrl+V and Enter. The command runs as your user, from a process your EDR (endpoint detection and response) tool treats as ordinary. A comment after a `#`, such as a fake verification ID, is the part your user sees in the Run box while PowerShell fetches the payload.
+ClickFix gets your user to run the attacker's command, so it needs no exploit or attachment. A web page shows a fake CAPTCHA or a "fix this error" dialog and copies a command to the clipboard when you click it. It then tells you to press Win+R, Ctrl+V and Enter. The command runs as your user, from a process your EDR (endpoint detection and response) tool treats as ordinary. A comment after a `#`, such as a fake verification ID, is the part your user sees in the Run box while PowerShell fetches the payload.
 
 <Screenshot src="https://detection.studio/images/docs/clickfix/fake-captcha.png" alt="A fake I'm not a robot check on stream-movies.example.com listing three steps, press Win and R, press Ctrl and V, press Enter, with a note that a verification code was copied to the clipboard" caption="The three key presses at pin 1 are the whole attack. The note at pin 2 shows the page already put the command on your user's clipboard when they ticked the box." />
 
 <Screenshot src="https://detection.studio/images/docs/clickfix/run-dialog.png" alt="The Windows Run dialog showing only the end of a pasted command, the comment I am not a robot - Verification ID 4721, with the full PowerShell download command printed below it" caption="The Run box scrolls to the end of the pasted text, so your user reads only the lure comment. Windows saves the whole command under RunMRU, payload first, with the \1 suffix on the end." />
 
 
-Microsoft calls Lumma Stealer the most prolific ClickFix payload it has seen, delivered from fake CAPTCHA pages on pirated-movie sites and from phishing. Proofpoint has reported state-backed groups from North Korea, Iran and Russia trying the same trick. They slot it into the install step of chains they already ran.
+Lumma Stealer is the most prolific ClickFix payload Microsoft has seen, delivered from fake CAPTCHA pages on pirated-movie sites and from phishing. Proofpoint has reported state-backed groups from North Korea, Iran and Russia trying the same trick. They slot it into the install step of chains they already ran.
 
 > [!FIELD] Microsoft Threat Intelligence, 2025
 > In an April 2025 Lumma campaign, the fake robot check copied an `mshta` command that fetched code from the attacker's domain, and the page told users to paste it into the Run prompt. Microsoft's hunting query for it looks for `explorer.exe` writing to the `RunMRU` key, and Defender raises "Suspicious command in RunMRU registry".
 
 ## Windows Run dialog and File Explorer
 
-The Run dialog leaves two traces you can alert on, and the full key is `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU`.
+A Run dialog paste leaves a `RunMRU` registry value and a script host started by `explorer.exe`. The full key is `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU`.
 
 | Evidence | Log source | Detail |
 | --- | --- | --- |
 | A new value under `HKCU\...\Explorer\RunMRU` | Sysmon event 13, Defender `DeviceRegistryEvents` | Values are named `a`, `b`, `c` and hold the command plus `\1`. `MRUList` stores the order |
 | `powershell.exe` or `mshta.exe` with `explorer.exe` as parent | Sysmon event 1, Security 4688 with command lines | The parent is the same as a Start menu launch |
 
-Microsoft notes that Windows only writes the `RunMRU` value when the command starts. A typo leaves nothing. After a successful paste, your user's hive holds the full command, lure comment included, for the next responder to read.
+After a successful paste, your user's hive holds the full command, lure comment included, for the next responder to read. Microsoft notes that Windows only writes the `RunMRU` value when the command starts, so a typo leaves nothing.
 
 <Screenshot src="https://detection.studio/images/docs/clickfix/runmru-regedit.png" alt="Registry Editor open at HKEY_CURRENT_USER RunMRU, with value a holding the PowerShell download command and lure comment, values b and c holding notepad and cmd, and MRUList set to acb" caption="Value a holds the full pasted command, and MRUList lists it first because it ran last. Ordinary entries such as notepad and cmd carry the same \1 suffix, which is why a bare powershell match fires on your admins." />
 
@@ -72,7 +72,7 @@ level: high
 ]
 ```
 
-It misses the mshta and WebDAV lures and fires on every admin who types `powershell`. Before reading on, try to catch all three lures without the admin event. Keep the key match working in Defender too, where `RegistryKey` holds the key path and the value name is a separate column.
+The `powershell` match misses the mshta and WebDAV lures and fires on every admin who types that name. Before reading on, try to catch all three lures without the admin event. Keep the key match working in Defender too, where `RegistryKey` holds the key path and the value name is a separate column.
 
 ### How to fix it
 
@@ -140,7 +140,7 @@ With the service desk exclusion in the filter, the rule stays the same in every 
 
 The FileFix variant, which mr.d0x published in June 2025, moves the paste to File Explorer's address bar. The page opens a browser file upload dialog or tells you to press Ctrl+L in Explorer. The clipboard holds a command, a run of spaces, then a `#` and a decoy file path, so the bar shows a path to a document. Nothing reaches `RunMRU`, so the registry rule above can't see it.
 
-The process tree still can. From an Explorer window the command's parent is `explorer.exe`, and from an upload dialog it's the browser, so this rule covers both. Treat the `#` match as the strongest signal, as a comment in a command line started by Explorer or Chrome rarely has a benign reason.
+Process creation still shows a FileFix paste, with `explorer.exe` as the parent from an Explorer window and the browser from an upload dialog. The rule below covers both. Treat the `#` match as the strongest signal, as a comment in a command line started by Explorer or Chrome rarely has a benign reason.
 
 ```sigma live focus="6-23"
 title: Pasted command started by Explorer or a browser
@@ -186,7 +186,7 @@ Expect some noise from browser-launched `cmd.exe` on developer machines and from
 
 The Mac version of the lure tells your user to open Terminal and paste a "fix" or an install command for a system utility. Microsoft has [tracked these campaigns](https://www.microsoft.com/en-us/security/blog/2026/05/06/clickfix-campaign-uses-fake-macos-utilities-lures-deliver-infostealers/) since February 2026, delivering the MacSync, SHub and AMOS stealers. Gatekeeper checks apps opened from Finder and skips a script started from Terminal, so until macOS 26.4 added its "Possible malware, Paste blocked" prompt, macOS didn't question the paste. Patch older Macs first.
 
-Macs have no `RunMRU`, and your logs won't hold the pasted line in one piece. A paste such as `echo '<base64>' | base64 -D | bash` starts one process per command, with the `echo` built into the shell, so you get `base64 -D`, a bare `bash`, and then whatever that `bash` starts as it reads the decoded script line by line from the pipe. Match the bare `bash`. A shell that reads its script from a pipe has no arguments, while the Terminal window's own login shell shows as `-zsh` and a script on disk shows its path.
+Match a bare `bash` on Macs, as they have no `RunMRU` and your logs won't hold the pasted line in one piece. A paste such as `echo '<base64>' | base64 -D | bash` starts one process per command, with the `echo` built into the shell, so you get `base64 -D`, a bare `bash`, and then whatever that `bash` starts as it reads the decoded script line by line from the pipe. A shell that reads its script from a pipe has no arguments, while the Terminal window's own login shell shows as `-zsh` and a script on disk shows its path.
 
 ```sigma live focus="7-20"
 title: Download or AppleScript started by a piped shell script
@@ -235,6 +235,8 @@ filter:
 
 Developer tools that install with `curl ... | sh`, rustup among them, match as well. Filter each one by its exact command line on developer Macs, and leave the rule unfiltered elsewhere. If the attacker writes the loader to a file and runs it from there, the parent shows a path and you need a [LOLBin download](https://detection.studio/docs/deeper/lolbin-downloads) rule instead. Malwarebytes has also seen a variant that opens Script Editor through an `applescript://` link and avoids Terminal, which SigmaHQ's Script Editor rule in the table below covers.
 
+- [Fake macOS password prompts](https://detection.studio/docs/deeper/macos-password-prompts): The fake dialog that most of these stealers show next, and the dscl check behind it.
+
 ## Hunting tips
 
 - Read the `RunMRU` values on any host where you've seen a stealer, ahead of the process tree. The lure comment can tie a host to a campaign, and Microsoft suggests flagging fake CAPTCHA and verification strings there.
@@ -252,7 +254,7 @@ Press Windows+R and enter this command. Nothing answers on that port, so `mshta.
 mshta http://localhost/test.hta
 ```
 
-[Atomic Red Team](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s RunMRU test writes the registry value from PowerShell. The registry rule expects Explorer to write it, so that test won't alert.
+[Atomic Red Team](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s RunMRU test won't alert. It writes the registry value from PowerShell, and the registry rule expects Explorer to write it.
 
 ## Recordings in Labs
 

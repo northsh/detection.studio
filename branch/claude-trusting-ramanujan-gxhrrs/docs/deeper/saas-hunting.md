@@ -14,6 +14,8 @@ Token theft, multi-factor authentication (MFA) resets and new admin roles show u
 
 ## Resetting a user's MFA
 
+A factor reset hands the account to whoever enrols next. Alert on both events and check each one against a help desk ticket.
+
 ```sigma live focus="5-9"
 title: Okta MFA reset or deactivated
 logsource:
@@ -63,7 +65,7 @@ The collection path decides the field names. Splunk keeps Okta's `eventType`, El
 
 ## First hunts in the System Log
 
-Each of these hunts is a SigmaHQ rule.
+Look for new tokens, identity providers, admin roles and proxied sign-ins first. SigmaHQ has a rule for each.
 
 | Hunt | `eventType` |
 | --- | --- |
@@ -72,21 +74,21 @@ Each of these hunts is a SigmaHQ rule.
 | Admin role granted | `user.account.privilege.grant`, `group.privilege.grant` |
 | Sign-in through an anonymising proxy | `user.session.start` with `securityContext.isProxy: 'true'` |
 
-Run them over 90 days before you schedule any, and expect most hits to be your own admins. That list of accounts becomes the [filter](https://detection.studio/docs/filtering#filters-for-exclusions) you ship alongside the rules.
+Run them over 90 days before you schedule any. Expect most hits to be your own admins. That list of accounts becomes the [filter](https://detection.studio/docs/filtering#filters-for-exclusions) you ship alongside the rules.
 
 ## Hunting tips
 
 An attacker with Okta admin rights can turn off your log stream to work unseen. Okta's own [log stream tampering](https://github.com/okta/customer-detections/blob/master/detections/log_stream_tampering.yml) detection matches every `eventType` that starts with `system.log_stream.lifecycle`, which covers creating, deactivating and deleting a stream. If your SIEM receives Okta through that stream, the deactivation may be the last event you get. Pair the rule with a [silent source](https://detection.studio/docs/deeper/silent-hosts) check on the Okta index.
 
-Okta binds admin sessions to the autonomous system number (ASN) they started from, and logs `security.session.detect_client_roaming` when one jumps mid-session, which is what a stolen Admin Console cookie replayed from the attacker's network looks like. Okta's [session binding](https://github.com/okta/customer-detections/blob/master/detections/user_denied_access_due_to_session_binding.yml) detection lists a VPN combined with a proxy agent such as Zscaler or Netskope as the usual false positive, so filter on your proxy's ASN.
+A stolen Admin Console cookie replayed from the attacker's network shows up as `security.session.detect_client_roaming`. Okta binds admin sessions to the autonomous system number (ASN) they started from, and logs that event when one jumps mid-session. Okta's [session binding](https://github.com/okta/customer-detections/blob/master/detections/user_denied_access_due_to_session_binding.yml) detection lists a VPN combined with a proxy agent such as Zscaler or Netskope as the usual false positive, so filter on your proxy's ASN.
 
-SigmaHQ's [Potential Okta Password in AlternateID Field](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_password_in_alternateid_field.yml) finds failed sign-ins whose username isn't an email address or a `0oa` service ID. A hit often means a user typed their password into the username box, and your SIEM now stores it in plain text. Treat each hit as a credential to reset, and check who can search the Okta index.
+A user who types their password into the username box leaves it in your SIEM in plain text. SigmaHQ's [Potential Okta Password in AlternateID Field](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_password_in_alternateid_field.yml) finds failed sign-ins whose username isn't an email address or a `0oa` service ID, which is often this mistake. Treat each hit as a credential to reset. Check who can search the Okta index.
 
 ## Prevention and testing
 
 Give the right to reset factors to a small service desk role, and require a phishing-resistant factor for the Admin Console. A stolen help desk password then can't reset anyone's MFA.
 
-To test the rule, reset the factors of a test user in the Admin Console, or through the API with that user's ID.
+To test the rule, reset the factors of a test user. Use the Admin Console, or the API with that user's ID.
 
 ```bash
 curl -X POST -H "Authorization: SSWS $OKTA_TOKEN" \

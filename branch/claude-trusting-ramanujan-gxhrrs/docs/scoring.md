@@ -111,7 +111,7 @@ Precision measured over four or five alerts is noise. A rule with four closed al
 
 Check the routes against outcomes every quarter. Count the true positives that arrived as tickets or in the risk bucket, and the pages that closed as false positives. A true positive that sat in the queue overnight means a threshold or a criticality value is too low. Pages that on-call stops reading mean the page threshold is too low.
 
-High-impact detections don't fit an average. A rule for [DCSync](https://detection.studio/docs/deeper/dcsync) or a [honeytoken](https://detection.studio/docs/deeper/honeytokens) should page on its first match, whatever its measured precision, so mark it tier 1 and check the tier in the template before the score.
+A rule for [DCSync](https://detection.studio/docs/deeper/dcsync) or a [honeytoken](https://detection.studio/docs/deeper/honeytokens) should page on its first match, whatever its measured precision. High-impact detections don't fit an average, so mark them tier 1 and check the tier in the template before the score.
 
 ## References
 

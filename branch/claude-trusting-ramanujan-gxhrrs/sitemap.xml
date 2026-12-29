@@ -49,15 +49,18 @@
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/iam-persistence</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/identity-grouping</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/inbox-rules</loc></url>
+  <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/install-scripts</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/iso-lnk-delivery</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/kerberoasting</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/kubernetes-exec</loc></url>
+  <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/launch-agents</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/ld-preload</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/ldap-recon</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/lineage</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/log-tampering</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/lolbin-downloads</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/machine-speed</loc></url>
+  <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/macos-password-prompts</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/masquerading</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/metadata-credentials</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/deeper/mfa-fatigue</loc></url>
@@ -104,6 +107,7 @@
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/platforms</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/process-relationships</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/resilience</loc></url>
+  <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/rsigma</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/scoring</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/secops</loc></url>
   <url><loc>https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/docs/sentinel</loc></url>

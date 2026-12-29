@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/first-detection
 
-The sections below build one AWS CloudTrail detection in the order you would build any other. You choose the activity, find its evidence, write the logic, convert it, test it with events it must match and ignore, then break it and fix it. Every rule converts live to SPL, ES|QL, KQL and SQL as you edit it.
+You build a detection in the same order whatever the log source. The example here is an AWS CloudTrail rule for new access keys. You choose the activity, find its evidence, write the logic, convert it, test it with events it must match and ignore, then break it and fix it. Every rule converts live to SPL, ES|QL, KQL and SQL as you edit it.
 
 <StudioCta title="Follow along in the Studio" command="uvx --from sigma-cli --with pysigma-backend-splunk sigma convert -t splunk rules/">Open the Studio next to this page and paste each rule in as you go. It converts with the same pySigma backends as the examples here.</StudioCta>
 
@@ -15,11 +15,11 @@ An attacker who steals an AWS session wants access that keeps working after it. 
 > [!FIELD] Datadog Stratus Red Team
 > Stratus Red Team emulates [creating an access key on an IAM user](https://github.com/DataDog/stratus-red-team/blob/main/docs/attack-techniques/AWS/aws.persistence.iam-backdoor-user.md) as a persistence step, citing Sysdig's SCARLETEEL 2.0 and Permiso's LUCR-3 write-ups. Its detection note warns that the `CreateAccessKey` event "can hardly be considered suspicious by itself", so the rule needs exceptions for the automation that creates keys every day.
 
-That warning shapes the rest of the example. The event itself is ordinary, so the rule has to be precise about the event and explicit about the accounts allowed to cause it.
+A `CreateAccessKey` event is ordinary, so the rule has to be precise about the event and explicit about the accounts allowed to cause it.
 
 ## Find the evidence
 
-CloudTrail records every IAM API call as a management event. A new key arrives with `eventSource: iam.amazonaws.com` and `eventName: CreateAccessKey`. The caller is in the nested `userIdentity` object and the user who receives the key is in `requestParameters.userName`, so a key that bob creates for alice shows two different names.
+A new access key reaches CloudTrail as a management event, with `eventSource: iam.amazonaws.com` and `eventName: CreateAccessKey`. The caller is in the nested `userIdentity` object and the user who receives the key is in `requestParameters.userName`, so a key that bob creates for alice shows two different names.
 
 <Flow title="One Stratus run on its way to the test events" :steps="[
   { label: 'stratus detonate', kind: 'process', sub: 'aws.persistence.iam-backdoor-user', group: 'Sandbox AWS account', icon: 'aws' },
@@ -29,7 +29,7 @@ CloudTrail records every IAM API call as a management event. A new key arrives w
   { label: 'Test events', kind: 'file', sub: 'copied beside the rule', accent: true },
 ]" />
 
-Don't trust field names from documentation alone. In a sandbox account, this command creates an IAM user and its access key, then removes both:
+Generate the event and read the field names from it. Names taken from documentation alone can be wrong for your SIEM. In a sandbox account, this command creates an IAM user and its access key, then removes both:
 
 ```bash
 stratus detonate aws.persistence.iam-backdoor-user --cleanup
@@ -39,7 +39,7 @@ Stratus puts a per-run correlation ID in the User-Agent of every AWS call, so yo
 
 ## Express the logic in Sigma
 
-Written out in words, the logic is an IAM `CreateAccessKey` call from any principal. Which principals are allowed is a fact about your accounts, so it goes in a separate file later. To run the rule in more than one SIEM, write it once in Sigma, the common representation every example in this handbook uses. The [Sigma documentation](https://sigmahq.io/docs/basics/rules.html) covers every key, modifier and condition, and the four parts below are enough to read any rule here.
+Written out in words, the logic is an IAM `CreateAccessKey` call from any principal. The allowed principals go in a separate file later. To run the rule in more than one SIEM, write it once in Sigma, the common representation every example in this handbook uses. The [Sigma documentation](https://sigmahq.io/docs/basics/rules.html) covers every key, modifier and condition, and the four parts below are enough to read any rule here.
 
 ### One rule, five languages
 
@@ -61,11 +61,11 @@ detection:
 level: high
 ```
 
-The rule looks for `whoami.exe` started by a web server, often the first command an attacker runs after landing a [web shell](https://attack.mitre.org/techniques/T1505/003/). Add `'\nginx.exe'` to the parent list and watch how each language spells the same change. [Hayabusa](https://github.com/Yamato-Security/hayabusa) and [Chainsaw](https://github.com/WithSecureLabs/chainsaw) run the same rules straight over EVTX files during an investigation.
+`whoami.exe` started by a web server is often the first command an attacker runs after landing a [web shell](https://attack.mitre.org/techniques/T1505/003/). Add `'\nginx.exe'` to the parent list and watch how each language spells the same change. [Hayabusa](https://github.com/Yamato-Security/hayabusa) and [Chainsaw](https://github.com/WithSecureLabs/chainsaw) run the same rules straight over EVTX files during an investigation.
 
 ### logsource
 
-The rule only names the log, here Windows process creation. Where that log lives is a fact about your SIEM, so your [pipeline](https://detection.studio/docs/data-quality/field-mapping) supplies it, whether that's an index in Splunk, a data stream in Elastic, a table in your data lake or the `AWSCloudTrail` table in Sentinel.
+A rule names the log it reads, here Windows process creation, and leaves its location to your [pipeline](https://detection.studio/docs/data-quality/field-mapping). That location can be an index in Splunk, a data stream in Elastic, a table in your data lake or the `SecurityEvent` table in Sentinel.
 
 - [Telemetry requirements](https://detection.studio/docs/coverage/telemetry): The pipeline for each source.
 
@@ -78,7 +78,7 @@ Keys in one map must all match, and the items of a list match if any one does. I
 
 ### Root console sign-in
 
-A dot reaches into a nested field, so `userIdentity.type` reads `type` inside `userIdentity`, as CloudTrail writes it. This rule catches a successful console sign-in as the AWS root user, and leaves the failed attempt and the IAM user alone.
+Only a successful console sign-in as the AWS root user should match below, and the failed attempt and the IAM user should not. A dot reaches into a nested field, so `userIdentity.type` reads `type` inside `userIdentity`.
 
 ```sigma live tutorial focus="8-13"
 title: AWS root console sign-in
@@ -106,7 +106,7 @@ level: high
 ]
 ```
 
-AWS [recommends against](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html) using the root user even for administrative work, and root is needed for a [few account tasks](https://docs.aws.amazon.com/accounts/latest/reference/root-user-tasks.html) only, so every sign-in deserves a look at `high`. Delete `responseElements.ConsoleLogin: Success` and the failed sign-in matches too, so the events bar drops to 2/3 as expected.
+Every root sign-in deserves a look at `high`. AWS [recommends against](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html) using the root user even for administrative work, and root is needed for a [few account tasks](https://docs.aws.amazon.com/accounts/latest/reference/root-user-tasks.html) only. Delete `responseElements.ConsoleLogin: Success` and the failed sign-in matches too, so the events bar drops to 2/3 as expected.
 
 ### condition
 
@@ -114,7 +114,7 @@ The condition combines selections with `and`, `or` and `not`, and `1 of selectio
 
 ## Prove it with events
 
-A rule that converts can still match the wrong events. Test events show you that in seconds. Here is a first attempt at the access key rule, with one event it must match and two it must ignore.
+A rule that converts can still match the wrong events, which test events show you in seconds. Here is a first attempt at the access key rule, with one event it must match and two it must ignore.
 
 > [!TASK] Fix the rule
 > The list and delete events are false positives. Before reading on, change one line of the rule until every event behaves as expected.
@@ -159,11 +159,11 @@ postprocessing:
 
 ### Converted queries
 
-The menu above the query shows the rule in the language of each SIEM. Every backend spells `contains` in its own syntax, and a conversion that succeeds only proves the syntax. The events below test whether the rule matches the right activity.
+A conversion that succeeds only proves the syntax. The menu above the query shows the rule in the language of each SIEM, and every backend spells `contains` in its own way. The events below test whether the rule matches the right activity.
 
 ### A positive event
 
-The first event is the attack, bob's stolen session creating a key for alice. It matches, so the rule can see the activity it was written for. Without a positive event, a rule can pass every negative test while matching nothing at all.
+Without a positive event, a rule can pass every negative test while matching nothing at all. The first event here is the attack, bob's stolen session creating a key for alice. It matches, so the rule sees the activity it was written for.
 
 ### Negative events
 
@@ -178,7 +178,7 @@ The first event is the attack, bob's stolen session creating a key for alice. It
 
 ## Exclude false positives
 
-The fixed rule still gives false positives in production, because your own automation creates access keys too and every rotation pages someone. A `not` in the rule would work, but the exception is a fact about your accounts, and the rule may be shared or come from SigmaHQ. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) keeps the exception in its own file. It names the rules it applies to by `id`, and the converter adds its condition whenever it converts one of them.
+The fixed rule still gives false positives in production, because your own automation creates access keys too. Every rotation pages someone. A `not` in the rule would work, but the exception is a fact about your accounts, and the rule may be shared or come from SigmaHQ. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) keeps the exception in its own file. It names the rules it applies to by `id`, and the converter adds its condition whenever it converts one of them.
 
 > [!TASK] Finish the filter
 > The filter covers the key rotation role, but an onboarding role also creates keys. Before reading on, add it in the filter tab.
@@ -249,13 +249,13 @@ filter:
 > [!WARNING] Pin the whole role
 > `userIdentity.arn|contains: 'KeyRotation'` also passes a role an attacker names `NotKeyRotation`. Match from the start of the ARN, account ID included, and see [Filtering false positives](https://detection.studio/docs/filtering) for other fields.
 
-Keep filters in a `filters/` folder next to `rules/`, convert with `--filter filters/`, and the rules stay identical to upstream while your exceptions stay in one reviewed place. The attack event stays in the test set, so a later exclusion that swallows it fails the bar at once.
+Your rules stay identical to upstream when the exceptions live in a `filters/` folder next to `rules/`. Convert with `--filter filters/`, and review the exceptions in that one place. Keep the attack event in the test set. A later exclusion that swallows it then fails the bar at once.
 
 - [Filtering false positives](https://detection.studio/docs/filtering): How filters match rules, when an exception belongs in a pipeline, and how exceptions expire.
 
 ## Rules that stay silent
 
-A silent rule raises no error. On a dashboard it looks the same as a quiet network, and you can miss it for months. When a rule passes its test events and finds nothing in production, look for one of these causes.
+A silent rule raises no error. It looks the same as a quiet network on a dashboard, so you can miss it for months. When a rule passes its test events and finds nothing in production, look for one of these causes.
 
 | Symptom | Usual cause | Mostly in |
 |---|---|---|

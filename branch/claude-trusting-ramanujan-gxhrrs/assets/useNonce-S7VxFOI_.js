@@ -1,0 +1,2 @@
+import{aa as e,rt as t,si as n}from"./app-xdE1brcI.js";function r(e,t=-1/0,n=1/0){return Math.min(n,Math.max(t,e))}function i(r){let i=t({nonce:e()});return n(()=>r?.value||i.nonce?.value)}export{r as n,i as t};
+//# sourceMappingURL=useNonce-S7VxFOI_.js.map

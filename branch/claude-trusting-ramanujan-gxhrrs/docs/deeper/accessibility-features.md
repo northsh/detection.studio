@@ -18,15 +18,15 @@ Source: https://detection.studio/docs/deeper/accessibility-features
 
 ## SYSTEM shell at logon
 
-The Windows logon screen can start seven accessibility tools before anyone signs in, and SigmaHQ adds an eighth, `HelpPane.exe`, to its list. Sticky keys (`sethc.exe`) opens after five presses of Shift, `utilman.exe` behind the Ease of Access button, and `osk.exe`, `Magnify.exe`, `Narrator.exe`, `DisplaySwitch.exe` and `AtBroker.exe` from the same menu or a shortcut. `winlogon.exe`, or the `utilman.exe` it started, runs them as SYSTEM, so if the operator can make one of them start `cmd.exe` instead, they have a SYSTEM shell at the lock screen of any host they can reach over Remote Desktop, with no password and no logon event.
+Swapping one accessibility tool for `cmd.exe` puts a SYSTEM shell on the Windows logon screen, with no password and no logon event. Seven of these tools can start before anyone signs in, and SigmaHQ adds an eighth, `HelpPane.exe`, to its list. Sticky keys (`sethc.exe`) opens after five presses of Shift, `utilman.exe` behind the Ease of Access button, and `osk.exe`, `Magnify.exe`, `Narrator.exe`, `DisplaySwitch.exe` and `AtBroker.exe` from the same menu or a shortcut. `winlogon.exe`, or the `utilman.exe` it started, runs them as SYSTEM, so the swap works at the lock screen of any host the operator can reach over Remote Desktop.
 
-An attacker has two ways to swap the program. The quiet one sets a `Debugger` value under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe`, which tells Windows to start the debugger with the original command line as its argument. The older one takes ownership of `C:\Windows\System32\sethc.exe` and copies `cmd.exe` over it. Both need administrator rights, so operators use it to get back into a host they already own. It suits servers exposed to Remote Desktop, where it outlives every password reset.
+The swap is either a `Debugger` value in the registry or a `cmd.exe` copied over the binary. The registry route is the quiet one. It sets the value under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe`, which tells Windows to start the debugger with the original command line as its argument. The older route takes ownership of `C:\Windows\System32\sethc.exe` and copies `cmd.exe` over it. Both need administrator rights, so operators use it to get back into a host they already own. It suits servers exposed to Remote Desktop, where it outlives every password reset.
 
 Network Level Authentication blunts the RDP half and leaves console sessions exposed. The [prevention section](#prevention-and-testing) covers the setting.
 
 ## Common rule failures
 
-This registry rule covers the two binaries every write-up mentions.
+A registry rule limited to `sethc.exe` and `utilman.exe`, the two binaries every write-up mentions, misses the other six accessibility tools.
 
 ```sigma live exercise focus="7-10"
 title: Accessibility binary debugger set
@@ -89,7 +89,7 @@ level: critical
 ]
 ```
 
-Look at the `kusto@microsoft_xdr` tab before you ship it to Defender. Defender keeps the value name in `RegistryValueName`, and the pipeline leaves `\Debugger` on the end of `RegistryKey`, so that query matches nothing, which is the same gap [Run keys](https://detection.studio/docs/deeper/run-keys) shows. For Defender, a hand-written query is the safer route.
+The converted query in the `kusto@microsoft_xdr` tab matches nothing in Defender. A hand-written one is the safer route. Defender keeps the value name in `RegistryValueName`, and the pipeline leaves `\Debugger` on the end of `RegistryKey`, which is the same gap [Run keys](https://detection.studio/docs/deeper/run-keys) shows.
 
 ```kusto
 // Hand-written, not converter output
@@ -99,7 +99,7 @@ DeviceRegistryEvents
 | where RegistryKey has_any ("sethc.exe", "utilman.exe", "osk.exe", "Magnify.exe", "Narrator.exe", "DisplaySwitch.exe", "AtBroker.exe", "HelpPane.exe")
 ```
 
-Leave this rule without a filter file. Any exclusion you add would name a binary or a writer the operator can copy, and SigmaHQ lists the false positives for the same names as unlikely.
+Leave the registry rule without a filter file. Any exclusion you add would name a binary or a writer the operator can copy. SigmaHQ lists the false positives for the same names as unlikely.
 
 ## Replacing the binary
 
@@ -148,15 +148,15 @@ The copy itself is also visible, because `takeown` and `icacls` on a System32 bi
 
 ## Severity
 
-Run both rules at critical. Setting the registry value or replacing the binary needs administrator rights, and using the backdoor hands an unauthenticated user a SYSTEM shell. Expect a hit to be an intrusion or a red team that should have told the security operations centre first. If either fires, isolate the host first and read the logon events afterwards, because the backdoor works for anyone who can reach the logon screen.
+Run both rules at critical. Setting the registry value or replacing the binary needs administrator rights, and using the backdoor hands an unauthenticated user a SYSTEM shell. Expect a hit to be an intrusion or a red team that should have told the security operations centre first. If either fires, isolate the host first. The backdoor works for anyone who can reach the logon screen, so leave the logon events for afterwards.
 
 The backdoor needs a logon screen to reach, and on a host behind NAT the operator often gets one through a reverse SSH tunnel to port 3389, which [RDP tunnelling](https://detection.studio/docs/deeper/rdp-tunnelling) detects.
 
 ## Hunting tips
 
-The process rule above lists only shells as replacements. Elastic's [Potential Modification of Accessibility Binaries](https://github.com/elastic/detection-rules/blob/main/rules/windows/persistence_priv_escalation_via_accessibility_features.toml) inverts the check. It alerts when `winlogon.exe` or `Utilman.exe` starts a SYSTEM process with an accessibility binary in its arguments. The process's original file name must fall outside a fixed list of the real ones. That catches a replacement that is an implant or a renamed `rundll32`. Copy the list from the rule instead of writing your own, as it holds names you wouldn't guess, such as `utilman2.exe`, `ScreenMagnifier.exe` and `SR.exe`. The rule's `Utilman.exe` parent is worth copying too, so a tool started from the Ease of Access menu is covered.
+An implant copied over `sethc.exe` gets past the process rule above, which lists only shells as replacements. Elastic's [Potential Modification of Accessibility Binaries](https://github.com/elastic/detection-rules/blob/main/rules/windows/persistence_priv_escalation_via_accessibility_features.toml) inverts the check. It alerts when `winlogon.exe` or `Utilman.exe` starts a SYSTEM process with an accessibility binary in its arguments. The process's original file name must fall outside a fixed list of the real ones. That catches the implant, or a renamed `rundll32`. Copy the list from the rule instead of writing your own, as it holds names you wouldn't guess, such as `utilman2.exe`, `ScreenMagnifier.exe` and `SR.exe`. The rule's `Utilman.exe` parent is worth copying too, so a tool started from the Ease of Access menu is covered.
 
-You can also test from outside. Praetorian's write-up on its open-source Brutus scanner reports that it checks RDP logon screens for these backdoors. The figure it cites, about 1 in 1,000 internet-exposed RDP servers, goes back to a 2015 scan. Running a scanner like this against your own exposed RDP hosts finds a backdoor planted before your sensor was installed.
+Scanning your own exposed RDP hosts from outside finds a backdoor planted before your sensor was installed. Praetorian's write-up on its open-source Brutus scanner reports that it checks RDP logon screens for these backdoors. The figure it cites, about 1 in 1,000 internet-exposed RDP servers, goes back to a 2015 scan.
 
 ## Prevention and testing
 

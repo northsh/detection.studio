@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/studio
 
-The Studio at [detection.studio](https://detection.studio/) is where every live block in these docs comes from. It converts Sigma rules with the same pySigma backends you'd run in CI, and evaluates them against sample events in your browser. Other pages link here for the buttons.
+The Studio at [detection.studio](https://detection.studio/) converts Sigma rules with the same pySigma backends you'd run in CI, and evaluates them against sample events in your browser. Every live block in these docs comes from it. Other pages link here for the buttons.
 
 <Screenshot capture src="https://detection.studio/images/docs/studio/overview.png" alt="The Studio with a workspace holding a filters folder with docs_filter.yml and a rules folder with the domain admin enumeration rule, the rule in the editor, the Splunk query below it with the filter's NOT clause, a sample data summary of 3 events, 2 matched and 3/3 as expected, and the Inspector on the right with field use and similar SigmaHQ rules" caption="The filtering page's first example opened in the Studio. The filter file sits beside the rule, the Splunk query carries its NOT clause, and the sample data pane compares the matches with the page's expected results. The Inspector sets the rule beside SigmaHQ's." />
 
@@ -25,7 +25,7 @@ The Settings page holds a default author, a default SIEM and the theme.
 
 ## Panes and menus
 
-Each pane has its own colour and title bar. Drag the gap between two panes to resize them, and double-click a title bar to fill the window with that pane. The layout is remembered. **View, Reset the layout** brings back the first one.
+Drag the gap between two panes to resize them, and double-click a title bar to fill the window with that pane. Each pane has its own colour, and the layout is remembered. **View, Reset the layout** brings back the first one.
 
 | Pane | Holds |
 | --- | --- |
@@ -68,11 +68,11 @@ The pipeline picker adds the backend's built-in pipelines, such as `microsoft_xd
 
 **Compare** in the Output pane puts two or more targets side by side. Each column has its own built-in pipelines, and the pin makes its target the Studio's. **Every target** converts the rule for all of them and lists the ones that refuse it, with the backend's reason.
 
-A refusal concerns the backend, such as a modifier it can't write. A converted query says nothing about whether the fields exist in your logs, so check the pipeline as in [Field mapping and normalisation](https://detection.studio/docs/data-quality/field-mapping).
+A converted query says nothing about whether the fields exist in your logs. Check the pipeline as in [Field mapping and normalisation](https://detection.studio/docs/data-quality/field-mapping). A refusal concerns the backend, such as a modifier it can't write.
 
 ## Inspector
 
-The Inspector reads the active rule after each edit.
+After each edit, the Inspector sets the active rule beside SigmaHQ's, runs it on recorded attacks and links the handbook pages for its techniques.
 
 | Section | Shows |
 | --- | --- |
@@ -82,22 +82,22 @@ The Inspector reads the active rule after each edit.
 | SigmaHQ rules like it | Published rules that look for the same values |
 | Handbook | The pages here about its techniques |
 
-The recordings hold only events that a published rule matched. A rule that finds something new can therefore show no match, so before you drop it, test it on events from your own systems.
+A rule that finds something new can show no match in the recordings, which hold only events that a published rule matched. Before you drop it, test it on events from your own systems.
 
 ## Sample data and evaluation
 
-Load events into the sample data panel to see which ones a rule matches. The panel takes JSON, NDJSON, JSONL and CSV, and detects the format from the content. Files with a UTF-16 byte order mark, which Windows PowerShell 5 writes with `Out-File`, are decoded correctly. EVTX files are refused with a message: convert them to JSON first with a tool such as EvtxECmd.
+Load events into the sample data panel to see which ones a rule matches. It takes JSON, NDJSON, JSONL and CSV. The format is detected from the content. Files with a UTF-16 byte order mark, which Windows PowerShell 5 writes with `Out-File`, are decoded correctly. EVTX files are refused with a message: convert them to JSON first with a tool such as EvtxECmd.
 
-Evaluation runs in the browser on rsigma, compiled to WebAssembly, and shows records, matches and the match rate. A regex box filters the raw lines. Check two limits before you trust a result.
+Evaluation runs in the browser on [RSigma](https://detection.studio/docs/rsigma), compiled to WebAssembly, and shows records, matches and the match rate. A regex box filters the raw lines. Check two limits before you trust a result.
 
-- rsigma supports fewer pipeline features than pySigma. Pipelines it can't run are listed under "Pipelines not supported for sample data". They still apply to the converted query.
+- RSigma supports fewer pipeline features than pySigma. Pipelines it can't run are listed under "Pipelines not supported for sample data". They still apply to the converted query.
 - A correlation rule counts events in a sliding window and reads their time from `@timestamp`, `timestamp`, `EventTime`, `TimeCreated` or `eventTime`. Splunk and ES|QL count in fixed buckets, so a burst that alerts here can split across two of theirs.
 
 When a rule carries a SigmaHQ `regression_tests_path`, the Studio fetches that rule's regression events from the SigmaHQ repository and compares the match count with the expected one.
 
 ## Field actions
 
-Click a field in the converted query to open its menu.
+You can exclude a value, rename a field or drop it from the query by clicking the field in the converted query.
 
 <Screenshot capture src="https://detection.studio/images/docs/studio/field-actions.png" alt="The field menu open on User in the Splunk query, offering Exclude a value, Rename field, Remove from query and Copy field name" caption="The menu for User in the Splunk query from the example above." />
 
@@ -122,7 +122,7 @@ The same examples are searchable from "New from a docs example" in the workspace
 
 ## Rule browser
 
-The [rule browser](https://detection.studio/browser) holds about 5,600 Sigma rules from seven publishers in groups that open and close, by log source, tactic, severity or last change. The arrow keys move through the list, and left and right close and open a group. Filters cover the publisher, purpose, severity, status, test events and attack recordings.
+The [rule browser](https://detection.studio/browser) holds about 5,600 Sigma rules from seven publishers in groups that open and close, by log source, tactic, severity or last change. The arrow keys move through the list. Left and right close and open a group. Filters cover the publisher, purpose, severity, status, test events and attack recordings.
 
 Beside the YAML are the rule's references, the recorded attacks that set it off and the rules that resemble it. **Share** gives a link that shows the rule in a chat, with its title, severity and detection. **Import to Studio** adds the rule to your workspace, with its test events if SigmaHQ has them.
 
@@ -142,7 +142,7 @@ Labs' rules are drafts for behaviour that no SigmaHQ rule matched in its recordi
 
 ## Sharing
 
-Share copies a link that carries the workspace in the URL fragment: its files, open tabs, target, pipelines, output format and backend options. It leaves out sample data and evaluation results. The fragment is compressed JSON and is not sent to the server when the link is opened, but anyone holding the link can decode it, so treat it like the rules themselves. A shared workspace opens alongside the recipient's own, named with "(Imported)". Paste a link into "Import" to open it without following it.
+Share copies a link that carries the workspace in the URL fragment: its files, open tabs, target, pipelines, output format and backend options. It leaves out sample data and evaluation results. The fragment is compressed JSON and is not sent to the server when the link is opened. Anyone holding the link can decode it, so treat it like the rules themselves. A shared workspace opens alongside the recipient's own, named with "(Imported)". Paste a link into "Import" to open it without following it.
 
 ## Exports
 
@@ -174,4 +174,4 @@ Conversion and evaluation run on your machine. Workspaces, files, sample data an
 | A rule opened with `?rule=` | raw.githubusercontent.com | The rule's URL |
 | Error and performance monitoring | Sentry | See below |
 
-The production build reports errors and page performance to Sentry. It records a session replay for 10% of sessions and for every session with an error, with text masking turned off, so a replay can contain rule text and sample events shown on screen. Docs page votes go to Sentry too. Monitoring is disabled in automated browsers. If your rules or events are sensitive, keep them out of the hosted Studio and convert them with sigma-cli locally, as [Automated testing](https://detection.studio/docs/detection-as-code/testing) does in CI.
+If your rules or events are sensitive, keep them out of the hosted Studio and convert them with sigma-cli locally, as [Automated testing](https://detection.studio/docs/detection-as-code/testing) does in CI. The production build reports errors and page performance to Sentry. It records a session replay for 10% of sessions and for every session with an error, with text masking turned off, so a replay can contain rule text and sample events shown on screen. Docs page votes go to Sentry too. Monitoring is disabled in automated browsers.

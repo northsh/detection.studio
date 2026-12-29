@@ -17,15 +17,15 @@ Source: https://detection.studio/docs/deeper/shadow-credentials
 
 ## Keys in msDS-KeyCredentialLink
 
-Windows Hello for Business stores each enrolled public key in the `msDS-KeyCredentialLink` attribute of the user or computer, and a Windows Server 2016 or later domain controller accepts a PKINIT logon signed by the matching private key. If you can write that attribute, you can add your own key and then request a TGT as the account, without touching its password. Elad Shamir published the attack and the [Whisker](https://github.com/eladshamir/Whisker) tool in 2021, and [pyWhisker](https://github.com/ShutdownRepo/pywhisker) and Certipy's `shadow` command followed. The domain controller needs a server authentication certificate for PKINIT, which a domain with AD CS usually provides.
+Anyone who can write `msDS-KeyCredentialLink` on an account can add their own key and request a TGT as that account, without touching its password. Windows Hello for Business stores each enrolled public key in that attribute of the user or computer, and a Windows Server 2016 or later domain controller accepts a PKINIT logon signed by the matching private key. Elad Shamir published the attack and the [Whisker](https://github.com/eladshamir/Whisker) tool in 2021, and [pyWhisker](https://github.com/ShutdownRepo/pywhisker) and Certipy's `shadow` command followed. The domain controller needs a server authentication certificate for PKINIT, which a domain with AD CS usually provides.
 
-The write right is what attackers hunt for. GenericWrite or GenericAll over the object is enough, and BloodHound draws it as the `AddKeyCredentialLink` edge. An NTLM relay of a computer account to LDAP can add a credential to that computer's own object. From the TGT, the attacker can recover the account's NT hash and carry on with [pass-the-hash](https://detection.studio/docs/deeper/pass-the-hash), or, with a domain controller's computer account, run [DCSync](https://detection.studio/docs/deeper/dcsync).
+GenericWrite or GenericAll over the object is enough to add a key. So is the narrower right that BloodHound draws as the `AddKeyCredentialLink` edge. An NTLM relay of a computer account to LDAP can add a credential to that computer's own object. From the TGT, the attacker can recover the account's NT hash and carry on with [pass-the-hash](https://detection.studio/docs/deeper/pass-the-hash), or, with a domain controller's computer account, run [DCSync](https://detection.studio/docs/deeper/dcsync).
 
-Certipy's `shadow auto` is the fastest version. Its [source](https://github.com/ly4k/Certipy/blob/main/certipy/commands/shadow.py) adds a key, authenticates with it, prints the NT hash and writes the old value back in one run. The attribute looks untouched an hour later. The 5136 events and the certificate 4768 are what's left.
+Certipy's `shadow auto` puts the old attribute value back. Only the 5136 events and the certificate 4768 remain as evidence. Its [source](https://github.com/ly4k/Certipy/blob/main/certipy/commands/shadow.py) adds a key, authenticates with it, prints the NT hash and writes the old value back in one run. The attribute looks untouched an hour later.
 
 ## Common rule failures
 
-SigmaHQ's [Possible Shadow Credentials Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_possible_shadow_credentials_added.yml) matches every 5136 on the attribute and suggests `AttributeValue|contains: 'B:828'` as an optional tightening. Elastic's prebuilt rule uses the same prefix and excludes any writer named `MSOL_*`. The rule below combines those ideas with the common habit of dropping computer accounts as writers.
+The rule below combines a value prefix, an `MSOL_*` exclusion and the common habit of dropping computer accounts as writers. SigmaHQ's [Possible Shadow Credentials Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_possible_shadow_credentials_added.yml) matches every 5136 on the attribute and suggests `AttributeValue|contains: 'B:828'` as an optional tightening, and Elastic's prebuilt rule uses the same prefix and excludes any writer named `MSOL_*`.
 
 ```sigma live exercise focus="7-16"
 title: Shadow credentials added (tuned too far)
@@ -55,14 +55,14 @@ level: high
 ]
 ```
 
-The help desk write to `adm_jdoe` alerts, but the rule misses three attacks and fires twice for one. Before reading on, try to find each failure in the events and decide what replaces the `B:828:` prefix and the two writer filters.
+The help desk write to `adm_jdoe` alerts. The rule misses three attacks and fires twice for one. Before reading on, try to find each failure in the events and decide what replaces the `B:828:` prefix and the two writer filters.
 
-The `B:828:` prefix is the length field of the DN-binary value, in hex characters, so it only matches key blobs of one size. Certipy's own source documents the format with a `B:826:` example. The `$` filter hides the relayed workstation, and the `MSOL_` prefix lets any account an attacker names that way through. With no `OperationType`, Certipy's restore step, a "Value Deleted" event, raises a second alert for the same attack.
+The `B:828:` prefix is the length field of the DN-binary value, in hex characters. It only matches key blobs of one size. Certipy's own source documents the format with a `B:826:` example. The `$` filter hides the relayed workstation, and the `MSOL_` prefix lets any account an attacker names that way through. With no `OperationType`, Certipy's restore step, a "Value Deleted" event, raises a second alert for the same attack.
 
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Match the attribute and the "Value Added" operation (`%%14674`, per the SigmaHQ rule's comments), drop the length prefix and both writer filters, and move the exclusions into a filter file with exact names. The relayed `WS042$` write stays an alert. FalconForce's [FalconFriday rule](https://github.com/FalconForceTeam/FalconFriday/blob/main/0xFF-0275-Shadow_Credentials_Added_to_Account-Win.md) excludes computers writing their own key, as enrollment does that, and lists the NTLM relay as the blind spot it accepts. You're better off keeping self-writes in and resolving each one by its `SubjectLogonId`. A relayed logon comes from the attacker's address while an enrollment write comes from the computer itself.
+> The fixed rule matches the attribute and the "Value Added" operation (`%%14674`, per the SigmaHQ rule's comments), without the length prefix. Both writer filters go, and the exclusions move into a filter file with exact names. The relayed `WS042$` write stays an alert. FalconForce's [FalconFriday rule](https://github.com/FalconForceTeam/FalconFriday/blob/main/0xFF-0275-Shadow_Credentials_Added_to_Account-Win.md) excludes computers writing their own key, as enrollment does that, and lists the NTLM relay as the blind spot it accepts. You're better off keeping self-writes in. Resolve each one by its `SubjectLogonId`. A relayed logon comes from the attacker's address while an enrollment write comes from the computer itself.
 
 ```sigma live focus="8-12"
 title: Key credential added to an AD object
@@ -104,10 +104,10 @@ filter:
   condition: not (entra_connect or device_objects)
 ```
 
-The filter follows the two exclusions in Elastic's [prebuilt rule](https://github.com/elastic/detection-rules/blob/main/rules/windows/credential_access_shadow_credentials.toml), the Entra Connect account and `msDS-Device` objects, with the sync account pinned by name. If you run on-premises key trust through AD FS, add that service account by exact name too. Keep the deletion events out of this rule and use them in the hunt below, where a delete seconds after an add is the Certipy signature.
+The filter follows the two exclusions in Elastic's [prebuilt rule](https://github.com/elastic/detection-rules/blob/main/rules/windows/credential_access_shadow_credentials.toml), the Entra Connect account and `msDS-Device` objects, with the sync account pinned by name. If you run on-premises key trust through AD FS, add that service account by exact name too. Keep the deletion events out of this rule and use them in the hunt below. There, a delete seconds after an add is the Certipy signature.
 
 > [!WARNING] Users and computers need an audit entry
-> SigmaHQ's rule notes that the default audit policy doesn't cover user objects, and Microsoft's schema reference lists [no default audit entry](https://detection.studio/docs/sources/active-directory#audit-entries-on-objects) on computers either. Without one on the domain root, a key added to an admin user or a server goes unlogged. OTRF's [Set-AuditRule](https://github.com/OTRF/Set-AuditRule) adds the entry from PowerShell.
+> Without an audit entry on the domain root, a key added to an admin user or a server goes unlogged. SigmaHQ's rule notes that the default audit policy doesn't cover user objects, and Microsoft's schema reference lists [no default audit entry](https://detection.studio/docs/sources/active-directory#audit-entries-on-objects) on computers either. OTRF's [Set-AuditRule](https://github.com/OTRF/Set-AuditRule) adds the entry from PowerShell.
 
 ## Hunting tips
 
@@ -124,9 +124,9 @@ The filter follows the two exclusions in Elastic's [prebuilt rule](https://githu
 
 ## Prevention and testing
 
-An attacker needs write access to the target object. Look in BloodHound for `GenericWrite`, `GenericAll` and `AddKeyCredentialLink` edges that end at admin accounts and domain controllers, and remove the ones without an owner. Enforce LDAP signing and channel binding on every domain controller, which stops the relayed write.
+Attackers need write access to the target object. Start by cutting it. Look in BloodHound for `GenericWrite`, `GenericAll` and `AddKeyCredentialLink` edges that end at admin accounts and domain controllers. Remove the ones without an owner. Enforce LDAP signing and channel binding on every domain controller, which stops the relayed write.
 
-To test the rule, write one to a spare account with [Whisker](https://github.com/eladshamir/Whisker), then list the account's keys and remove the new one by its device ID. Use an account with no Windows Hello key.
+To test the rule, give a spare account a key with [Whisker](https://github.com/eladshamir/Whisker). Then list the account's keys and remove the new one by its device ID. Use an account with no Windows Hello key.
 
 ```powershell
 .\Whisker.exe add /target:keytest

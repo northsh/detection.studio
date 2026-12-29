@@ -21,7 +21,7 @@ Source: https://detection.studio/docs/advanced/ntsvcs-lateral-movement
 
 ## The technique
 
-Jan Kopecký published this lateral movement method on 18 December 2026, without code. It creates a service on the target like PsExec does, and changes three things that detections tend to key on:
+Service creation over `ntsvcs` moves laterally like PsExec does, and changes three things that detections tend to key on. Jan Kopecký published the method on 18 December 2026, without code.
 
 | Change | Detail | Rule it gets past |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ The author reports no Defender for Endpoint alert two hours after the run, while
   { label: 'Service created', kind: 'event', sub: 'event 7045', via: 'ntsvcs pipe', group: 'Target host', accent: true, icon: 'microsoft' },
 ]" />
 
-The service step is [remote service creation](https://detection.studio/docs/deeper/remote-services). Read that page first if your 7045 rules aren't in place.
+Read [remote service creation](https://detection.studio/docs/deeper/remote-services) first if your 7045 rules aren't in place, as it covers the service step.
 
 ## Common rule failures
 
@@ -68,12 +68,12 @@ level: medium
 ]
 ```
 
-SigmaHQ's catch-all for unusual pipes, [First Time Seen Remote Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_lm_namedpipe.yml), lists `ntsvcs` as a known pipe, so it doesn't alert on the missed event either.
+SigmaHQ's catch-all for unusual pipes, [First Time Seen Remote Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_lm_namedpipe.yml), lists `ntsvcs` as a known pipe. It doesn't alert on the missed event either.
 
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> The rule pins the pipe name, so it misses the `ntsvcs` connection. Match both names. The Service Control Manager answers on either, and any other rule that pins `svcctl` has the same gap.
+> The rule pins the pipe name, so it misses the `ntsvcs` connection. Match both names. The Service Control Manager answers on either one, and any other rule that pins `svcctl` has the same gap.
 
 ```sigma live focus="10-13"
 title: Remote write to the service control pipe or its alias
@@ -101,17 +101,17 @@ level: medium
 ]
 ```
 
-Windows keeps the aliases in the registry. Run this on a build you manage and add every alias of a pipe your rules match by name:
+Add every alias of a pipe your rules match by name. Windows keeps them in the registry. Run this on a build you manage:
 
 ```bash
 reg query "HKLM\SYSTEM\CurrentControlSet\Services\Npfs\Aliases"
 ```
 
-The article shows `ntsvcs REG_MULTI_SZ svcctl` from this key.
+Kopecký's article shows `ntsvcs REG_MULTI_SZ svcctl` from this key.
 
 ### Matching the RPC interface
 
-A rule on the pipe name follows whatever name the client picks. Zeek's `dce_rpc.log` names the RPC interface in `endpoint`, from the interface the client binds to, so a service created over `ntsvcs` still logs `endpoint: svcctl`. SMB encryption hides the call from Zeek. This rule follows the `selection_svcctl` part of SigmaHQ's [DCE-RPC remote execution rule](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml), narrowed to service creation.
+Zeek logs a service created over `ntsvcs` as `endpoint: svcctl`, because `dce_rpc.log` names the RPC interface the client binds to, while a rule on the pipe name follows whatever name the client picks. SMB encryption hides the call from Zeek. This rule follows the `selection_svcctl` part of SigmaHQ's [DCE-RPC remote execution rule](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml), narrowed to service creation.
 
 ```sigma live focus="8-12"
 title: Service created over the network from any pipe
@@ -140,7 +140,7 @@ Software deployment tools create services the same way. Exclude their source add
 
 ### Service binaries in user folders
 
-The payload ends up as `C:\Users\Administrator\checkupdate.exe`. The fixed rule on [remote service creation](https://detection.studio/docs/deeper/remote-services#matching-the-image-path) looks for shells and for binaries in the Windows folder, and SigmaHQ's [Service Installation in Suspicious Folder](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_susp_service_installation_folder.yml) checks `\AppData\` and loopback shares. Neither matches a profile root.
+A payload in a profile root, here `C:\Users\Administrator\checkupdate.exe`, gets past two 7045 rules you may already run. The fixed rule on [remote service creation](https://detection.studio/docs/deeper/remote-services#matching-the-image-path) looks for shells and for binaries in the Windows folder, and SigmaHQ's [Service Installation in Suspicious Folder](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_susp_service_installation_folder.yml) checks `\AppData\` and loopback shares.
 
 ```sigma live focus="10-14"
 title: Service binary in a user or shared data folder
@@ -168,11 +168,11 @@ level: high
 ]
 ```
 
-Some vendors install services under `C:\ProgramData\`. Exclude them by service name and path together in a filter, as the remote services page does for PDQ Deploy.
+Exclude vendor services under `C:\ProgramData\` by service name and path together in a filter, as the remote services page does for PDQ Deploy.
 
 ### Renames by WMI
 
-`CIM_DataFile.Rename` runs inside `WmiPrvSE.exe` on the target, so an endpoint agent that records renames shows `WmiPrvSE.exe` turning a non-executable name into `checkupdate.exe`. Sysmon doesn't log renames, so this needs the file events of an endpoint detection and response (EDR) agent.
+An endpoint agent that records renames shows `WmiPrvSE.exe` turning a non-executable name into `checkupdate.exe`. `CIM_DataFile.Rename` runs inside that process on the target. Sysmon doesn't log renames, so this needs the file events of an endpoint detection and response (EDR) agent.
 
 ```sigma live focus="8-17"
 title: WMI renames a file to an executable
@@ -203,7 +203,7 @@ level: high
 ]
 ```
 
-The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` and rejects this rule. In Defender the previous name is in `PreviousFileName` on `DeviceFileEvents` rows with `ActionType == "FileRenamed"`. The fallback rename methods leave other traces: `Win32_Process.Create` starts `cmd.exe` under `WmiPrvSE.exe`, which [WMI execution](https://detection.studio/docs/deeper/wmi-execution) covers.
+The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` and rejects this rule, although Defender keeps the previous name in `PreviousFileName` on `DeviceFileEvents` rows with `ActionType == "FileRenamed"`. The fallback rename methods leave other traces: `Win32_Process.Create` starts `cmd.exe` under `WmiPrvSE.exe`, which [WMI execution](https://detection.studio/docs/deeper/wmi-execution) covers.
 
 ## Hunting tips
 
@@ -215,7 +215,7 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 ## Lab plan
 
 > [!NOTE] Labs
-> This section is the plan for the upcoming Labs runs. Each step records telemetry that the rules above should match, or shows where they fall short.
+> Each step in the upcoming Labs runs records telemetry that the rules above should match, or shows where they fall short.
 
 | Step | Tool or command | Telemetry expected | Rule that should fire |
 | --- | --- | --- | --- |

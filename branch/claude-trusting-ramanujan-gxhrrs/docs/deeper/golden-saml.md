@@ -19,12 +19,12 @@ Source: https://detection.studio/docs/deeper/golden-saml
 
 ## Forged tokens from AD FS
 
-Your AD FS farm signs every SAML token it hands to Microsoft 365 and other federated apps with one token-signing certificate. If an attacker steals that certificate, they can mint a token for any user, with any claims and any lifetime, on their own laptop. The token passes signature checks, skips the user's password and MFA prompt, and doesn't touch your AD FS servers again. CyberArk named this Golden SAML, and AADInternals and ADFSDump turned it into a couple of commands.
+An attacker who steals your AD FS token-signing certificate can mint a token for any user, with any claims and any lifetime, on their own laptop. Your farm signs every SAML token it hands to Microsoft 365 and other federated apps with that one certificate. The forged token passes signature checks, skips the user's password and MFA prompt, and doesn't touch your AD FS servers again. CyberArk named this Golden SAML, and AADInternals and ADFSDump turned it into a couple of commands.
 
-The certificate sits encrypted in the AD FS configuration database. Mandiant explains that the symmetric key that decrypts it is derived from Distributed Key Management (DKM), stored in an Active Directory container that the AD FS service account can read. So theft means reading two things, the encrypted certificate and the DKM secret, and each read leaves a trace somewhere you can log.
+Theft means reading two things, the encrypted certificate and the Distributed Key Management (DKM) secret. Each read leaves a trace somewhere you can log. The certificate sits encrypted in the AD FS configuration database. Mandiant explains that the symmetric key that decrypts it is derived from DKM, stored in an Active Directory container that the AD FS service account can read.
 
 > [!FIELD] Mandiant, 2021
-> Mandiant saw UNC2452, the SolarWinds intruders, move from on-premises networks into Microsoft 365 with five techniques. The first was stealing the AD FS token-signing certificate to forge tokens for arbitrary users without their password or MFA. Another was adding a federated identity provider the attacker controls to Azure AD, which gives the same power without touching AD FS at all. Microsoft later found NOBELIUM's FoggyWeb backdoor on AD FS servers, serving the decrypted token-signing certificate to anyone who requested a fake image URL.
+> UNC2452, the SolarWinds intruders, stole the AD FS token-signing certificate to forge tokens for arbitrary users without their password or MFA. It was the first of five techniques Mandiant saw them use to move from on-premises networks into Microsoft 365. Another was adding a federated identity provider the attacker controls to Azure AD, which gives the same power without touching AD FS at all. Microsoft later found NOBELIUM's FoggyWeb backdoor on AD FS servers, serving the decrypted token-signing certificate to anyone who requested a fake image URL.
 
 ## Common rule failures
 
@@ -32,14 +32,14 @@ The DKM secret is stored in the `thumbnailPhoto` attribute of a contact object u
 
 <Screenshot src="https://detection.studio/images/docs/golden-saml/dkm-container.png" alt="ADSI Edit open on the ADFS container under Program Data, listing two contact objects, above the Attribute Editor of one of them with a binary thumbnailPhoto value" caption="The ADFS container (1) holds a container named with a GUID, and the contacts are inside it. The one that isn't CryptoPolicy (2) keeps the secret as raw bytes in thumbnailPhoto (3), an attribute meant for a contact's picture." />
 
-A domain controller logs a read of it as event 4662, but only when both of these are in place. A new AD FS farm doesn't add the audit ACE.
+A domain controller logs reads of the secret as event 4662 only when both requirements below are in place. A new AD FS farm doesn't add the audit ACE.
 
 | Requirement | Where |
 | --- | --- |
 | Audit ACE for Read Property on the DKM container and its child contact objects | ACL editor on the container, in ADSI Edit |
 | `auditpol /set /subcategory:"Directory Service Access" /success:enable` | Domain controller audit policy |
 
-The rule below tries to catch any read of that container and is a common first draft. It runs, it converts, and it misses the theft.
+The rule below is a common first draft for catching any read of that container. It misses the theft even though it runs and converts.
 
 ```sigma live exercise focus="6-9"
 title: AD FS DKM container read
@@ -66,9 +66,9 @@ Nothing alerts, not even ADFSDump. Before reading on, try to work out what the d
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Event 4662 records a directory object by its GUID, as `%{3f6b...}`, so a distinguished name in `ObjectName` won't match. The GUID of your DKM contact is unique to your domain, which makes it a poor thing to ship in a shared rule. Microsoft's Sentinel rule pins two schema GUIDs instead, which are the same in every forest: the contact class `5cb41ed0-0e4c-11d0-a286-00aa003049e2` in `ObjectType` and the `thumbnailPhoto` attribute `8d3bca50-1d7e-11d0-a081-00aa006c33ed` in `Properties`. The class pin keeps photo reads on user objects out.
+> Event 4662 records a directory object by its GUID, as `%{3f6b...}`, so a distinguished name in `ObjectName` won't match. The GUID of your DKM contact is unique to your domain. That makes it a poor thing to ship in a shared rule. Microsoft's Sentinel rule pins two schema GUIDs instead, which are the same in every forest: the contact class `5cb41ed0-0e4c-11d0-a286-00aa003049e2` in `ObjectType` and the `thumbnailPhoto` attribute `8d3bca50-1d7e-11d0-a081-00aa006c33ed` in `Properties`. The class pin keeps photo reads on user objects out.
 >
-> Your AD FS service account reads the same attribute to decrypt its certificate, so allow it by exact name in a [filter file](https://detection.studio/docs/filtering). Don't exclude every account that ends in `$`. Your AD FS service most likely runs as a group managed service account, and a computer account that an attacker controls ends in `$` too. The [DCSync page](https://detection.studio/docs/deeper/dcsync) makes the same case for replication rights.
+> Your AD FS service account reads the same attribute to decrypt its certificate. Allow it by exact name in a [filter file](https://detection.studio/docs/filtering). Don't exclude every account that ends in `$`. Your AD FS service most likely runs as a group managed service account. A computer account that an attacker controls ends in `$` too. The [DCSync page](https://detection.studio/docs/deeper/dcsync) makes the same case for replication rights.
 
 ```sigma live focus="7-11"
 title: AD FS DKM secret read
@@ -106,14 +106,14 @@ filter:
   condition: not adfs_service
 ```
 
-Mandiant points out that an attacker with control of the AD FS configuration can add an ACE to the DKM container for a group such as Domain Users. Review the container's ACL after any alert. Track it in the same [CI job](https://detection.studio/docs/detection-as-code/deployment) that ships the filter.
+Review the DKM container's ACL after any alert, and track it in the same [CI job](https://detection.studio/docs/detection-as-code/deployment) that ships the filter. Mandiant points out that an attacker with control of the AD FS configuration can add an ACE for a group such as Domain Users.
 
 > [!WARNING] Auditing the container is the work
 > Without the audit ACE this rule converts, deploys and stays green forever. After you add the ACE, [read the secret yourself](#prevention-and-testing) and confirm the 4662 reaches your SIEM.
 
 ## Hunting tips
 
-**Federation trust changes.** An attacker with Global Administrator rights can skip AD FS and add their own federated domain, the "Azure AD backdoor" in Mandiant's list. Microsoft recommends alerting on two Entra audit activities, and the rule below covers both. It reads the same `auditlogs` source as the [OAuth consent](https://detection.studio/docs/deeper/oauth-consent) rules, so ship them together.
+**Federation trust changes.** An attacker with Global Administrator rights can skip AD FS and add their own federated domain, the "Azure AD backdoor" in Mandiant's list. Microsoft recommends alerting on two Entra audit activities. The rule below covers both. It reads the same `auditlogs` source as the [OAuth consent](https://detection.studio/docs/deeper/oauth-consent) rules, so ship them together.
 
 ```sigma live focus="6-10"
 title: Entra domain federation changed
@@ -144,7 +144,7 @@ auditpol /set /subcategory:"Application Generated" /success:enable /failure:enab
 
 `Set-AdfsProperties -AuditLevel` defaults to Basic, which still logs 1200 and 1202. Write this hunt as a SIEM join on user and a 10-minute window, as Sigma correlations can't express "absent".
 
-**Other ways to the certificate.** The DKM read is one half of the theft, and the encrypted certificate is the other.
+**Other ways to the certificate.** The DKM read is one half of the theft. Watch the five routes to the certificate below as well.
 
 | Path to the certificate | Evidence | Extra logging needed |
 | --- | --- | --- |
@@ -154,11 +154,11 @@ auditpol /set /subcategory:"Application Generated" /success:enable /failure:enab
 | Run AADInternals on the AD FS server | `Export-AADIntADFSCertificates` in PowerShell script block logs | Script block logging, event 4104 |
 | Load a backdoor in the AD FS service | `C:\Windows\ADFS\version.dll` loaded by `Microsoft.IdentityServer.ServiceHost.exe` (FoggyWeb) | Sysmon image loads |
 
-**Entra Identity Protection.** The `tokenIssuerAnomaly` risk detection flags SAML tokens whose claims look unusual for your issuer. It arrives as a risk event, so route it through the same queue as your AD FS alerts.
+**Entra Identity Protection.** The `tokenIssuerAnomaly` risk detection flags SAML tokens whose claims look unusual for your issuer. It arrives as a risk event. Route it through the same queue as your AD FS alerts.
 
 ## Prevention and testing
 
-Keep the token signing key in a hardware security module (HSM), which [Microsoft recommends](https://github.com/MicrosoftDocs/windowsserverdocs/blob/main/WindowsServerDocs/identity/ad-fs/deployment/Best-Practices-Securing-AD-FS.md) for AD FS. The key can't leave the module, so an attacker who steals both the configuration database and the DKM secret from your domain still has nothing to sign a forged token with. Moving sign-in to Entra ID retires the farm.
+Keep the token signing key in a hardware security module (HSM), which [Microsoft recommends](https://github.com/MicrosoftDocs/windowsserverdocs/blob/main/WindowsServerDocs/identity/ad-fs/deployment/Best-Practices-Securing-AD-FS.md) for AD FS. The key can't leave the module. An attacker who steals both the configuration database and the DKM secret from your domain still has nothing to sign a forged token with. Moving sign-in to Entra ID retires the farm.
 
 To test the audit ACE, read the secret with an administrator account that isn't the AD FS service account. `Select-Object Name` keeps the value off your screen and out of transcripts.
 
@@ -168,7 +168,7 @@ $query = @{ LDAPFilter = '(objectClass=contact)'; Properties = 'thumbnailPhoto' 
 Get-ADObject -SearchBase $dkm @query | Select-Object Name
 ```
 
-Test the federation rule in a spare tenant, because changing a live domain locks its users out.
+Test the federation rule in a spare tenant. Changing a live domain locks its users out.
 
 ## Recordings in Labs
 
@@ -199,3 +199,5 @@ Test the federation rule in a spare tenant, because changing a live domain locks
 - [Microsoft: AD FS troubleshooting, events and logging](https://learn.microsoft.com/en-us/windows-server/identity/ad-fs/troubleshooting/ad-fs-tshoot-logging)
 - [ASD: Detecting and mitigating Active Directory compromises](https://www.cyber.gov.au/business-government/detecting-responding-to-threats/detecting-and-mitigating-active-directory-compromises)
 - [ATT&CK T1606.002: SAML Tokens](https://attack.mitre.org/techniques/T1606/002/)
+- [Mandiant: Recovering Active ADFS Signing Keys via Machine DPAPI](https://cloud.google.com/blog/topics/threat-intelligence/recovering-active-adfs-signing-keys-machine-dpapi/)
+- [Splunk: Golden SAML, SolarWinds Continued](https://www.splunk.com/en_us/blog/security/a-golden-saml-journey-solarwinds-continued.html)

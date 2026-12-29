@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/coverage
 
-A technique is covered only where attackers use it, a log you collect records it, and a rule you run matches that log. Each of the three can shrink without raising an error, and an ATT&CK heat map built from rule tags measures only the third.
+A technique is covered only where attackers use it, a log you collect records it, and a rule you run matches that log. Each of the three can shrink without raising an error. An ATT&CK heat map built from rule tags measures only the third.
 
 <CoverageExplorer />
 
-The three circles below and the log source count are the cheapest checks on coverage, and three articles take each part further.
+The three circles below and the log source count are the cheapest checks on coverage. Three articles take each part further.
 
 | Article | Question it answers |
 | --- | --- |
@@ -31,7 +31,7 @@ Turn on a failure below and the centre shrinks with no error raised.
 
 ## Rule log sources received
 
-`sigma analyze logsource` counts rules per log source. Output for a folder of Windows rules:
+A count of rules per log source shows which rules depend on a log you may not collect. `sigma analyze logsource` prints one, here for a folder of Windows rules:
 
 ```text
 Logsource                 | Overall | Critical | High | Medium | Low | Informational | None
@@ -42,7 +42,7 @@ process_access            | 23      | 0        | 18   | 4      | 1   | 0        
 dns_query                 | 23      | 1        | 5    | 13     | 4   | 0             | 0
 ```
 
-The 23 `process_access` rules need Sysmon event 10. On hosts without it they deploy, run on schedule and cannot fire. Run the count on the rule folder, then run this hand-written Splunk search over the last seven days, where a category that has rules and a count of zero hosts is the "rule, no log" region.
+On hosts without Sysmon event 10, the 23 `process_access` rules deploy, run on schedule and cannot fire. Run the count on the rule folder, then run this hand-written Splunk search over the last seven days, where a category that has rules and a count of zero hosts is the "rule, no log" region.
 
 ```bash
 sigma analyze logsource - rules/windows/
@@ -56,7 +56,7 @@ index=* earliest=-7d
 | stats dc(host) AS hosts count BY source EventCode
 ```
 
-The same check runs on any platform. Count hosts per table, data stream or stream selector over the last seven days. [Scoping ATT&CK](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique) maps techniques to the sources that record them, and [Source and field validation](https://detection.studio/docs/data-quality/validation) alerts when a source that used to arrive stops.
+On any other platform, count hosts per table, data stream or stream selector over the same seven days. [Scoping ATT&CK](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique) maps techniques to the sources that record them, and [Source and field validation](https://detection.studio/docs/data-quality/validation) alerts when a source that used to arrive stops.
 
 ## References
 

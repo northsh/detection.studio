@@ -18,7 +18,7 @@ Source: https://detection.studio/docs/deeper/office-child-processes
 
 ## Office as a parent process
 
-A phishing document still needs to run something, and the cheapest way to do that from a macro is `Shell` or `CreateObject("WScript.Shell").Run`. Both make the Office process the parent of whatever runs next, so `WINWORD.EXE` starting `powershell.exe` is rare enough on most estates to justify a high severity. Red teams put a lot of effort into breaking the parent link.
+`WINWORD.EXE` starting `powershell.exe` is rare enough on most estates to justify a high severity. The cheapest way for a macro to run something is `Shell` or `CreateObject("WScript.Shell").Run`, and both make the Office process the parent of whatever runs next. Red teams put a lot of effort into breaking that parent link.
 
 | Operator's launch method | Parent of the payload | What still catches it |
 | --- | --- | --- |
@@ -28,11 +28,11 @@ A phishing document still needs to run something, and the cheapest way to do tha
 | COM `ShellWindows` or `ShellBrowserWindow` | `explorer.exe` | Office loading the WMI or COM scripting DLLs, as a hunt |
 | An XLL add-in or a DLL loaded in process | None, the code runs inside Excel | Image loads and network connections from `EXCEL.EXE` |
 
-The first two rows are the ones a commodity loader uses, and they are what this page's rule covers. The last three are what a red team switches to once they have seen your rule fire in an earlier exercise. The WMI row is the cheapest, as it's a one-line change to the macro, and its `WmiPrvSE.exe` parent is easy to alert on.
+This page's rule covers the first two rows, which are the ones a commodity loader uses. The last three are what a red team switches to once they have seen your rule fire in an earlier exercise. The WMI row is the cheapest, as it's a one-line change to the macro, and its `WmiPrvSE.exe` parent is easy to alert on.
 
 ## Common rule failures
 
-This is a cut-down [Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml), with the parent list trimmed to the three apps you'd think of first.
+The rule below is a cut-down [Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml), with the parent list trimmed to the three apps you'd think of first.
 
 ```sigma live exercise focus="7-11"
 title: Office application starts a script host or LOLBin
@@ -67,14 +67,14 @@ level: high
 ]
 ```
 
-Two of the attacks get through. Before reading on, try to change the rule so that the Outlook launch and the renamed `rundll32.exe` both match, without matching the print helper.
+The Outlook launch and the renamed `rundll32.exe` get through. Before reading on, try to change the rule so that both match, without matching the print helper.
 
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
 > Outlook belongs in the parent list, along with OneNote. OneNote became a favourite carrier in early 2023, after Microsoft started blocking macros in files from the internet in 2022. `OriginalFileName` catches the renamed binary. It comes from the file's version resource and survives a rename. The [renamed binaries](https://detection.studio/docs/deeper/renamed) page covers why that field is worth adding to every LOLBin rule.
 >
-> Contoso's finance team has one workbook whose macro runs a month-end PowerShell script installed under `C:\Program Files\Contoso\Finance`. The filter excludes that exact command line. An attacker who can reproduce it character for character would be running the finance team's own script, and only an administrator can change that script.
+> The filter excludes one exact command line, a month-end PowerShell script that a Contoso finance workbook runs from `C:\Program Files\Contoso\Finance`. An attacker who can reproduce it character for character would be running the finance team's own script, and only an administrator can change that script.
 
 ```sigma live focus="8-14,16-35"
 title: Office application starts a script host or LOLBin
@@ -141,7 +141,7 @@ filter:
   condition: not selection
 ```
 
-The attacker who appends a second command to the approved one still fires. The filter compares the whole command line and does not look for the script name inside it.
+An attacker who appends a second command to the approved one still sets off the rule, because the filter compares the whole command line.
 
 ## Hiding the parent with WMI
 
@@ -172,13 +172,13 @@ level: low
 ]
 ```
 
-Image loads are expensive to collect, and many Sysmon configurations only log them for a short list of processes, so if yours does not include the Office binaries, this hunt cannot run and the WMI rule is your only coverage.
+The `wbemdisp.dll` hunt needs image loads from the Office binaries, and many Sysmon configurations only log them for a short list of processes, as they are expensive to collect. Without them, the WMI rule is your only coverage.
 
 ## Severity and blocking
 
 The fixed rule stays at high and goes to a person. A hit is usually a phishing document or a business macro the security team should know about. Microsoft's attack surface reduction rule "Block all Office applications from creating child processes" stops the same tree for Word, Excel, PowerPoint, OneNote and Access before it runs, so where it is in block mode this rule becomes a check that the block is still on. Outlook has a rule of its own, "Block Office communication application from creating child processes". Where it only audits, which is common on finance and legal machines with old workbooks, this rule is the control.
 
-Since Microsoft blocked macros in files from the internet, many phishing campaigns moved to disk images and shortcut files, which do not start Office.
+Phishing that arrives as a disk image or a shortcut file does not start Office, so these rules miss it. Many campaigns moved to that route after Microsoft blocked macros in files from the internet.
 
 - [ISO and LNK delivery](https://detection.studio/docs/deeper/iso-lnk-delivery): Delivery through disk images and shortcut files.
 
@@ -190,7 +190,7 @@ To catch payloads your LOLBin list doesn't name, add a second selection for any 
 
 ## Testing with Atomic Red Team
 
-This [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) needs Word on the host. It runs a macro that writes a batch file to the temp folder and starts it with `cmd.exe`, so the rule should alert on Word as the parent. If the ASR rule is in block mode, Defender stops `cmd.exe` and logs its own event in place of the alert.
+With Word on the host, this [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) runs a macro that writes a batch file to the temp folder and starts it with `cmd.exe`. The rule should alert on Word as the parent. If the ASR rule is in block mode, Defender stops `cmd.exe` and logs its own event in place of the alert.
 
 ```powershell
 $guid = '9215ea92-1ded-41b7-9cd6-79f9a78397aa'
@@ -221,3 +221,4 @@ Invoke-AtomicTest T1204.002 -TestGuids $guid -Cleanup
 - [ATT&CK T1566.001: Spearphishing Attachment](https://attack.mitre.org/techniques/T1566/001/)
 - [Proofpoint: How threat actors are adapting to a post-macro world](https://www.proofpoint.com/us/blog/threat-insight/how-threat-actors-are-adapting-post-macro-world)
 - [SigmaHQ: Network Connection Initiated By Eqnedt32.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_eqnedt.yml)
+- [CrowdStrike: OneNote to Rule them All, eCrime Adversaries Adopt OneNote for Distribution](https://www.crowdstrike.com/en-us/blog/qakbot-ecrime-campaign-leverages-microsoft-onenote-for-distribution/)
