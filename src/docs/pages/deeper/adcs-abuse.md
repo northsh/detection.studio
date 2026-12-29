@@ -73,7 +73,7 @@ The rule catches Certipy, misses Certify and the relay, and pages you for the we
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Watch the logon instead. Event 4887 can't show a CSR extension SAN. Certipy, Certify and the relay all lead to a certificate that gets traded for a ticket. The domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only. You'll want users too, as ESC1 targets `administrator`.
+> Watch the logon instead. Some CAs leave a CSR extension SAN out of event 4887, and others write it to a `SubjectAlternativeName` field, so look for that field in your own 4887 events. Certipy, Certify and the relay all lead to a certificate that gets traded for a ticket. The domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only. You'll want users too, as ESC1 targets `administrator`.
 
 ```sigma live focus="7-13"
 title: Kerberos TGT requested with a certificate

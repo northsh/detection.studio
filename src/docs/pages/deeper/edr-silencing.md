@@ -74,7 +74,7 @@ A fork beats the name match by changing one string constant in EDRSilencer's sou
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Match what the filter does instead of what it's called. EDRSilencer and its forks need an added filter (`%%16384`), a block action (`%%16389`), the ALE Connect layer and an application ID condition, whose GUID `d78e1e87-8644-4ea5-9437-d809ecefc971` appears in plain text at the start of `Conditions`. The rule also accepts the rendered strings `Add` and `Block`, which some collectors write in place of the message codes.
+> Match what the filter does instead of what it's called. EDRSilencer and its forks need an added filter (`%%16384`), a block action (`%%16389`), the ALE Connect layer and an application ID condition, whose GUID `d78e1e87-8644-4ea5-9437-d809ecefc971` appears in plain text at the start of `Conditions`. The rule also accepts the rendered strings `Add` and `Block`, which some collectors write in place of the message codes. Published samples show the v4 layer name, so check a v6 filter in your own 5447 events.
 
 ```sigma live focus="7-17"
 title: Outbound block filter added for one application
