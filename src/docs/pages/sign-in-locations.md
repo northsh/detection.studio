@@ -13,6 +13,9 @@ badges: ["impossible travel", "ASN", "sessions", "pipelines"]
 
 Impossible travel compares two sign-ins and asks whether a person could have covered the distance. VPNs and phone networks break it daily, and an attacker who rents an address near the victim passes. In the [Midnight Blizzard](/docs/advanced/midnight-blizzard) intrusion, the password spray came from residential proxies. A session that changes network is a stronger sign, because a browser cookie should stay on the device it was issued to.
 
+> [!NOTE] Test the queries on your own data
+> The Splunk and ES|QL queries on this page haven't been run on a live system. Try each one over a week of sign-ins before you schedule it.
+
 ## Location fields in SaaS logs
 
 Check what the log already carries before you add a lookup. Okta and Entra ID resolve the address themselves.
