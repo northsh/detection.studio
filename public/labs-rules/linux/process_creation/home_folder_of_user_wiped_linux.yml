@@ -1,0 +1,28 @@
+title: Home Folder of User Wiped - Linux
+id: dca144c3-f903-4b4e-a8ae-dbd282487a21
+status: experimental
+description: Detects a command that deletes a whole home folder, or searches it for every file the user may write in order to destroy it. Worms in npm packages
+  do this when a stolen token is revoked or nothing can be stolen.
+references:
+- https://socket.dev/blog/sandworm-mode-npm-worm-ai-toolchain-poisoning
+- https://socket.dev/blog/popular-npm-packages-in-the-keyv-and-cacheable-namespaces-compromised-in-active-supply-chain
+- https://www.wiz.io/blog/mini-shai-hulud-strikes-again-tanstack-more-npm-packages-compromised
+- https://attack.mitre.org/techniques/T1485/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.impact
+- attack.t1485
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_rm:
+    CommandLine|re: (^|[\s;&|/"'])rm\s+(-\S+\s+)*(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\s+(-\S+\s+)*["']?(~|\$HOME|\$\{HOME\}|/root|/home/(\*|[^/\s"'*]+))(/|/\*|/\.\*)?["']?(\s|;|&|$)
+  selection_find:
+    CommandLine|re: (^|[\s;&|/"'])find\s+["']?(~|\$HOME|\$\{HOME\}|/root|/home/[^/\s"']+)/?["']?\s.*-writable.*(-delete|-print0|-exec(dir)?\s+(/usr/bin/|/bin/)?(shred|rm|unlink))
+  condition: 1 of selection_*
+falsepositives:
+- Administrators removing the home folder of an account that is gone
+- Clean-up of short-lived accounts in build images
+level: medium

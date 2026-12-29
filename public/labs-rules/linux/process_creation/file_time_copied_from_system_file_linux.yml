@@ -7,8 +7,9 @@ references:
 - https://www.synacktiv.com/publications/linkpro-analyse-dun-rootkit-ebpf.html
 - https://www.sysdig.com/blog/unc5174-chinese-threat-actor-vshell
 - https://attack.mitre.org/techniques/T1070/006/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
+modified: '2026-12-29'
 tags:
 - attack.stealth
 - attack.t1070.006
@@ -23,4 +24,4 @@ detection:
   condition: 1 of selection_*
 falsepositives:
 - Scripts that repackage or patch system files and keep their time
-level: medium
+level: low

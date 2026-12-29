@@ -1,0 +1,29 @@
+title: Kerberos Ticket File Copied or Packed by Command - Linux
+id: 773473a8-cc52-491f-b63c-2c9d414abc8d
+status: experimental
+description: Detects a command that copies, packs, encodes or changes the owner of a Kerberos ticket file in the temporary folder. The file is all that is needed to act as the user who signed in, on this machine or another one.
+references:
+- https://specterops.io/blog/2020/06/01/attacking-freeipa-part-iii-finding-a-path/
+- https://cloud.google.com/blog/topics/threat-intelligence/kerberos-tickets-on-linux-red-teams
+- https://raw.githubusercontent.com/swisskyrepo/InternalAllTheThings/main/docs/active-directory/ad-adds-linux.md
+- https://attack.mitre.org/techniques/T1558/005/
+- https://attack.mitre.org/techniques/T1550/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.lateral-movement
+- attack.t1558.005
+- attack.t1550.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_command:
+    CommandLine|re: '(^|[\s;|&"''(/])(cp|mv|cat|tar|zip|scp|rsync|base64|xxd|dd|install|curl|chown|setfacl)\s'
+  selection_file:
+    CommandLine|re: '/tmp/(krb5cc_|krb5\.ccache|__krb_)'
+  condition: all of selection_*
+falsepositives:
+- Batch systems, Hadoop services and login scripts that hand the ticket of a user on to a job
+level: medium

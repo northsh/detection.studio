@@ -6,7 +6,7 @@ description: Detects debugfs copying or changing a file directly on the disk dev
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.008/T1003.008.md
 - https://attack.mitre.org/techniques/T1003/008/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.credential-access

@@ -1,0 +1,49 @@
+title: Program Installed as Service From Folder Open to Programs in Security Log
+id: 6a1d0b53-2f0c-4e0e-8a55-7d1c4d5b9e02
+status: experimental
+description: 'Detects the security log''s record of a new service whose program, script or library lies in ProgramData,
+  a user profile or a temporary folder. Attackers make such a service to stay on the computer, or to run a tool once as
+  SYSTEM on another one. Unlike the system log, this record names the account and its sign-in. It needs the audit setting
+  for security system extensions. First check: the account in SubjectUserName, where its sign-in came from, and who made
+  the file.'
+references:
+  - https://thedfirreport.com/2023/12/18/lets-opendir-some-presents-an-analysis-of-a-persistent-actors-activity/
+  - https://thedfirreport.com/2022/09/26/bumblebee-round-two/
+  - https://attack.mitre.org/techniques/T1543/003/
+  - https://attack.mitre.org/techniques/T1569/002/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.execution
+  - attack.t1543.003
+  - attack.t1569.002
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_event:
+    EventID: 4697
+  selection_folder:
+    - ServiceFileName|re: (?i)^\s*\"?(\\\\\?\\|\\\?\?\\)?(([a-z]:|%SystemDrive%)(\\[^\\\"]+\\\.\.)*\\(ProgramData|PROGRA[~]3|Users|PerfLogs|te?mp|Recovery|\$Recycle\.Bin|Windows\\(Temp|Tasks|Debug|Tracing|Fonts|Media|System32\\(spool\\drivers\\color|Tasks)))\\|(%SystemRoot%|%windir%|\\SystemRoot)\\(Temp|Tasks|Debug|Tracing|Fonts|Media|System32\\(spool\\drivers\\color|Tasks))\\)
+    - ServiceFileName|re: (?i)^\s*\"?%(ProgramData|AllUsersProfile|Public|Temp|Tmp|AppData|LocalAppData|UserProfile)%
+    - ServiceFileName|re: (?i)^\s*\"?(%COMSPEC%|([a-z]:\\[^\"]*\\|%\w+%\\[^\"]*\\)?(cmd|powershell|pwsh|rundll32|regsvr32|wscript|cscript|mshta|msiexec|conhost)(\.exe)?)\"?\s+(.*[^>\s\"])?[\s\"]*((([a-z]:|%SystemDrive%)(\\[^\\\"]+\\\.\.)*\\(ProgramData|PROGRA[~]3|Users|PerfLogs|te?mp|Recovery|\$Recycle\.Bin|Windows\\(Temp|Tasks|Debug|Tracing|Fonts|Media|System32\\(spool\\drivers\\color|Tasks)))\\|(%SystemRoot%|%windir%|\\SystemRoot)\\(Temp|Tasks|Debug|Tracing|Fonts|Media|System32\\(spool\\drivers\\color|Tasks))\\)|%(ProgramData|AllUsersProfile|Public|Temp|Tmp|AppData|LocalAppData|UserProfile)%)
+    - ServiceFileName|re: (?i)^\s*\"?([a-z]:\\[^\"]*\\|%\w+%\\[^\"]*\\)?(node|pythonw?[\d.]*|javaw?)(\.exe)?\"?\s+(-\S+\s+)*\"?((([a-z]:|%SystemDrive%)(\\[^\\\"]+\\\.\.)*\\(ProgramData|PROGRA[~]3|Users|PerfLogs|te?mp|Recovery|\$Recycle\.Bin|Windows\\(Temp|Tasks|Debug|Tracing|Fonts|Media|System32\\(spool\\drivers\\color|Tasks)))\\|(%SystemRoot%|%windir%|\\SystemRoot)\\(Temp|Tasks|Debug|Tracing|Fonts|Media|System32\\(spool\\drivers\\color|Tasks))\\)|%(ProgramData|AllUsersProfile|Public|Temp|Tmp|AppData|LocalAppData|UserProfile)%)
+    - ServiceFileName|re: (?i)^\s*\"?(%COMSPEC%|([a-z]:\\[^\"]*\\|%\w+%\\[^\"]*\\)?cmd(\.exe)?)\"?\s.*(\^>|\secho\s).*(([a-z]:|%SystemDrive%)\\(ProgramData|PROGRA[~]3|Users|PerfLogs|te?mp|Windows\\Temp)\\|(%SystemRoot%|%windir%)\\Temp\\|%(ProgramData|Public|Temp|Tmp|AppData|LocalAppData|UserProfile)%)   # a command echoed into a file
+  filter_main_driver:
+    ServiceType:
+      - '0x1'
+      - '0x2'
+  filter_main_defender:
+    ServiceFileName|re: (?i)^\"?[a-z]:\\ProgramData\\Microsoft\\Windows Defender\\(Platform\\[\d.-]+|Definition Updates\\\{[0-9a-f-]+\})\\[^\\\s\"]+\.(exe|sys)\"?(\s|$)
+  # filter_optional_approved_tool: put the full path of your own agent here, and add `and not 1 of filter_optional_*` below
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Agents that distribute software and run their job as a service from ProgramData or a temporary folder
+  - The same service is reported by the rule for the system log. Only one of the two needs to be on
+  - Agents and virus scanners that keep their program in ProgramData, and the helper service of an installer that starts
+    from a temporary folder
+  - Services made with a wrapper such as nssm that Chocolatey keeps in ProgramData
+  - 'Home-made services of administrators in a folder such as C:\Temp: move them to Program Files or exclude the full path'
+level: medium

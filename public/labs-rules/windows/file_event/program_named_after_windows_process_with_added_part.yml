@@ -1,0 +1,28 @@
+title: Program Named After Windows Process With Added Part
+id: c2a599d9-fd96-491f-8d31-7de12394150c
+status: experimental
+description: Detects a program file whose name starts with that of a well-known Windows process and has another part before the ending, such as svchost.ab12c.exe. Such names pass a quick look at the process list but are never used by Windows.
+references:
+  - https://www.sophos.com/en-us/blog/nemesiis-leads-to-multiple-strains-of-ransomware
+  - https://attack.mitre.org/techniques/T1036/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.stealth
+  - attack.t1036.005
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: (?i)\\(svchost|lsass|csrss|winlogon|smss|wininit|spoolsv|taskhostw?|dllhost|conhost|w3wp|sqlservr|rundll32|sihost|runtimebroker)[._ -][a-z0-9_ -]{1,16}\.exe$
+  filter_main_windows:
+    TargetFilename|contains:
+      - \Windows\WinSxS\
+      - \$WINDOWS.~BT\
+      - \SoftwareDistribution\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Helper programs of vendors with such a name
+  - Copies that analysts or administrators make of a Windows program
+level: medium

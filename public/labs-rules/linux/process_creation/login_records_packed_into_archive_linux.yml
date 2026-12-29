@@ -7,7 +7,7 @@ description: Detects an archiving tool being given the current login records wtm
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1560.001/T1560.001.md
 - https://attack.mitre.org/techniques/T1560/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.collection

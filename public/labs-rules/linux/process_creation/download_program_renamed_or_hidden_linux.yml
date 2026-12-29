@@ -8,7 +8,7 @@ references:
 - https://unit42.paloaltonetworks.com/black-t-cryptojacking-variant/
 - https://isc.sans.edu/diary/28520
 - https://attack.mitre.org/techniques/T1036/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

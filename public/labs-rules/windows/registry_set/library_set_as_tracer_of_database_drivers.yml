@@ -8,7 +8,7 @@ references:
 - https://www.hexacorn.com/blog/2020/10/17/beyond-good-ol-run-key-part-129/
 - https://www.hexacorn.com/blog/2025/12/07/1-little-secret-of-sqlsrv32-dll/
 - https://attack.mitre.org/techniques/T1546/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

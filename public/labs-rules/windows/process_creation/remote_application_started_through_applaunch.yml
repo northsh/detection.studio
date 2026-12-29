@@ -6,7 +6,7 @@ description: Detects the start program for ClickOnce applications given a web ad
 references:
 - https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OSBinaries/Applaunch.yml
 - https://attack.mitre.org/techniques/T1127/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

@@ -8,7 +8,7 @@ references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1027/T1027.md
 - https://attack.mitre.org/techniques/T1027/
 - https://github.com/rapid7/metasploit-framework/tree/master/external/source/shellcode/windows
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.stealth

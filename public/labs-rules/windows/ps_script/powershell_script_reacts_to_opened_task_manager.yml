@@ -6,7 +6,7 @@ references:
 - https://www.huntress.com/blog/ahsaycbs-flaws-exploit
 - https://attack.mitre.org/techniques/T1564/
 - https://attack.mitre.org/techniques/T1496/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.stealth

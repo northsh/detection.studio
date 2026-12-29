@@ -8,7 +8,7 @@ references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003/T1003.md
 - https://attack.mitre.org/techniques/T1003/
 - https://learn.microsoft.com/en-us/windows/win32/api/ntsecapi/nf-ntsecapi-lsacallauthenticationpackage
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.credential-access

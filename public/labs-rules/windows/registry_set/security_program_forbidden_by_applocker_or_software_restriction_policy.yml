@@ -1,0 +1,34 @@
+title: Security Program Forbidden by AppLocker or Software Restriction Policy
+id: ab7edb0f-32a7-4f83-98cf-5f7082d81641
+status: experimental
+description: Detects a deny rule of AppLocker or of the older Software Restriction Policies that names a security
+  product. Malware such as the Azorult loader adds rules like these so that Windows itself keeps the programs of
+  the product from starting.
+references:
+- https://www.splunk.com/en_us/blog/security/applocker-rules-as-defense-evasion-complete-analysis.html
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_applocker:
+    TargetObject|contains: \SrpV2\
+    Details|re: (?i)Action="Deny".*(avast|avg\\|avira|bitdefender|carbon ?black|cbdefense|comodo|crowdstrike|cylance|cybereason|dr\.?web|elastic\\(agent|endpoint)|\beset\b|f-secure|withsecure|fortiedr|forticlient|huntress|kaspersky|malwarebytes|mcafee|trellix|norton|palo
+      ?alto|panda security|360(safe|sd|total)|huorong|qihoo|sentinel(one| ?agent)|sophos|symantec|tanium|threatlocker|trend
+      ?micro|webroot|windows defender|sysmon|msmpeng|mssense|csfalcon|mbam)
+  selection_safer:
+    TargetObject|contains:
+    - \Safer\CodeIdentifiers\0\Paths\
+    - \Safer\CodeIdentifiers\0\Hashes\
+    Details|re: (?i)(avast|avg\\|avira|bitdefender|carbon ?black|cbdefense|comodo|crowdstrike|cylance|cybereason|dr\.?web|elastic\\(agent|endpoint)|\beset\b|f-secure|withsecure|fortiedr|forticlient|huntress|kaspersky|malwarebytes|mcafee|trellix|norton|palo
+      ?alto|panda security|360(safe|sd|total)|huorong|qihoo|sentinel(one| ?agent)|sophos|symantec|tanium|threatlocker|trend
+      ?micro|webroot|windows defender|sysmon|msmpeng|mssense|csfalcon|mbam)
+  condition: 1 of selection_*
+falsepositives:
+- Companies that forbid an old or unwanted security product while they move to another one
+level: high

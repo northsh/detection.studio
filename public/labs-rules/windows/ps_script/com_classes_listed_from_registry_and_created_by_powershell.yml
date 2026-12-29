@@ -7,7 +7,7 @@ description: Detects a PowerShell script that reads class identifiers from the C
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1012/T1012.md
 - https://attack.mitre.org/techniques/T1012/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.discovery

@@ -5,7 +5,7 @@ description: 'Detects the worker process of a web server opening a connection to
 references:
 - https://attack.mitre.org/techniques/T1090/001/
 - https://attack.mitre.org/techniques/T1505/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.command-and-control

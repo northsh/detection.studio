@@ -9,7 +9,7 @@ references:
 - https://www.group-ib.com/blog/pam-harvesting-insight/
 - https://www.microsoft.com/en-us/security/blog/?p=130622
 - https://attack.mitre.org/techniques/T1556/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

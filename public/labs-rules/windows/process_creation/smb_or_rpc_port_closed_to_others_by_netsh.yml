@@ -6,7 +6,7 @@ references:
 - https://www.sophos.com/en-us/blog/lemon_duck-cryptominer-targets-cloud-apps-linux
 - https://www.zscaler.com/blogs/security-research/recent-bulehero-botnet-payload
 - https://attack.mitre.org/techniques/T1686/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

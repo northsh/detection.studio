@@ -4,7 +4,7 @@ status: experimental
 description: Detects a PowerShell script that starts the SSH service of a VMware ESXi host. SSH is off by default; attackers turn it on to encrypt the virtual machines from the host itself.
 references:
 - https://attack.mitre.org/techniques/T1021/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.lateral-movement

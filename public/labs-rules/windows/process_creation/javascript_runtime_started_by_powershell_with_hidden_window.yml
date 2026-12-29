@@ -1,0 +1,50 @@
+title: JavaScript Runtime Started by PowerShell With Hidden Window
+id: 559bf65a-19fb-47c2-bfe5-2ae989b00416
+status: experimental
+description: Detects PowerShell, started without a visible window, running a script file with Node.js, Bun or Deno. Malware from npm packages writes such
+  a command into the Run key, so that its JavaScript implant returns at every sign-in.
+references:
+- https://www.microsoft.com/en-us/security/blog/2026/06/17/postinstall-payload-inside-mastra-npm-supply-chain-compromise/
+- https://socket.dev/blog/mastra-npm-packages-compromised
+- https://attack.mitre.org/techniques/T1547/001/
+- https://attack.mitre.org/techniques/T1564/003/
+- https://attack.mitre.org/techniques/T1059/007/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.execution
+- attack.t1547.001
+- attack.t1564.003
+- attack.t1059.007
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  selection_hidden:
+    ParentCommandLine|re: (?i)\s[-/]w[a-z]*[\s:]+["\']?(h|hi|hid|hidd|hidde|hidden|1)\b
+  selection_img:
+  - Image|endswith:
+    - \node.exe
+    - \bun.exe
+    - \deno.exe
+  - OriginalFileName:
+    - node.exe
+    - bun.exe
+    - deno.exe
+  selection_script:
+    CommandLine|re: (?i)\.(js|cjs|mjs|ts)(["'\s]|$)
+  filter_main_npm:
+    CommandLine|contains:
+    - \npm-cli.js
+    - \npx-cli.js
+    - \node_modules\
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Background services, helpers of developer tools and tray programs written in JavaScript that are started this way
+level: medium

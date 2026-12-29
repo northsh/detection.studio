@@ -47,6 +47,7 @@ const PRODUCTS: Record<string, string> = {
   macos: "macOS",
   m365: "Microsoft 365",
   github: "GitHub",
+  gitlab: "GitLab",
   opencanary: "OpenCanary",
   rpc_firewall: "RPC Firewall",
   jvm: "Java",

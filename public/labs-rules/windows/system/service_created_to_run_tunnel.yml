@@ -1,0 +1,31 @@
+title: Service Created to Run Tunnel
+id: 07ed6893-67f5-483d-ac19-3080c04f1247
+status: experimental
+description: Detects a new service whose command line starts a tunnel to the outside, with Cloudflare, an editor, SSH or a relay program, whatever the file is called. Ransomware crews set such services on servers to come back when they like.
+references:
+- https://www.huntress.com/blog/velociraptor-misuse-part-two-eye-of-the-storm
+- https://www.sophos.com/en-gb/blog/ungentlemanly-behavior-insights-into-a-ransomware-operation
+- https://thedfirreport.com/2026/06/29/from-bing-search-to-ransomware-bumblebee-and-adaptixc2-deliver-akira-3/
+- https://www.sophos.com/en-us/blog/velociraptor-incident-response-tool-abused-for-remote-access
+- https://attack.mitre.org/techniques/T1543/003/
+- https://attack.mitre.org/techniques/T1572/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.command-and-control
+- attack.t1543.003
+- attack.t1572
+logsource:
+  product: windows
+  service: system
+detection:
+  selection_event:
+    Provider_Name: Service Control Manager
+    EventID: 7045
+  selection_tunnel:
+    ImagePath|re: (?i)(\stunnel\s+(.*\s)?(run\b|--(url|token|name|accept-server-license-terms|cli-data-dir)|service\s+internal-run)|\bssh(\.exe)?"?\s.*\s-\w*R[\s\d*:]|\s-[LF][\s=]*(socks5?|rtcp|relay\S*)://|\sR:(\S+:)?(socks|\d+)|\s-s\s+(ssocksd|rssocks|lcx_slave)\b|-tunnel-token\b)
+  condition: all of selection_*
+falsepositives:
+- Administrators who publish internal services through a tunnel of the company
+level: medium

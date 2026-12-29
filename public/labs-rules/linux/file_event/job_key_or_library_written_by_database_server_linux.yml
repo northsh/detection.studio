@@ -8,7 +8,7 @@ references:
 - https://securitylabs.datadoghq.com/articles/redisraider-weaponizing-misconfigured-redis/
 - https://www.aquasec.com/blog/headcrab-attacks-servers-worldwide-with-novel-state-of-art-redis-malware/
 - https://attack.mitre.org/techniques/T1190/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

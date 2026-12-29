@@ -1,0 +1,27 @@
+title: Disk Files of Hyper-V Machines Found and Detached by PowerShell
+id: a96e8d3b-fb99-4edd-af64-e781d879c592
+status: experimental
+description: Detects a PowerShell command that detaches the disk files of virtual machines. Ransomware does this so that the files are no longer in use and can be encrypted.
+references:
+- https://thedfirreport.com/2025/05/19/another-confluence-bites-the-dust-falling-to-elpaco-team-ransomware/
+- https://attack.mitre.org/techniques/T1489/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.t1489
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_list:
+    CommandLine|contains:
+    - Get-VHD
+    - Get-VM
+    - .vhd
+  selection_detach:
+    CommandLine|re: (?i)\b(Dismount-DiskImage|Dismount-VHD)\b
+  condition: all of selection_*
+falsepositives:
+- Administrators, image builders and backup scripts that detach a virtual disk after use
+level: medium

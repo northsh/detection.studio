@@ -6,7 +6,7 @@ description: Detects a script that writes a protocol or name space provider into
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1205.002/T1205.002.md
 - https://attack.mitre.org/techniques/T1205/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1205.002

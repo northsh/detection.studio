@@ -7,7 +7,7 @@ description: Detects Java started with a foreign library as agent while other pr
 references:
 - https://www.sysdig.com/blog/attacker-exploits-misconfigured-ai-tool-to-run-ai-generated-payload
 - https://attack.mitre.org/techniques/T1055/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

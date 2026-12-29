@@ -1,0 +1,32 @@
+title: Session Variables or Start Script of Desktop User Written by Script - Linux
+id: dd4510a4-5d8e-4f9a-a017-2f06b3aaa5af
+status: experimental
+description: Detects a script or command-line tool writing a file that sets variables for all programs of a user session, or a script that the KDE Plasma desktop runs at login or logout. Intruders use both to have a malicious plug-in or library loaded into programs that the user starts.
+references:
+- https://man7.org/linux/man-pages/man5/environment.d.5.html
+- https://www.rapid7.com/db/modules/exploit/multi/persistence/kate_plugin/
+- https://attack.mitre.org/techniques/T1546/
+- https://attack.mitre.org/techniques/T1574/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546
+- attack.t1574
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|re: /\.config/(environment\.d/[^/]+\.conf|plasma-workspace/(env|shutdown)/[^/]+)$
+  selection_writer:
+  - Image|re: /(sh|bash|dash|zsh|ksh|busybox|tee|curl|wget|nc|ncat|socat|node|bun|deno|(python|perl|ruby|php|lua)[\d.]*)$
+  - Image|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+  condition: all of selection_*
+falsepositives:
+- Scripts that set up the workplace of a developer (dotfiles)
+level: medium

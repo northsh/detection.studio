@@ -8,7 +8,7 @@ references:
 - https://github.com/vxunderground/VXUG-Papers/tree/main/The%20Persistence%20Series/Commandeering%20Context%20Menu%20Entries
 - https://www.hexacorn.com/blog/2018/07/29/beyond-good-ol-run-key-part-82/
 - https://attack.mitre.org/techniques/T1546/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

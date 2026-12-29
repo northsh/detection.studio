@@ -6,7 +6,7 @@ references:
 - https://specterops.io/blog/2025/06/25/untrustworthy-trust-builders-account-operators-replicating-trust-attack-aorta/
 - https://attack.mitre.org/techniques/T1484/002/
 - https://attack.mitre.org/techniques/T1558/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.privilege-escalation

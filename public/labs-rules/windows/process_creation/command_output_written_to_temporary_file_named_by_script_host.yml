@@ -8,7 +8,7 @@ references:
 - https://attack.mitre.org/techniques/T1059/003/
 - https://attack.mitre.org/techniques/T1059/007/
 - https://attack.mitre.org/techniques/T1074/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.execution

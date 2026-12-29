@@ -1,0 +1,34 @@
+title: Copy of Windows Core Library Loaded From Other Folder
+id: 002ace0b-7c38-4420-8d9a-76049124a407
+status: experimental
+description: Detects ntdll.dll loaded from another place than the Windows folder, under any name. Loaders make a copy of the library and call its functions, because security software watches only the original in memory.
+references:
+- https://www.esentire.com/blog/esentire-threat-intelligence-malware-analysis-mars-stealer
+- https://attack.mitre.org/techniques/T1106/
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.execution
+- attack.defense-impairment
+- attack.t1106
+- attack.t1685
+logsource:
+  product: windows
+  category: image_load
+detection:
+  selection:
+  - OriginalFileName: ntdll.dll
+  - ImageLoaded|endswith: \ntdll.dll
+  filter_main_windows:   # the original, its 32-bit and ARM versions, and the store of Windows updates
+    ImageLoaded|contains:
+    - \Windows\System32\
+    - \Windows\SysWOW64\
+    - \Windows\SysArm32\
+    - \Windows\SyChpe32\
+    - \Windows\WinSxS\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Analysis and debugging tools that open a copy of the library
+- Programs for Linux compatibility layers and emulators
+level: high

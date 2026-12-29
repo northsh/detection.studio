@@ -1,0 +1,65 @@
+title: Fake Compression Helper in a User Folder Started by an Archive or Search Tool
+id: 3b6f5838-acba-410c-9070-260d1a5fb216
+status: experimental
+description: Detects a program with the name of a compression tool that runs from a folder of the user and was started
+  by tar, zip or ripgrep. These tools look up their helpers by name, so a planted file with the right name runs
+  in their place.
+references:
+- https://www.hexacorn.com/blog/2021/05/02/throwing-a-lolbin-tar-ball/
+- https://www.hexacorn.com/blog/2026/10/25/ripgrep-as-a-lolbin/
+- https://www.hexacorn.com/blog/2017/12/13/living-off-the-land-vmware-tools-zip-exe/
+- https://attack.mitre.org/techniques/T1202/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1202
+- attack.t1036.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+    - \tar.exe
+    - \rg.exe
+    - \zip.exe
+  selection_child:
+    Image|endswith:
+    - \bzip2.exe
+    - \gzip.exe
+    - \xz.exe
+    - \lzma.exe
+    - \lz4.exe
+    - \lzop.exe
+    - \lzip.exe
+    - \lrzip.exe
+    - \grzip.exe
+    - \zstd.exe
+    - \brotli.exe
+    - \uncompress.exe
+    - \unzip.exe
+  selection_path:
+    Image|contains:
+    - \Users\
+    - \ProgramData\
+    - \Windows\Temp\
+    - \PerfLogs\
+    - \Temp\
+  filter_main_packages:
+    Image|contains:
+    - \scoop\
+    - \miniconda
+    - \anaconda
+    - \AppData\Local\Programs\Git\
+    - \chocolatey\
+    - \miniforge
+    - \mambaforge
+    - \.conda\
+    - \msys64\
+    - \Microsoft\WinGet\
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Users who keep real compression tools in their own folder
+level: medium

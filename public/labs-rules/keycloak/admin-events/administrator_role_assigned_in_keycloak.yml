@@ -4,7 +4,7 @@ status: experimental
 description: Detects a Keycloak role that can manage users, clients or the realm being given to a user, group or service account.
 references:
 - https://www.keycloak.org/docs/latest/server_admin/#auditing-admin-events
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.privilege-escalation

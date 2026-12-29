@@ -1,0 +1,25 @@
+title: Folder Open to Users Put First in Search Path of Computer
+id: 15557bbd-905a-5147-909f-4aaad6bc21bb
+status: experimental
+description: Detects the search path of the whole computer being set so that it begins with a folder that users can write to. Windows looks there first, so a program put there runs in place of the real one, also for administrators and services.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1574.007/T1574.007.md
+- https://attack.mitre.org/techniques/T1574/007/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1574.007
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|re: (?i)\\Control\\Session Manager\\Environment\\Path$
+    Details|re: (?i)^"?(?:[A-Z]:\\(?:ProgramData|Users|Temp|Windows\\Temp|PerfLogs)\\|%(?:TEMP|TMP|APPDATA|LOCALAPPDATA|PUBLIC|ProgramData)%)
+  condition: selection
+falsepositives:
+- Developer tools and package managers that put their folder first
+level: medium

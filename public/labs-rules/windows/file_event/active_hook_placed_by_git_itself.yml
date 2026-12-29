@@ -1,0 +1,25 @@
+title: Active Hook Placed by Git Itself
+id: 64ae4232-e9ff-44da-9be1-996d43801d2e
+status: experimental
+description: Detects Git for Windows writing an active hook into its own folder. A clone never brings hooks along, only inactive samples. Projects that abuse a flaw in the handling of links and submodules get their hook written this way and run during the clone.
+references:
+- https://socket.dev/glossary/git.md
+- https://securitylabs.datadoghq.com/articles/git-arbitrary-file-write/
+- https://attack.mitre.org/techniques/T1203/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.t1203
+- attack.t1195.002
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    Image|endswith: \git.exe
+    TargetFilename|re: (?i)\\\.git\\(modules\\.+\\)?hooks\\(applypatch-msg|pre-applypatch|post-applypatch|pre-commit|pre-merge-commit|prepare-commit-msg|commit-msg|post-commit|pre-rebase|post-checkout|post-merge|pre-push|pre-receive|update|post-receive|post-update|reference-transaction|post-rewrite|post-index-change)$
+  condition: selection
+falsepositives:
+- Developers or companies that have hooks copied into every new project from a template folder
+level: medium

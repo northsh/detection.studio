@@ -1,0 +1,44 @@
+title: Script of NuGet Package Downloads or Starts Program
+id: 79d4a06b-0939-46e6-b33b-b4e864e63b28
+status: experimental
+description: Detects an install or start script of a NuGet package, known by the variables that Visual Studio hands to
+  it, which also downloads, decodes or starts something or loosens the rules for scripts. Visual Studio runs init.ps1
+  without asking when a package is installed or its solution is opened. Real packages mostly just change project settings there.
+references:
+  - https://thehackernews.com/2023/03/rogue-nuget-packages-infect-net.html
+  - https://attack.mitre.org/techniques/T1195/001/
+  - https://attack.mitre.org/techniques/T1059/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.initial-access
+  - attack.execution
+  - attack.t1195.001
+  - attack.t1059.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_nuget:
+    ScriptBlockText|re: (?i)param\s*\(\s*\$installPath\s*,\s*\$toolsPath\b
+  selection_action:
+    - ScriptBlockText|contains:
+        - DownloadFile
+        - DownloadString
+        - DownloadData
+        - Invoke-WebRequest
+        - Invoke-RestMethod
+        - Start-BitsTransfer
+        - FromBase64String
+        - Set-ExecutionPolicy
+        - Invoke-Expression
+        - Add-MpPreference
+        - ShellExecute
+        - '[Reflection.Assembly]::Load('
+        - System.Net.Sockets
+        - WindowStyle Hidden
+    - ScriptBlockText|re: (?i)\b(iex|iwr|irm)\b\s*[(\'"$h]
+  condition: all of selection_*
+falsepositives:
+  - Packages that fetch a separate tool while they are installed
+level: medium

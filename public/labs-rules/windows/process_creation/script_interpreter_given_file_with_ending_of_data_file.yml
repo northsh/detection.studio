@@ -1,0 +1,50 @@
+title: Script Interpreter Given File With Ending of Data File
+id: 802644d1-1359-4f9f-a007-f0ab3f0bca06
+status: experimental
+description: Detects Node.js, Bun, Deno, Python, Lua or PHP on Windows running a file with the ending of a data file, picture or document instead of a script. Malware brings a clean, signed interpreter along and hides its code in such a file, so neither the program nor the file stands out. No report shows Bun or Deno in this role; they are our extension.
+references:
+- https://www.huntress.com/blog/potemkin-loader-rmmproject-clickfix-attack
+- https://asec.ahnlab.com/en/89551/
+- https://www.genians.co.kr/en/blog/threat_intelligence/narwhalrat
+- https://research.checkpoint.com/2026/impersonation-click-hijacking-and-tds-inside-a-malware-distribution-ecosystem/
+- https://thedfirreport.com/2025/07/14/kongtuke-filefix-leads-to-new-interlock-rat-variant/
+- https://cloud.google.com/blog/topics/threat-intelligence/analyzing-cornflake-v3-backdoor
+- https://attack.mitre.org/techniques/T1036/008/
+- https://attack.mitre.org/techniques/T1059/
+author: north.sh Labs
+date: '2026-12-27'
+modified: '2026-12-29'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1036.008
+- attack.t1059
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|re: (?i)\\(node|bun|deno|pythonw?[\d.]*|luajit|lua[\d.]*|php)\.exe$
+  - OriginalFileName:
+    - node.exe
+    - python.exe
+    - pythonw.exe
+    - php.exe
+    - luajit.exe
+    - lua.exe
+  selection_cli:
+  - CommandLine|re: (?i)^("[^"]+"|\S+)\s+(-(-[a-z][a-z-]*(=("[^"]*"|\S+))?|[a-z-]+|[dwx]\s*("[^"]*"|[^\s"]+("[^"]*")?))\s+)*("[^"=\\/]*([\\/][^"]*)?\.(ini|xml|txt|dat|log|cat|class|bin|tmp|png|jpe?g|gif|ico|pdf|docx?|xlsx?|db|cfg|conf|md|asar|rtf|css|mp[34]|dll)"|([^\s"=\\/-][^\s"=\\/]*)?([\\/][^\s"]*)?\.(ini|xml|txt|dat|log|cat|class|bin|tmp|png|jpe?g|gif|ico|pdf|docx?|xlsx?|db|cfg|conf|md|asar|rtf|css|mp[34]|dll))(\s|$)
+  - CommandLine|re: (?i)^("([^"]*\\)?(bun|deno)(\.exe)?"|(\S*\\)?(bun|deno)(\.exe)?)\s+run\s+(-(-[a-z][a-z-]*(=("[^"]*"|\S+))?|[a-z-]+|[dwx]\s*("[^"]*"|[^\s"]+("[^"]*")?))\s+)*("[^"=\\/]*([\\/][^"]*)?\.(ini|xml|txt|dat|log|cat|class|bin|tmp|png|jpe?g|gif|ico|pdf|docx?|xlsx?|db|cfg|conf|md|asar|rtf|css|mp[34]|dll)"|([^\s"=\\/-][^\s"=\\/]*)?([\\/][^\s"]*)?\.(ini|xml|txt|dat|log|cat|class|bin|tmp|png|jpe?g|gif|ico|pdf|docx?|xlsx?|db|cfg|conf|md|asar|rtf|css|mp[34]|dll))(\s|$)
+  filter_main_option:
+    CommandLine|re: ^("[^"]+"|\S+)\s+(-(-[a-z][a-z-]*(=("[^"]*"|\S+))?|[a-zA-Z-]+|[dWX]\s*("[^"]*"|[^\s"]+("[^"]*")?))\s+)*(-[mcewpr]|--(eval|print|require|import|env-file|test\S*))\s
+  filter_main_run_option:
+    CommandLine|re: ^("[^"]+"|\S+)\s+run\s+(-\S+\s+)*--(cert|config|env-file|import-map|lock|preload|tsconfig-override)\s+\S+\s+[^-\s]
+  after_option_with_value:
+  - CommandLine|re: (?i)^("([^"]*\\)?(node)(\.exe)?"|(\S*\\)?(node)(\.exe)?)\s+(-\S+\s+)*(-r|--require|--import|--env-file)\s+("[^"]*"|[^\s"]+)\s+(-\S+\s+)*("[^"]*\.(ini|xml|txt|dat|log|cat|class|bin|tmp|png|jpe?g|gif|ico|pdf|docx?|xlsx?|db|cfg|conf|md|asar|rtf|css|mp[34]|dll)"|[^\s"-][^\s"]*\.(ini|xml|txt|dat|log|cat|class|bin|tmp|png|jpe?g|gif|ico|pdf|docx?|xlsx?|db|cfg|conf|md|asar|rtf|css|mp[34]|dll))(\s|$)
+  - CommandLine|re: (?i)^("([^"]*\\)?(php)(\.exe)?"|(\S*\\)?(php)(\.exe)?)\s+(-d\s*\S+\s+|-n\s+)*-c\s+("[^"]*"|[^\s"]+)\s+(-d\s*\S+\s+|-n\s+|-f\s+)*("[^"]*\.(ini|xml|txt|dat|log|cat|class|bin|tmp|png|jpe?g|gif|ico|pdf|docx?|xlsx?|db|cfg|conf|md|asar|rtf|css|mp[34]|dll)"|[^\s"-][^\s"]*\.(ini|xml|txt|dat|log|cat|class|bin|tmp|png|jpe?g|gif|ico|pdf|docx?|xlsx?|db|cfg|conf|md|asar|rtf|css|mp[34]|dll))(\s|$)
+  - CommandLine|re: (?i)^("([^"]*\\)?(bun|deno)(\.exe)?"|(\S*\\)?(bun|deno)(\.exe)?)\s+run\s+(-\S+\s+)*--(cert|config|env-file|import-map|lock|preload|tsconfig-override)\s+("[^"]*"|[^\s"]+)\s+(-\S+\s+)*("[^"]*\.(ini|xml|txt|dat|log|cat|class|bin|tmp|png|jpe?g|gif|ico|pdf|docx?|xlsx?|db|cfg|conf|md|asar|rtf|css|mp[34]|dll)"|[^\s"-][^\s"]*\.(ini|xml|txt|dat|log|cat|class|bin|tmp|png|jpe?g|gif|ico|pdf|docx?|xlsx?|db|cfg|conf|md|asar|rtf|css|mp[34]|dll))(\s|$)
+  condition: (all of selection_* and not 1 of filter_main_*) or (selection_img and after_option_with_value)
+falsepositives:
+- Teaching material or home-made scripts saved with a .txt ending
+- Build tools that write a script to a file with the ending tmp
+level: medium

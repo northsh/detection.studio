@@ -6,7 +6,7 @@ description: Detects a text utility that reads /etc/shells, the list of login sh
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1518/T1518.md
 - https://attack.mitre.org/techniques/T1518/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.discovery

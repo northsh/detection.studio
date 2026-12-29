@@ -1,0 +1,27 @@
+title: Start Entry Marked as Allowed by PowerShell Script
+id: bc715be2-85ed-5f97-9fee-057de2d73e36
+status: experimental
+description: Detects a PowerShell script that writes the list in which Windows notes which start entries the user allows. Normally Explorer, Task Manager or the settings write it.
+references:
+- https://www.bitdefender.com/en-us/blog/labs/fake-xeno-roblox-discord-executor
+- https://attack.mitre.org/techniques/T1547/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.defense-impairment
+- attack.t1547.001
+- attack.t1112
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_key:
+    ScriptBlockText|re: (?i)\\Explorer\\StartupApproved\\(?:Run(?:32)?|StartupFolder)\b
+  selection_write:
+    ScriptBlockText|re: (?i)(?:\b(?:Set|New)-Item(?:Property)?\b|\b[sn]p\s|SetValue\(|\breg(?:\.exe)?["']?\s+add\b)
+  condition: all of selection_*
+falsepositives:
+- Scripts that tidy up start entries on many computers
+level: medium

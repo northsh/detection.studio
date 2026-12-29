@@ -6,7 +6,7 @@ description: Detects a shell command that starts with ping, nslookup or tracert 
   do not check the address.
 references:
 - https://attack.mitre.org/techniques/T1190/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.initial-access

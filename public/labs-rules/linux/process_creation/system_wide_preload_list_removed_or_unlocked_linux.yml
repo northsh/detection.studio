@@ -6,7 +6,7 @@ description: Detects the file that names libraries loaded into every program bei
 references:
 - https://www.aquasec.com/blog/threat-alert-apache-applications-targeted-by-stealthy-attacker/
 - https://attack.mitre.org/techniques/T1574/006/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.stealth

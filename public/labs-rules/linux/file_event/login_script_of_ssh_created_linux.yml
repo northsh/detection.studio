@@ -1,0 +1,32 @@
+title: Login Script of SSH Created - Linux
+id: 13bc39f7-238e-4d12-ae86-f0c08afb2a47
+status: experimental
+description: Detects a file ~/.ssh/rc or /etc/ssh/sshrc being written. The SSH server runs it at each sign-in, before
+  the login shell, and few people know or check it, so intruders use it to come back or to spy on sessions. Neither file
+  exists by default.
+references:
+- https://theevilbit.github.io/beyond/beyond_0006
+- https://man7.org/linux/man-pages/man8/sshd.8.html
+- https://attack.mitre.org/techniques/T1546/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.004
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+  - TargetFilename|endswith: /.ssh/rc
+  - TargetFilename: /etc/ssh/sshrc
+  filter_main_copy_of_home:
+    Image|endswith:
+    - /useradd
+    - /rsync
+    - /tar
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Users who keep the path of the agent socket fixed for screen or tmux, a known trick with ~/.ssh/rc
+level: high

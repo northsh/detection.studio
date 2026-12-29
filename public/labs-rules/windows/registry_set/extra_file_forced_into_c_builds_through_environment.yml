@@ -1,0 +1,31 @@
+title: Extra File Forced Into C++ Builds Through Environment
+id: d3254444-4b84-4a66-93b9-69f10eb93718
+status: experimental
+description: Detects a lasting environment variable CL or LINK that names an extra source, object, library or options file.
+  The C++ compiler and linker of Microsoft add its content to every call, so an attacker can put code into each program that
+  is built on the computer while the source stays clean.
+references:
+  - https://learn.microsoft.com/en-us/cpp/build/reference/cl-environment-variables
+  - https://learn.microsoft.com/en-us/cpp/build/reference/linking
+  - https://www.microsoft.com/en-us/security/blog/2020/03/11/guarding-against-supply-chain-attacks-part-3-how-software-becomes-compromised/
+  - https://attack.mitre.org/techniques/T1554/
+  - https://attack.mitre.org/techniques/T1195/002/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.persistence
+  - attack.initial-access
+  - attack.t1554
+  - attack.t1195.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_name:
+    TargetObject|re: (?i)\\Environment\\(CL|_CL_|LINK|_LINK_)$
+  selection_value:
+    Details|re: (?i)([/-]FI|\.(obj|lib|c|cc|cpp|cxx|res|rsp)\b|(^|\s)@|[/-](entry|include|wholearchive|defaultlib):)
+  condition: all of selection_*
+falsepositives:
+  - Developers who add a library or header to all their builds in this way
+level: medium

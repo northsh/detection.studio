@@ -1,0 +1,48 @@
+title: System Plug-In Placed by Command-Line Program - macOS
+id: 09a008ca-84cc-4c65-b85b-48cc72a0341c
+status: experimental
+description: Detects a script or copy tool placing a plug-in that a macOS service loads by itself, for example for file previews, colours, sound, search or directory services. The code of the intruder then runs inside an Apple program.
+references:
+- https://theevilbit.github.io/beyond/beyond_0016/
+- https://theevilbit.github.io/beyond/beyond_0012/
+- https://theevilbit.github.io/beyond/beyond_0013/
+- https://theevilbit.github.io/beyond/beyond_0017/
+- https://theevilbit.github.io/beyond/beyond_0011/
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/macos/persistence_directory_services_plugins_modification
+- https://attack.mitre.org/techniques/T1546/
+- https://attack.mitre.org/techniques/T1574/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1546
+- attack.t1574
+logsource:
+  product: macos
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|re: '^(/Users/[^/]+)?/Library/(ColorPickers|QuickLook|Spotlight|Screen Savers|DirectoryServices/PlugIns|Audio/Plug-Ins/HAL|Audio/MIDI Drivers)/[^/]+\.[a-zA-Z]+/Contents/'
+  selection_img:
+  - Image|endswith:
+    - /bash
+    - /cp
+    - /curl
+    - /ditto
+    - /mv
+    - /nscurl
+    - /osascript
+    - /perl
+    - /ruby
+    - /sh
+    - /tee
+    - /unzip
+    - /wget
+    - /zsh
+  - Image|contains: /python
+  condition: all of selection_*
+falsepositives:
+- Installation scripts of sound drivers, screen savers and preview plug-ins
+- Developers who test their plug-in
+level: medium

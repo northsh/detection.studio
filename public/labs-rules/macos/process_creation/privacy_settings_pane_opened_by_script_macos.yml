@@ -5,7 +5,7 @@ description: Detects a shell or script opening the System Settings page where Fu
 references:
 - https://www.huntress.com/blog/macsync-stealer-rat-reverse-engineering
 - https://attack.mitre.org/techniques/T1548/006/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

@@ -6,7 +6,7 @@ description: Detects a link to the folder from which Windows Defender runs. Thro
 references:
 - https://www.elastic.co/security-labs/threat-command/roningloader
 - https://attack.mitre.org/techniques/T1685/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.defense-impairment

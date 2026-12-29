@@ -1,0 +1,40 @@
+title: Hooking or Unsigned Library Loaded Into Remote Desktop Client
+id: e9ebd503-8f43-40b0-b420-c03a02819842
+status: experimental
+description: Detects the Remote Desktop client loading an unsigned library from outside the program folders, or a library made for intercepting functions. Such a library can copy the user name and password that the user types.
+references:
+- https://www.withsecure.com/fi/resurssit/w-labs/attack-detection-fundamentals-2021-windows-lab-3/
+- https://attack.mitre.org/techniques/T1056/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.collection
+- attack.t1056.004
+logsource:
+  product: windows
+  category: image_load
+detection:
+  selection_img:
+    Image|endswith:
+    - \mstsc.exe
+    - \msrdc.exe
+    - \CredentialUIBroker.exe
+  selection_unsigned:
+    Signed: 'false'
+  selection_hook:
+    ImageLoaded|contains:
+    - \EasyHook
+    - \EasyLoad
+    - \frida-agent
+    - \frida-gadget
+  filter_main_folders:
+    ImageLoaded|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+    - C:\Windows\WinSxS\
+    - C:\Windows\System32\spool\drivers\
+  condition: selection_img and (selection_hook or (selection_unsigned and not filter_main_folders))
+falsepositives:
+- Unsigned extensions for the Remote Desktop client outside the program folders, such as drivers for printing or scanning
+level: medium

@@ -5,7 +5,7 @@ description: 'Detects SQL Server refusing a call of the procedure that runs oper
 references:
 - https://attack.mitre.org/techniques/T1059/
 - https://attack.mitre.org/techniques/T1505/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.execution

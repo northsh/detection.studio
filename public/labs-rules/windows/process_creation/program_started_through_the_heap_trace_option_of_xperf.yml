@@ -1,0 +1,29 @@
+title: Program Started Through the Heap Trace Option of Xperf
+id: 9042f4f0-e1b3-4e22-a190-ccb20ea0cad9
+status: experimental
+description: Detects the trace tool xperf.exe told to start a new program for a heap trace. The program runs even
+  when the trace itself is refused, so the signed tool can be used to hide who started it.
+references:
+- https://raw.githubusercontent.com/r0nd-0/lolbas-findings/main/xperf/README.md
+- https://attack.mitre.org/techniques/T1127/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1127
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \xperf.exe
+  - OriginalFileName:
+    - xperf.exe
+  selection_opt:
+    CommandLine|re: (?i)\s["']?[/-]PidNewProcess\s
+  condition: all of selection_*
+falsepositives:
+- Developers who look for memory problems in their own program
+level: medium

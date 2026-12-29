@@ -1,0 +1,26 @@
+title: Shell Started Through a Launcher Switch of a Chromium-Based Program
+id: 8ffc965a-2f29-4e03-84cb-200d06d8ad37
+status: experimental
+description: Detects a program built on Chromium or Electron told to start its helper processes through a shell
+  or script host. Copilot and many other signed desktop programs take these switches, so an intruder can hide a
+  command behind them.
+references:
+- https://lolbas-project.github.io/lolbas/OtherMSBinaries/Mscopilot/
+- https://lolbas-project.github.io/lolbas/OtherMSBinaries/Mscopilot_proxy/
+- https://attack.mitre.org/techniques/T1218/015/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1218.015
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)--(?:gpu-launcher|utility-cmd-prefix|renderer-cmd-prefix|ppapi-plugin-launcher)=?[\s"'\\]*(?:[^"]*\\)?(?:cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|conhost|msiexec)(?:\.exe)?\b
+  condition: selection
+falsepositives:
+- Hardly any; developers of browsers put a debugger there, not a shell
+level: high

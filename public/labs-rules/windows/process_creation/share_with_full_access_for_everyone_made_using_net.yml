@@ -7,7 +7,7 @@ references:
 - https://research.checkpoint.com/2026/dfir-report-the-gentlemen/
 - https://securelist.com/toddycat-keep-calm-and-check-logs/110696/
 - https://attack.mitre.org/techniques/T1021/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.lateral-movement

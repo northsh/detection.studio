@@ -1,0 +1,26 @@
+title: AWS Account Taken Out of Its Organization
+id: 93a2067d-6849-4db0-8f02-ad7559d804ad
+status: experimental
+description: Detects a member account trying to leave its AWS organization. Intruders do this to shed the central rules, logs and guards, and often move the account into an organization of their own. Failed tries count too.
+references:
+- https://aws.amazon.com/blogs/security/cirt-insights-how-to-help-prevent-unauthorized-account-removals-from-aws-organizations/
+- https://raw.githubusercontent.com/DataDog/stratus-red-team/main/docs/attack-techniques/AWS/aws.defense-evasion.organizations-leave.md
+- https://unit42.paloaltonetworks.com/javaghost-cloud-phishing/
+- https://attack.mitre.org/techniques/T1666/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1666
+- attack.t1685
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: organizations.amazonaws.com
+    eventName: LeaveOrganization
+  condition: selection
+falsepositives:
+- Planned sale or handover of an account
+level: high

@@ -1,0 +1,32 @@
+title: Another Mac Controlled Through Remote Apple Events Using Osascript - macOS
+id: 2afafb74-f0a4-493e-9940-8a5a72c6a54b
+status: experimental
+description: Detects AppleScript that sends its commands to a program on another computer through the eppc protocol. Intruders with a stolen password use this to run commands, plant files and read data on other Macs without opening a shell session.
+references:
+- https://blog.talosintelligence.com/bad-apples-weaponizing-native-macos-primitives-for-movement-and-execution/
+- https://unit42.paloaltonetworks.com/unique-popular-techniques-lateral-movement-macos/
+- https://attack.mitre.org/techniques/T1021/
+- https://attack.mitre.org/techniques/T1059/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.lateral-movement
+- attack.execution
+- attack.t1021
+- attack.t1059.002
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /bash
+    - /osascript
+    - /sh
+    - /zsh
+  selection_cli:
+    CommandLine|contains: eppc://
+  condition: all of selection_*
+falsepositives:
+- Old administration scripts that control several Macs with AppleScript
+level: high

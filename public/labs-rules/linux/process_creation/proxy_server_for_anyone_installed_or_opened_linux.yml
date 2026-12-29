@@ -1,0 +1,36 @@
+title: Proxy Server for Anyone Installed or Opened - Linux
+id: 4ea99a78-9511-4fb7-b7be-0a689962af37
+status: experimental
+description: Detects a small proxy server being installed, or its settings being changed so that everyone may use it.
+  Intruders turn hacked servers into proxies, to hide behind them or to sell the access.
+references:
+  - https://asec.ahnlab.com/en/88749/
+  - https://attack.mitre.org/techniques/T1090/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.command-and-control
+  - attack.impact
+  - attack.t1090.002
+  - attack.t1496.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_install:
+    CommandLine|re: \b(apt|apt-get|yum|dnf|apk|zypper|pacman|opkg)\s+(\S+\s+)*(install|add|-S\w*)\s+(\S+\s+)*(tinyproxy(-bin)?|3proxy|dante-server|microsocks|ss5|shadowsocks-libev|shadowsocks-rust)(\s|["\x27]|$)
+  selection_open:
+    CommandLine|re: tinyproxy\S*\.conf
+    CommandLine|contains:
+      - Allow 0.0.0.0/0
+      - /^Allow
+      - /^Deny
+      - ^Allow
+      - ^Deny
+  selection_script:
+    CommandLine|re: (?i)\b(curl|wget)\s.*(sing-?box|xray|v2ray|hysteria2?|ssh_tool)[\w\-]*\.sh\b
+  condition: 1 of selection_*
+falsepositives:
+  - Administrators who set up a proxy of their own
+  - Private users who get round network blocks
+level: medium

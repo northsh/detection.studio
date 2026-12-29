@@ -5,7 +5,7 @@ description: Detects the management console of Windows writing a key file in the
 references:
 - https://pentestlab.blog/2021/11/15/golden-certificate/
 - https://attack.mitre.org/techniques/T1649/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.credential-access

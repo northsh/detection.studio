@@ -4,7 +4,7 @@ status: experimental
 description: 'Detects the Windows Update client loading a library from outside the Windows folder. The client accepts any library as its update provider, so attackers use it to run their code inside a signed Windows program.'
 references:
 - https://attack.mitre.org/techniques/T1218/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.stealth

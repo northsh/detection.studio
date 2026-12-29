@@ -9,7 +9,7 @@ references:
 - https://attack.mitre.org/software/S9046/
 - https://www.armis.com/blog/iocontrol-malware-whats-new-whats-not/
 - https://attack.mitre.org/techniques/T1543/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

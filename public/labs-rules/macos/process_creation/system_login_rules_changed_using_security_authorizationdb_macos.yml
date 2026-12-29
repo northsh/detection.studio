@@ -1,0 +1,27 @@
+title: System Login Rules Changed Using Security Authorizationdb - macOS
+id: 7b589d51-a5d8-43de-b248-a64582ee01e8
+status: experimental
+description: Detects the authorization database of macOS being written from the command line. Intruders change it to have their own plug-in run at each login, where it can see the password, or to gain rights without a password prompt.
+references:
+- https://theevilbit.github.io/beyond/beyond_0028/
+- https://raw.githubusercontent.com/HackTricks-wiki/hacktricks/master/src/macos-hardening/macos-auto-start-locations.md
+- https://attack.mitre.org/techniques/T1547/002/
+- https://attack.mitre.org/techniques/T1556/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.credential-access
+- attack.t1547.002
+- attack.t1556
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: /security
+    CommandLine|re: '\sauthorizationdb\s+(write|merge)\s'
+  condition: selection
+falsepositives:
+- Login and device management software such as Jamf Connect
+level: medium

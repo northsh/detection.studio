@@ -6,7 +6,7 @@ description: Detects seq counting to 254 or 255, the last part of the addresses 
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1018/T1018.md
 - https://attack.mitre.org/techniques/T1018/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.discovery

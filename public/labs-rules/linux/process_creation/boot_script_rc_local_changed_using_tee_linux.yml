@@ -6,7 +6,7 @@ description: Detects tee or an in-place sed writing to rc.local, rc.common or a 
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1037.004/T1037.004.md
 - https://attack.mitre.org/techniques/T1037/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.persistence

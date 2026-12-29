@@ -8,7 +8,7 @@ references:
 - https://www.hexacorn.com/blog/2019/11/09/beyond-good-ol-run-key-part-122/
 - https://www.hexacorn.com/blog/2019/10/24/beyond-good-ol-run-key-part-121/
 - https://attack.mitre.org/techniques/T1546/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

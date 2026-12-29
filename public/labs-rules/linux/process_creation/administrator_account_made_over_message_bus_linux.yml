@@ -1,0 +1,28 @@
+title: Administrator Account Made Over Message Bus - Linux
+id: 8944abef-2a86-4bef-bd36-19eebaef5e94
+status: experimental
+description: Detects a command that asks the account service of the desktop over D-Bus to create a user, set a password or turn a user into an administrator. The service does the work as root, and a well-known flaw in polkit (CVE-2021-3560) let any user ask for it in exactly this way.
+references:
+- https://raw.githubusercontent.com/secnigma/CVE-2021-3560-Polkit-Privilege-Esclation/main/README.md
+- https://www.bleepingcomputer.com/news/security/linux-system-service-bug-lets-you-get-root-on-most-modern-distros/
+- https://attack.mitre.org/techniques/T1136/001/
+- https://attack.mitre.org/techniques/T1068/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.t1136.001
+- attack.t1068
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_tool:
+    CommandLine|re: '(^|[\s;|&"''(/])(dbus-send|gdbus|busctl|qdbus\S*)\s'
+  selection_call:
+    CommandLine|re: 'org\.freedesktop\.Accounts(\.User)?["''\s.].*(CreateUser|SetPassword|SetAccountType)'
+  condition: all of selection_*
+falsepositives:
+- Scripts that set up desktop accounts
+level: high

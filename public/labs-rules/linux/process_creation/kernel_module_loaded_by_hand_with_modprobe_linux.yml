@@ -7,7 +7,7 @@ description: Detects modprobe being run to insert a kernel module, as is done to
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1547.006/T1547.006.md
 - https://attack.mitre.org/techniques/T1547/006/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 modified: '2026-12-24'
 tags:

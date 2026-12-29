@@ -7,7 +7,7 @@ references:
 - https://www.darktrace.com/blog/applescript-abuse-unpacking-a-macos-phishing-campaign
 - https://www.zscaler.com/blogs/security-research/malicious-pypi-packages-deliver-silentsync-rat
 - https://attack.mitre.org/techniques/T1543/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

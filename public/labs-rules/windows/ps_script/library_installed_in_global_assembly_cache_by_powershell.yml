@@ -1,0 +1,24 @@
+title: Library Installed in Global Assembly Cache by PowerShell
+id: 0fa0b0a2-5c04-4b42-a809-89e1675fd33c
+status: experimental
+description: Detects PowerShell putting a library into the global assembly cache through the publishing class of .NET. Intruders do so before they register a malicious web server module, because every application on the server can then load it.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2022/07/26/malicious-iis-extensions-quietly-open-persistent-backdoors-into-servers/
+  - https://attack.mitre.org/techniques/T1505/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.t1505.004
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_class:
+    ScriptBlockText|contains: EnterpriseServices.Internal.Publish
+  selection_method:
+    ScriptBlockText|contains: GacInstall
+  condition: all of selection_*
+falsepositives:
+  - Developers and deployment scripts of .NET applications, SharePoint and BizTalk solutions
+level: medium

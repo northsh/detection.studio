@@ -6,7 +6,7 @@ description: Detects a program registered to start when a protected process of W
 references:
 - https://www.hexacorn.com/blog/2019/10/11/beyond-good-ol-run-key-part-119/
 - https://attack.mitre.org/techniques/T1546/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

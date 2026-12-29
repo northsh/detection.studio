@@ -6,7 +6,7 @@ description: Detects Git started with an option or address that names the progra
 references:
 - https://www.fortinet.com/blog/threat-research/improving-cloud-intrusion-detection-and-triage-with-forticnapp
 - https://attack.mitre.org/techniques/T1190/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.initial-access

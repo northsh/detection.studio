@@ -1,0 +1,32 @@
+title: Exchange Online Mail Flow Rule Deletes Security Warnings
+id: 5579333f-c516-4ccc-b0f0-7213e2619223
+status: experimental
+description: Detects a mail flow rule that silently deletes or redirects messages whose words suggest security warnings, such as alert, suspicious or permission. Intruders set such rules, often with a harmless name, so that administrators never see the warnings about them.
+references:
+- https://www.sophos.com/en-us/blog/investigator-api-yourself-deploying-microsoft-graph-on-the-trail-of-an-attacker
+- https://www.microsoft.com/en-us/security/blog/2023/10/25/octo-tempest-crosses-boundaries-to-facilitate-extortion-encryption-and-destruction/
+- https://attack.mitre.org/techniques/T1564/008/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.stealth
+- attack.t1564.008
+logsource:
+  product: m365
+  service: audit
+detection:
+  selection_op:
+    Operation:
+    - New-TransportRule
+    - Set-TransportRule
+  selection_delete:
+    Parameters|re:
+    - (?i)DeleteMessage\W{1,12}Value\W{1,12}True
+    - (?i)RedirectMessageTo\\?"\s*,\s*\\?"Value\\?"\s*:\s*\\?"[^"\\]
+  selection_words:
+    Parameters|re: (?i)"(SubjectContainsWords|SubjectOrBodyContainsWords|SubjectMatchesPatterns|SubjectOrBodyMatchesPatterns)\\?"\s*,\s*\\?"Value\\?"\s*:\s*\\?"[^"]*(alert|permission|risky|security|suspicious|unauthorized)
+  condition: all of selection_*
+falsepositives:
+- Rules against phishing mail that look for the same words; check whether the words match real warnings
+level: medium

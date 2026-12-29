@@ -1,0 +1,42 @@
+title: Encoded Data Stored in New WMI Class by PowerShell Script
+id: c4e5d6d5-9a6a-41da-a82a-eb9074644202
+status: experimental
+description: Detects a script that adds a property to a WMI class of its own and handles encoded or encrypted text
+  at the same time. Intruders keep their program in the WMI database this way, so that no file of it exists.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/dissecting-one-ofap
+- https://attack.mitre.org/techniques/T1027/011/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.t1027.011
+- attack.execution
+- attack.t1047
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_class:
+    ScriptBlockText|contains:
+    - Management.ManagementClass
+    - '[wmiclass]'
+  selection_add:
+    ScriptBlockText|contains:
+    - .Properties.Add(
+  selection_put:
+    ScriptBlockText|contains:
+    - .Put(
+  selection_encoded:
+    ScriptBlockText|contains:
+    - ToBase64String
+    - FromBase64String
+    - CreateEncryptor
+    - CreateDecryptor
+    - GzipStream
+    - DeflateStream
+    - TVqQAA
+  condition: all of selection_*
+falsepositives:
+- Inventory scripts that write packed data into a WMI class of their own
+level: high

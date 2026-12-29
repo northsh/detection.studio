@@ -6,7 +6,7 @@ description: Detects a download tool fetching a file from the distributed file n
 references:
 - https://blog.talosintelligence.com/dark-utilities/
 - https://attack.mitre.org/techniques/T1105/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.command-and-control

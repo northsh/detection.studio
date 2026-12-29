@@ -1,0 +1,44 @@
+title: Command of Shared Explorer Menu Entry Set
+id: a54e6f36-f8fa-4809-bafd-b6a523f558ed
+status: experimental
+description: 'Detects a command being set in the store in which Windows Explorer keeps menu commands that several file types share. An intruder can define a command there, or change an existing one, and hang it into the menu of an ordinary file type as if it were the usual entry for opening the file.'
+references:
+- https://www.hexacorn.com/blog/2018/07/28/beyond-good-ol-run-key-part-81/
+- https://learn.microsoft.com/en-us/windows/win32/shell/context-menu-handlers
+- https://attack.mitre.org/techniques/T1546/001/
+- https://attack.mitre.org/techniques/T1112/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.001
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: '\Explorer\CommandStore\shell\'
+    TargetObject|endswith:
+      - '\command\(Default)'
+      - '\command\DelegateExecute'
+  filter_main_windows_setup:
+    Image|endswith:
+      - ':\Windows\servicing\TrustedInstaller.exe'
+      - '\TiWorker.exe'
+      - ':\Windows\System32\poqexec.exe'
+      - '\SetupHost.exe'
+      - ':\Windows\System32\mighost.exe'
+      - '\SetupPlatform.exe'
+  filter_main_installer:
+    Image|endswith:
+      - ':\Windows\System32\msiexec.exe'
+      - ':\Windows\SysWOW64\msiexec.exe'
+  filter_main_office:
+    Image|endswith: '\Microsoft Shared\ClickToRun\OfficeClickToRun.exe'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- 'Setup programs of file managers and synchronisation tools that do not use Windows Installer'
+- 'Tools that add cascading menus to Windows Explorer, and tweaking packs with registry files'
+level: medium

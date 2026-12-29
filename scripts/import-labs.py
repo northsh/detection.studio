@@ -20,6 +20,7 @@ accounts), then add it to labs-clips.json, with one caption for every moment the
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 import shutil
@@ -34,6 +35,10 @@ import yaml
 ATOMICS = "a0e3f9bc69fed2fd711bd1f1aa87a40c33482fe6"
 OWN = 1001  # the first number of Labs' own tests
 LEVELS = ["informational", "low", "medium", "high", "critical"]
+# Labs' own rules go out in the words that scripts/import-labs-rules.py lets out
+_spec = importlib.util.spec_from_file_location("import_labs_rules", Path(__file__).with_name("import-labs-rules.py"))
+own_rules = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(own_rules)
 TEST = re.compile(r"T\d{4}(?:\.\d{3})?-\d+")
 LONGEST = 1500  # characters of one field; the page says when a value is cut
 
@@ -160,6 +165,7 @@ def main() -> None:
     # Every recorded check: which rule matched which events, and during which tests
     found: dict[str, dict[str, dict]] = {}
     rules: dict[str, dict] = {}
+    unread: set[str] = set()
     for name, text in copy.files.items():
         if not name.startswith("labs/expectations/recorded/"):
             continue
@@ -171,10 +177,18 @@ def main() -> None:
         source, path = doc["rule"]["path"].split(":", 1)
         platform = doc["profile"].removeprefix("labs-collection-")
         rid = doc["rule"]["id"]
+        if source == "labs" and path.removeprefix("rules/") in own_rules.OTHERS:
+            continue
         if rid not in rules:
             body = copy.files[path] if source == "labs" else (labs / ".cache/sigma" / path).read_text(encoding="utf-8")
-            rule = yaml.load(body, yaml.CSafeLoader)
-            log = rule["logsource"]
+            if source == "labs":
+                body = own_rules.without_gaps(body, set())
+                if own_rules.unread(path, body):
+                    unread.add(path)
+            parts = list(yaml.load_all(body, yaml.CSafeLoader))
+            log = next(part["logsource"] for part in parts if "logsource" in part)
+            # A correlation raises the alert, and the rule it counts reads the log
+            rule = next((part for part in parts if "correlation" in part), parts[0])
             rules[rid] = {
                 "title": rule["title"],
                 "level": rule.get("level", "medium"),
@@ -193,6 +207,9 @@ def main() -> None:
             # The recording that fewest tests share, for it says most about this one
             if known is None or len(tests) < len(known["tests"]):
                 found[test][rid] = hit
+
+    if unread:
+        sys.exit("\n".join(f"{path}: names SigmaHQ, and nobody read that statement yet" for path in sorted(unread)))
 
     captions = json.loads(Path(__file__).with_name("labs-clips.json").read_text())
     clips = {}

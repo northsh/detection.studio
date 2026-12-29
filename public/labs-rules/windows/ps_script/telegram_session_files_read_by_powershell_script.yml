@@ -1,0 +1,45 @@
+title: Telegram Session Files Read by PowerShell Script
+id: 18fb0104-0e37-4ef5-ae93-f268d9051325
+status: experimental
+description: Detects a script that touches the folder in which Telegram Desktop keeps the session of the user. With
+  a copy of these files an intruder is signed in as the victim without a password or a code.
+references:
+- https://arcticwolf.com/resources/blog-uk/bluenoroff-uses-clickfix-fileless-powershell-ai-generated-fake-zoom-meetings-to-target-web3-sector/
+- https://attack.mitre.org/techniques/T1539/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.t1539
+- attack.collection
+- attack.t1005
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_folder:
+    ScriptBlockText|contains:
+    - Telegram Desktop\tdata
+    - Telegram Desktop/tdata
+    - TelegramDesktop_t4
+  selection_key:
+    ScriptBlockText|contains:
+    - key_datas
+    - D877F783D5D3EF8C
+  selection_parts_name:
+    ScriptBlockText|contains:
+    - Telegram
+  selection_parts_folder:
+    ScriptBlockText|re: (?i)[\\/"'\s]tdata\b
+  selection_parts_copy:
+    ScriptBlockText|contains:
+    - Copy-Item
+    - Compress-Archive
+    - robocopy
+    - ReadAllBytes
+    - .CopyTo(
+    - ZipFile
+  condition: selection_folder or selection_key or all of selection_parts_*
+falsepositives:
+- Backup scripts of the user
+level: high

@@ -6,7 +6,7 @@ description: Detects a file command that uses the root folder of another process
 references:
 - https://www.sysdig.com/blog/jadepuffer-evolves-the-agentic-threat-actor-deploys-ransomware-built-to-destroy-ai-models
 - https://attack.mitre.org/techniques/T1611/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.privilege-escalation

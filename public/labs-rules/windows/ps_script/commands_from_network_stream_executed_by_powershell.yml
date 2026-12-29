@@ -6,7 +6,7 @@ description: Detects a script that reads text from a TCP or TLS connection, exec
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1573/T1573.md
 - https://attack.mitre.org/techniques/T1059/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.command-and-control

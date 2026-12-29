@@ -6,7 +6,7 @@ references:
 - https://www.elastic.co/security-labs/threat-command/sinking-macos-pirate-ships
 - https://www.huntress.com/blog/mac-crypto-draining-malware
 - https://attack.mitre.org/techniques/T1564/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.stealth

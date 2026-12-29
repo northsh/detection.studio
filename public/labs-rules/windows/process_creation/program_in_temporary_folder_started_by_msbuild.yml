@@ -1,0 +1,35 @@
+title: Program in Temporary Folder Started by MSBuild
+id: 56426308-f1a1-4f94-ba17-a1c81c1b138f
+status: experimental
+description: Detects MSBuild starting a program that lies in the temporary folder. Tampered NuGet packages and project files carry build targets that fetch
+  and start malware as soon as the project is built.
+references:
+  - https://www.reversinglabs.com/blog/iamreboot-malicious-nuget-packages-exploit-msbuild-loophole
+  - https://attack.mitre.org/techniques/T1195/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.initial-access
+  - attack.execution
+  - attack.stealth
+  - attack.t1195.001
+  - attack.t1127.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent_img:
+    ParentImage|endswith: \MSBuild.exe
+  selection_parent_dotnet:
+    ParentImage|endswith: \dotnet.exe
+    ParentCommandLine|contains: MSBuild.dll
+  selection_parent_exec:
+    ParentCommandLine|contains|all:
+      - \MSBuildTemp
+      - .exec.cmd
+  selection_program:
+    Image|re: (?i)(\\AppData\\Local|\\Windows)\\Temp\\([^\\]+\\)?[^\\]+\.exe$
+  condition: 1 of selection_parent_* and selection_program
+falsepositives:
+  - Build tests that start a freshly built helper from the temporary folder
+level: medium

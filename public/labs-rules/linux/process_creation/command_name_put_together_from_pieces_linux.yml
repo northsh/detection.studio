@@ -6,7 +6,7 @@ description: Detects a command whose name is built from single characters, parts
 references:
 - https://www.crowdstrike.com/en-us/blog/crowdstrike-hunts-for-shell-command-obfuscation-vmware-esx/
 - https://attack.mitre.org/techniques/T1027/010/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

@@ -6,7 +6,7 @@ description: Detects the file for a fixed user profile placed in the folder of a
 references:
 - https://www.praetorian.com/blog/corrupting-the-hive-mind-persistence-through-forgotten-windows-internals/
 - https://attack.mitre.org/techniques/T1547/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

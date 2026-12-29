@@ -7,7 +7,7 @@ description: Detects the sqlite3 client listing every table of a database or dum
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1005/T1005.md
 - https://attack.mitre.org/techniques/T1005/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.collection

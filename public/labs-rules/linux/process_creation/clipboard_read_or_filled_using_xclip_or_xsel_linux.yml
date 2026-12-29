@@ -7,7 +7,7 @@ description: Detects the start of xclip or xsel, the command line tools that rea
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1115/T1115.md
 - https://attack.mitre.org/techniques/T1115/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.collection

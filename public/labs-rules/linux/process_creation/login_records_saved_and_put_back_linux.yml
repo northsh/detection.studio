@@ -6,7 +6,7 @@ description: Detects the records of logins being replaced by a copy. An intruder
 references:
 - https://cloud.google.com/blog/topics/threat-intelligence/china-nexus-espionage-targets-juniper-routers
 - https://attack.mitre.org/techniques/T1070/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

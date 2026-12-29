@@ -1,0 +1,31 @@
+title: Remote Control Libraries Installed Into Temporary or Hidden Folder Using npm - Linux
+id: f96780fc-0273-4f27-9112-15adcc38a2a5
+status: experimental
+description: Detects npm or a similar tool installing libraries for remote control, such as socket.io-client, node-pty or screenshot-desktop, into a temporary
+  or hidden folder. Remote access trojans fetch the libraries they lack this way while they are already running, out of sight of the project.
+references:
+- https://www.stepsecurity.io/blog/joyfill-npm-supply-chain-compromise
+- https://attack.mitre.org/techniques/T1105/
+- https://attack.mitre.org/techniques/T1059/007/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.command-and-control
+- attack.execution
+- attack.t1105
+- attack.t1059.007
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_tool:
+    CommandLine|re: (^|[\s/\\"'])(npm(-cli\.js)?|bun|pnpm(\.cjs)?|yarn(\.js)?)["']?\s+(.*\s)?(install|i|add)\s
+  selection_folder:
+    CommandLine|re: \s(--prefix|--cwd|--dir|-C)[\s=]+["']?[^"'\s]*(/tmp/|/var/tmp/|/dev/shm/|/\.[A-Za-z0-9_])
+  selection_library:
+    CommandLine|re: \s["']?(socket\.io-client|node-pty|screenshot-desktop|node-global-key-listener|uiohook-napi|iohook|clipboardy|clipboard-event|robotjs|hyperdht)(@\S+)?["']*(\s|$)
+  condition: all of selection_*
+falsepositives:
+- Automated tests that try out one of these libraries in a temporary project
+- Extensions of code editors and AI agents that fetch a terminal library into their own hidden folder
+level: medium

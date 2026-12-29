@@ -1,0 +1,26 @@
+title: Browser Data Saved to Files Named After Browser and Profile
+id: 6386d0d5-baf1-4fb9-b600-4d60f6c11c7b
+status: experimental
+description: Detects files such as microsoft_edge_default_cookie.csv. The open tool HackBrowserData and stealers built from
+  it write passwords, cookies and card data of each browser into files with such names.
+references:
+- https://community.fortinet.com/t5/FortiEDR/Threat-Coverage-How-FortiEDR-protects-against-HackBrowserData/ta-p/314232
+- https://attack.mitre.org/techniques/T1555/003/
+- https://attack.mitre.org/techniques/T1539/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.collection
+- attack.t1555.003
+- attack.t1539
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: (?i)\\(?:chrome|chrome_beta|chromium|edge|microsoft_edge|brave|opera|opera_gx|operagx|vivaldi|yandex|coccoc|firefox|360|360_speed|qq|dc|sogou|arc)_(?:[a-z0-9._-]+_)?(?:password|cookie|creditcard|localstorage|sessionstorage)s?\.(?:csv|json)$
+  condition: selection
+falsepositives:
+- Security tests with the tool
+level: high

@@ -1,0 +1,39 @@
+title: SSH Sign-In Approved by Module Meant for Root on the Machine - Linux
+id: 08d1557f-8dee-474f-9dfc-607d63d48637
+status: experimental
+description: Detects a successful sign-in over the SSH server that the PAM module pam_rootok approved. The module lets
+  a caller through who is root already, which makes sense for su on the machine but never for SSH. It appears when the
+  server runs under the name su, or when its sign-in rules were changed, and any password works then.
+references:
+- https://www.elastic.co/guide/en/security/current/authentication-via-unusual-pam-grantor.html
+- https://man7.org/linux/man-pages/man8/pam_rootok.8.html
+- https://man7.org/linux/man-pages/man5/sshd_config.5.html
+- https://attack.mitre.org/techniques/T1556/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.credential-access
+- attack.t1556.003
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    type:
+    - USER_AUTH
+    - USER_ACCT
+    exe|endswith:
+    - /sshd
+    - /sshd-session
+    - /sshd-auth
+    grantors|contains:
+    - pam_rootok
+    - pam_debug
+    res:
+    - success
+    - '1'
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

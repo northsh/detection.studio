@@ -6,7 +6,7 @@ description: Detects the tool for other users starting a program with a lowered 
 references:
 - https://www.huntress.com/blog/cve-2026-84869-screenconnect-technician-exploitation
 - https://attack.mitre.org/techniques/T1134/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

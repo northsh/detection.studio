@@ -7,7 +7,7 @@ references:
 - https://unit42.paloaltonetworks.com/cve-2024-3400/
 - https://www.volexity.com/blog/2024/04/12/zero-day-exploitation-of-unauthenticated-remote-code-execution-vulnerability-in-globalprotect-cve-2024-3400/
 - https://attack.mitre.org/techniques/T1505/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.collection

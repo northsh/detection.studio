@@ -5,7 +5,7 @@ description: Detects a write to the zsh start-up file in /etc that every zsh pro
 references:
 - https://www.microsoft.com/en-us/security/blog/2021/10/28/microsoft-finds-new-macos-vulnerability-shrootless-that-could-bypass-system-integrity-protection/
 - https://attack.mitre.org/techniques/T1546/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

@@ -1,0 +1,33 @@
+title: Remote Control Device or Computer Posing as USB Device Connected
+id: 7f9d7754-79b3-4f4c-9a4c-aeea7e97ab98
+status: experimental
+description: Detects a USB device with the standard identity of a small Linux computer, such as TinyPilot, PiKVM or a self-made attack device. It acts as keyboard, screen and drive, so somebody can work at the machine from afar. Impostors in remote jobs use such devices.
+references:
+- https://raw.githubusercontent.com/tiny-pilot/tinypilot/master/debian-pkg/opt/tinypilot-privileged/init-usb-gadget
+- https://raw.githubusercontent.com/torvalds/linux/master/drivers/usb/gadget/function/f_mass_storage.c
+- https://attack.mitre.org/techniques/T1219/003/
+- https://attack.mitre.org/techniques/T1200/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.initial-access
+- attack.t1219.003
+- attack.t1200
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_usb:
+    TargetObject|contains:
+    - \Enum\USB\VID_1D6B&PID_0104
+    - \Enum\HID\VID_1D6B&PID_0104
+  selection_disk:
+    TargetObject|contains:
+    - \Enum\USBSTOR\Disk&Ven_Linux&Prod_File-Stor_Gadget
+    - \Enum\USBSTOR\CdRom&Ven_Linux&Prod_File-CD_Gadget
+  condition: 1 of selection_*
+falsepositives:
+- Remote control devices of the own administration
+- Small computers, cameras and phones with their own Linux that were connected for development
+level: medium

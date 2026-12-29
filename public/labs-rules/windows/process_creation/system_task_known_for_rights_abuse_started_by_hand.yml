@@ -8,7 +8,7 @@ references:
 - https://itm4n.github.io/hijacking-the-windows-marebackup-scheduled-task-for-privilege-escalation/
 - https://itm4n.github.io/cve-2025-59201-ncsi-eop/
 - https://attack.mitre.org/techniques/T1053/005/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.privilege-escalation

@@ -7,7 +7,7 @@ description: Detects the command that turns off every swap area. Memory that was
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1685/T1685.md
 - https://attack.mitre.org/techniques/T1685/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.defense-impairment

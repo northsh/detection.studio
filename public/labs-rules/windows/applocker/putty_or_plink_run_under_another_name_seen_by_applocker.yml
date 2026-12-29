@@ -6,7 +6,7 @@ description: Detects a program of the PuTTY suite, such as PuTTY or Plink, that 
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1036.003/T1036.003.md
 - https://attack.mitre.org/techniques/T1036/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

@@ -1,0 +1,25 @@
+title: Account Shielded by Restricted Administrative Unit
+id: 63006459-b7f6-4490-b9e0-ac57e492641f
+status: experimental
+description: Detects an account, group or device being put into a restricted management administrative unit. After that, even a global administrator cannot change or disable it without first being given rights over the unit. Intruders use it to protect their own account from being removed.
+references:
+- https://securitylabs.datadoghq.com/articles/abusing-entra-id-administrative-units/
+- https://securitylabs.datadoghq.com/articles/creating-immutable-users-entra-id-administrative-units/
+- https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities
+- https://attack.mitre.org/techniques/T1098/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.defense-impairment
+- attack.t1098
+logsource:
+  product: azure
+  service: auditlogs
+detection:
+  selection:
+    ActivityDisplayName: Add member to restricted management administrative unit
+  condition: selection
+falsepositives:
+- Administrators protecting the accounts of managers or emergency accounts; this is rare and usually planned
+level: medium

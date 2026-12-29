@@ -1,0 +1,33 @@
+title: License Compiler of the Windows SDK Loading a Library From a User Folder
+id: 6a90e264-3d07-4593-8884-9560cfd34fc5
+status: experimental
+description: Detects the .NET license compiler lc.exe given a library in a folder that the user can write to. The
+  tool creates the objects named in its list, so code in that library runs inside a signed program.
+references:
+- https://raw.githubusercontent.com/r0nd-0/lolbas-findings/main/lc/README.md
+- https://attack.mitre.org/techniques/T1127/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1127
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \lc.exe
+  - OriginalFileName:
+    - lc.exe
+  selection_opt:
+    CommandLine|re: '(?i)[/-]i(?:nclude)?:'
+  selection_list:
+    CommandLine|re: '(?i)[/-]complist:'
+  selection_path:
+    CommandLine|re: (?i)[/-]i(?:nclude)?:["']?(?:\\\\|(?:[^"\s]*|[^"/]*)\\(?:AppData|Downloads|Desktop|Users\\Public|ProgramData|Temp)\\)
+  condition: all of selection_*
+falsepositives:
+- Developers who build a program with licensed controls in a folder of their profile
+level: medium

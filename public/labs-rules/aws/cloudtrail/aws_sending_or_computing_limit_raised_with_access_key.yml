@@ -1,0 +1,37 @@
+title: AWS Sending or Computing Limit Raised With Access Key
+id: c8a1aa1b-4b37-4fe8-bba4-3766d6333871
+status: experimental
+description: Detects a long-lived access key asking for a higher limit for mail, machines, containers or AI models. Intruders ask for more room before they send spam or mine coins at the victim's cost.
+references:
+- https://www.rapid7.com/blog/post/dr-threat-actors-aws-workmail-phishing-campaigns/
+- https://aws.amazon.com/blogs/security/cryptomining-campaign-targeting-amazon-ec2-and-amazon-ecs
+- https://docs.aws.amazon.com/servicequotas/latest/userguide/logging-using-cloudtrail.html
+- https://attack.mitre.org/techniques/T1496/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.t1496
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: servicequotas.amazonaws.com
+    eventName: RequestServiceQuotaIncrease
+    requestParameters.serviceCode:
+    - bedrock
+    - ec2
+    - fargate
+    - sagemaker
+    - ses
+    userIdentity.accessKeyId|startswith: AKIA  # long-lived key, which the AWS console and roles never use
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Own scripts that prepare new accounts
+level: medium

@@ -1,0 +1,39 @@
+title: Transfer Log of AzCopy Deleted by Another Program
+id: 6e95f3de-2043-43f1-a255-50e285e09deb
+status: experimental
+description: Detects the log and plan files of the Azure copy tool being deleted by a shell or the desktop instead
+  of the tool itself. The log lists every stolen file, so intruders remove it after the upload.
+references:
+- https://www.varonis.com/blog/azcopy-data-exfiltration
+- https://attack.mitre.org/techniques/T1070/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.t1070.004
+logsource:
+  product: windows
+  category: file_delete
+detection:
+  selection_file:
+    TargetFilename|contains: \.azcopy\
+  selection_kind:
+  - TargetFilename|endswith: .log
+  - TargetFilename|contains:
+    - .steV
+    - \plans\
+  selection_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \explorer.exe
+    - \dllhost.exe
+    - \sdelete.exe
+    - \sdelete64.exe
+    - \wscript.exe
+    - \cscript.exe
+  condition: all of selection_*
+falsepositives:
+- Clean-up jobs on servers that use AzCopy a lot
+level: medium
