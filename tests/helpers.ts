@@ -17,17 +17,16 @@ export async function selectSiem(page: Page, label: string | RegExp) {
   await page.getByRole("option", { name: label }).first().click();
 }
 
-/** Create a rule from a built-in template (e.g. "Process Creation"). */
+/** Create a rule from a built-in template (e.g. "Blank rule"). */
 export async function newRule(page: Page, template: string | RegExp) {
   await page.locator('[data-test-id="new-sigma-rule"]').click();
-  await page.getByRole("menuitem", { name: "Sigma Rule", exact: true }).hover();
-  await page.getByRole("menuitem", { name: template }).first().click();
+  await page.locator('[data-test-id="new-file"]').getByRole("option", { name: template }).first().click();
 }
 
 /** Create a pipeline from one of the "New → Sigma Pipeline" examples. */
 export async function newPipeline(page: Page, example: string) {
   await page.locator('[data-test-id="new-sigma-rule"]').click();
-  await page.getByRole("menuitem", { name: "Sigma Pipeline" }).hover();
+  await page.locator('[data-test-id="new-pipeline"]').click();
   await page.locator(`[data-test-id="pipeline-examples"] [data-example="${example}"]`).click();
 }
 

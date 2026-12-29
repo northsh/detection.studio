@@ -22,7 +22,7 @@ function open() {
   <SidebarMenuItem>
     <SidebarMenuButton
       tooltip="Search or run a command"
-      class="font-medium text-muted-foreground hover:text-foreground"
+      class="font-medium text-muted-foreground group-data-[collapsible=icon]:p-1.5! hover:text-foreground"
       data-test-id="open-palette"
       @click="open"
     >

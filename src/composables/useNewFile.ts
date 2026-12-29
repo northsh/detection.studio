@@ -1,14 +1,8 @@
 /** Adding files to the current workspace: the file list's menu and the ⌘K palette both use these. */
 import { computed } from "vue";
-import sigmaTemplate from "@/templates/SigmaRuleTemplate";
-import sigmaNetworkTemplate from "@/templates/SigmaNetworkTemplate";
-import sigmaRegistryTemplate from "@/templates/SigmaRegistryTemplate";
-import sigmaFileEventTemplate from "@/templates/SigmaFileEventTemplate";
-import eventCountCorrelationTemplate from "@/templates/CorrelationRules/EventCountTemplate";
-import valueCountCorrelationTemplate from "@/templates/CorrelationRules/ValueCountTemplate";
-import temporalCorrelationTemplate from "@/templates/CorrelationRules/TemporalTemplate";
 import sigmaFilterTemplate from "@/templates/SigmaFilterTemplate";
 import sigmaPipelineTemplate from "@/templates/SigmaPipelineTemplate";
+import { RULE_TEMPLATES } from "@/templates/ruleTemplates";
 import { examplesFor } from "@/templates/pipelines/catalog";
 import { supportedSiems } from "@/types/SIEMs";
 import { LAB_EXAMPLES } from "@/composables/useStudioLab";
@@ -23,19 +17,14 @@ export function useNewFile() {
   const fs = computed(() => workspace.currentWorkspace?.fileStore());
   const sigma = computed(() => workspace.currentWorkspace?.sigmaStore());
 
-  const templates: Record<string, () => string> = {
-    sigma: () => sigmaTemplate(settings.defaultAuthor),
-    process_creation: () => sigmaTemplate(settings.defaultAuthor),
-    network_connection: () => sigmaNetworkTemplate(settings.defaultAuthor),
-    registry_event: () => sigmaRegistryTemplate(settings.defaultAuthor),
-    file_event: () => sigmaFileEventTemplate(settings.defaultAuthor),
-    correlation: eventCountCorrelationTemplate,
-    filter: () => sigmaFilterTemplate(fs.value.getFile(sigma.value.active_sigma_rule_file_id)),
-    pipeline: () => sigmaPipelineTemplate(fs.value.getFile(sigma.value.active_sigma_rule_file_id)),
-    eventCount: eventCountCorrelationTemplate,
-    valueCount: valueCountCorrelationTemplate,
-    temporal: temporalCorrelationTemplate,
-  };
+  /** The rule a new filter or pipeline is written for */
+  const activeRule = () => fs.value.getFile(sigma.value.active_sigma_rule_file_id);
+  const ruleTemplate = (id: string) => RULE_TEMPLATES.find((t) => t.id === id);
+  function contentOf(type: FileType, template: string): string {
+    if (type === "filter") return sigmaFilterTemplate(activeRule());
+    if (type === "pipeline") return sigmaPipelineTemplate(activeRule());
+    return (ruleTemplate(template) ?? RULE_TEMPLATES.find((t) => t.type === type) ?? RULE_TEMPLATES[0]).content(settings.defaultAuthor);
+  }
 
   const newFile = (rule_type: FileType, template: string = "") => {
     // Use the user's default template preference when creating a sigma rule with no explicit template
@@ -43,7 +32,7 @@ export function useNewFile() {
 
     fs.value.addFile({
       name: `new_${rule_type}_rule`,
-      content: (templates[resolvedTemplate] ?? templates[rule_type] ?? templates["sigma"])() as string,
+      content: contentOf(rule_type, resolvedTemplate),
       type: rule_type,
     });
   };

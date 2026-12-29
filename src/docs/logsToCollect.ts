@@ -84,6 +84,7 @@ const SOURCES: Record<string, Setting> = {
   "linux/process_creation/": { log: "Linux process creation", collect: "Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor" },
   "/process_creation/": { log: "Linux and macOS process creation", collect: "An EDR sensor on both, or Sysmon for Linux event 1" },
   "macos/process_creation/": { log: "macOS process creation", collect: "An EDR sensor that reads Apple's Endpoint Security events" },
+  "macos/file_event/": { log: "macOS file creation", collect: "An EDR sensor that reads Apple's Endpoint Security events" },
   "linux/file_event/": { log: "Linux file creation", collect: "Sysmon for Linux event 11, which covers new files only, or an EDR sensor" },
   "linux/network_connection/": { log: "Linux network connections", collect: "Sysmon for Linux event 3, or an EDR sensor" },
   "linux//syslog": { log: "Linux system log", collect: `rsyslog or journald, ${SYSLOG}` },

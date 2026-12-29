@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 /** One published rule: its YAML, and beside it where it comes from, what set it off and which rules are like it */
-import { fillPlaceholders } from "@/composables/usePlaceholders";
+import { useImportRule } from "@/composables/useImportRule";
 import { placeholdersOf } from "@/lib/placeholders";
 import { computed, ref, shallowRef, watch } from "vue";
 import { useRouter } from "vue-router";
@@ -100,114 +100,13 @@ async function copyRule() {
   }
 }
 
-// Import the rule into the editor
+const { importRule: importToWorkspace } = useImportRule();
 async function importRule() {
-  if (!currentRule.value || !currentRuleContent.value) {
-    toast.error("Import failed", {
-      description: "No rule selected or rule content is empty",
-    });
-    return;
-  }
-
+  if (!currentRule.value || !currentRuleContent.value) return;
   isImporting.value = true;
-
-  try {
-    // Import functionality using the router and workspace store
-    const { useWorkspaceStore } = await import("@/stores/WorkspaceStore");
-
-    const workspaceStore = useWorkspaceStore();
-
-    // Get the current workspace's file store
-    const fileStore = workspaceStore.currentWorkspace?.fileStore();
-
-    if (!fileStore) {
-      console.error("File store not available");
-      toast.error("Import failed", {
-        description: "File store not available",
-      });
-      return;
-    }
-
-    // Check if we have a rule title or ID
-    if (!currentRule.value.title && !currentRule.value.id) {
-      console.warn("Rule missing title and ID");
-    }
-
-    // Prepare file name - use rule title or ID, sanitize it for file system
-    let fileName = currentRule.value.title || currentRule.value.id || "imported_rule";
-    fileName = fileName
-      .trim()
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, "") // Remove special chars
-      .replace(/\s+/g, "_"); // Replace spaces with underscores
-
-    // Make sure we have content to import
-    if (!currentRuleContent.value.trim()) {
-      throw new Error("Rule content is empty");
-    }
-
-    // Check for duplicate rule based on ID if available
-    let duplicateFile = null;
-    const ruleId = currentRule.value?.id;
-    if (ruleId) {
-      // Look for rules with the same ID in YAML content
-      duplicateFile = fileStore.files.find((file) => file.type === "sigma" && file.content.includes(`id: ${ruleId}`));
-    }
-
-    // If we found a duplicate, ask before replacing or open the existing one
-    if (duplicateFile) {
-      // Open the existing file instead of importing a duplicate
-      fileStore.openFile(duplicateFile.id);
-      const lists = fillPlaceholders(workspaceStore.currentWorkspace, duplicateFile.content);
-
-      // Show a notification that we found an existing rule
-      toast.info("Rule already exists", {
-        description: `"${currentRule.value.title || "Sigma rule"}" is already in your workspace`,
-        action: {
-          label: "Viewing",
-          onClick: () => {},
-        },
-        ...lists,
-      });
-
-      // Navigate to the studio view
-      router.push({ name: "studio" });
-      return;
-    }
-
-    // Add the rule to the file store (if no duplicate was found)
-    const fileId = fileStore.addFile({
-      name: fileName,
-      content: currentRuleContent.value,
-      type: "sigma",
-    });
-
-    // Navigate to the studio view if we're not already there
-    router.push({ name: "studio" });
-
-    // Set this rule as the active file in the file store
-    fileStore.openFile(fileId);
-    const lists = fillPlaceholders(workspaceStore.currentWorkspace, currentRuleContent.value);
-
-    // Show success toast with rule details
-    toast.success("Rule imported to Studio", {
-      description: `"${currentRule.value.title || "Sigma rule"}" is now available in your workspace`,
-      action: {
-        label: "Dismiss",
-        onClick: () => {},
-      },
-      ...lists,
-    });
-
-    console.log("Rule imported successfully:", fileName);
-  } catch (err) {
-    console.error("Failed to import rule:", err);
-    toast.error("Import failed", {
-      description: err instanceof Error ? err.message : "An unknown error occurred",
-    });
-  } finally {
-    isImporting.value = false;
-  }
+  const done = await importToWorkspace(currentRule.value, currentRuleContent.value);
+  isImporting.value = false;
+  if (done) router.push({ name: "studio" });
 }
 </script>
 

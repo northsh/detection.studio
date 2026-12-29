@@ -37,6 +37,7 @@ const PAGES: Record<string, Record<string, string>> = {
     "linux//syslog": "Linux system log",
     "linux//sshd": "sshd logins",
     "macos/process_creation/": "macOS process creation",
+    "macos/file_event/": "macOS file creation",
   },
   "sources/servers": {
     "kubernetes/application/audit": "Kubernetes audit log",

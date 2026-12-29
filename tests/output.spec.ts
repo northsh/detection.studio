@@ -4,7 +4,7 @@ import { open, newRule, selectSiem, expectOutput, output, setFileContent } from 
 test.describe("Output formats and backend options", () => {
   test("Splunk savedsearches format and backend options", async ({ page }) => {
     await open(page);
-    await newRule(page, /Process Creation/);
+    await newRule(page, /Blank rule/);
     await selectSiem(page, /^Splunk/);
     await expectOutput(page, "CommandLine=");
 
@@ -34,7 +34,7 @@ test.describe("Output formats and backend options", () => {
 
   test("ES|QL Kibana NDJSON is shown as JSON", async ({ page }) => {
     await open(page);
-    await newRule(page, /Process Creation/);
+    await newRule(page, /Blank rule/);
     await selectSiem(page, "ES | QL");
     await expectOutput(page, /from /i);
     await page.locator('[data-test-id="output-format"]').click();
@@ -45,7 +45,7 @@ test.describe("Output formats and backend options", () => {
 
 test("Cloudflare WAF writes Terraform by default and a plain expression on request", async ({ page }) => {
   await open(page);
-  await newRule(page, /Process Creation/);
+  await newRule(page, /Blank rule/);
   await setFileContent(
     page,
     "sigma",

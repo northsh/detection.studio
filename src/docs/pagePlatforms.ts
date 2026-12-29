@@ -108,6 +108,7 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
   "deeper/office-child-processes": windows("Windows process events"),
   "deeper/iso-lnk-delivery": windows("Windows process and file events"),
   "deeper/clickfix": windows("Windows process and registry events, and macOS process events"),
+  "deeper/install-scripts": all("Process events from macOS, Linux and Windows"),
 
   // Execution
   "deeper/lolbin-downloads": windows("Process events from Windows, Linux and macOS, and Windows network events"),
@@ -181,6 +182,10 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
   "deeper/reverse-shells": all("Linux process and network events"),
   "deeper/ld-preload": all("Linux file and process events"),
   "deeper/container-escape": all("Linux process events on container hosts"),
+
+  // macOS
+  "deeper/macos-password-prompts": all("macOS process events"),
+  "deeper/launch-agents": all("macOS file and process events"),
 
   // Agent-driven intrusions
   "deeper/machine-speed": all("Linux process events and their timing"),

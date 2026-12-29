@@ -29,6 +29,7 @@ import { maximise, resetLayout, setOutput, togglePane, workbench } from "@/compo
 import { isUnsaved } from "@/lib/folder/files";
 import { askToMove, deleteRequest, refreshFolder, revertFile, saveAll, saveFile, unsavedFiles } from "@/lib/folder/session";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
+import { RULE_TEMPLATES } from "@/templates/ruleTemplates";
 import { supportedSiems } from "@/types/SIEMs";
 
 export interface StudioActions {
@@ -124,13 +125,9 @@ export function useStudioCommands(actions: StudioActions) {
       disabled: () => (workspace.value.folder ? undefined : "Only for a folder on this computer."),
       run: () => refreshFolder(workspace.value),
     },
-    fresh("process", "New rule: process creation", "sigma", "process_creation", "sigma"),
-    fresh("network", "New rule: network connection", "sigma", "network_connection", "sigma"),
-    fresh("registry", "New rule: registry event", "sigma", "registry_event", "sigma"),
-    fresh("file", "New rule: file event", "sigma", "file_event", "sigma"),
-    fresh("eventCount", "New correlation: event count", "correlation", "eventCount", "sigma rule"),
-    fresh("valueCount", "New correlation: value count", "correlation", "valueCount", "sigma rule"),
-    fresh("temporal", "New correlation: temporal", "correlation", "temporal", "sigma rule"),
+    ...RULE_TEMPLATES.map((t) =>
+      fresh(t.id, `New ${t.type === "correlation" ? "correlation" : "rule"}: ${t.title}`, t.type, t.id, `sigma rule ${t.product} ${t.log}`),
+    ),
     fresh("filter", "New filter", "filter", "", "sigma exclusion"),
     fresh("pipeline", "New pipeline", "pipeline", "", "sigma field mapping"),
     { id: "convert.all", title: "Convert all rules…", group: "Convert", keywords: "bulk export queries", icon: ListChecks, run: actions.convertAll },

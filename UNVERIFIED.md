@@ -464,9 +464,19 @@ Files: rsigma.md, sources/linux-macos.md
 
 Files: deeper/snowflake-logins.md, deeper/mfa-fatigue.md, sources/servers.md
 
-- Anodot tokens in April 2026: seen in search results quoting BleepingComputer and TechRadar, whose sites are blocked here. Snowflake's own statement names "a specific third-party integration", not Anodot.
+- Left out: reports from April 2026 of Snowflake customers entered with tokens stolen from a vendor, seen in search results only.
 - `RSA_KEYPAIR` is in one of Snowflake's own guides, `PROGRAMMATIC_ACCESS_TOKEN` in its token docs, `OAUTH_ACCESS_TOKEN` in Elastic's and Datadog's. Snowflake publishes no full list of factor values.
 - A null second factor for SSO logins, and OAuth logins from BI tools appearing under each person's name: from the column descriptions, not seen on an account.
 - The triage query and the "one token, two networks" hunt were not run. The delay between a login and its row is Snowflake's stated maximum.
 - Okta: no real `user.mfa.factor.activate` or `system.idp.lifecycle.create` record was found. The correlation reads only `eventType`, `outcome.result` and `actor.alternateId` from the second. The reset and role grant follow Panther's test records.
 - The Entra ID column of the takeover table comes from Microsoft's activity list. Which of those a help desk reset writes was not tried in a tenant.
+
+## New pages: macos-password-prompts, launch-agents, install-scripts (2026-12-29)
+
+Files: deeper/macos-password-prompts.md, deeper/launch-agents.md, deeper/install-scripts.md, sources/linux-macos.md
+
+- No rule was run on a real Mac or an EDR. Only the process chain of an npm install script was run, on Linux.
+- Compiled malware checking a password through Open Directory with no process rests on memory.
+- Which Endpoint Security file events a vendor turns into "file created" differs by product and was not checked per vendor.
+- From memory: `dscl` reading commands on stdin, `do shell script` going through `sh -c` and `defaults write` going through `cfprefsd`.
+- The Huntress page on MacSync (`dscl . authonly`) and Microsoft's hunting advice on `dscl -authonly` for Sapphire Sleet were read in the originals by a second session on 2026-12-29, not from this one, where Huntress is blocked.

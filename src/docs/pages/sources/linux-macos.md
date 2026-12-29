@@ -131,6 +131,20 @@ The `script` field is filled for `./install.sh` and empty for `bash install.sh`.
 
 <RulesReading source="macos/process_creation/" />
 
+## macOS file creation
+
+| Property | Detail |
+| --- | --- |
+| Written when | A program creates a file, renames one into place or closes one that it changed, depending on which Endpoint Security events the sensor subscribes to |
+| Not written when | The path is outside the folders that the sensor watches |
+| Setting | An EDR sensor that records file events, with the launch folders in its policy |
+
+Endpoint Security has separate events for a create, a rename and a close with changes, and vendors choose which of them become a "file created" record. Copy a property list into `~/Library/LaunchAgents`, move another one in and edit a third, then check which of the three reach your SIEM. A [launch agent](/docs/deeper/launch-agents) rule needs all of them.
+
+`Image` is the program that made the call. After `cp` or `tee` in a script, that is `/bin/cp` or `/usr/bin/tee`, and the script itself appears only in process events.
+
+<RulesReading source="macos/file_event/" />
+
 ## References
 
 - [Linux audit: rules, watches and hard-wired events](https://github.com/linux-audit/audit-userspace/blob/master/docs/audit.rules.7)
@@ -141,4 +155,5 @@ The `script` field is filled for `./install.sh` and empty for `bash install.sh`.
 - [Sysmon for Linux: TCP and UDP tracking](https://github.com/microsoft/SysmonForLinux/blob/main/networkTracker.cpp)
 - [OpenSSH: login messages in auth.c](https://github.com/openssh/openssh-portable/blob/master/auth.c)
 - [systemd: journald.conf](https://github.com/systemd/systemd/blob/main/man/journald.conf.xml)
+- [Apple: es_event_close_t](https://developer.apple.com/documentation/endpointsecurity/es_event_close_t)
 - [Apple: es_event_exec_t](https://developer.apple.com/documentation/endpointsecurity/es_event_exec_t)
