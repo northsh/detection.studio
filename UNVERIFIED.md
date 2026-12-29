@@ -467,4 +467,6 @@ Files: deeper/macos-password-prompts.md, deeper/launch-agents.md, deeper/install
 - No rule was run on a real Mac or an EDR. Only the process chain of an npm install script was run, on Linux.
 - Compiled malware checking a password through Open Directory with no process, and Homebrew's Ruby writing its launch agents, rest on memory.
 - Which Endpoint Security file events a vendor turns into "file created" differs by product and was not checked per vendor.
-- That Sapphire Sleet's app calls `dscl` came from a page summary, so the page names only its fake dialog.
+- Microsoft's hunting advice on `dscl -authonly` for Sapphire Sleet was read in a page summary and by a second reader, not in the page's own words here.
+- From memory: `dscl` reading commands on stdin, `do shell script` going through `sh -c` and `defaults write` going through `cfprefsd`.
+- Huntress reports MacSync samples that do call `dscl`, according to a reviewer. The site is blocked here.

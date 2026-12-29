@@ -258,7 +258,7 @@ export const NAV: NavGroup[] = [
   {
     title: "macOS",
     collapsible: true,
-    icon: "windows",
+    icon: "mac",
     accent: "#d97706",
     pages: ["deeper/macos-password-prompts", "deeper/launch-agents"],
   },

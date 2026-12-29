@@ -11,7 +11,7 @@ attack: ["T1056.002"]
 > - Alert at medium on `osascript` with `display dialog` and `hidden answer` in its command line, which covers lures that don't pipe the script.
 > - Restrict who can read these alerts, as the `dscl` command line can hold the user's password in clear text.
 
-A Mac stealer that runs as your user needs the login password for the keychain and for root. So it asks for it. A dialog that looks like System Settings collects the password, and in the [ClickFix](/docs/deeper/clickfix#macos-terminal-pastes) campaigns that deliver SHub and AMOS the same script then checks it against the Mac's directory service, so a mistyped one brings the dialog back.
+A Mac stealer that runs as your user needs the login password for the keychain and for root. A dialog that looks like System Settings collects the password, and in the [ClickFix](/docs/deeper/clickfix#macos-terminal-pastes) campaigns that deliver SHub and AMOS the same script then checks it against the Mac's directory service, so a mistyped one brings the dialog back.
 
 <Flow title="From the lure to the login password" :steps="[
   { label: 'Pasted command', kind: 'action' },
@@ -50,7 +50,7 @@ level: high
 ]
 ```
 
-Before reading on, try to write a rule that alerts on the stealer and leaves the help desk alone. The first event can't carry it.
+Before reading on, try to write a rule that alerts on the stealer and leaves the help desk alone. The first event carries no script text, so the signal has to come from the second.
 
 ## Matching the password check
 
@@ -95,7 +95,7 @@ filter:
 Device management and identity agents are the expected false positives. Elastic's [endpoint rule for the same command](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/macos/execution_suspicious_dscl_auth_validation.toml) excludes a dozen of them, Jamf, Intune, JumpCloud and Kandji included, so copy the path for the one you run from that list. The agent may start `dscl` through a shell, and then `ParentImage` is the shell. Filter on your sensor's grandparent or responsible-process field in that case, and leave shells out of the filter.
 
 > [!WARNING] The alert can contain a password
-> An endpoint sensor records the whole command line. Mask the last argument before the event reaches a ticket or a chat channel, and reset the user's password even if the malware was blocked.
+> An endpoint sensor records the whole command line. AppleScript's `do shell script` passes the command through `sh -c`, so the shell's own event can hold the password too. Mask both before they reach a ticket or a chat channel, and reset the user's password even if the malware was blocked.
 
 ## Prompts on the command line
 
@@ -126,9 +126,9 @@ Medium is the right level. Enrolment and disk encryption scripts ask for the pas
 
 ## Stealers that skip the check
 
-MacSync takes whatever was typed, without a `dscl` call, according to Datadog. The [ClickFix rule for piped shells](/docs/deeper/clickfix#macos-terminal-pastes) sees its `curl` and bare `osascript`.
+The MacSync samples that Datadog analysed take whatever was typed, without a `dscl` call. The [ClickFix rule for piped shells](/docs/deeper/clickfix#macos-terminal-pastes) sees its `curl` and bare `osascript`.
 
-Compiled malware can draw its own window and call Apple's Open Directory framework, which starts no process. [Sapphire Sleet](https://www.microsoft.com/en-us/security/blog/2026/04/16/dissecting-sapphire-sleets-macos-intrusion-from-lure-to-compromise/) used a fake `systemupdate.app` for its dialog. Look for the persistence that follows.
+A stealer can also keep the check out of the `dscl` command line. `dscl` accepts its commands on stdin, `sudo -S` tests a password that arrives through a pipe, and compiled malware can call Apple's Open Directory framework without starting a process. A dialog in a compiled app is no guarantee of that: Microsoft tells defenders to search for `dscl -authonly` from the fake `systemupdate.app` that [Sapphire Sleet](https://www.microsoft.com/en-us/security/blog/2026/04/16/dissecting-sapphire-sleets-macos-intrusion-from-lure-to-compromise/) used. When the check stays hidden, look for the persistence that follows.
 
 <Cards>
 <Card href="/docs/deeper/launch-agents">The property lists that SHub, AMOS and Sapphire Sleet wrote after they had the password.</Card>
@@ -161,6 +161,7 @@ osascript -e 'display dialog "Detection test" default answer "" with hidden answ
 | [GUI Input Capture - macOS](https://github.com/SigmaHQ/sigma/blob/master/rules/macos/process_creation/proc_creation_macos_gui_input_capture.yml) | SigmaHQ/sigma | `osascript -e` dialogs with an answer field and words such as `password` or `admin`, at low |
 | [Password Validation via dscl -authonly](https://github.com/Karib0u/rustinel-rules/blob/main/rules/sigma/macos/proc_creation_macos_dscl_authonly.yml) | Karib0u/rustinel-rules | The `dscl` check |
 | [osascript Hidden-Answer Password Prompt](https://github.com/Karib0u/rustinel-rules/blob/main/rules/sigma/macos/proc_creation_macos_osascript_admin_prompt.yml) | Karib0u/rustinel-rules | Hidden input on the `osascript` command line |
+| [sudo Password from Stdin or JXA Objective-C Import](https://github.com/Karib0u/rustinel-rules/blob/main/rules/sigma/macos/proc_creation_macos_stealer_execution.yml) | Karib0u/rustinel-rules | `sudo -S` and its long form |
 
 ## References
 
