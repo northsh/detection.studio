@@ -20,17 +20,21 @@ export interface LabsTest {
   tactics: string[];
   /** Events logged while the test ran. Older recordings have no count */
   events?: number;
+  /** Rules the test itself set off, and the highest of their levels */
   rules: number;
   level?: Level;
   /** Length of the clip. Tests without one were recorded as logs only */
   seconds?: number;
+  /** The clip's file, see LabsClip */
+  film?: string;
+  /** Every system it was recorded on, see LabsSetups */
+  on: string[];
 }
 
 export interface LabsIndex {
   /** The SigmaHQ commit the rules come from */
   sigma: string;
   atomics: string;
-  imported: string;
   techniques: Record<string, string>;
   tests: LabsTest[];
 }
@@ -60,16 +64,68 @@ export interface RuleHit {
   shared?: string[];
   /** The recording also holds tests that are not published */
   own?: boolean;
+  /** The test itself set the rule off. The others matched something else in the recording */
+  caused?: boolean;
 }
 
 export interface LabsClip {
+  /** Its name in the store, without the ending */
+  file: string;
   seconds: number;
   system: string;
   command: string;
   exit: number;
   /** Stretches in which nothing moves, as [from, to] */
   idle: [number, number][];
+  /** Captions by hand, or the commands as they were typed. A Windows film can have none */
   moments: { at: number; text: string }[];
+}
+
+/** One run of a test: a system with one logging setup */
+export interface LabsRun {
+  system: string;
+  logging: string;
+  /** Sysmon's or auditd's, see LabsSetups */
+  configuration?: string;
+  exit: number;
+  events: number;
+  /** Labs' own rules that matched in it. SigmaHQ's are named for the whole test only */
+  rules: string[];
+}
+
+export type Sensor =
+  | "audit-policy"
+  | "command-lines"
+  | "powershell"
+  | "sysmon"
+  | "more-logs"
+  | "auditd"
+  | "kubernetes-audit"
+  | "falco"
+  | "hubble"
+  | "tetragon"
+  | "endpoint-security";
+
+export interface LabsSystem {
+  platform: string;
+  name: string;
+  kind: "server" | "desktop" | "domain";
+}
+
+export interface LabsConfiguration {
+  file: string;
+  /** Labs' own come with their text, others with an address */
+  text?: string;
+  url?: string;
+  /** Labs has changed the file since */
+  earlier?: boolean;
+}
+
+/** What the runs name: systems, logging setups and configurations by the start of their hash */
+export interface LabsSetups {
+  systems: Record<string, LabsSystem>;
+  setups: Record<string, { platform: string; description: string; sensors: Sensor[] }>;
+  configurations: Record<string, LabsConfiguration>;
 }
 
 export interface LabsDetail {
@@ -80,6 +136,9 @@ export interface LabsDetail {
   admin: boolean;
   command: string;
   platform: LabsPlatform;
+  /** Those Atomic Red Team lists the test for */
+  platforms: string[];
+  runs: LabsRun[];
   system?: string;
   logging?: string;
   counts?: Record<string, number>;
@@ -113,6 +172,15 @@ export function loadLabsIndex(): Promise<LabsIndex> {
   return index;
 }
 
+let setups: Promise<LabsSetups> | undefined;
+export function loadLabsSetups(): Promise<LabsSetups> {
+  if (!setups) {
+    setups = fetchJson<LabsSetups>("setups.json");
+    setups.catch(() => (setups = undefined));
+  }
+  return setups;
+}
+
 const techniques = new Map<string, Promise<LabsTechnique>>();
 export function loadLabsTechnique(id: string): Promise<LabsTechnique> {
   let hit = techniques.get(id);
@@ -136,8 +204,10 @@ export function loadEventPart(part: Part): Promise<EventPart> {
   return hit;
 }
 
-export const clipUrl = (test: string) => versioned(`${base()}clips/${test}.mp4`);
-export const posterUrl = (test: string, small = false) => versioned(`${base()}clips/${test}${small ? "-small" : ""}.webp`);
+/** Where the films are. Their names hold a hash, so an address keeps its content */
+const FILMS = import.meta.env.VITE_FILMS ?? `${import.meta.env.BASE_URL}labs/clips/`;
+export const filmUrl = (film: string) => `${FILMS}${film}.mp4`;
+export const posterUrl = (film: string, small = false) => `${FILMS}${film}${small ? "-small" : ""}.webp`;
 
 /** "T1059.003-4" gives "T1059.003", and null for anything that is not a test's id */
 export function techniqueOf(test: string): string | null {
@@ -170,12 +240,93 @@ export function systemName(system: string | undefined, platform: LabsPlatform): 
     .replace(/^debian-/, "Debian ");
 }
 
+/** "Windows Server 2022 and 2025, Windows 11", for the list. A machine in a domain reads "Windows domain" once */
+export function systemList(systems: string[]): string {
+  const names = [...new Set(systems.map((s) => (s === "domain-controller" || s.endsWith("-in-domain") ? "Windows domain" : systemName(s, "windows"))))];
+  const servers = names.filter((n) => n.startsWith("Windows Server "));
+  const rest = names.filter((n) => !servers.includes(n));
+  return [...(servers.length ? [servers.map((n, i) => (i ? n.replace("Windows Server ", "") : n)).join(" and ")] : []), ...rest].join(", ");
+}
+
 const LOGGING: Record<string, string> = {
-  "sysmon-full": "Sysmon with every event type on",
-  "sysmon-full-more-logs": "Sysmon with every event type on, and more Windows logs",
-  "labs-audit": "auditd with Labs' rules",
+  stock: "Windows defaults",
+  audit: "Audit policy",
+  "sysmon-swift": "Sysmon, SwiftOnSecurity",
+  "sysmon-modular": "Sysmon, sysmon-modular",
+  "sysmon-full": "Sysmon, every event type",
+  "sysmon-full-more-logs": "Sysmon and 26 more logs",
+  "sysmon-labs": "Sysmon, Labs' daily use",
+  "labs-audit": "auditd, Labs' rules",
+  neo23x0: "auditd, Florian Roth's rules",
+  "sysmon-files": "auditd and Sysmon",
+  "labs-daily": "auditd and Sysmon, daily use",
 };
-export const loggingName = (logging: string) => LOGGING[logging] ?? logging;
+export const loggingName = (logging: string) => LOGGING[logging] ?? sentenceCase(logging);
+
+export interface MatrixSystem extends LabsSystem {
+  id: string;
+  /** Whether the test was recorded on it at all */
+  recorded: boolean;
+}
+
+/** The systems and logging setups of a test's runs, and the systems of its platforms that Labs has not run it on */
+export function runMatrix(
+  test: LabsDetail,
+  known: LabsSetups,
+): { systems: MatrixSystem[]; setups: string[]; run: (system: string, setup: string) => LabsRun | undefined } {
+  const systems = Object.entries(known.systems)
+    .map(([id, s]) => ({ ...s, id, recorded: test.runs.some((r) => r.system === id) }))
+    .filter((s) => s.recorded || (s.kind !== "domain" && test.platforms.includes(s.platform)));
+  return {
+    systems: [...systems.filter((s) => s.recorded), ...systems.filter((s) => !s.recorded)],
+    setups: Object.keys(known.setups).filter((setup) => test.runs.some((r) => r.logging === setup)),
+    run: (system, setup) => test.runs.find((r) => r.system === system && r.logging === setup),
+  };
+}
+
+/** The run that the page's events and counts come from, or else the one that logged most */
+export function mainRun(test: LabsDetail): LabsRun | undefined {
+  return test.runs.find((r) => r.system === test.system && r.logging === test.logging) ?? [...test.runs].sort((a, b) => b.events - a.events)[0];
+}
+
+export interface Condition {
+  sensor: Sensor;
+  label: string;
+  on: boolean;
+}
+
+const SENSORS: Record<string, [Sensor, string][]> = {
+  windows: [
+    ["command-lines", "Command lines in 4688"],
+    ["audit-policy", "Advanced audit policy"],
+    ["powershell", "PowerShell script blocks"],
+    ["sysmon", "Sysmon"],
+    ["more-logs", "AppLocker, NTLM and 24 more logs"],
+  ],
+  linux: [
+    ["auditd", "auditd"],
+    ["sysmon", "Sysmon for Linux"],
+  ],
+  other: [
+    ["kubernetes-audit", "Kubernetes audit log"],
+    ["falco", "Falco"],
+    ["hubble", "Hubble"],
+    ["tetragon", "Tetragon"],
+    ["endpoint-security", "Endpoint Security"],
+  ],
+};
+
+/** What was logged in a run and what was off. The rarer sensors are named only where they ran */
+export function conditions(run: LabsRun, known: LabsSetups): Condition[] {
+  const setup = known.setups[run.logging];
+  if (!setup) return [];
+  const usual = SENSORS[setup.platform] ?? [];
+  return [...usual, ...SENSORS.other.filter(([s]) => setup.sensors.includes(s))].map(([sensor, label]) => ({
+    sensor,
+    label,
+    on: setup.sensors.includes(sensor),
+  }));
+}
 
 /** 34 gives "0:34" */
 export function clock(seconds: number): string {
@@ -187,6 +338,8 @@ export interface LabsFilter {
   search?: string;
   video?: boolean;
   platform?: string;
+  /** A system it was recorded on */
+  system?: string;
   tactic?: string;
 }
 
@@ -196,6 +349,7 @@ export function filterTests(all: LabsIndex, filter: LabsFilter): LabsTest[] {
   const kept = all.tests.filter((t) => {
     if (filter.video && !t.seconds) return false;
     if (filter.platform && t.platform !== filter.platform) return false;
+    if (filter.system && !t.on.includes(filter.system)) return false;
     if (filter.tactic && !t.tactics.includes(filter.tactic)) return false;
     if (!words.length) return true;
     const text = `${t.id} ${t.name} ${all.techniques[techniqueOf(t.id) ?? ""] ?? ""}`.toLowerCase();
@@ -204,8 +358,8 @@ export function filterTests(all: LabsIndex, filter: LabsFilter): LabsTest[] {
   return [...kept.filter((t) => t.seconds), ...kept.filter((t) => !t.seconds)];
 }
 
-/** Whether a match can only come from this test */
-export const isExclusive = (hit: RuleHit) => !hit.shared?.length && !hit.own;
+/** Whether every match of the rule in the recording is this test's: it set the rule off, and no other test ran then */
+const isAlone = (hit: RuleHit) => Boolean(hit.caused) && !hit.shared?.length && !hit.own;
 
 export interface TimelineMark {
   rule: string;
@@ -215,7 +369,7 @@ export interface TimelineMark {
 
 /** The matches that only this test can have caused, in order, counted from the first one */
 export function matchTimeline(hits: RuleHit[]): TimelineMark[] {
-  const marks = hits.filter(isExclusive).flatMap((h) => h.at.map((at) => ({ rule: h.id, at })));
+  const marks = hits.filter(isAlone).flatMap((h) => h.at.map((at) => ({ rule: h.id, at })));
   if (!marks.length) return [];
   marks.sort((a, b) => a.at - b.at);
   return marks.map((m) => ({ rule: m.rule, offset: m.at - marks[0].at }));

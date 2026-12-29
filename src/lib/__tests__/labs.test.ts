@@ -1,25 +1,31 @@
 /** The Labs helpers, and the committed data the import script wrote. */
 import { describe, expect, it } from "bun:test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   clock,
   currentMoment,
   eventFields,
   filterTests,
-  isExclusive,
+  conditions,
   labsSeed,
   logName,
+  mainRun,
   matchTimeline,
+  runMatrix,
   skipIdleTo,
+  systemList,
   systemName,
   techniqueOf,
+  type LabsDetail,
   type LabsIndex,
+  type LabsSetups,
   type LabsTechnique,
 } from "@/lib/labs";
 
 const dir = path.resolve(__dirname, "../../../public/labs");
 const index: LabsIndex = JSON.parse(readFileSync(path.join(dir, "index.json"), "utf8"));
+const setups: LabsSetups = JSON.parse(readFileSync(path.join(dir, "setups.json"), "utf8"));
 const pages = new Map<string, LabsTechnique>(
   readdirSync(path.join(dir, "techniques")).map((f) => [f.replace(".json", ""), JSON.parse(readFileSync(path.join(dir, "techniques", f), "utf8"))]),
 );
@@ -37,7 +43,12 @@ describe("labs list", () => {
     expect(filterTests(index, { search: "T1059.003-4" })[0].id).toBe("T1059.003-4");
     expect(filterTests(index, { search: "print blackbyte" }).map((t) => t.id)).toContain("T1059.003-4");
     expect(filterTests(index, { search: "mshta zzz" })).toEqual([]);
-    expect(filterTests(index, { video: true, platform: "linux" })).toEqual([]);
+    const films = filterTests(index, { video: true, platform: "windows" });
+    expect(films.length).toBeGreaterThan(0);
+    expect(films.every((t) => t.film && t.platform === "windows")).toBe(true);
+    const desktop = filterTests(index, { system: "windows-11" });
+    expect(desktop.length).toBeGreaterThan(200);
+    expect(desktop.every((t) => t.on.includes("windows-11"))).toBe(true);
     expect(filterTests(index, { tactic: "impact" }).every((t) => t.tactics.includes("impact"))).toBe(true);
   });
 
@@ -46,6 +57,9 @@ describe("labs list", () => {
     expect(systemName("domain-on-dc", "windows")).toBe("Windows domain");
     expect(systemName("ubuntu-24.04", "linux")).toBe("Ubuntu 24.04");
     expect(systemName(undefined, "linux")).toBe("Linux");
+    expect(systemList(["windows-11", "windows-server-2022", "windows-server-2025"])).toBe("Windows Server 2022 and 2025, Windows 11");
+    expect(systemList(["domain-controller", "windows-server-2022"])).toBe("Windows Server 2022, Windows domain");
+    expect(systemList(["debian-13", "ubuntu-24.04"])).toBe("Debian 13, Ubuntu 24.04");
     expect(logName("ps_script")).toBe("PowerShell script");
     expect(logName("process_creation")).toBe("Process creation");
     expect(clock(47.6)).toBe("0:47");
@@ -76,13 +90,14 @@ describe("labs playback", () => {
     expect(currentMoment(9, moments)).toBe(1);
   });
 
-  it("times only the matches this test alone can have caused", () => {
-    const hit = { event: 0, matches: 1 };
+  it("times only the matches that are all this test's", () => {
+    const hit = { event: 0, matches: 1, caused: true };
     const marks = matchTimeline([
       { ...hit, id: "b", at: [105] },
       { ...hit, id: "a", at: [100, 101.5] },
       { ...hit, id: "c", at: [90], shared: ["T1-2"] },
       { ...hit, id: "d", at: [90], own: true },
+      { ...hit, id: "e", at: [90], caused: undefined },
     ]);
     expect(marks).toEqual([
       { rule: "a", offset: 0 },
@@ -106,11 +121,74 @@ describe("labs events", () => {
   });
 });
 
+describe("labs runs", () => {
+  const run = { exit: 0, events: 5, rules: [] };
+  const known: LabsSetups = {
+    systems: {
+      "server-a": { platform: "windows", name: "Server A", kind: "server" },
+      "desktop-b": { platform: "windows", name: "Desktop B", kind: "desktop" },
+      "a-in-domain": { platform: "windows", name: "Server A in a domain", kind: "domain" },
+      penguin: { platform: "linux", name: "Penguin", kind: "server" },
+    },
+    setups: {
+      stock: { platform: "windows", description: "", sensors: [] },
+      "sysmon-x": { platform: "windows", description: "", sensors: ["audit-policy", "command-lines", "powershell", "sysmon"] },
+      cluster: { platform: "linux", description: "", sensors: ["auditd", "falco"] },
+    },
+    configurations: {},
+  };
+  const test = {
+    platforms: ["windows"],
+    system: "desktop-b",
+    logging: "stock",
+    runs: [
+      { ...run, system: "desktop-b", logging: "sysmon-x", events: 90 },
+      { ...run, system: "desktop-b", logging: "stock" },
+    ],
+  } as unknown as LabsDetail;
+
+  it("puts systems without a run last, and only those of the test's platforms", () => {
+    const matrix = runMatrix(test, known);
+    expect(matrix.systems.map((s) => [s.id, s.recorded])).toEqual([
+      ["desktop-b", true],
+      ["server-a", false],
+    ]);
+    expect(matrix.setups).toEqual(["stock", "sysmon-x"]);
+    expect(matrix.run("desktop-b", "sysmon-x")?.events).toBe(90);
+    expect(matrix.run("server-a", "stock")).toBeUndefined();
+  });
+
+  it("starts with the page's own run, or the one that logged most", () => {
+    expect(mainRun(test)?.logging).toBe("stock");
+    expect(mainRun({ ...test, system: undefined })?.logging).toBe("sysmon-x");
+    expect(mainRun({ ...test, runs: [] })).toBeUndefined();
+  });
+
+  it("says what was on, and names rare sensors only where they ran", () => {
+    const on = (logging: string) => conditions({ ...run, system: "", logging }, known).map((c) => `${c.sensor} ${c.on}`);
+    expect(on("stock").every((c) => c.endsWith("false"))).toBe(true);
+    expect(on("sysmon-x")).toContain("sysmon true");
+    expect(on("sysmon-x")).toContain("more-logs false");
+    expect(on("cluster")).toEqual(["auditd true", "sysmon false", "falco true"]);
+  });
+
+  it("knows the system, setup and configuration of every run", () => {
+    for (const page of pages.values())
+      for (const t of Object.values(page.tests))
+        for (const r of t.runs) {
+          expect(setups.systems[r.system]).toBeDefined();
+          expect(setups.setups[r.logging]).toBeDefined();
+          if (r.configuration) expect(setups.configurations[r.configuration]).toBeDefined();
+        }
+    for (const c of Object.values(setups.configurations)) expect(Boolean(c.text) !== Boolean(c.url)).toBe(true);
+  });
+});
+
 describe("labs data", () => {
   it("has a page for every listed test, and no other", () => {
     const listed = index.tests.map((t) => t.id).sort();
     expect([...pages.values()].flatMap((p) => Object.keys(p.tests)).sort()).toEqual(listed);
-    for (const t of index.tests) expect(pages.get(techniqueOf(t.id)!)!.tests[t.id].rules).toHaveLength(t.rules);
+    for (const t of index.tests) expect(pages.get(techniqueOf(t.id)!)!.tests[t.id].rules.filter((h) => h.caused)).toHaveLength(t.rules);
   });
 
   it("points every match at a rule and an event", () => {
@@ -122,11 +200,11 @@ describe("labs data", () => {
         }
   });
 
-  it("ships the files of every clip, with moments inside it", () => {
+  it("names the file of every clip, with its moments inside it", () => {
     for (const t of index.tests.filter((t) => t.seconds)) {
       const clip = pages.get(techniqueOf(t.id)!)!.tests[t.id].clip!;
-      for (const file of [`${t.id}.mp4`, `${t.id}.webp`, `${t.id}-small.webp`]) expect(existsSync(path.join(dir, "clips", file)), file).toBe(true);
-      expect(clip.moments.length).toBeGreaterThan(0);
+      expect(clip.file).toMatch(new RegExp(`^${t.id.replace(".", "\\.")}-[0-9a-f]{8}$`));
+      expect(t.film).toBe(clip.file);
       expect(clip.moments.every((m) => m.at > 0 && m.at < clip.seconds && m.text)).toBe(true);
     }
   });
@@ -137,6 +215,6 @@ describe("labs data", () => {
     // The tests Labs wrote itself are numbered from 1001
     expect(index.tests.every((t) => Number(t.id.split("-")[1]) < 1001)).toBe(true);
     expect(text).not.toMatch(/"T\d{4}(\.\d{3})?-[1-9]\d{3}"/);
-    expect([...pages.values()].some((p) => Object.values(p.tests).some((t) => t.rules.some(isExclusive)))).toBe(true);
+    expect([...pages.values()].some((p) => Object.values(p.tests).some((t) => t.rules.some((h) => h.caused && !h.shared && !h.own)))).toBe(true);
   });
 });
