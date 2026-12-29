@@ -229,8 +229,8 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 12, up to high |
-| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 6, up to high |
+| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 8, up to high |
+| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 2, up to high |
 
 ## Sigma rules on GitHub
 

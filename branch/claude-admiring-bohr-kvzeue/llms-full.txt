@@ -963,8 +963,8 @@ Invoke-AtomicTest T1027 -TestGuids $guid -InputArgs $url
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [PowerShell Command Execution](https://detection.studio/labs/replay?test=T1059.001-17) | 5, up to high |
-| [ATHPowerShellCommandLineParameter -EncodedCommand parameter variations](https://detection.studio/labs/replay?test=T1059.001-15) | 7, up to medium |
+| [PowerShell Command Execution](https://detection.studio/labs/replay?test=T1059.001-17) | 4, up to high |
+| [ATHPowerShellCommandLineParameter -EncodedCommand parameter variations](https://detection.studio/labs/replay?test=T1059.001-15) | 4, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -3548,6 +3548,398 @@ Set the 200 a little below your own role count. Anyone who can edit the lookup c
 - [Microsoft: lookup operator](https://learn.microsoft.com/en-us/kusto/query/lookup-operator)
 - [OASIS: STIX 2.1 specification](https://docs.oasis-open.org/cti/stix/v2.1/stix-v2.1.html)
 - [Ved K: The Cloud-Native Detection Engineering Handbook](https://cloudnativedetection.substack.com/p/the-cloud-native-detection-engineering)
+
+
+# Suspicious sign-in locations
+
+> Find stolen SaaS sessions by network, distance and first use, with Splunk and ES|QL queries that also work without a GeoIP lookup.
+
+Source: https://detection.studio/docs/sign-in-locations
+
+> [!TIP] Page summary
+> - Alert first on one session used from two networks. The network's autonomous system number (ASN) is in the Okta and Entra ID logs.
+> - Compute travel over a fixed hour, and use it to raise the priority of other alerts.
+> - If a log only has an address, look for a network that is new to the user and to the company.
+> - Treat a familiar location as no proof of safety, as attackers rent residential proxies.
+
+Impossible travel compares two sign-ins and asks whether a person could have covered the distance. VPNs and phone networks break it daily, and an attacker who rents an address near the victim passes. In the [Midnight Blizzard](https://detection.studio/docs/advanced/midnight-blizzard) intrusion, the password spray came from residential proxies. A session that changes network is a stronger sign, because a browser cookie should stay on the device it was issued to.
+
+> [!NOTE] Test the queries on your own data
+> The Splunk and ES|QL queries on this page haven't been run on a live system. Try each one over a week of sign-ins before you schedule it.
+
+## Location fields in SaaS logs
+
+Check what the log already carries before you add a lookup. Okta and Entra ID resolve the address themselves.
+
+| Log | Address | Network | Coordinates | Session or credential |
+| --- | --- | --- | --- | --- |
+| [Okta System Log](https://detection.studio/docs/sources/okta) | `client.ipAddress` | `securityContext.asNumber` | `client.geographicalContext.geolocation` | `authenticationContext.externalSessionId` |
+| [Entra ID](https://detection.studio/docs/sources/entra-id) `SigninLogs` | `IPAddress` | `AutonomousSystemNumber` | In `LocationDetails` | `SessionId` |
+| [GitHub audit log](https://detection.studio/docs/sources/github) | `actor_ip`, once IP disclosure is on | None | Country in `actor_location.country_code` | `hashed_token` |
+| [AWS CloudTrail](https://detection.studio/docs/sources/aws) | `sourceIPAddress` | None | None | `userIdentity.accessKeyId` |
+
+An identity provider sees its own session. A cookie stolen from Slack or GitHub shows up in that app's log, so collect those logs too.
+
+## One session on two networks
+
+A replayed Okta cookie keeps its session ID and arrives from the attacker's network. The rule below tries to catch that by counting addresses per user. Before reading on, try to change the count and the group so that all three runs come out right.
+
+```sigma live exercise focus="19-30"
+title: Okta session activity
+id: 6b0d3c1e-52a7-4f0e-9c48-1d7e5a2f9b36
+name: okta_session_activity
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType:
+      - user.session.start
+      - policy.evaluate_sign_on
+      - user.authentication.sso
+  filter_no_session:
+    authenticationContext.externalSessionId: unknown
+  condition: selection and not filter_no_session
+level: informational
+---
+title: User active from several addresses
+correlation:
+  type: value_count
+  rules: [okta_session_activity]
+  group-by: [actor.alternateId]
+  timespan: 1h
+  condition:
+    field: client.ipAddress
+    gte: 2
+level: medium
+```
+```json replay
+[
+  {"note": "A stolen session cookie opens apps from a hosting provider", "alert": true, "every": "5m", "events": [
+    {"eventType": "user.session.start", "actor": {"alternateId": "alice@example.com"}, "authenticationContext": {"externalSessionId": "session-alice-1"}, "client": {"ipAddress": "192.0.2.10"}, "securityContext": {"asNumber": 64496}},
+    {"eventType": "user.authentication.sso", "actor": {"alternateId": "alice@example.com"}, "authenticationContext": {"externalSessionId": "session-alice-1"}, "client": {"ipAddress": "203.0.113.45"}, "securityContext": {"asNumber": 64511}}
+  ]},
+  {"note": "Bob's phone gets six addresses from one carrier", "alert": false, "every": "5m", "events": [
+    {"_times": 6, "eventType": "user.authentication.sso", "actor": {"alternateId": "bob@example.com"}, "authenticationContext": {"externalSessionId": "session-bob-1"}, "client": {"ipAddress": "198.51.100.{n}"}, "securityContext": {"asNumber": 64497}}
+  ]},
+  {"note": "Carol signs in on an office laptop and on her phone", "alert": false, "every": "5m", "events": [
+    {"eventType": "user.session.start", "actor": {"alternateId": "carol@example.com"}, "authenticationContext": {"externalSessionId": "session-carol-laptop"}, "client": {"ipAddress": "192.0.2.10"}, "securityContext": {"asNumber": 64496}},
+    {"eventType": "user.session.start", "actor": {"alternateId": "carol@example.com"}, "authenticationContext": {"externalSessionId": "session-carol-phone"}, "client": {"ipAddress": "198.51.100.7"}, "securityContext": {"asNumber": 64497}}
+  ]}
+]
+```
+```yaml pipeline target="esql"
+name: Okta in Elastic
+priority: 100
+transformations:
+  - id: okta_ecs
+    type: field_name_mapping
+    mapping:
+      eventType: event.action
+      outcome.result: okta.outcome.result
+      actor.alternateId: okta.actor.alternate_id
+      client.ipAddress: okta.client.ip
+      authenticationContext.externalSessionId: okta.authentication_context.external_session_id
+      securityContext.asNumber: okta.security_context.as.number
+postprocessing:
+  - id: okta_data_stream
+    type: replace
+    pattern: '^from \*'
+    replacement: 'from logs-okta.system-*'
+```
+
+> [!SUCCESS]- Show the answer
+> Count `securityContext.asNumber` and group by `authenticationContext.externalSessionId`. A phone can change address all day inside one carrier's ASN, and a second device has a session of its own.
+>
+> A laptop that moves from home Wi-Fi to a phone hotspot still alerts. Keep the rule at medium, and raise it when the second network belongs to a hosting provider or the session opens the Okta Admin Console.
+
+The filter file leaves out traffic from the company VPN's ASN. A session that moves onto the VPN then has one network left to count.
+
+```sigma live focus="19-31"
+title: Okta session activity
+id: 6b0d3c1e-52a7-4f0e-9c48-1d7e5a2f9b36
+name: okta_session_activity
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType:
+      - user.session.start
+      - policy.evaluate_sign_on
+      - user.authentication.sso
+  filter_no_session:
+    authenticationContext.externalSessionId: unknown
+  condition: selection and not filter_no_session
+level: informational
+---
+title: Okta session used from two networks
+id: e4a1f7d2-0c35-4b8e-a6d9-73f2c8b5e014
+correlation:
+  type: value_count
+  rules: [okta_session_activity]
+  group-by: [authenticationContext.externalSessionId]
+  timespan: 1h
+  condition:
+    field: securityContext.asNumber
+    gte: 2
+level: medium
+```
+```json replay
+[
+  {"note": "A stolen session cookie opens apps from a hosting provider", "alert": true, "every": "5m", "events": [
+    {"eventType": "user.session.start", "actor": {"alternateId": "alice@example.com"}, "authenticationContext": {"externalSessionId": "session-alice-1"}, "client": {"ipAddress": "192.0.2.10"}, "securityContext": {"asNumber": 64496}},
+    {"eventType": "user.authentication.sso", "actor": {"alternateId": "alice@example.com"}, "authenticationContext": {"externalSessionId": "session-alice-1"}, "client": {"ipAddress": "203.0.113.45"}, "securityContext": {"asNumber": 64511}}
+  ]},
+  {"note": "Bob's phone gets six addresses from one carrier", "alert": false, "every": "5m", "events": [
+    {"_times": 6, "eventType": "user.authentication.sso", "actor": {"alternateId": "bob@example.com"}, "authenticationContext": {"externalSessionId": "session-bob-1"}, "client": {"ipAddress": "198.51.100.{n}"}, "securityContext": {"asNumber": 64497}}
+  ]},
+  {"note": "Carol signs in on an office laptop and on her phone", "alert": false, "every": "5m", "events": [
+    {"eventType": "user.session.start", "actor": {"alternateId": "carol@example.com"}, "authenticationContext": {"externalSessionId": "session-carol-laptop"}, "client": {"ipAddress": "192.0.2.10"}, "securityContext": {"asNumber": 64496}},
+    {"eventType": "user.session.start", "actor": {"alternateId": "carol@example.com"}, "authenticationContext": {"externalSessionId": "session-carol-phone"}, "client": {"ipAddress": "198.51.100.7"}, "securityContext": {"asNumber": 64497}}
+  ]},
+  {"note": "Dana turns on the company VPN during a session", "alert": false, "every": "5m", "events": [
+    {"eventType": "user.session.start", "actor": {"alternateId": "dana@example.com"}, "authenticationContext": {"externalSessionId": "session-dana-1"}, "client": {"ipAddress": "198.51.100.80"}, "securityContext": {"asNumber": 64497}},
+    {"eventType": "user.authentication.sso", "actor": {"alternateId": "dana@example.com"}, "authenticationContext": {"externalSessionId": "session-dana-1"}, "client": {"ipAddress": "192.0.2.200"}, "securityContext": {"asNumber": 64500}}
+  ]}
+]
+```
+```yaml pipeline target="esql"
+name: Okta in Elastic
+priority: 100
+transformations:
+  - id: okta_ecs
+    type: field_name_mapping
+    mapping:
+      eventType: event.action
+      outcome.result: okta.outcome.result
+      actor.alternateId: okta.actor.alternate_id
+      client.ipAddress: okta.client.ip
+      authenticationContext.externalSessionId: okta.authentication_context.external_session_id
+      securityContext.asNumber: okta.security_context.as.number
+postprocessing:
+  - id: okta_data_stream
+    type: replace
+    pattern: '^from \*'
+    replacement: 'from logs-okta.system-*'
+```
+```yaml filter focus="8-10"
+title: Company VPN exits
+logsource:
+  product: okta
+  service: okta
+filter:
+  rules:
+    - 6b0d3c1e-52a7-4f0e-9c48-1d7e5a2f9b36 # Okta session activity
+  company_vpn:
+    securityContext.asNumber: 64500
+  condition: not company_vpn
+```
+
+Exclude an ASN when your company owns it. If the VPN runs on a cloud provider, filter on its exact addresses, as the attacker can rent a server in the same ASN.
+
+- [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting): Okta's own event for an admin session that changes network.
+- [Group by identity](https://detection.studio/docs/deeper/identity-grouping): Group cloud API calls by credential.
+
+## Distance between sign-ins
+
+Sigma can pick the sign-ins, but it has no way to compare the coordinates of two events. Add that part with a [pipeline](https://detection.studio/docs/data-quality/field-mapping) that appends it to the converted query. Edit the pipeline tab and the query follows.
+
+```sigma live targets="splunk,esql" focus="7-10" open="pipeline"
+title: Okta sign-ins faster than a plane
+id: 2f8c6a90-b7e3-4d15-8f42-c05d9e1a7b63
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: user.session.start
+    outcome.result: SUCCESS
+  condition: selection
+level: low
+```
+```yaml pipeline target="splunk" focus="7-27"
+name: Travel speed in Splunk
+priority: 100
+postprocessing:
+  - id: travel
+    type: template
+    template: |-
+      {{ query }}
+      | eval user='actor.alternateId', src='client.ipAddress',
+          lat='client.geographicalContext.geolocation.lat',
+          lon='client.geographicalContext.geolocation.lon'
+      | where isnotnull(lat) AND isnotnull(lon)
+      | sort 0 user _time
+      | streamstats current=f window=1 global=f
+          last(lat) AS prev_lat last(lon) AS prev_lon
+          last(_time) AS prev_time last(src) AS prev_src by user
+      | where src!=prev_src
+      | eval rad=pi()/180,
+          a=pow(sin((lat-prev_lat)*rad/2), 2)
+            + cos(prev_lat*rad)*cos(lat*rad)*pow(sin((lon-prev_lon)*rad/2), 2),
+          km=round(2*6371*asin(min(1, sqrt(a)))),
+          hours=max((_time-prev_time)/3600, 1/60),
+          kmh=round(km/hours)
+      | where km>=500 AND kmh>=900
+      | table _time user prev_src src km hours kmh
+```
+```yaml pipeline target="esql" focus="17-31"
+name: Travel distance in ES|QL
+priority: 100
+transformations:
+  - id: okta_ecs
+    type: field_name_mapping
+    mapping:
+      eventType: event.action
+      outcome.result: okta.outcome.result
+postprocessing:
+  - id: okta_data_stream
+    type: replace
+    pattern: '^from \*'
+    replacement: 'from logs-okta.system-*'
+  - id: travel
+    type: template
+    template: |-
+      {{ query }}
+      | where @timestamp >= now() - 1 hour and client.geo.location is not null
+      | eval lat = st_y(client.geo.location), lon = st_x(client.geo.location)
+      | stats min_lat = min(lat), max_lat = max(lat),
+              min_lon = min(lon), max_lon = max(lon),
+              addresses = values(okta.client.ip),
+              countries = values(client.geo.country_name)
+          by okta.actor.alternate_id
+      | eval corner_1 = to_geopoint(concat("POINT(", to_string(min_lon), " ", to_string(min_lat), ")")),
+             corner_2 = to_geopoint(concat("POINT(", to_string(max_lon), " ", to_string(max_lat), ")"))
+      | eval km = round(st_distance(corner_1, corner_2) / 1000)
+      | where km >= 1000
+      | keep okta.actor.alternate_id, km, addresses, countries
+```
+
+Splunk sorts each user's sign-ins, copies the previous one onto the next with `streamstats`, and works out the speed. `global=f` keeps one user's last sign-in from landing on another's row. The one-minute floor on `hours` avoids a division by zero.
+
+The ES|QL query leaves speed out. It looks at one hour, so two sign-ins 1,000 km apart are faster than a plane whatever the minutes between them. Schedule it every 15 minutes, and suppress repeats per user, as each pair stays in view for an hour. With three or more places, the two corners can be further apart than any real pair, so read `addresses` before you act.
+
+### Coordinates from an address
+
+For CloudTrail and other logs without coordinates, resolve the address first and feed `lat` and `lon` into the same steps.
+
+```spl [Hand-written: Splunk]
+| rename sourceIPAddress AS src
+| iplocation src
+| where isnotnull(lat) AND isnotnull(lon)
+```
+
+```esql [Hand-written: ES|QL]
+| IP_LOCATION geo = source.ip
+| EVAL lat = ST_Y(geo.location), lon = ST_X(geo.location)
+```
+
+`IP_LOCATION` is a preview command from Elastic Stack 9.5. On earlier versions, use the `source.geo.location` field that Elastic's integrations add at ingest.
+
+### Sign-ins to leave out
+
+| Sign-in | Effect on the distance | What to do |
+| --- | --- | --- |
+| VPN or secure web gateway | The user appears at the exit | Leave out your own exits by address |
+| Phone network | The address can resolve to a regional hub | Require a different ASN as well as the distance |
+| Token refresh by a cloud service | The provider's region appears | Keep to interactive sign-ins, `IsInteractive` in Entra ID |
+| Satellite and in-flight internet | The address resolves to a ground station | Leave out the provider's ASN |
+
+Elastic's [Entra ID travel rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/azure/initial_access_entra_id_signin_impossible_travel.toml) uses 500 km and 800 km/h, and drops pairs that share a country and a network provider. Those numbers are a fair start for your own data.
+
+## Without a GeoIP lookup
+
+An address tells you which network it came from, even when nothing says where that network is. Cut it to a prefix and ask who has used that prefix before. The queries below search 30 days. They keep a prefix that one user has, first seen in the last day.
+
+```spl [Hand-written: Splunk]
+index=saas action=success earliest=-30d
+| eval net=if(match(src, ":"),
+    mvjoin(mvindex(split(src, ":"), 0, 1), ":"),
+    mvjoin(mvindex(split(src, "."), 0, 1), "."))
+| stats min(_time) AS first_seen values(src) AS src values(sourcetype) AS logs by user net
+| eventstats dc(user) AS users by net
+| where users=1 AND first_seen>=relative_time(now(), "-1d")
+```
+
+```esql [Hand-written: ES|QL]
+FROM logs-okta.system-*, logs-azure.signinlogs-*, logs-github.audit-*
+| WHERE @timestamp >= NOW() - 30 days AND source.ip IS NOT NULL AND user.name IS NOT NULL
+| EVAL net = IP_PREFIX(source.ip, 16, 32)
+| STATS first_seen = MIN(@timestamp), addresses = VALUES(source.ip), logs = VALUES(data_stream.dataset)
+    BY user.name, net
+| INLINE STATS users = COUNT_DISTINCT(user.name) BY net
+| WHERE users == 1 AND first_seen >= NOW() - 1 day
+```
+
+Both need each person under one user name in all of the logs. The Splunk search also expects `src` and `action`, the names in Splunk's Authentication data model. `INLINE STATS` needs Elastic Stack 9.2 or later. A new starter matches on the first day, so leave out accounts younger than your look-back.
+
+A /16 for IPv4 and a /32 for IPv6 are a rough substitute for the provider. Large carriers own many of them. Unrelated customers of a cloud share one. Treat a match as a hunt or a [weak signal](https://detection.studio/docs/correlation#chaining-weak-signals). Pair it with something the attacker does next, such as an MFA reset, a new inbox rule or a new access key.
+
+### Credentials that shouldn't move
+
+Temporary AWS keys start with `ASIA` and belong to one session, so two networks on one key within an hour deserve a look. This search needs no history.
+
+```spl [Hand-written: Splunk]
+index=aws sourcetype=aws:cloudtrail userIdentity.accessKeyId="ASIA*" earliest=-1h
+| rex field=sourceIPAddress "^(?<net>\d+\.\d+)\.\d+\.\d+$"
+| stats dc(net) AS networks values(sourceIPAddress) AS addresses by userIdentity.accessKeyId
+| where networks>1
+```
+
+```esql [Hand-written: ES|QL]
+FROM logs-aws.cloudtrail-*
+| WHERE @timestamp >= NOW() - 1 hour AND source.ip IS NOT NULL
+    AND aws.cloudtrail.user_identity.access_key_id LIKE "ASIA*"
+| EVAL net = IP_PREFIX(source.ip, 16, 32)
+| STATS networks = COUNT_DISTINCT(net), addresses = VALUES(source.ip)
+    BY aws.cloudtrail.user_identity.access_key_id
+| WHERE networks > 1
+```
+
+Calls that an AWS service makes for the user carry a service name in `sourceIPAddress`, and both searches skip them. Calls through a VPC endpoint can show a private address, so leave out your own ranges.
+
+### An ASN table of your own
+
+A table of prefixes and their ASN gives CloudTrail the field Okta already has. MaxMind's GeoLite2 ASN data comes as a CSV with a `network` column, which Splunk can match by range:
+
+```ini [transforms.conf (hand-written)]
+[asn_by_cidr]
+filename = asn_by_cidr.csv
+match_type = CIDR(network)
+max_matches = 1
+```
+
+Sort the file with the most specific prefixes first, as Splunk takes matches in file order. Elastic's integrations look the ASN up at ingest and store it in `source.as.number`. For a log you ship yourself, a [`range` enrich policy](https://www.elastic.co/docs/manage-data/ingest/transform-enrich/example-enrich-data-by-matching-value-to-range) on an `ip_range` field returns the ASN for each address. Address blocks change hands, so watch the [age of the table](https://detection.studio/docs/enrichment#checking-the-lookup).
+
+## Detections you already pay for
+
+Identity providers score location with history you don't have, so collect their verdicts and correlate them with your own. Microsoft's [risk detections](https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks) include these, all part of its Premium tier:
+
+| `riskEventType` | Raised when |
+| --- | --- |
+| `unlikelyTravel` | Two sign-ins are too far apart for the time between them, and one place is unusual for the user |
+| `mcasImpossibleTravel` | Defender for Cloud Apps sees activity from two distant places |
+| `newCountry` | Activity comes from a place the user hasn't been before |
+| `anomalousToken` | A token has an odd lifetime or arrives from an unfamiliar place |
+
+## Triage
+
+1. Check whether the second address belongs to your VPN, web gateway or a hosting provider.
+2. Compare the device: user agent, device ID, and whether the device is managed.
+3. Read what the session did next, by session ID and not by user.
+4. If the sign-in isn't the user's, revoke the sessions as well as the password. A stolen cookie can keep working after a password reset.
+
+## References
+
+- [Elastic: Entra ID impossible travel rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/azure/initial_access_entra_id_signin_impossible_travel.toml)
+- [Elastic: Okta session cookie replay rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/okta/credential_access_okta_aitm_session_cookie_replay.toml)
+- [Splunk: Geographic Improbable Location](https://github.com/splunk/security_content/blob/develop/detections/cloud/geographic_improbable_location.yml)
+- [Panther: Impossible travel login rule](https://github.com/panther-labs/panther-analysis/blob/main/rules/standard_rules/impossible_travel_login.py)
+- [Elastic: ES|QL spatial functions](https://www.elastic.co/docs/reference/query-languages/esql/functions-operators/spatial-functions)
+- [Elastic: ES|QL IP_LOCATION](https://www.elastic.co/docs/reference/query-languages/esql/commands/ip-location)
+- [Microsoft: Risk detections in Entra ID Protection](https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks)
+- [Okta: System Log API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/SystemLog/)
 
 
 # Time and missing events
@@ -11371,7 +11763,7 @@ Rules that read it: [Service creation over ntsvcs](https://detection.studio/docs
 
 # Okta
 
-> Collect the Okta System Log without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your tenant.
+> Collect the Okta System Log without gaps, map its fields for Sigma, and alert when someone weakens the policies that protect your tenant.
 
 Source: https://detection.studio/docs/sources/okta
 
@@ -11379,7 +11771,6 @@ Source: https://detection.studio/docs/sources/okta
 > - Poll the System Log API with your SIEM's Okta integration, and add Log Streaming only if you need alerts within seconds. Okta returns 90 days of history, so ship it to your SIEM and keep it there.
 > - Alert on every policy, policy rule, network zone, identity provider and admin role change. SigmaHQ's policy rules miss `deactivate`, so use the fixed rule below.
 > - Alert when your log stream or event hook stops. It's the first control an attacker with admin rights will switch off.
-> - Require phishing-resistant authenticators for every admin, and keep admin session binding and protected actions turned on.
 
 Okta is the front door to most of your SaaS apps, so an attacker who becomes an Okta admin owns all of them. In August 2023 Okta warned that attackers had talked help desks into resetting the MFA of super administrators, then added a second identity provider and used it to sign in as any user they liked. Two months later, an attacker took HAR files from Okta's own support system and replayed the session tokens inside them against customer tenants. In both cases, the attacker's work shows up in the System Log as admin activity.
 
@@ -11439,40 +11830,11 @@ Elastic renames Okta's fields, so you'll need a [pipeline](https://detection.stu
 
 One search on `authenticationContext.externalSessionId` returns each action a hijacked admin session took, as they all carry the same value. It's the field you'll want first in an incident.
 
-## Hardening controls and their events
+## Hardening the tenant
 
-Turning an Okta control off writes the event type listed beside it. The controls come from Okta's own guidance and ASD's Blueprint.
+Each control you turn on in Okta writes its own event when it blocks something, and another when an admin turns it off. The order to do them in, the exact settings and those events have their own page.
 
-| Control | Event types that show it weakened |
-| --- | --- |
-| Phishing-resistant authenticators (FastPass, FIDO2) for admins, as ASD's Blueprint requires for privileged users | `security.authenticator.lifecycle.deactivate`, `system.mfa.factor.deactivate`, `user.mfa.factor.deactivate` |
-| Authentication and session policies | `policy.lifecycle.update`, `.deactivate`, `.delete`, and the same three for `policy.rule` |
-| Network zones that block anonymisers | `zone.update`, `zone.deactivate`, `zone.delete` |
-| Few super admins, custom roles for the rest | `user.account.privilege.grant`, `group.privilege.grant`, `iam.resourceset.bindings.add` |
-| No inbound federation you didn't set up | `system.idp.lifecycle.create`, `system.idp.lifecycle.update` |
-| No unscoped API tokens | `system.api_token.create` |
-| ThreatInsight and password attack protection | `security.attack_protection.settings.update` |
-| Logs leaving the tenant | `system.log_stream.lifecycle.deactivate`, `.delete`, `event_hook.deactivated`, `event_hook.deleted` |
-
-Admin session binding ends an admin console session when requests arrive from a different AS number, which stops a replayed HAR file token. Okta's support guidance suggests watching `user.session.access_admin_app` for admin console sign-ins from unexpected places.
-
-## Hardening guides
-
-Start from the Okta IDaaS STIG even if you don't work for the US government. Okta wrote it with DISA, each check names the Admin Console setting it tests, and version 1.1 added network and non-human identity checks. Run HealthInsight next to see which of those your tenant fails today.
-
-- [DISA: Okta IDaaS STIG](https://www.stigviewer.com/stigs/okta_identity_as_a_service_idaas): The checklist Okta and DISA published in 2025. Read the high-severity findings first, then the session and lockout checks.
-- [Okta Security: STIG update for non-human identities](https://sec.okta.com/articles/2026/02/okta-STIG-hardening-nhi/): Okta's notes on the STIG revision. Read the API token and service app sections, as those are the credentials attackers reuse after a breach.
-- [Okta Help: HealthInsight tasks](https://help.okta.com/oie/en-us/Content/topics/security/healthinsight/healthinsight-security-task-recomendations.htm): The settings Okta audits under Security, HealthInsight, each rated for security and end-user impact. Start with the tasks that change sign-on policy.
-- [Okta Security: Protecting admin sessions](https://sec.okta.com/protectingadminsessions): Okta's own guide for admin accounts after the 2023 support breach. Read the admin session binding and protected actions sections.
-- [CISA: Phishing-resistant MFA](https://cisa.gov/sites/default/files/publications/fact-sheet-implementing-phishing-resistant-mfa-508c.pdf): The 2022 fact sheet on FIDO and PKI authenticators. Read the section on which accounts to move first.
-
-Settings the table above doesn't cover:
-
-- Set "Maximum app session idle time" to 15 minutes on the Okta Admin Console app's Sign On tab, as [STIG finding V-273187](https://www.stigviewer.com/stigs/okta_identity_as_a_service_idaas/2025-11-19/finding/V-273187) requires. A stolen admin cookie is then useful for a shorter window.
-- Lock accounts after three failed sign-ins in 15 minutes in the password policy, per the [Okta IDaaS STIG checks](https://cyber.trackr.live/stig/Okta_Identity_as_a_Service_%28IDaaS%29/1/1). Each lock writes `user.account.lock`, which gives a spray rule a second signal.
-- Turn on admin email notifications for protected actions under Settings, Account, so a second admin hears about a super admin grant. The [protected actions help page](https://help.okta.com/en-us/Content/Topics/security/admin-console-protected-actions.htm) lists which changes count.
-- Enable number matching for Okta Verify push for users who can't move to FastPass or FIDO2 yet. CISA treats it as the interim step in its [number matching guidance](https://cisa.gov/news-events/alerts/2022/10/31/cisa-releases-guidance-phishing-resistant-and-numbers-matching).
-- If you license Identity Threat Protection, set an entity risk policy that ends sessions in Universal Logout apps when a user's risk turns high. The [ITP overview](https://help.okta.com/oie/en-us/Content/topics/itp/overview.htm) links the policy and Universal Logout setup pages.
+- [Okta hardening](https://detection.studio/docs/sources/okta-hardening): Settings to turn on, and the events that show them working or weakened.
 
 ## Common rule failures
 
@@ -11634,6 +11996,260 @@ Run the log stream rule over the API polling copy, as it only fires while some o
 - [Elastic: Okta integration ingest pipeline](https://github.com/elastic/integrations/blob/main/packages/okta/data_stream/system/elasticsearch/ingest_pipeline/default.yml)
 - [Elastic: Attempt to Deactivate an Okta Policy](https://github.com/elastic/detection-rules/blob/main/rules/integrations/okta/defense_evasion_okta_attempt_to_deactivate_okta_policy.toml)
 - [SigmaHQ: Okta rules](https://github.com/SigmaHQ/sigma/tree/master/rules/identity/okta)
+
+
+# Okta hardening
+
+> Turn on the Okta settings that limit a stolen admin session, and collect the events that show each one working or switched off.
+
+Source: https://detection.studio/docs/sources/okta-hardening
+
+> [!TIP] Page summary
+> - Get the System Log out of Okta first, then set ThreatInsight to block and require phishing-resistant sign-in for admins.
+> - Turn on protected actions, so a stolen admin session has to authenticate again before it changes a policy or an identity provider.
+> - Tie each API token to a network zone.
+> - Alert on changes to these settings, as an intruder with admin rights can undo them.
+
+An Okta super admin can add an identity provider and sign in to your apps as another user, as [attackers did in 2023](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection/). The settings below make that account harder to steal and less useful once stolen. Each comes with the event it writes, so you can check that it works from the [System Log](https://detection.studio/docs/sources/okta).
+
+> [!NOTE] Test in your own tenant
+> The settings and events come from Okta's documentation for Identity Engine, read in December 2026. They haven't been tried in a tenant for this page. Trigger each event once before you rely on a rule that reads it.
+
+## Order of work
+
+| Step | Setting | Where in the Admin Console |
+| --- | --- | --- |
+| 1 | Send the System Log to your SIEM | Reports > Log Streaming, or [poll the API](https://detection.studio/docs/sources/okta#collecting-the-system-log) |
+| 2 | ThreatInsight on "Log and enforce security based on threat level" | Security > General |
+| 3 | Phishing-resistant sign-in to the Admin Console, every time | Security > Authentication Policies > App sign-in |
+| 4 | Protected actions, all of them | Applications > Okta Admin Console > Protected actions |
+| 5 | Admin sessions of 12 hours, 15 minutes idle, bound to the IP address | The Admin Console app's Sign On tab, and Security > General |
+| 6 | Super admin for the few people who need it | Security > Administrators |
+| 7 | A network zone on each API token | Security > API > Tokens |
+
+The order is this page's advice. Okta's [HealthInsight list](https://help.okta.com/oie/en-us/content/topics/security/healthinsight/healthinsight-security-task-recomendations.htm) rates ThreatInsight and few super admins as critical.
+
+## Admin sign-in
+
+Okta counts passkeys, smart cards and FastPass over local loopback as [phishing-resistant](https://help.okta.com/oie/en-us/content/topics/identity-engine/authenticators/phishing-resistant-auth.htm). FastPass drops to a weaker method when the network blocks loopback, so require the phishing-resistant constraint in the policy as well as the authenticator. Remove SMS, email and voice from the admin policy.
+
+For users who can't move to FastPass or FIDO2 yet, turn on number matching for Okta Verify push. In the password policy, lock an account after three failed sign-ins in 15 minutes, as the [STIG checks](https://cyber.trackr.live/stig/Okta_Identity_as_a_Service_%28IDaaS%29/1/1) ask. Each lock writes `user.account.lock`, a second signal for a password spray.
+
+Enrolment needs the same strength. A rule in the [Okta account management policy](https://help.okta.com/oie/en-us/content/topics/identity-engine/policies/oamp-configure-enroll.htm) can ask for a phishing-resistant authenticator before a user adds or removes one, which stops a phished password and code from enrolling the attacker's phone. Users can lock themselves out this way, so agree on the [help desk process](https://detection.studio/docs/deeper/mfa-fatigue) first.
+
+| Event | What it tells you |
+| --- | --- |
+| `user.authentication.auth_via_mfa` with reason `FastPass declined phishing attempt` | FastPass [refused a fake site](https://sec.okta.com/articles/fastpassphishingdetection/), and other users probably got the same link |
+| `user.mfa.factor.activate`, `user.mfa.factor.reset_all` | An authenticator was added, or all of them were removed |
+| `security.authenticator.lifecycle.deactivate` | An authenticator was turned off for the whole org |
+
+## Admin sessions
+
+A session cookie taken after sign-in skips the policy above, so limit what it can do. [Protected actions](https://help.okta.com/oie/en-us/content/topics/security/admin-console-protected-actions.htm) ask for authentication again before an admin changes an identity provider, a sign-in policy or a super admin's authenticators, or creates an API token.
+
+- Set the session to 12 hours and the idle time to 15 minutes, as [Okta recommends](https://help.okta.com/oie/en-us/content/topics/identity-engine/policies/modify-first-party-app-policies.htm). The setting covers the Admin Console and leaves out Workflows. [STIG finding V-273187](https://www.stigviewer.com/stigs/okta_identity_as_a_service_idaas/2025-11-19/finding/V-273187) asks for the same idle time.
+- Turn on "IP binding for Admin Console". Okta then signs an admin out when the address changes. Binding to the network's AS number has been [on by default](https://sec.okta.com/articles/protectingadminsessions/) since October 2023.
+- Keep `DefaultExemptIpZone` short, as addresses in it [bypass both bindings](https://help.okta.com/oie/en-us/content/topics/security/network/about-ip-exempt-zone.htm).
+- Turn on the admin email for protected actions under Settings > Account, so a second admin hears about a new super admin.
+
+`security.session.detect_client_roaming` records a session refused by either binding. An admin who switches on a VPN causes it too, so compare the second network with your own before you page someone. The [sign-in locations page](https://detection.studio/docs/sign-in-locations) does the same check for users outside the Admin Console.
+
+## Admin roles, apps and API tokens
+
+Rights spread through groups, apps and tokens as well as named admins. Review the four together.
+
+| What to limit | Setting | Event to watch |
+| --- | --- | --- |
+| People | Custom admin roles for the help desk, out of reach of super admins | `user.account.privilege.grant`, `group.privilege.grant`, `iam.resourceset.bindings.add` |
+| Service apps | The smallest role and scopes, with "Public client app admins" off | `app.oauth2.client.privilege.grant` |
+| API service integrations | Revoke the unused ones | `integration.api_service.lifecycle.authorize` |
+| API tokens | "Token can be used from" a named zone | `system.api_token.request_outside_allowed_range` |
+
+An API token has the rights of the person who made it. It lasts 30 days and [renews with every use](https://help.okta.com/oie/en-us/content/topics/security/api.htm), so a token in regular use doesn't expire. A token set to "Any IP" has no range to be outside of, and you shouldn't expect the last event in the table from it.
+
+Keep one emergency super admin account and page on any use of it. Okta requires at least one super admin who has the role [assigned directly](https://help.okta.com/oie/en-us/content/topics/security/administrators-super-admin.htm), not through a group.
+
+## Identity providers and Okta Support
+
+For each [SAML identity provider](https://help.okta.com/oie/en-us/content/topics/security/idp-add-saml.htm) you keep, exclude admins from account linking and accept only the username pattern that partner uses. Then deny the Admin Console to anyone who came in through another provider. `system.idp.lifecycle.create` should match a change request, and so should `system.idp.key.create`, which adds a signing certificate.
+
+Leave [support access](https://help.okta.com/oie/en-us/content/topics/settings/settings-support-access.htm) off between cases. Granting it gives Okta Support read-only admin access for 24 hours. Treat `user.session.impersonation.initiate` without an open support case as an incident.
+
+## Blocked and allowed requests
+
+ThreatInsight, network zones and IoC Protection refuse bad addresses before sign-in. `DefaultEnhancedDynamicZone` covers anonymising proxies and is [inactive until you turn it on](https://help.okta.com/oie/en-us/content/topics/security/network/about-enhanced-dynamic-zones.htm). IoC Protection is on by default for [Identity Engine orgs in commercial cells](https://help.okta.com/oie/en-us/content/topics/security/ioc-protection.htm).
+
+A request that one of these flagged and still let through deserves an alert. The rule below looks for a successful result. Before reading on, try to make both allowed requests alert and both blocked ones stay quiet.
+
+```sigma live exercise focus="6-11"
+title: Attacker address allowed by Okta
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType:
+      - security.threat.detected
+      - security.threat.ioc.detect
+      - security.request.blocked
+    outcome.result: SUCCESS
+  condition: selection
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "A high-threat address gets through, as ThreatInsight only logs", "eventType": "security.threat.detected", "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "ALLOW"}},
+  {"_expect": true, "_note": "A known attacker address gets through, as IoC Protection is off", "eventType": "security.threat.ioc.detect", "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "ALLOW"}},
+  {"_expect": false, "_note": "A network zone blocks a proxy", "eventType": "security.request.blocked", "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "SUCCESS", "reason": "NETWORK_ZONE_BLOCKLIST"}},
+  {"_expect": false, "_note": "ThreatInsight refuses a request", "eventType": "security.threat.detected", "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "DENY"}}
+]
+```
+```yaml pipeline target="esql"
+name: Okta in Elastic
+priority: 100
+transformations:
+  - id: okta_ecs
+    type: field_name_mapping
+    mapping:
+      eventType: event.action
+      outcome.result: okta.outcome.result
+postprocessing:
+  - id: okta_data_stream
+    type: replace
+    pattern: '^from \*'
+    replacement: 'from logs-okta.system-*'
+```
+
+> [!SUCCESS]- Show the answer
+> Match `ALLOW`. For `security.request.blocked`, `SUCCESS` means [the block worked](https://help.okta.com/oie/en-us/content/topics/security/network/unblock-false-positives.htm), so the first rule alerts on the one request Okta stopped. ThreatInsight and IoC Protection write `ALLOW` when they let a request through.
+>
+> `ALLOW` also points at the setting to fix: ThreatInsight in its log mode, or IoC Protection switched off.
+
+```sigma live focus="7-11"
+title: Attacker address allowed by Okta
+id: 3f1b8c57-6e0d-4a92-b7c4-5d2a9e60f814
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType:
+      - security.threat.detected
+      - security.threat.ioc.detect
+    outcome.result: ALLOW
+  condition: selection
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "A high-threat address gets through, as ThreatInsight only logs", "eventType": "security.threat.detected", "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "ALLOW"}},
+  {"_expect": true, "_note": "A known attacker address gets through, as IoC Protection is off", "eventType": "security.threat.ioc.detect", "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "ALLOW"}},
+  {"_expect": false, "_note": "A network zone blocks a proxy", "eventType": "security.request.blocked", "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "SUCCESS", "reason": "NETWORK_ZONE_BLOCKLIST"}},
+  {"_expect": false, "_note": "ThreatInsight refuses a request", "eventType": "security.threat.detected", "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "DENY"}}
+]
+```
+```yaml pipeline target="esql"
+name: Okta in Elastic
+priority: 100
+transformations:
+  - id: okta_ecs
+    type: field_name_mapping
+    mapping:
+      eventType: event.action
+      outcome.result: okta.outcome.result
+postprocessing:
+  - id: okta_data_stream
+    type: replace
+    pattern: '^from \*'
+    replacement: 'from logs-okta.system-*'
+```
+
+ThreatInsight judges the request before sign-in, so its events can arrive [without a username](https://help.okta.com/oie/en-us/content/topics/security/threat-insight/configure-threatinsight-system-log.htm). Join them to sign-ins on `client.ipAddress`.
+
+## Changes to the settings
+
+An intruder with admin rights can switch these protections off one at a time. Each switch writes an event of its own, and in most tenants they are rare enough to alert on without a threshold.
+
+```sigma live focus="7-12"
+title: Okta protection setting changed
+id: 8a5e2d90-1c74-4b3f-9e06-b2f7d4c1a368
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType:
+      - security.protected_action.settings.update
+      - security.threat.configuration.update
+      - security.ioc_protection.status.update
+      - security.session_protection.status.update
+  condition: selection
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "An attacker turns off a protected action", "eventType": "security.protected_action.settings.update", "actor": {"alternateId": "it-admin@example.com"}, "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "SUCCESS"}},
+  {"_expect": true, "_note": "An attacker excludes an address range from ThreatInsight", "eventType": "security.threat.configuration.update", "actor": {"alternateId": "it-admin@example.com"}, "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "SUCCESS"}},
+  {"_expect": false, "_note": "An admin confirms a protected action", "eventType": "security.protected_action.attempt", "actor": {"alternateId": "jane.doe@example.com"}, "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "SUCCESS"}}
+]
+```
+```yaml pipeline target="esql"
+name: Okta in Elastic
+priority: 100
+transformations:
+  - id: okta_ecs
+    type: field_name_mapping
+    mapping:
+      eventType: event.action
+      outcome.result: okta.outcome.result
+postprocessing:
+  - id: okta_data_stream
+    type: replace
+    pattern: '^from \*'
+    replacement: 'from logs-okta.system-*'
+```
+
+Policies, zones and the log stream have more event types. Password protection has one too, `security.attack_protection.settings.update`.
+
+| Control | Event types that show it weakened |
+| --- | --- |
+| Sign-in and session policies | `policy.lifecycle.update`, `.deactivate`, `.delete`, and the same three for `policy.rule` |
+| Network zones | `zone.update`, `zone.deactivate`, `zone.delete` |
+| Identity providers | `system.idp.lifecycle.update`, `system.idp.key.update` |
+| Log export | `system.log_stream.lifecycle.deactivate`, `.delete`, `event_hook.deactivated`, `event_hook.deleted` |
+
+- [Policy and log stream rules](https://detection.studio/docs/sources/okta#how-to-fix-it): Rules for the first and last rows, with a filter for Terraform.
+
+## User reports
+
+Turn on the emails for a new sign-on, a changed password and a changed authenticator under Security > General, with the link to report suspicious activity. The new sign-on email is [off by default for new orgs](https://help.okta.com/oie/en-us/content/topics/security/security_general.htm). A user's report writes `user.account.report_suspicious_activity_by_enduser`, and its debug data holds the [transaction ID](https://help.okta.com/oie/en-us/content/topics/security/suspicious-activity-reporting.htm) of the event they objected to. Search for that ID first.
+
+## Identity Threat Protection
+
+With this licence, Okta judges a session after sign-in as well. Session protection has a Monitoring mode that [records violations without acting](https://help.okta.com/oie/en-us/content/topics/itp/configure-session-protection.htm), so read a few weeks of it before you switch to Enforced. The default entity risk rule [only logs](https://help.okta.com/oie/en-us/content/topics/itp/entity-risk-policy.htm). Add one that signs the user out when risk turns high.
+
+Orgs with Adaptive MFA and no such licence get some of the events, including `user.risk.detect`. To see them in Okta, an admin needs the super admin role assigned [directly](https://help.okta.com/oie/en-us/content/topics/itp/system-log-events.htm).
+
+## Hardening guides
+
+Start from the Okta IDaaS STIG even if you don't work for the US government. Okta wrote it with DISA, and each check names the Admin Console setting it tests. Run HealthInsight next to see which of those your tenant fails today.
+
+- [DISA: Okta IDaaS STIG](https://www.stigviewer.com/stigs/okta_identity_as_a_service_idaas): The checklist Okta and DISA published in 2025. Read the high-severity findings first, then the session and lockout checks.
+- [Okta Security: STIG update for non-human identities](https://sec.okta.com/articles/2026/02/okta-STIG-hardening-nhi/): Okta's notes on the STIG revision. Read the API token and service app sections, as those are the credentials attackers reuse after a breach.
+- [Okta Help: HealthInsight tasks](https://help.okta.com/oie/en-us/Content/topics/security/healthinsight/healthinsight-security-task-recomendations.htm): The settings Okta audits under Security, HealthInsight, each rated for security and end-user impact. Start with the tasks that change sign-on policy.
+- [Okta Security: Protecting admin sessions](https://sec.okta.com/protectingadminsessions): Okta's own guide for admin accounts after the 2023 support breach. Read the admin session binding and protected actions sections.
+- [CISA: Phishing-resistant MFA](https://cisa.gov/sites/default/files/publications/fact-sheet-implementing-phishing-resistant-mfa-508c.pdf): The 2022 fact sheet on FIDO and PKI authenticators. Read the section on which accounts to move first.
+
+## References
+
+- [Okta: Event types](https://developer.okta.com/docs/reference/api/event-types/)
+- [Okta Help: Protected actions](https://help.okta.com/oie/en-us/content/topics/security/admin-console-protected-actions.htm)
+- [Okta Help: API tokens](https://help.okta.com/oie/en-us/content/topics/security/api.htm)
+- [Okta Help: IoC protection](https://help.okta.com/oie/en-us/content/topics/security/ioc-protection.htm)
+- [Okta Help: ThreatInsight events](https://help.okta.com/oie/en-us/content/topics/security/threat-insight/configure-threatinsight-system-log.htm)
+- [Okta Security: Cross-tenant impersonation](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection/)
+- [Okta Security: Blocking anonymizers](https://sec.okta.com/articles/blockanonymizers/)
+- [ASD Blueprint: Multi-factor authentication](https://blueprint.asd.gov.au/security-and-governance/essential-eight/multi-factor-authentication/)
 
 
 # Microsoft Entra ID
@@ -13256,8 +13872,8 @@ The image-open rule stays quiet, because the test mounts the image from PowerShe
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Mount an ISO image and run executable from the ISO](https://detection.studio/labs/replay?test=T1553.005-2), 0:19 video | 7, up to medium |
-| [Execute LNK file from ISO](https://detection.studio/labs/replay?test=T1553.005-4) | 6, up to medium |
+| [Mount an ISO image and run executable from the ISO](https://detection.studio/labs/replay?test=T1553.005-2), 0:19 video | 4, up to medium |
+| [Execute LNK file from ISO](https://detection.studio/labs/replay?test=T1553.005-4) | 2, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -13547,9 +14163,9 @@ mshta http://localhost/test.hta
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Paste and run technique](https://detection.studio/labs/replay?test=T1566.002-1), 0:18 video | 8, up to high |
-| [Simulate Click-Fix via Downloaded BAT File](https://detection.studio/labs/replay?test=T1204.002-13), 0:16 video | 10, up to high |
-| [ClickFix Campaign - Abuse RunMRU to Launch mshta via PowerShell](https://detection.studio/labs/replay?test=T1204.002-12) | 5, up to high |
+| [Paste and run technique](https://detection.studio/labs/replay?test=T1566.002-1), 0:18 video | 4, up to high |
+| [Simulate Click-Fix via Downloaded BAT File](https://detection.studio/labs/replay?test=T1204.002-13), 0:16 video | 7, up to high |
+| [ClickFix Campaign - Abuse RunMRU to Launch mshta via PowerShell](https://detection.studio/labs/replay?test=T1204.002-12) | 1, up to high |
 
 ## Sigma rules on GitHub
 
@@ -14071,9 +14687,9 @@ Invoke-AtomicTest T1105 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [certutil download (urlcache)](https://detection.studio/labs/replay?test=T1105-7) | 8, up to high |
-| [Curl Download File](https://detection.studio/labs/replay?test=T1105-18) | 5, up to high |
-| [Windows - BITSAdmin BITS Download](https://detection.studio/labs/replay?test=T1105-9) | 9, up to high |
+| [certutil download (urlcache)](https://detection.studio/labs/replay?test=T1105-7) | 4, up to high |
+| [Curl Download File](https://detection.studio/labs/replay?test=T1105-18) | 4, up to high |
+| [Windows - BITSAdmin BITS Download](https://detection.studio/labs/replay?test=T1105-9) | 6, up to high |
 
 ## Sigma rules on GitHub
 
@@ -14434,9 +15050,9 @@ Invoke-AtomicTest T1036.003 -TestGuids $wscript
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Masquerading as Windows LSASS process](https://detection.studio/labs/replay?test=T1036.003-1) | 8, up to high |
-| [Masquerading - wscript.exe running as svchost.exe](https://detection.studio/labs/replay?test=T1036.003-4) | 13, up to high |
-| [Masquerading - windows exe running as different windows exe](https://detection.studio/labs/replay?test=T1036.003-7) | 14, up to high |
+| [Masquerading as Windows LSASS process](https://detection.studio/labs/replay?test=T1036.003-1) | 5, up to high |
+| [Masquerading - wscript.exe running as svchost.exe](https://detection.studio/labs/replay?test=T1036.003-4) | 9, up to high |
+| [Masquerading - windows exe running as different windows exe](https://detection.studio/labs/replay?test=T1036.003-7) | 11, up to high |
 
 ## Sigma rules on GitHub
 
@@ -14714,8 +15330,8 @@ Invoke-AtomicTest T1036.005 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Masquerade as a built-in system executable](https://detection.studio/labs/replay?test=T1036.005-2) | 13, up to high |
-| [Masquerading cmd.exe as VEDetector.exe](https://detection.studio/labs/replay?test=T1036.005-3) | 9, up to high |
+| [Masquerade as a built-in system executable](https://detection.studio/labs/replay?test=T1036.005-2) | 10, up to high |
+| [Masquerading cmd.exe as VEDetector.exe](https://detection.studio/labs/replay?test=T1036.005-3) | 6, up to high |
 | [Execute a process from a directory masquerading as the current parent directory](https://detection.studio/labs/replay?test=T1036.005-1) | 3, up to high |
 
 ## Sigma rules on GitHub
@@ -14937,7 +15553,7 @@ The rule should alert on `/usr/bin/whoami` under a parent whose command line con
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Web Shell Written to Disk](https://detection.studio/labs/replay?test=T1505.003-1) | 5, up to medium |
+| [Web Shell Written to Disk](https://detection.studio/labs/replay?test=T1505.003-1) | 1, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -15127,9 +15743,9 @@ The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the c
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [DLL Side-Loading using the Notepad++ GUP.exe binary](https://detection.studio/labs/replay?test=T1574.001-4) | 5, up to high |
-| [DLL Search Order Hijacking - amsi.dll](https://detection.studio/labs/replay?test=T1574.001-1) | 12, up to high |
-| [DLL Search Order Hijacking,DLL Sideloading Of KeyScramblerIE.DLL Via KeyScrambler.EXE](https://detection.studio/labs/replay?test=T1574.001-6) | 8, up to high |
+| [DLL Side-Loading using the Notepad++ GUP.exe binary](https://detection.studio/labs/replay?test=T1574.001-4) | 1, up to high |
+| [DLL Search Order Hijacking - amsi.dll](https://detection.studio/labs/replay?test=T1574.001-1) | 9, up to high |
+| [DLL Search Order Hijacking,DLL Sideloading Of KeyScramblerIE.DLL Via KeyScrambler.EXE](https://detection.studio/labs/replay?test=T1574.001-6) | 5, up to high |
 
 ## Sigma rules on GitHub
 
@@ -15331,9 +15947,9 @@ Invoke-AtomicTest T1547.001 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Reg Key Run](https://detection.studio/labs/replay?test=T1547.001-1) | 7, up to medium |
-| [Reg Key RunOnce](https://detection.studio/labs/replay?test=T1547.001-2) | 8, up to medium |
-| [PowerShell Registry RunOnce](https://detection.studio/labs/replay?test=T1547.001-3) | 7, up to high |
+| [Reg Key Run](https://detection.studio/labs/replay?test=T1547.001-1) | 3, up to medium |
+| [Reg Key RunOnce](https://detection.studio/labs/replay?test=T1547.001-2) | 4, up to medium |
+| [PowerShell Registry RunOnce](https://detection.studio/labs/replay?test=T1547.001-3) | 3, up to high |
 
 ## Sigma rules on GitHub
 
@@ -15533,9 +16149,9 @@ Invoke-AtomicTest T1546.015 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [COM Hijacking - InprocServer32](https://detection.studio/labs/replay?test=T1546.015-1) | 8, up to high |
-| [COM Hijacking with RunDLL32 (Local Server Switch)](https://detection.studio/labs/replay?test=T1546.015-3) | 7, up to high |
-| [COM hijacking via TreatAs](https://detection.studio/labs/replay?test=T1546.015-4) | 11, up to medium |
+| [COM Hijacking - InprocServer32](https://detection.studio/labs/replay?test=T1546.015-1) | 4, up to high |
+| [COM Hijacking with RunDLL32 (Local Server Switch)](https://detection.studio/labs/replay?test=T1546.015-3) | 3, up to high |
+| [COM hijacking via TreatAs](https://detection.studio/labs/replay?test=T1546.015-4) | 7, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -15738,9 +16354,9 @@ Invoke-AtomicTest T1053.005 -TestGuids $encoded, $calc -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Scheduled Task Executing Base64 Encoded Commands From Registry](https://detection.studio/labs/replay?test=T1053.005-7) | 8, up to high |
-| [Powershell Cmdlet Scheduled Task](https://detection.studio/labs/replay?test=T1053.005-4) | 5, up to medium |
-| [Scheduled Task ("Ghost Task") via Registry Key Manipulation](https://detection.studio/labs/replay?test=T1053.005-10) | 9, up to high |
+| [Scheduled Task Executing Base64 Encoded Commands From Registry](https://detection.studio/labs/replay?test=T1053.005-7) | 4, up to high |
+| [Powershell Cmdlet Scheduled Task](https://detection.studio/labs/replay?test=T1053.005-4) | 1, up to medium |
+| [Scheduled Task ("Ghost Task") via Registry Key Manipulation](https://detection.studio/labs/replay?test=T1053.005-10) | 8, up to high |
 
 ## Sigma rules on GitHub
 
@@ -15946,7 +16562,7 @@ Invoke-AtomicTest T1197 -TestGuids 62a06ec5-5754-47d2-bcfc-123d8314c6ae
 | --- | --- |
 | [Persist, Download, & Execute](https://detection.studio/labs/replay?test=T1197-3) | 1, up to medium |
 | [Bitsadmin Download (PowerShell)](https://detection.studio/labs/replay?test=T1197-2) | 1, up to low |
-| [Windows - BITSAdmin BITS Download](https://detection.studio/labs/replay?test=T1105-9) | 9, up to high |
+| [Windows - BITSAdmin BITS Download](https://detection.studio/labs/replay?test=T1105-9) | 6, up to high |
 
 ## Sigma rules on GitHub
 
@@ -16309,9 +16925,9 @@ Invoke-AtomicTest T1569.002 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Execute a Command as a Service](https://detection.studio/labs/replay?test=T1569.002-1) | 11, up to high |
-| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 12, up to high |
-| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 6, up to high |
+| [Execute a Command as a Service](https://detection.studio/labs/replay?test=T1569.002-1) | 7, up to high |
+| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 8, up to high |
+| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 2, up to high |
 
 ## Sigma rules on GitHub
 
@@ -16499,9 +17115,9 @@ Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments $command
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [WMI Execute Remote Process](https://detection.studio/labs/replay?test=T1047-6) | 5, up to medium |
-| [Create a Process using WMI Query and an Encoded Command](https://detection.studio/labs/replay?test=T1047-7) | 9, up to high |
-| [Impacket wmiexec.py](https://detection.studio/labs/replay?test=T1047-11) | 3, up to medium |
+| [WMI Execute Remote Process](https://detection.studio/labs/replay?test=T1047-6) | 1, up to medium |
+| [Create a Process using WMI Query and an Encoded Command](https://detection.studio/labs/replay?test=T1047-7) | 8, up to high |
+| [Impacket wmiexec.py](https://detection.studio/labs/replay?test=T1047-11) | 1, up to low |
 
 ## Sigma rules on GitHub
 
@@ -16683,8 +17299,8 @@ runas /netonly /user:EXAMPLE\nobody cmd.exe
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Mimikatz Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-1) | 6, up to high |
-| [Invoke-WMIExec Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-3) | 8, up to high |
+| [Mimikatz Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-1) | 3, up to high |
+| [Invoke-WMIExec Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-3) | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -16886,8 +17502,8 @@ ssh.exe -N -R 13389:127.0.0.1:3389 nobody@192.0.2.10
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [run ngrok](https://detection.studio/labs/replay?test=T1572-4) | 8, up to high |
-| [RDP to Remote Host](https://detection.studio/labs/replay?test=T1021.001-1), 0:15 video | 8, up to medium |
+| [run ngrok](https://detection.studio/labs/replay?test=T1572-4) | 6, up to high |
+| [RDP to Remote Host](https://detection.studio/labs/replay?test=T1021.001-1), 0:15 video | 4, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -17081,9 +17697,9 @@ Invoke-AtomicTest T1559 -TestGuids $guid
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Cobalt Strike Artifact Kit pipe](https://detection.studio/labs/replay?test=T1559-1) | 5, up to critical |
-| [Cobalt Strike Lateral Movement (psexec_psh) pipe](https://detection.studio/labs/replay?test=T1559-2) | 5, up to critical |
-| [Cobalt Strike post-exploitation pipe (4.2 and later)](https://detection.studio/labs/replay?test=T1559-4) | 5, up to critical |
+| [Cobalt Strike Artifact Kit pipe](https://detection.studio/labs/replay?test=T1559-1) | 1, up to critical |
+| [Cobalt Strike Lateral Movement (psexec_psh) pipe](https://detection.studio/labs/replay?test=T1559-2) | 1, up to critical |
+| [Cobalt Strike post-exploitation pipe (4.2 and later)](https://detection.studio/labs/replay?test=T1559-4) | 1, up to critical |
 
 ## Sigma rules on GitHub
 
@@ -17472,9 +18088,9 @@ Invoke-AtomicTest T1546.008 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Attaches Command Prompt as a Debugger to a List of Target Processes](https://detection.studio/labs/replay?test=T1546.008-1) | 8, up to critical |
-| [Replace binary of sticky keys](https://detection.studio/labs/replay?test=T1546.008-2) | 7, up to critical |
-| [Replace utilman.exe (Ease of Access Binary) with cmd.exe](https://detection.studio/labs/replay?test=T1546.008-6) | 7, up to critical |
+| [Attaches Command Prompt as a Debugger to a List of Target Processes](https://detection.studio/labs/replay?test=T1546.008-1) | 4, up to critical |
+| [Replace binary of sticky keys](https://detection.studio/labs/replay?test=T1546.008-2) | 3, up to critical |
+| [Replace utilman.exe (Ease of Access Binary) with cmd.exe](https://detection.studio/labs/replay?test=T1546.008-6) | 3, up to critical |
 
 ## Sigma rules on GitHub
 
@@ -18011,7 +18627,7 @@ Invoke-AtomicTest T1558.003 -TestGuids 902f4ed2-1aba-4133-90f2-cff6d299d6da
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Rubeus kerberoast](https://detection.studio/labs/replay?test=T1558.003-2) | 3, up to medium |
-| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.003-7) | 7, up to high |
+| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.003-7) | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -18191,7 +18807,7 @@ Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $false
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Rubeus asreproast](https://detection.studio/labs/replay?test=T1558.004-1) | 2, up to medium |
-| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.004-3) | 7, up to high |
+| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.004-3) | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -19614,8 +20230,8 @@ Invoke-AtomicTest T1087.002 -TestGuids $guid
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Adfind - Enumerate Active Directory Admins](https://detection.studio/labs/replay?test=T1087.002-6) | 1, up to high |
-| [Adfind - Enumerate Active Directory Trusts](https://detection.studio/labs/replay?test=T1482-5) | 7, up to high |
-| [Adfind - Query Active Directory Groups](https://detection.studio/labs/replay?test=T1069.002-8) | 6, up to high |
+| [Adfind - Enumerate Active Directory Trusts](https://detection.studio/labs/replay?test=T1482-5) | 4, up to high |
+| [Adfind - Query Active Directory Groups](https://detection.studio/labs/replay?test=T1069.002-8) | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -20166,7 +20782,7 @@ The PetitPotam test in Atomic Red Team won't alert on a patched domain controlle
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [PetitPotam](https://detection.studio/labs/replay?test=T1187-1) | 6, up to critical |
+| [PetitPotam](https://detection.studio/labs/replay?test=T1187-1) | 3, up to critical |
 
 ## Sigma rules on GitHub
 
@@ -20624,7 +21240,7 @@ The same `rm` tests the macOS rule. Test event 1102 only on a disposable machine
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Delete System Logs Using Clear-EventLog](https://detection.studio/labs/replay?test=T1685.005-2) | 1, up to medium |
-| [Kill Event Log Service Threads](https://detection.studio/labs/replay?test=T1685.001-3) | 5, up to medium |
+| [Kill Event Log Service Threads](https://detection.studio/labs/replay?test=T1685.001-3) | 1, up to medium |
 | [Disable auditd using auditctl](https://detection.studio/labs/replay?test=T1685.004-2) | 1, up to high |
 
 ## Sigma rules on GitHub
@@ -21162,8 +21778,8 @@ Invoke-AtomicTest T1547.003 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Create a new time provider](https://detection.studio/labs/replay?test=T1547.003-1) | 12, up to high |
-| [Edit an existing time provider](https://detection.studio/labs/replay?test=T1547.003-2) | 12, up to high |
+| [Create a new time provider](https://detection.studio/labs/replay?test=T1547.003-1) | 8, up to high |
+| [Edit an existing time provider](https://detection.studio/labs/replay?test=T1547.003-2) | 8, up to high |
 
 ## Sigma rules on GitHub
 
@@ -22001,9 +22617,9 @@ Invoke-AtomicTest T1685 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Tamper with Windows Defender ATP PowerShell](https://detection.studio/labs/replay?test=T1685-19) | 5, up to high |
-| [Tamper with Windows Defender Command Prompt](https://detection.studio/labs/replay?test=T1685-20) | 9, up to high |
-| [Tamper with Windows Defender Registry](https://detection.studio/labs/replay?test=T1685-21) | 3, up to high |
+| [Tamper with Windows Defender ATP PowerShell](https://detection.studio/labs/replay?test=T1685-19) | 1, up to high |
+| [Tamper with Windows Defender Command Prompt](https://detection.studio/labs/replay?test=T1685-20) | 5, up to high |
+| [Tamper with Windows Defender Registry](https://detection.studio/labs/replay?test=T1685-21) | 1, up to high |
 | [Tamper with Defender ATP on Linux/MacOS](https://detection.studio/labs/replay?test=T1685-50) | 1, up to high |
 
 ## Sigma rules on GitHub
@@ -22215,7 +22831,7 @@ The driver rule needs a real load. Atomic Red Team's [T1068 test](https://github
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Turla Snake Malware Privilege Escalation Through VM Driver](https://detection.studio/labs/replay?test=T1068-2) | 9, up to high |
+| [Turla Snake Malware Privilege Escalation Through VM Driver](https://detection.studio/labs/replay?test=T1068-2) | 5, up to high |
 
 ## Sigma rules on GitHub
 
@@ -22428,9 +23044,9 @@ Invoke-AtomicTest T1490 -TestGuids $vssadmin, $wmi
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Windows - Delete Volume Shadow Copies via WMI with PowerShell](https://detection.studio/labs/replay?test=T1490-5) | 5, up to high |
-| [Windows - wbadmin Delete Windows Backup Catalog](https://detection.studio/labs/replay?test=T1490-3) | 5, up to high |
-| [Windows - Disable Windows Recovery Console Repair](https://detection.studio/labs/replay?test=T1490-4) | 6, up to high |
+| [Windows - Delete Volume Shadow Copies via WMI with PowerShell](https://detection.studio/labs/replay?test=T1490-5) | 1, up to high |
+| [Windows - wbadmin Delete Windows Backup Catalog](https://detection.studio/labs/replay?test=T1490-3) | 1, up to high |
+| [Windows - Disable Windows Recovery Console Repair](https://detection.studio/labs/replay?test=T1490-4) | 2, up to high |
 
 ## Sigma rules on GitHub
 
@@ -22669,7 +23285,7 @@ The alert should name a public GitHub address. If your endpoints reach the inter
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Rundll32 execute JavaScript Remote Payload With GetObject](https://detection.studio/labs/replay?test=T1218.011-1) | 8, up to high |
+| [Rundll32 execute JavaScript Remote Payload With GetObject](https://detection.studio/labs/replay?test=T1218.011-1) | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -22877,9 +23493,9 @@ Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [DNS Long Domain Query](https://detection.studio/labs/replay?test=T1071.004-3) | 5, up to medium |
-| [DNS Large Query Volume](https://detection.studio/labs/replay?test=T1071.004-1) | 5, up to medium |
-| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 12, up to high |
+| [DNS Long Domain Query](https://detection.studio/labs/replay?test=T1071.004-3) | 1, up to medium |
+| [DNS Large Query Volume](https://detection.studio/labs/replay?test=T1071.004-1) | 1, up to medium |
+| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 8, up to high |
 
 ## Sigma rules on GitHub
 
@@ -25228,8 +25844,8 @@ Test the federation rule in a spare tenant. Changing a live domain locks its use
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [ADFS token signing and encryption certificates theft - Remote](https://detection.studio/labs/replay?test=T1552.004-10) | 4, up to medium |
-| [CertUtil ExportPFX](https://detection.studio/labs/replay?test=T1552.004-11) | 7, up to high |
+| [ADFS token signing and encryption certificates theft - Remote](https://detection.studio/labs/replay?test=T1552.004-10) |  |
+| [CertUtil ExportPFX](https://detection.studio/labs/replay?test=T1552.004-11) | 3, up to high |
 
 ## Sigma rules on GitHub
 
@@ -29003,8 +29619,8 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 12, up to high |
-| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 6, up to high |
+| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 8, up to high |
+| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 2, up to high |
 
 ## Sigma rules on GitHub
 

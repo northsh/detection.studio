@@ -1,0 +1,29 @@
+title: Okta User Assigned an Application to Their Own Account
+id: f289c27f-332f-4dba-b279-28d3d387c0c4
+status: experimental
+description: Detects an Okta user, normally an administrator, adding their own account to an application. Intruders with a stolen administrator account assign applications to it, so that they can open cloud services through single sign-on. Not tested on real events; the names come from the documentation of the vendor.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/unc3944-targets-saas-applications
+- https://developer.okta.com/docs/reference/api/event-types/
+- https://developer.okta.com/docs/api/openapi/okta-management/management/tags/systemlog/other/listlogevents
+- https://attack.mitre.org/techniques/T1098/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: application.user_membership.add
+    actor.type: User
+    actor.id|fieldref: target.id
+    outcome.result: SUCCESS
+  condition: selection
+falsepositives:
+- Administrators who test a new application with their own account
+- Users who add an application themselves, where self service is turned on
+level: low

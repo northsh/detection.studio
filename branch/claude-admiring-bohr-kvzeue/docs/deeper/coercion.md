@@ -183,7 +183,7 @@ The PetitPotam test in Atomic Red Team won't alert on a patched domain controlle
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [PetitPotam](https://detection.studio/labs/replay?test=T1187-1) | 6, up to critical |
+| [PetitPotam](https://detection.studio/labs/replay?test=T1187-1) | 3, up to critical |
 
 ## Sigma rules on GitHub
 

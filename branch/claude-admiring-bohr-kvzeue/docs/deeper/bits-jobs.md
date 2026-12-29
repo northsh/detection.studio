@@ -177,7 +177,7 @@ Invoke-AtomicTest T1197 -TestGuids 62a06ec5-5754-47d2-bcfc-123d8314c6ae
 | --- | --- |
 | [Persist, Download, & Execute](https://detection.studio/labs/replay?test=T1197-3) | 1, up to medium |
 | [Bitsadmin Download (PowerShell)](https://detection.studio/labs/replay?test=T1197-2) | 1, up to low |
-| [Windows - BITSAdmin BITS Download](https://detection.studio/labs/replay?test=T1105-9) | 9, up to high |
+| [Windows - BITSAdmin BITS Download](https://detection.studio/labs/replay?test=T1105-9) | 6, up to high |
 
 ## Sigma rules on GitHub
 

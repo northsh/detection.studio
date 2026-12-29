@@ -186,7 +186,7 @@ The rule should alert on `/usr/bin/whoami` under a parent whose command line con
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Web Shell Written to Disk](https://detection.studio/labs/replay?test=T1505.003-1) | 5, up to medium |
+| [Web Shell Written to Disk](https://detection.studio/labs/replay?test=T1505.003-1) | 1, up to medium |
 
 ## Sigma rules on GitHub
 

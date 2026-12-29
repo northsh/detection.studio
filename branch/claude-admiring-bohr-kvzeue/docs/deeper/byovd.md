@@ -177,7 +177,7 @@ The driver rule needs a real load. Atomic Red Team's [T1068 test](https://github
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Turla Snake Malware Privilege Escalation Through VM Driver](https://detection.studio/labs/replay?test=T1068-2) | 9, up to high |
+| [Turla Snake Malware Privilege Escalation Through VM Driver](https://detection.studio/labs/replay?test=T1068-2) | 5, up to high |
 
 ## Sigma rules on GitHub
 

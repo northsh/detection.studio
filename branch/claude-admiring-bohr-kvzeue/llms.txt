@@ -27,6 +27,7 @@
 - [Baselining and rarity](https://detection.studio/docs/baselining.md): Stack-count a behaviour rule across the fleet, approve what belongs with a filter keyed on fields an attacker can't produce, and score tempo where a query can't.
 - [Correlation and sequencing](https://detection.studio/docs/correlation.md): Count events, distinct values or rule matches per entity within a time window, chain quiet rules into one alert, and check which backends convert each correlation type.
 - [Context and enrichment](https://detection.studio/docs/enrichment.md): Join asset, identity and indicator data to a match, choose when the join runs, and keep hosts and accounts missing from the lookup in the results.
+- [Suspicious sign-in locations](https://detection.studio/docs/sign-in-locations.md): Find stolen SaaS sessions by network, distance and first use, with Splunk and ES|QL queries that also work without a GeoIP lookup.
 - [Time and missing events](https://detection.studio/docs/time.md): Pick the time field a scheduled rule filters on, size its look-back against measured lag, and catch events stamped in the future or not sent at all.
 - [Detection resilience](https://detection.studio/docs/resilience.md): Block a technique where a control exists, keep the rule as the check that the control still holds, and tell a blocked attempt from a success and a disabled control.
 
@@ -88,7 +89,8 @@
 - [Other Windows channels](https://detection.studio/docs/sources/windows-channels.md): Exact triggers, settings and gaps for the System, PowerShell, Defender, Windows Firewall, BITS and LDAP client events that Sigma rules read.
 - [Linux and macOS logs](https://detection.studio/docs/sources/linux-macos.md): The syscalls, daemon messages and sensor hooks behind Linux and macOS events, and the activity that leaves no event at all.
 - [Server and network logs](https://detection.studio/docs/sources/servers.md): The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, Snowflake logins, vCenter events and Zeek DCE-RPC records.
-- [Okta](https://detection.studio/docs/sources/okta.md): Collect the Okta System Log without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your tenant.
+- [Okta](https://detection.studio/docs/sources/okta.md): Collect the Okta System Log without gaps, map its fields for Sigma, and alert when someone weakens the policies that protect your tenant.
+- [Okta hardening](https://detection.studio/docs/sources/okta-hardening.md): Turn on the Okta settings that limit a stolen admin session, and collect the events that show each one working or switched off.
 - [Microsoft Entra ID](https://detection.studio/docs/sources/entra-id.md): Route every Entra ID sign-in and audit log to your SIEM, map the Sentinel and Elastic field names for Sigma, and alert when someone weakens Conditional Access, PIM or consent settings.
 - [Microsoft 365](https://detection.studio/docs/sources/microsoft-365.md): The user and admin actions that Microsoft 365 writes to the unified audit log, the Exchange mailbox events inside it, and the settings and delays that leave gaps.
 - [Google Workspace](https://detection.studio/docs/sources/google-workspace.md): Pull the Workspace Reports API into your SIEM with the lag in mind, map its fields for Sigma, and alert when someone weakens 2SV, app access, sharing or mail settings.

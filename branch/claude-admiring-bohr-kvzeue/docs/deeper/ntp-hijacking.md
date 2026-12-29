@@ -171,8 +171,8 @@ Invoke-AtomicTest T1547.003 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Create a new time provider](https://detection.studio/labs/replay?test=T1547.003-1) | 12, up to high |
-| [Edit an existing time provider](https://detection.studio/labs/replay?test=T1547.003-2) | 12, up to high |
+| [Create a new time provider](https://detection.studio/labs/replay?test=T1547.003-1) | 8, up to high |
+| [Edit an existing time provider](https://detection.studio/labs/replay?test=T1547.003-2) | 8, up to high |
 
 ## Sigma rules on GitHub
 
