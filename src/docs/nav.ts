@@ -45,7 +45,7 @@ export interface NavGroup {
 }
 
 /**
- * Six sections, at most two levels below each (plans/docs-handbook.md).
+ * Six sections, at most two levels below each.
  * Paths with no markdown file yet are left out of the nav until the page exists.
  */
 export const NAV: NavGroup[] = [
@@ -243,6 +243,7 @@ export const NAV: NavGroup[] = [
       "deeper/mfa-fatigue",
       "deeper/saas-hunting",
       "deeper/oauth-consent",
+      "deeper/snowflake-logins",
       "deeper/device-code-phishing",
       "deeper/inbox-rules",
       "deeper/golden-saml",

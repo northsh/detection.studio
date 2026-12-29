@@ -1,4 +1,4 @@
-// Renders the HTML mock-ups in docs-assets/screens/<page>/<name>.html to
+// Renders the HTML mock-ups in scripts/screens/<page>/<name>.html to
 // public/images/docs/<page>/<name>.png at 2x, cropped to the #screen element.
 // Usage: node scripts/render-screens.cjs [page ...]   (no args renders all)
 const { chromium } = require("playwright");
@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.join(__dirname, "..");
-const src = path.join(root, "docs-assets/screens");
+const src = path.join(root, "scripts/screens");
 const out = path.join(root, "public/images/docs");
 
 (async () => {

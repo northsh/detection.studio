@@ -13,6 +13,8 @@ export const useSettingsStore = defineStore(
     const theme = ref<Theme>("system");
     /** Platform id whose query language the docs open in, or "" for each page's own order */
     const docsLanguage = ref("");
+    /** Ids of the query hints the user put away */
+    const hiddenHints = ref<string[]>([]);
 
     // Actions
     function setDefaultAuthor(author: string) {
@@ -42,6 +44,7 @@ export const useSettingsStore = defineStore(
       defaultTemplate,
       theme,
       docsLanguage,
+      hiddenHints,
 
       // Actions
       setDefaultAuthor,

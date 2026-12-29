@@ -43,6 +43,7 @@ const PAGES: Record<string, Record<string, string>> = {
     "kubernetes/application/audit": "Kubernetes audit log",
     "/webserver/": "Web server access log",
     "postgresql//postgresql": "PostgreSQL server log",
+    "snowflake//login_history": "Snowflake login history",
     "vmware//esxi_shell": "ESXi shell log",
     "vmware//vcenter_events": "vCenter events",
     "zeek//dce_rpc": "Zeek DCE-RPC log",
