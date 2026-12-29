@@ -34,6 +34,8 @@ The order is this page's advice. Okta's [HealthInsight list](https://help.okta.c
 
 Okta counts passkeys, smart cards and FastPass over local loopback as [phishing-resistant](https://help.okta.com/oie/en-us/content/topics/identity-engine/authenticators/phishing-resistant-auth.htm). FastPass drops to a weaker method when the network blocks loopback, so require the phishing-resistant constraint in the policy as well as the authenticator. Remove SMS, email and voice from the admin policy.
 
+For users who can't move to FastPass or FIDO2 yet, turn on number matching for Okta Verify push. In the password policy, lock an account after three failed sign-ins in 15 minutes, as the [STIG checks](https://cyber.trackr.live/stig/Okta_Identity_as_a_Service_%28IDaaS%29/1/1) ask. Each lock writes `user.account.lock`, a second signal for a password spray.
+
 Enrolment needs the same strength. A rule in the [Okta account management policy](https://help.okta.com/oie/en-us/content/topics/identity-engine/policies/oamp-configure-enroll.htm) can ask for a phishing-resistant authenticator before a user adds or removes one, which stops a phished password and code from enrolling the attacker's phone. Users can lock themselves out this way, so agree on the [help desk process](/docs/deeper/mfa-fatigue) first.
 
 | Event | What it tells you |
@@ -120,7 +122,7 @@ postprocessing:
 ```
 
 > [!SUCCESS]- Show the answer
-> Match `ALLOW`. For `security.request.blocked`, `SUCCESS` means the block worked, so the first rule alerts on the one request Okta stopped. ThreatInsight and IoC Protection write `ALLOW` when they let a request through.
+> Match `ALLOW`. For `security.request.blocked`, `SUCCESS` means [the block worked](https://help.okta.com/oie/en-us/content/topics/security/network/unblock-false-positives.htm), so the first rule alerts on the one request Okta stopped. ThreatInsight and IoC Protection write `ALLOW` when they let a request through.
 >
 > `ALLOW` also points at the setting to fix: ThreatInsight in its log mode, or IoC Protection switched off.
 
@@ -163,7 +165,7 @@ postprocessing:
     replacement: 'from logs-okta.system-*'
 ```
 
-ThreatInsight judges the request before Okta knows the user, so its events carry an address and [no username](https://help.okta.com/oie/en-us/content/topics/security/threat-insight/configure-threatinsight-system-log.htm). Join them to sign-ins on `client.ipAddress`.
+ThreatInsight judges the request before sign-in, so its events can arrive [without a username](https://help.okta.com/oie/en-us/content/topics/security/threat-insight/configure-threatinsight-system-log.htm). Join them to sign-ins on `client.ipAddress`.
 
 ## Changes to the settings
 
