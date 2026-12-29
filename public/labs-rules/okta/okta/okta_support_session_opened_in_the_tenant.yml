@@ -1,0 +1,27 @@
+title: Okta Support Session Opened in the Tenant
+id: 6b079a41-495d-46f3-8fb1-b0051f2e1d62
+status: experimental
+description: Detects a support session being started inside an Okta tenant, which gives support staff administrator access, normally read-only. It is rare and should belong to a support case; intruders have misused the access of support companies to reach their customers. Not tested on real events; the names come from the documentation of the vendor.
+references:
+- https://www.microsoft.com/en-us/security/blog/2022/03/22/dev-0537-criminal-actor-targeting-organizations-for-data-exfiltration-and-destruction/
+- https://developer.okta.com/docs/reference/api/event-types/
+- https://help.okta.com/en-us/content/topics/settings/settings-support-access.htm
+- https://developer.okta.com/docs/api/openapi/okta-management/management/tags/systemlog/other/listlogevents
+- https://attack.mitre.org/techniques/T1199/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+- attack.initial-access
+- attack.t1199
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: user.session.impersonation.initiate
+    outcome.result: SUCCESS
+  condition: selection
+falsepositives:
+- An open support case with Okta
+- A case that Okta Support opened itself
+level: medium

@@ -3,7 +3,7 @@
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useHead } from "@unhead/vue";
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Link2 } from "lucide-vue-next";
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, CircleCheck, CircleX, Link2, ShieldAlert, SquareTerminal } from "lucide-vue-next";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -12,22 +12,27 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import LabPlayer from "@/components/labs/LabPlayer.vue";
 import MatchTimeline from "@/components/labs/MatchTimeline.vue";
 import RuleHitRow from "@/components/labs/RuleHitRow.vue";
+import RunConditions from "@/components/labs/RunConditions.vue";
+import SystemIcon from "@/components/labs/SystemIcon.vue";
+import RuleGroupIcon from "@/components/sigma/RuleGroupIcon.vue";
 import {
   attackUrl,
   clock,
   currentMoment,
   filterTests,
-  isExclusive,
   loadLabsIndex,
+  loadLabsSetups,
   loadLabsTechnique,
-  loggingName,
   logName,
+  mainRun,
   replayLink,
   sentenceCase,
   shellName,
   systemName,
   techniqueOf,
   type LabsIndex,
+  type LabsRun,
+  type LabsSetups,
   type LabsTechnique,
 } from "@/lib/labs";
 
@@ -35,6 +40,9 @@ const route = useRoute();
 const id = computed(() => (typeof route.query.test === "string" ? route.query.test : ""));
 const index = ref<LabsIndex>();
 const technique = ref<LabsTechnique>();
+const setups = ref<LabsSetups>();
+/** The run chosen in the table of systems */
+const picked = ref<LabsRun>();
 const error = ref<string>();
 const time = ref(0);
 const tab = ref("rules");
@@ -46,8 +54,12 @@ const copied = ref(false);
 const test = computed(() => technique.value?.tests[id.value]);
 const clip = computed(() => test.value?.clip);
 const moment = computed(() => currentMoment(time.value, clip.value?.moments ?? []));
-const exclusive = computed(() => test.value?.rules.filter(isExclusive) ?? []);
-const shared = computed(() => test.value?.rules.filter((h) => !isExclusive(h)) ?? []);
+const run = computed(() => picked.value ?? (test.value && mainRun(test.value)));
+const caused = computed(() => test.value?.rules.filter((h) => h.caused) ?? []);
+const beside = computed(() => test.value?.rules.filter((h) => !h.caused) ?? []);
+const definition = computed(
+  () => `https://github.com/redcanaryco/atomic-red-team/blob/${index.value?.atomics}/atomics/${technique.value?.id}/${technique.value?.id}.yaml`,
+);
 const counts = computed(() => Object.entries(test.value?.counts ?? {}).sort((a, b) => b[1] - a[1]));
 const most = computed(() => counts.value[0]?.[1] ?? 1);
 
@@ -67,6 +79,7 @@ async function load() {
   error.value = undefined;
   technique.value = undefined;
   openRule.value = undefined;
+  picked.value = undefined;
   time.value = 0;
   const name = techniqueOf(wanted);
   if (!name) {
@@ -75,7 +88,7 @@ async function load() {
   }
   try {
     // Both at once, but the index decides whether the test exists
-    const loading = loadLabsTechnique(name);
+    const loading = Promise.all([loadLabsTechnique(name), loadLabsSetups()]);
     loading.catch(() => {});
     const all = await loadLabsIndex();
     if (wanted !== id.value) return;
@@ -84,10 +97,11 @@ async function load() {
       error.value = `There is no recording of ${wanted}.`;
       return;
     }
-    const one = await loading;
+    const [one, known] = await loading;
     if (wanted !== id.value) return;
+    setups.value = known;
     technique.value = one;
-    tab.value = one.tests[wanted].clip ? "moments" : "rules";
+    tab.value = one.tests[wanted].clip?.moments.length ? "moments" : "rules";
   } catch (e) {
     if (wanted === id.value) error.value = e instanceof Error ? e.message : "The recording did not load.";
   }
@@ -141,33 +155,55 @@ watch(id, () => route.path === "/labs/replay" && load());
         <Button as-child class="mt-4" size="sm" variant="outline"><router-link to="/labs">All recordings</router-link></Button>
       </div>
 
-      <template v-else-if="test && technique && index">
+      <template v-else-if="test && technique && index && setups">
         <h1 class="text-xl font-semibold tracking-tight text-balance">{{ test.name }}</h1>
-        <dl class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm [&_dt]:sr-only">
+        <dl class="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm [&_dd]:flex [&_dd]:items-center [&_dd]:gap-1.5 [&_dt]:sr-only">
           <dt>Technique</dt>
           <dd>
             <a :href="attackUrl(technique.id)" target="_blank" rel="noopener" class="underline decoration-border underline-offset-4 hover:decoration-foreground"
               >{{ technique.id }} {{ technique.name }}</a
             >
           </dd>
+          <template v-if="technique.tactics.length">
+            <dt>Tactics</dt>
+            <dd v-for="t in technique.tactics" :key="t"><RuleGroupIcon :icon="{ kind: 'tactic', name: t }" />{{ sentenceCase(t) }}</dd>
+          </template>
           <dt>System</dt>
-          <dd class="text-muted-foreground">{{ systemName(test.system ?? clip?.system, test.platform) }}</dd>
-          <dt>Tactics</dt>
-          <dd class="text-muted-foreground">{{ technique.tactics.map(sentenceCase).join(", ") }}</dd>
+          <dd>
+            <SystemIcon :platform="test.platform" class="text-muted-foreground" />{{
+              run ? setups.systems[run.system].name : systemName(test.system ?? clip?.system, test.platform)
+            }}
+          </dd>
+          <dt>Shell</dt>
+          <dd><SquareTerminal class="size-4 text-muted-foreground" />{{ shellName(test.shell) }}</dd>
+          <template v-if="test.admin">
+            <dt>Rights</dt>
+            <dd><ShieldAlert class="size-4 text-muted-foreground" />{{ test.platform === "linux" ? "Root" : "Administrator" }}</dd>
+          </template>
+          <template v-if="run">
+            <dt>Exit code</dt>
+            <dd>
+              <CircleCheck v-if="run.exit === 0" class="size-4 text-muted-foreground" /><CircleX
+                v-else
+                class="size-4 text-orange-600 dark:text-orange-400"
+              />Exit code {{ run.exit }}
+            </dd>
+          </template>
         </dl>
 
         <div class="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]">
           <div class="contents lg:block lg:space-y-4">
             <LabPlayer v-if="clip" ref="player" v-model:time="time" :test="id" :name="test.name" :clip="clip" />
-            <section v-else class="overflow-hidden rounded-lg border bg-card">
+            <section v-if="!clip?.moments.length" class="overflow-hidden rounded-lg border bg-card">
               <div class="flex items-center justify-between border-b px-4 py-2 text-xs text-muted-foreground">
                 <span>Command, {{ shellName(test.shell) }}</span
-                ><span>No screen recording</span>
+                ><span v-if="!clip">No screen recording</span>
               </div>
-              <pre class="max-h-[28rem] overflow-auto whitespace-pre-wrap break-words p-4 text-[13px] leading-relaxed">{{ test.command }}</pre>
+              <pre class="max-h-[28rem] overflow-auto whitespace-pre-wrap break-words p-4 text-[13px] leading-relaxed">{{ clip?.command ?? test.command }}</pre>
             </section>
 
-            <!-- On a phone the tabs come between the player and this -->
+            <!-- On a phone the tabs come between the player and these -->
+            <RunConditions v-if="run" class="order-last" :test="test" :setups="setups" :run="run" :definition="definition" @pick="(r) => (picked = r)" />
             <MatchTimeline class="order-last" :hits="test.rules" :rules="technique.rules" :selected="openRule" @select="showRule">
               {{ clip ? "From a separate run, so not in step with the clip" : "Counted from the first match" }}
             </MatchTimeline>
@@ -177,16 +213,16 @@ watch(id, () => route.path === "/labs/replay" && load());
             <Tabs v-model="tab" class="min-h-0 gap-0 lg:flex lg:flex-1 lg:flex-col">
               <div class="border-b p-2">
                 <TabsList class="w-full">
-                  <TabsTrigger v-if="clip" value="moments">Moments</TabsTrigger>
+                  <TabsTrigger v-if="clip?.moments.length" value="moments">Moments</TabsTrigger>
                   <TabsTrigger value="rules"
-                    >Rules<span v-if="test.rules.length" class="tabular-nums text-muted-foreground">{{ test.rules.length }}</span></TabsTrigger
+                    >Rules<span v-if="caused.length" class="tabular-nums text-muted-foreground">{{ caused.length }}</span></TabsTrigger
                   >
                   <TabsTrigger v-if="counts.length" value="logs">Logs</TabsTrigger>
                   <TabsTrigger value="details">Details</TabsTrigger>
                 </TabsList>
               </div>
 
-              <TabsContent v-if="clip" value="moments" class="min-h-0 overflow-y-auto p-2">
+              <TabsContent v-if="clip?.moments.length" value="moments" class="min-h-0 overflow-y-auto p-2">
                 <ol>
                   <li v-for="(m, i) in clip.moments" :key="m.at">
                     <button
@@ -204,11 +240,10 @@ watch(id, () => route.path === "/labs/replay" && load());
               </TabsContent>
 
               <TabsContent value="rules" class="min-h-0 overflow-y-auto">
-                <p v-if="!test.rules.length" class="p-6 text-sm text-muted-foreground">The published data holds only the clip for this test.</p>
                 <template
                   v-for="group in [
-                    { title: 'Matched during this test', hits: exclusive },
-                    { title: 'Matched while several tests ran', hits: shared },
+                    { title: 'Set off by this test', hits: caused },
+                    { title: 'Matched something else in the recording', hits: beside },
                   ]"
                   :key="group.title"
                 >
@@ -235,7 +270,7 @@ watch(id, () => route.path === "/labs/replay" && load());
                 <ul class="space-y-2">
                   <li v-for="[name, n] in counts" :key="name" class="text-sm">
                     <div class="flex justify-between gap-3">
-                      <span>{{ logName(name) }}</span
+                      <span class="flex items-center gap-2"><RuleGroupIcon :icon="{ kind: 'log', name }" />{{ logName(name) }}</span
                       ><span class="tabular-nums text-muted-foreground">{{ n.toLocaleString("en-GB") }}</span>
                     </div>
                     <div class="mt-1 h-1 rounded-full bg-muted">
@@ -247,27 +282,19 @@ watch(id, () => route.path === "/labs/replay" && load());
 
               <TabsContent value="details" class="min-h-0 space-y-4 overflow-y-auto p-4 text-sm">
                 <p v-if="test.description" class="whitespace-pre-line break-words text-muted-foreground">{{ test.description }}</p>
-                <div v-if="clip">
+                <div v-if="clip?.moments.length">
                   <h2 class="mb-1.5 text-xs font-medium text-muted-foreground">Command in the clip</h2>
                   <pre class="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md border p-3 text-xs leading-relaxed">{{ clip.command }}</pre>
                 </div>
                 <dl class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 [&_dt]:text-muted-foreground">
                   <dt>Shell</dt>
                   <dd>{{ shellName(test.shell) }}{{ test.admin ? ", as administrator or root" : "" }}</dd>
-                  <template v-if="test.logging"
-                    ><dt>Logging</dt>
-                    <dd>{{ loggingName(test.logging) }}</dd></template
-                  >
                   <template v-if="clip"
                     ><dt>Exit code</dt>
                     <dd>{{ clip.exit }} in the clip</dd></template
                   >
                 </dl>
-                <a
-                  :href="`https://github.com/redcanaryco/atomic-red-team/blob/${index.atomics}/atomics/${technique.id}/${technique.id}.yaml`"
-                  target="_blank"
-                  rel="noopener"
-                  class="inline-flex items-center gap-1 underline underline-offset-4"
+                <a :href="definition" target="_blank" rel="noopener" class="inline-flex items-center gap-1 underline underline-offset-4"
                   >Test definition in Atomic Red Team<ArrowUpRight class="size-3.5"
                 /></a>
               </TabsContent>

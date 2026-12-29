@@ -5,7 +5,7 @@ import { useEventListener, useRafFn } from "@vueuse/core";
 import { Maximize, Pause, Play, RotateCcw } from "lucide-vue-next";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { clipUrl, clock, posterUrl, skipIdleTo, type LabsClip } from "@/lib/labs";
+import { clock, filmUrl, posterUrl, skipIdleTo, type LabsClip } from "@/lib/labs";
 
 const props = defineProps<{ test: string; name: string; clip: LabsClip }>();
 const time = defineModel<number>("time", { default: 0 });
@@ -119,8 +119,8 @@ onBeforeUnmount(() => clearTimeout(notice));
         :key="test"
         ref="video"
         class="mx-auto block aspect-[4/3] max-h-[62vh] w-full object-contain [:fullscreen_&]:h-full [:fullscreen_&]:max-h-none"
-        :src="clipUrl(test)"
-        :poster="posterUrl(test)"
+        :src="filmUrl(clip.file)"
+        :poster="posterUrl(clip.file)"
         :aria-label="`Screen recording of ${name}`"
         muted
         playsinline

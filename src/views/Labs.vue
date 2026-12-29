@@ -12,7 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import LevelText from "@/components/labs/LevelText.vue";
-import { clock, filterTests, loadLabsIndex, posterUrl, replayLink, sentenceCase, systemName, techniqueOf, type LabsIndex } from "@/lib/labs";
+import SystemIcon from "@/components/labs/SystemIcon.vue";
+import RuleGroupIcon from "@/components/sigma/RuleGroupIcon.vue";
+import LevelMark from "@/components/workbench/LevelMark.vue";
+import { clock, filterTests, loadLabsIndex, posterUrl, replayLink, sentenceCase, systemList, systemName, techniqueOf, type LabsIndex } from "@/lib/labs";
 import { absoluteUrl } from "@/lib/sitemap";
 
 const PAGE = 25;
@@ -36,7 +39,27 @@ const error = ref<string>();
 const text = (key: string) => (typeof route.query[key] === "string" ? (route.query[key] as string) : "");
 const video = computed(() => text("video") === "1");
 const platform = computed(() => text("platform"));
+const system = computed(() => text("system"));
 const tactic = computed(() => text("tactic"));
+const SYSTEMS = [
+  {
+    platform: "windows",
+    systems: [
+      ["windows-server-2022", "Windows Server 2022"],
+      ["windows-server-2025", "Windows Server 2025"],
+      ["windows-11", "Windows 11"],
+      ["windows-server-2025-in-domain", "Server in a domain"],
+      ["domain-controller", "Domain controller"],
+    ],
+  },
+  {
+    platform: "linux",
+    systems: [
+      ["ubuntu-24.04", "Ubuntu 24.04"],
+      ["debian-13", "Debian 13"],
+    ],
+  },
+];
 const search = ref("");
 
 function setQuery(change: Record<string, string | undefined>) {
@@ -44,6 +67,10 @@ function setQuery(change: Record<string, string | undefined>) {
   const query = { ...route.query, page: undefined, ...change };
   router.replace({ path: "/labs", query: Object.fromEntries(Object.entries(query).filter(([, v]) => v)) });
 }
+const pickSystem = (v: string) => {
+  const whole = SYSTEMS.some((g) => g.platform === v);
+  setQuery({ platform: whole ? v : undefined, system: whole || v === "any" ? undefined : v });
+};
 watchDebounced(search, (q) => route.path === "/labs" && q !== text("q") && setQuery({ q: q || undefined }), { debounce: 200 });
 watch(
   () => route.query.q,
@@ -52,7 +79,7 @@ watch(
 
 const tactics = computed(() => [...new Set(data.value?.tests.flatMap((t) => t.tactics))].sort());
 const found = computed(() =>
-  data.value ? filterTests(data.value, { search: text("q"), video: video.value, platform: platform.value, tactic: tactic.value }) : [],
+  data.value ? filterTests(data.value, { search: text("q"), video: video.value, platform: platform.value, system: system.value, tactic: tactic.value }) : [],
 );
 const pages = computed(() => Math.max(1, Math.ceil(found.value.length / PAGE)));
 const page = computed(() => Math.min(pages.value, Math.max(1, Number.parseInt(text("page"), 10) || 1)));
@@ -111,12 +138,16 @@ onMounted(() => {
             {{ label }}<span v-if="on && clips" class="ml-1.5 tabular-nums text-muted-foreground">{{ clips }}</span>
           </button>
         </div>
-        <Select :model-value="platform || 'any'" @update:model-value="(v) => setQuery({ platform: v === 'any' ? undefined : String(v) })">
-          <SelectTrigger class="w-36" aria-label="Platform"><SelectValue /></SelectTrigger>
+        <Select :model-value="system || platform || 'any'" @update:model-value="(v) => pickSystem(String(v))">
+          <SelectTrigger class="w-56" aria-label="System"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="any">Any platform</SelectItem>
-            <SelectItem value="windows">Windows</SelectItem>
-            <SelectItem value="linux">Linux</SelectItem>
+            <SelectItem value="any">Any system</SelectItem>
+            <template v-for="group in SYSTEMS" :key="group.platform">
+              <SelectItem :value="group.platform"
+                ><span class="flex items-center gap-2"><SystemIcon :platform="group.platform" />{{ sentenceCase(group.platform) }}</span></SelectItem
+              >
+              <SelectItem v-for="[value, label] in group.systems" :key="value" :value="value" class="pl-8">{{ label }}</SelectItem>
+            </template>
           </SelectContent>
         </Select>
         <Select :model-value="tactic || 'any'" @update:model-value="(v) => setQuery({ tactic: v === 'any' ? undefined : String(v) })">
@@ -138,8 +169,8 @@ onMounted(() => {
           <thead class="border-b text-left text-xs text-muted-foreground">
             <tr>
               <th scope="col" class="px-3 py-2 font-medium">Test</th>
-              <th scope="col" class="hidden w-44 px-3 py-2 font-medium md:table-cell">System</th>
-              <th scope="col" class="hidden w-44 px-3 py-2 font-medium xl:table-cell">Tactic</th>
+              <th scope="col" class="hidden w-52 px-3 py-2 font-medium md:table-cell">Recorded on</th>
+              <th scope="col" class="hidden w-48 px-3 py-2 font-medium xl:table-cell">Tactic</th>
               <th scope="col" class="w-16 px-3 py-2 text-right font-medium sm:w-32">Rules<span class="hidden sm:inline"> matched</span></th>
               <th scope="col" class="hidden w-32 px-3 py-2 font-medium lg:table-cell">Highest level</th>
             </tr>
@@ -149,8 +180,8 @@ onMounted(() => {
               <td class="px-3 py-2">
                 <div class="flex items-center gap-3">
                   <span class="relative flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded border bg-muted text-muted-foreground">
-                    <template v-if="t.seconds">
-                      <img :src="posterUrl(t.id, true)" alt="" width="64" height="48" loading="lazy" class="size-full object-cover" />
+                    <template v-if="t.film && t.seconds">
+                      <img :src="posterUrl(t.film, true)" alt="" width="64" height="48" loading="lazy" class="size-full object-cover" />
                       <span class="absolute inset-0 flex items-center justify-center bg-black/25"><Play class="size-4 fill-white text-white" /></span>
                       <span class="absolute bottom-0 right-0 rounded-tl bg-black/80 px-1 text-[10px] leading-4 tabular-nums text-white">{{
                         clock(t.seconds)
@@ -165,10 +196,22 @@ onMounted(() => {
                   </span>
                 </div>
               </td>
-              <td class="hidden px-3 py-2 text-muted-foreground md:table-cell">{{ systemName(t.system, t.platform) }}</td>
-              <td class="hidden px-3 py-2 text-muted-foreground xl:table-cell">{{ t.tactics.map(sentenceCase).join(", ") }}</td>
+              <td class="hidden px-3 py-2 md:table-cell">
+                <span class="flex items-start gap-2"
+                  ><SystemIcon :platform="t.platform" class="mt-0.5 text-muted-foreground" /><span>{{
+                    t.on.length ? systemList(t.on) : systemName(t.system, t.platform)
+                  }}</span></span
+                >
+              </td>
+              <td class="hidden px-3 py-2 xl:table-cell">
+                <span v-for="name in t.tactics" :key="name" class="flex items-center gap-2"
+                  ><RuleGroupIcon :icon="{ kind: 'tactic', name }" />{{ sentenceCase(name) }}</span
+                >
+              </td>
               <td class="px-3 py-2 text-right tabular-nums">{{ t.rules || "" }}</td>
-              <td class="hidden px-3 py-2 lg:table-cell"><LevelText v-if="t.level" :level="t.level" /></td>
+              <td class="hidden px-3 py-2 lg:table-cell">
+                <span v-if="t.level" class="flex items-center gap-2"><LevelMark :level="t.level" aria-hidden="true" /><LevelText :level="t.level" /></span>
+              </td>
             </tr>
           </tbody>
           <tbody v-else aria-hidden="true">

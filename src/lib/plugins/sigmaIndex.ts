@@ -1,6 +1,6 @@
 /**
  * Reads a SigmaHQ checkout, Labs' own rules (public/labs-rules, see
- * scripts/import-labs-rules.py) and the publishers in ruleSources.ts into the
+ * scripts/import-labs.py) and the publishers in ruleSources.ts into the
  * files the site fetches:
  *
  *   sigma-rules-index.json   what the rule browser lists, SigmaHQ's rules first

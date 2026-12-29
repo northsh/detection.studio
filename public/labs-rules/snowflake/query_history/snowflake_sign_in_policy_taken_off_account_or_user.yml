@@ -1,0 +1,31 @@
+title: Snowflake Sign-In Policy Taken Off Account or User
+id: dd76301c-5f09-4d10-88c1-58352127b729
+status: experimental
+description: Detects the authentication policy being removed from a Snowflake account or from a user. Such a policy limits the ways to sign in, for example to single sign-on, and without it a stolen password or token may work again. Changes inside the policy are not seen. Not tested on real events; the names come from the documentation of the vendor.
+references:
+- https://docs.snowflake.com/en/user-guide/trust-center/overview
+- https://docs.snowflake.com/en/sql-reference/account-usage/query_history
+- https://docs.snowflake.com/en/sql-reference/sql/alter-account
+- https://docs.snowflake.com/en/sql-reference/sql/alter-user
+- https://docs.snowflake.com/en/sql-reference/identifiers-syntax
+- https://docs.snowflake.com/en/sql-reference/identifier-literal
+- https://attack.mitre.org/techniques/T1556/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+- attack.defense-impairment
+- attack.persistence
+- attack.t1556
+logsource:
+  product: snowflake
+  service: query_history
+  definition: 'Requirements: Rows of the view SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY, collected with their upper case column names, one event per row'
+detection:
+  selection:
+    EXECUTION_STATUS: success
+    QUERY_TEXT|re: (?is)^(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)*ALTER(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+(?:ACCOUNT|USER(?:(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+IF(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+EXISTS)?(?:(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+(?:"[^"]*"|IDENTIFIER(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)*\([^()]*\)|[\w$.])+)?)(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+UNSET(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+AUTHENTICATION(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+POLICY\b
+  condition: selection
+falsepositives:
+- Administrators who exchange one policy for another without FORCE
+- Infrastructure code, such as Terraform, that removes the setting
+level: medium
