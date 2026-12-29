@@ -155,7 +155,7 @@ export const NAV: NavGroup[] = [
     collapsible: true,
     icon: "target",
     accent: "#d97706",
-    pages: ["deeper/office-child-processes", "deeper/iso-lnk-delivery", "deeper/clickfix"],
+    pages: ["deeper/office-child-processes", "deeper/iso-lnk-delivery", "deeper/clickfix", "deeper/install-scripts"],
   },
   {
     title: "Execution",
@@ -254,6 +254,13 @@ export const NAV: NavGroup[] = [
     icon: "stream",
     accent: "#d97706",
     pages: ["deeper/cron-persistence", "deeper/ssh-keys", "deeper/reverse-shells", "deeper/ld-preload", "deeper/container-escape"],
+  },
+  {
+    title: "macOS",
+    collapsible: true,
+    icon: "mac",
+    accent: "#d97706",
+    pages: ["deeper/macos-password-prompts", "deeper/launch-agents"],
   },
   {
     title: "Agent-driven intrusions",
