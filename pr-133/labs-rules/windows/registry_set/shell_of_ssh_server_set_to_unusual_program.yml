@@ -1,0 +1,32 @@
+title: Shell of SSH Server Set to Unusual Program
+id: 7bf5c4c0-8885-4c9c-aa65-354db5e7778c
+status: experimental
+description: 'Detects the program that the SSH server of Windows starts for each login being set to something other than a usual shell. An intruder who changes it gets an own program run with the rights of everybody who logs in, or a hidden command shell under another name.'
+references:
+- https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh-server-configuration
+- https://attack.mitre.org/techniques/T1546/
+- https://attack.mitre.org/techniques/T1112/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: '\SOFTWARE\OpenSSH\DefaultShell'
+  filter_main_known_shell:
+    Details|re: '(?i)^"?(?:[a-z]:\\Windows\\(?:System32|SysWOW64)\\(?:cmd|bash|wsl|WindowsPowerShell\\v1\.0\\powershell)\.exe|[a-z]:\\(?:Program Files|Program Files \(x86\)|progra~[12]|msys64|cygwin64)\\.*\\(?:pwsh|bash|zsh|fish|sh|nu)\.exe)"?$'
+  filter_main_empty:
+    Details:
+      - ''
+      - '(Empty)'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- 'Administrators who offer a restricted shell or a menu through SSH'
+- 'Shells installed in the folder of a user'
+level: medium

@@ -1,0 +1,22 @@
+title: Registry File of Default Profile Loaded From Command Line
+id: 9dd726b0-69ec-55aa-923f-712852ab7a49
+status: experimental
+description: Detects a command that opens the registry file of the default profile. Whatever is written there, such as a start entry, goes to every account made later.
+references:
+- https://www.group-ib.com/blog/siriusqt-rat-hvnc-stealer/
+- https://attack.mitre.org/techniques/T1547/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1547.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)\breg(?:\.exe)?[\"']?\s+load\s.*\\Users\\Default\\NTUSER\.(?:DAT|MAN)\b
+  condition: selection
+falsepositives:
+- Set-up scripts that prepare the profile of new users
+level: medium

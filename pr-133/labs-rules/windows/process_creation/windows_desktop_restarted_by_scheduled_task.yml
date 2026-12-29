@@ -1,0 +1,31 @@
+title: Windows Desktop Restarted by Scheduled Task
+id: 7c66f68a-8313-4250-a5c6-43aef4e678b4
+status: experimental
+description: Detects a scheduled task that ends explorer.exe. After attackers have replaced a library or COM object that
+  Explorer loads, they let a task end and restart Explorer, so that their code is loaded at once and runs inside a trusted
+  process.
+references:
+- https://www.zscaler.com/blogs/security-research/apt28-leverages-cve-2026-21509-operation-neusploit
+- https://attack.mitre.org/techniques/T1546/015/
+- https://attack.mitre.org/techniques/T1053/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.execution
+- attack.t1546.015
+- attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_task:
+    ParentImage|endswith: \svchost.exe
+    ParentCommandLine|contains: Schedule
+  selection_end:
+    CommandLine|re: (?i)(\btaskkill(\.exe)?\b[^&|]*[/-](im|fi\s+["\x27]?imagename\s+eq)\s+["\x27]?explorer(\.exe)?\b|\b(Stop-Process|spps|kill)\b[^;|&]*\bexplorer\b|\b(Get-Process|gps|ps)\b[^;&]*\bexplorer\b[^;&]*\|\s*(Stop-Process|spps|kill)\b)
+  condition: all of selection_*
+falsepositives:
+- Kiosk computers and terminal servers whose desktop is restarted on a schedule
+level: medium

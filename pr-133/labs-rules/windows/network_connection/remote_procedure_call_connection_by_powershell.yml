@@ -5,7 +5,7 @@ description: 'Detects PowerShell connecting to the endpoint mapper of another co
 references:
 - https://attack.mitre.org/techniques/T1021/003/
 - https://attack.mitre.org/techniques/T1053/005/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.lateral-movement

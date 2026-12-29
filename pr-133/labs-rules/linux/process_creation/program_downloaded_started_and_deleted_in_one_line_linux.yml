@@ -8,7 +8,7 @@ references:
 - https://securelist.com/iot-a-malware-story/94451
 - https://asec.ahnlab.com/en/49769/
 - https://attack.mitre.org/techniques/T1105/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.command-and-control

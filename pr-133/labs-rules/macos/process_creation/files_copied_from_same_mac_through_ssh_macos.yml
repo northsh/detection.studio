@@ -1,0 +1,28 @@
+title: Files Copied From Same Mac Through SSH - macOS
+id: 67bca37f-9369-4124-b023-ccb7aa780aab
+status: experimental
+description: Detects scp connecting to the machine it runs on. The SSH server can have full disk access that other programs lack, so Mac malware copies protected files, such as those of Safari, through it without a permission prompt.
+references:
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/macos/defense_evasion_privilege_escalation_privacy_pref_sshd_fulldiskaccess
+- https://attack.mitre.org/techniques/T1548/006/
+- https://attack.mitre.org/techniques/T1005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.collection
+- attack.t1548.006
+- attack.t1005
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: /scp
+    CommandLine|re: '(^|[\s@"''/])(localhost|127\.0\.0\.1|\[::1\]):'
+  filter_main_port:   # another port leads to a virtual machine, container or tunnel
+    CommandLine|re: '\s(-P\s*\d+|-o\s*["'']?Port[= ]\d+)'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Tests of the SSH server by its administrator
+level: medium

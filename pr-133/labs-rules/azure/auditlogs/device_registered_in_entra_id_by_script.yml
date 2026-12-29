@@ -1,0 +1,54 @@
+title: Device Registered in Entra ID by Script
+id: 12544e09-c779-4218-a1c0-c010d2ee019b
+status: experimental
+description: Detects a device being registered in Entra ID by a scripting library such as python-requests or axios instead of the parts of Windows, macOS or a phone that normally do it. Phishing kits register a made-up device with stolen tokens to get a long-lived login.
+references:
+- https://www.elastic.co/security-labs/tycoon-2fa-aitm-detection-engineering
+- https://www.huntress.com/blog/inside-knight-office-m365-aitm-attack
+- https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities
+- https://www.elastic.co/guide/en/security/8.19/entra-id-register-device-with-unusual-user-agent.html
+- https://attack.mitre.org/techniques/T1098/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1098.005
+logsource:
+  product: azure
+  service: auditlogs
+detection:
+  selection_op:
+    ActivityDisplayName:
+    - Add device
+    - Register device
+  selection_agent:
+  - AdditionalDetails|contains:
+    - aiohttp/
+    - axios/
+    - fasthttp
+    - Go-http-client/
+    - go-resty/
+    - node-fetch
+    - python-httpx/
+    - python-requests/
+    - python-urllib
+    - '"undici"'
+    - '"node"'
+  - UserAgent|contains:
+    - aiohttp/
+    - axios/
+    - fasthttp
+    - Go-http-client/
+    - go-resty/
+    - node-fetch
+    - python-httpx/
+    - python-requests/
+    - python-urllib
+  - UserAgent:
+    - node
+    - undici
+  condition: all of selection_*
+falsepositives:
+- Security tests with tools for Entra ID
+- In-house tools that register devices
+level: high

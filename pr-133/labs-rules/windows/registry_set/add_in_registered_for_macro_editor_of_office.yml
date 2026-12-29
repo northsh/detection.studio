@@ -1,0 +1,28 @@
+title: Add-In Registered for Macro Editor of Office
+id: d23ea9bb-ead2-4cba-b26a-d3e5380b87b6
+status: experimental
+description: 'Detects an add-in being registered for the macro editor of Office so that it is loaded with the editor. The entry lies in the settings of the user and needs no special rights. It is a start point that few tools check, and it hits people who write macros, often in finance.'
+references:
+- https://www.hexacorn.com/blog/2016/10/21/beyond-good-ol-run-key-part-48/
+- https://attack.mitre.org/techniques/T1137/006/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1137.006
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|re: '(?i)\\Microsoft\\VBA\\VBE\\[0-9.]+\\Addins(?:64)?\\[^\\]+\\LoadBehavior$'
+  filter_main_not_loaded:
+    Details: 'DWORD (0x00000000)'
+  filter_main_installer:
+    Image|endswith:
+      - ':\Windows\System32\msiexec.exe'
+      - ':\Windows\SysWOW64\msiexec.exe'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- 'Setup programs of add-ins for macro developers, such as code checkers and formatters'
+level: medium

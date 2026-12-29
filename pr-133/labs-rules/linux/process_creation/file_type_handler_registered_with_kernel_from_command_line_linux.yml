@@ -1,0 +1,28 @@
+title: File Type Handler Registered With Kernel From Command Line - Linux
+id: 5f6762fe-b76a-41c4-bd4c-10692ca8c30e
+status: experimental
+description: Detects a command that writes to the kernel's list of handlers for program files, or to the folder from
+  which the list is filled at boot. An intruder with root can have his program started in place of a root program
+  and with its rights, without a set-id bit on his own file.
+references:
+- https://dfir.ch/posts/today_i_learned_binfmt_misc/
+- https://attack.mitre.org/techniques/T1546/
+- https://attack.mitre.org/techniques/T1548/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1546
+- attack.t1548.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (>|tee\s(.*\s)?|of=)\s*["\']?(/proc/sys/fs/binfmt_misc/register|/(etc|run|usr/lib|usr/local/lib)/binfmt\.d/\S+)
+  condition: selection
+falsepositives:
+- Setup of emulators such as QEMU to build for other processors
+level: medium

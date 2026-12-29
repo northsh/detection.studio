@@ -1,0 +1,38 @@
+title: Systemd Unit Placed in Temporary Folder - Linux
+id: 0d67802e-7188-5b69-9d10-e86545f2f705
+status: experimental
+description: Detects a service file of systemd in a folder for temporary files. It can be linked or started from there, and it is gone after a restart, which leaves little to find. Needs a log of new files, such as Sysmon for Linux.
+references:
+- https://attack.mitre.org/techniques/T1543/002/
+- https://attack.mitre.org/techniques/T1569/002/
+- https://github.com/microsoft/SysmonForLinux
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.execution
+- attack.t1543.002
+- attack.t1569.002
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+    TargetFilename|endswith:
+    - .service
+    - .timer
+  filter_main_build:
+    TargetFilename|contains:
+    - /tmp/pip-
+    - /tmp/go-build
+    - /debian/
+    - /DEBIAN/
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Build and packaging jobs
+level: medium

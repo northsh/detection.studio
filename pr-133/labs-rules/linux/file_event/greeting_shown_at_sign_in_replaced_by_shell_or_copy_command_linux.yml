@@ -1,0 +1,46 @@
+title: Greeting Shown at Sign-In Replaced by Shell or Copy Command - Linux
+id: c0188e1e-1f4f-5660-8560-90317d44ea06
+status: experimental
+description: Detects a shell or copy command replacing the text shown before or after sign-in. Attackers put their ransom note or message there. Needs a log of new files, such as Sysmon for Linux.
+references:
+- https://attack.mitre.org/techniques/T1491/001/
+- https://github.com/microsoft/SysmonForLinux
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.impact
+- attack.t1491.001
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename:
+    - /etc/motd
+    - /etc/issue
+    - /etc/issue.net
+  selection_writer:
+    Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+    - /cp
+    - /mv
+  condition: all of selection_*
+falsepositives:
+- Companies that set a legal notice by script
+level: low

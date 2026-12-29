@@ -8,7 +8,7 @@ references:
 - https://www.sentinelone.com/labs/meteorexpress-mysterious-wiper-paralyzes-iranian-trains-with-epic-troll/
 - https://attack.mitre.org/software/S0688
 - https://attack.mitre.org/techniques/T1531/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.impact

@@ -1,0 +1,34 @@
+title: Browser Extension of a Money Wallet Named in PowerShell Script
+id: d8aeb058-b33c-568f-9597-51a6c52e2ea2
+status: experimental
+description: Detects a PowerShell script that names the browser extension of a well-known wallet for digital money, such as MetaMask or Phantom, by its fixed ID. Stealers look for these IDs to find out whether a victim is worth it and to copy the wallet.
+references:
+- https://www.microsoft.com/en-us/security/blog/2025/03/17/stilachirat-analysis-from-system-reconnaissance-to-cryptocurrency-theft/
+- https://attack.mitre.org/techniques/T1555/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.discovery
+- attack.t1555.003
+- attack.t1012
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection:
+    ScriptBlockText|contains:
+    - nkbihfbeogaeaoehlefnkodbefgpgknn
+    - ejbalbakoplchlghecdalmeeeajnimhm
+    - bfnaelmomeimhlpmgjnjophhpkkoljpa
+    - hnfanknocfeofbddgcijnmhnfnkdnaad
+    - egjidjbpglichdcondbcbdnbeeppgdph
+    - ibnejdfjmmkpcnlpebklmnkoeoihofec
+    - mcohilncbfahbmgdjkbpemcciiolgcge
+    - fnjhmkhhmkbjkkabndcnnogagogbneec
+    - dmkamcknogkgcdfhhbddcghachkejeap
+  condition: selection
+falsepositives:
+- Scripts that allow or block browser extensions in a company
+level: high

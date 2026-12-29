@@ -6,7 +6,7 @@ description: Detects the registry tool given the own machine as a network path o
 references:
 - https://www.hexacorn.com/blog/2023/12/25/2-less-known-secrets-of-windows-command-command-driven-line-tools/
 - https://attack.mitre.org/techniques/T1003/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.credential-access

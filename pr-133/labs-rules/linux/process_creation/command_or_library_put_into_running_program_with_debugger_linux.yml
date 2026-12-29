@@ -9,7 +9,7 @@ references:
 - https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/
 - https://github.com/GTFOBins/GTFOBins.github.io
 - https://attack.mitre.org/techniques/T1055/008/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.privilege-escalation

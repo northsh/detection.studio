@@ -1,0 +1,35 @@
+title: Role With Access to All Mailboxes Granted by PowerShell
+id: 7a47afd3-d37b-474c-8842-fc09a2d5de44
+status: experimental
+description: Detects an Exchange role being given to an account that opens every mailbox, or that lets it export mail or search all of it. Intruders on Exchange servers give such a role to an account of theirs under a harmless name and read mail from outside.
+references:
+  - https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-277a
+  - https://attack.mitre.org/techniques/T1098/002/
+  - https://attack.mitre.org/techniques/T1114/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.collection
+  - attack.t1098.002
+  - attack.t1114.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_command:
+    ScriptBlockText|contains:
+      - New-ManagementRoleAssignment
+      - Add-RoleGroupMember
+      - New-RoleGroup
+  selection_role:
+    ScriptBlockText|contains:
+      - ApplicationImpersonation
+      - Mailbox Import Export
+      - Mailbox Search
+      - Discovery Management
+  condition: all of selection_*
+falsepositives:
+  - Setup of backup, migration, archive and telephone products that need access to mailboxes
+  - Administrators who prepare an export of mailboxes
+level: medium

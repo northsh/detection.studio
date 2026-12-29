@@ -7,7 +7,7 @@ references:
 - https://bleepingcomputer.com/news/security/linux-version-of-ransomhub-ransomware-targets-vmware-esxi-vms
 - https://research.checkpoint.com/2026/vect-ransomware-by-design-wiper-by-accident/
 - https://attack.mitre.org/techniques/T1491/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.impact

@@ -1,0 +1,38 @@
+title: Archive in Download Folder Unpacked and Its Content Started in One Command
+id: 8c2417eb-552e-410e-bf82-cd49dd3947b2
+status: experimental
+description: Detects one command that unpacks an archive from the download folder and starts a script or program from
+  it. Fake verification pages save the archive in the background and let the visitor paste such a command. It holds no
+  web address and looks harmless.
+references:
+- https://thehackernews.com/2026/07/researcher-analyzes-3000-live-clickfix.html
+- https://attack.mitre.org/techniques/T1204/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.execution
+- attack.stealth
+- attack.t1204.004
+- attack.t1059.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \cmd.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+    - Cmd.Exe
+  selection_folder:
+    CommandLine|re: (?i)[\\/]downloads[\\/]
+  selection_start:
+    CommandLine|re: (?i)(\btar(\.exe)?["\x27]?\s+-?[a-z]*x|\bexpand-archive\b|extracttodirectory).*[;&|].*(\s-f(i|il|ile)?\s|\bstart-process\b|\bsaps\b|\bstart\s|\binvoke-(item|expression)\b|\b(ii|iex)\s|\.(exe|scr|com|bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta|msi|lnk)\b)
+  condition: all of selection_*
+falsepositives:
+- Set-up instructions of software that users copy into the shell
+- Developers and administrators who unpack and start a tool in one line
+level: medium

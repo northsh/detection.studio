@@ -1,0 +1,27 @@
+title: Shell Set as Program That Opens Documents by Command
+id: ef3175e8-6d22-5175-929d-d75dbf17dc94
+status: experimental
+description: 'Detects a command that makes Windows open an everyday kind of file, such as text, with a shell or a script host. The next double click on such a file runs the attacker''s command. Works without Sysmon: other rules look for this in its registry events.'
+references:
+- https://www.fortinet.com/blog/threat-research/inside-a-multi-stage-windows-malware-campaign
+- https://attack.mitre.org/techniques/T1546/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_write:
+    CommandLine|re: (?i)\breg(?:\.exe)?["']?\s+add\b
+  selection_kind:
+    CommandLine|re: (?i)\\(?:txtfile|inifile|inffile|jpegfile|pngfile|htmlfile|xmlfile|rtffile|exefile|lnkfile|\.[a-z0-9]{2,5})\\shell\\(?:open|edit|print)\\command\b
+  selection_shell:
+    CommandLine|re: (?i)/d\s.*\b(?:cmd|powershell|pwsh|mshta|wscript|cscript|rundll32|regsvr32)(?:\.exe)?\b
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: high

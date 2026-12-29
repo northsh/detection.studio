@@ -6,7 +6,7 @@ references:
 - https://www.huntress.com/blog/mac-crypto-draining-malware
 - https://www.microsoft.com/en-us/security/blog/2026/04/16/dissecting-sapphire-sleets-macos-intrusion-from-lure-to-compromise/
 - https://attack.mitre.org/techniques/T1036/005/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.stealth

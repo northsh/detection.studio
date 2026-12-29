@@ -5,7 +5,7 @@ description: 'Detects the isolated command for elevated program starts set in th
 references:
 - https://attack.mitre.org/techniques/T1548/002/
 - https://attack.mitre.org/techniques/T1546/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.privilege-escalation

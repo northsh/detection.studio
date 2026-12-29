@@ -1,0 +1,29 @@
+title: Server File Read or Written Through MySQL Client - Linux
+id: e173d404-99e4-4d55-8315-6f00c0fa1daa
+status: experimental
+description: Detects SQL given to a MySQL or MariaDB client that reads a file of the server with LOAD_FILE, writes one
+  with INTO DUMPFILE, or writes a script or job with INTO OUTFILE. Intruders who only have a database login reach the
+  file system this way.
+references:
+- https://www.sysdig.com/blog/jadepuffer-agentic-ransomware-for-automated-database-extortion
+- https://attack.mitre.org/techniques/T1005/
+- https://attack.mitre.org/techniques/T1505/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.collection
+  - attack.persistence
+  - attack.t1005
+  - attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_client:
+    CommandLine|re: (?i)(^|[\s/"\x27;|&(])(mysql|mariadb|mycli|mysqlsh|pymysql|mysql\.connector|MySQLdb)\b
+  selection_sql:
+    CommandLine|re: (?i)select\b.*(\bload_file\s*\(|\binto\s+dumpfile\b|\binto\s+outfile\s+\S*(/www/|/html|/webapps/|/cron|/\.ssh/|/etc/|/plugin/|\.(php\d?|phtml|jspx?|sh|so)\b))
+  condition: all of selection_*
+falsepositives:
+  - Database administrators who load pictures or documents with LOAD_FILE
+level: medium

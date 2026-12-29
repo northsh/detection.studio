@@ -976,7 +976,7 @@ Invoke-AtomicTest T1027 -TestGuids $guid -InputArgs $url
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [PowerShell Command Execution](https://detection.studio/labs/replay?test=T1059.001-17) | 5, up to high |
-| [ATHPowerShellCommandLineParameter -EncodedCommand parameter variations](https://detection.studio/labs/replay?test=T1059.001-15) | 22, up to high |
+| [ATHPowerShellCommandLineParameter -EncodedCommand parameter variations](https://detection.studio/labs/replay?test=T1059.001-15) | 7, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -14461,8 +14461,8 @@ Invoke-AtomicTest T1036.005 -TestGuids $guid -Cleanup
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Masquerade as a built-in system executable](https://detection.studio/labs/replay?test=T1036.005-2) | 13, up to high |
-| [Masquerading cmd.exe as VEDetector.exe](https://detection.studio/labs/replay?test=T1036.005-3) | 8, up to high |
-| [Execute a process from a directory masquerading as the current parent directory](https://detection.studio/labs/replay?test=T1036.005-1) | 2, up to high |
+| [Masquerading cmd.exe as VEDetector.exe](https://detection.studio/labs/replay?test=T1036.005-3) | 9, up to high |
+| [Execute a process from a directory masquerading as the current parent directory](https://detection.studio/labs/replay?test=T1036.005-1) | 3, up to high |
 
 ## Sigma rules on GitHub
 
@@ -14874,7 +14874,7 @@ The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the c
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [DLL Side-Loading using the Notepad++ GUP.exe binary](https://detection.studio/labs/replay?test=T1574.001-4) | 5, up to high |
-| [DLL Search Order Hijacking - amsi.dll](https://detection.studio/labs/replay?test=T1574.001-1) | 11, up to high |
+| [DLL Search Order Hijacking - amsi.dll](https://detection.studio/labs/replay?test=T1574.001-1) | 12, up to high |
 | [DLL Search Order Hijacking,DLL Sideloading Of KeyScramblerIE.DLL Via KeyScrambler.EXE](https://detection.studio/labs/replay?test=T1574.001-6) | 8, up to high |
 
 ## Sigma rules on GitHub
@@ -15078,7 +15078,7 @@ Invoke-AtomicTest T1547.001 -TestGuids $guid -Cleanup
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Reg Key Run](https://detection.studio/labs/replay?test=T1547.001-1) | 7, up to medium |
-| [Reg Key RunOnce](https://detection.studio/labs/replay?test=T1547.001-2) | 7, up to medium |
+| [Reg Key RunOnce](https://detection.studio/labs/replay?test=T1547.001-2) | 8, up to medium |
 | [PowerShell Registry RunOnce](https://detection.studio/labs/replay?test=T1547.001-3) | 7, up to high |
 
 ## Sigma rules on GitHub
@@ -16430,7 +16430,7 @@ runas /netonly /user:EXAMPLE\nobody cmd.exe
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Mimikatz Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-1) | 6, up to high |
-| [Invoke-WMIExec Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-3) | 9, up to high |
+| [Invoke-WMIExec Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-3) | 8, up to high |
 
 ## Sigma rules on GitHub
 
@@ -16633,7 +16633,7 @@ ssh.exe -N -R 13389:127.0.0.1:3389 nobody@192.0.2.10
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [run ngrok](https://detection.studio/labs/replay?test=T1572-4) | 8, up to high |
-| [RDP to Remote Host](https://detection.studio/labs/replay?test=T1021.001-1), 0:15 video | 7, up to medium |
+| [RDP to Remote Host](https://detection.studio/labs/replay?test=T1021.001-1), 0:15 video | 8, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -17011,9 +17011,9 @@ Invoke-AtomicTest T1548.002 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Bypass UAC using Fodhelper](https://detection.studio/labs/replay?test=T1548.002-3), 0:09 video | 4, up to high |
-| [Bypass UAC using Event Viewer (cmd)](https://detection.studio/labs/replay?test=T1548.002-1), 0:47 video | None |
-| [Bypass UAC using Fodhelper - PowerShell](https://detection.studio/labs/replay?test=T1548.002-4) | 3, up to high |
+| [Bypass UAC using Fodhelper](https://detection.studio/labs/replay?test=T1548.002-3), 0:09 video | 5, up to high |
+| [Bypass UAC using Event Viewer (cmd)](https://detection.studio/labs/replay?test=T1548.002-1), 0:47 video | 1, up to high |
+| [Bypass UAC using Fodhelper - PowerShell](https://detection.studio/labs/replay?test=T1548.002-4) | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -17218,7 +17218,7 @@ Invoke-AtomicTest T1546.008 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Attaches Command Prompt as a Debugger to a List of Target Processes](https://detection.studio/labs/replay?test=T1546.008-1) | 7, up to critical |
+| [Attaches Command Prompt as a Debugger to a List of Target Processes](https://detection.studio/labs/replay?test=T1546.008-1) | 8, up to critical |
 | [Replace binary of sticky keys](https://detection.studio/labs/replay?test=T1546.008-2) | 7, up to critical |
 | [Replace utilman.exe (Ease of Access Binary) with cmd.exe](https://detection.studio/labs/replay?test=T1546.008-6) | 7, up to critical |
 
@@ -17757,7 +17757,7 @@ Invoke-AtomicTest T1558.003 -TestGuids 902f4ed2-1aba-4133-90f2-cff6d299d6da
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Rubeus kerberoast](https://detection.studio/labs/replay?test=T1558.003-2) | 3, up to medium |
-| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.003-7) | 9, up to high |
+| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.003-7) | 7, up to high |
 
 ## Sigma rules on GitHub
 
@@ -17937,7 +17937,7 @@ Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $false
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Rubeus asreproast](https://detection.studio/labs/replay?test=T1558.004-1) | 2, up to medium |
-| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.004-3) | 9, up to high |
+| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.004-3) | 7, up to high |
 
 ## Sigma rules on GitHub
 
@@ -20370,7 +20370,7 @@ The same `rm` tests the macOS rule. Test event 1102 only on a disposable machine
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Delete System Logs Using Clear-EventLog](https://detection.studio/labs/replay?test=T1685.005-2) | 1, up to medium |
-| [Kill Event Log Service Threads](https://detection.studio/labs/replay?test=T1685.001-3) | 9, up to high |
+| [Kill Event Log Service Threads](https://detection.studio/labs/replay?test=T1685.001-3) | 5, up to medium |
 | [Disable auditd using auditctl](https://detection.studio/labs/replay?test=T1685.004-2) | 1, up to high |
 
 ## Sigma rules on GitHub
@@ -22176,7 +22176,7 @@ Invoke-AtomicTest T1490 -TestGuids $vssadmin, $wmi
 | --- | --- |
 | [Windows - Delete Volume Shadow Copies via WMI with PowerShell](https://detection.studio/labs/replay?test=T1490-5) | 5, up to high |
 | [Windows - wbadmin Delete Windows Backup Catalog](https://detection.studio/labs/replay?test=T1490-3) | 5, up to high |
-| [Windows - Disable Windows Recovery Console Repair](https://detection.studio/labs/replay?test=T1490-4) | 5, up to high |
+| [Windows - Disable Windows Recovery Console Repair](https://detection.studio/labs/replay?test=T1490-4) | 6, up to high |
 
 ## Sigma rules on GitHub
 
@@ -22415,7 +22415,7 @@ The alert should name a public GitHub address. If your endpoints reach the inter
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Rundll32 execute JavaScript Remote Payload With GetObject](https://detection.studio/labs/replay?test=T1218.011-1) | 7, up to high |
+| [Rundll32 execute JavaScript Remote Payload With GetObject](https://detection.studio/labs/replay?test=T1218.011-1) | 8, up to high |
 
 ## Sigma rules on GitHub
 
@@ -22625,7 +22625,7 @@ Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 | --- | --- |
 | [DNS Long Domain Query](https://detection.studio/labs/replay?test=T1071.004-3) | 5, up to medium |
 | [DNS Large Query Volume](https://detection.studio/labs/replay?test=T1071.004-1) | 5, up to medium |
-| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 14, up to high |
+| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 12, up to high |
 
 ## Sigma rules on GitHub
 
@@ -24640,8 +24640,8 @@ Test the federation rule in a spare tenant. Changing a live domain locks its use
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [ADFS token signing and encryption certificates theft - Remote](https://detection.studio/labs/replay?test=T1552.004-10) | 5, up to high |
-| [CertUtil ExportPFX](https://detection.studio/labs/replay?test=T1552.004-11) | 9, up to critical |
+| [ADFS token signing and encryption certificates theft - Remote](https://detection.studio/labs/replay?test=T1552.004-10) | 4, up to medium |
+| [CertUtil ExportPFX](https://detection.studio/labs/replay?test=T1552.004-11) | 7, up to high |
 
 ## Sigma rules on GitHub
 
@@ -25537,7 +25537,7 @@ If the first line created the file, remove it afterwards. The Atomic Red Team te
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Shared Library Injection via /etc/ld.so.preload](https://detection.studio/labs/replay?test=T1574.006-1) | 3, up to high |
+| [Shared Library Injection via /etc/ld.so.preload](https://detection.studio/labs/replay?test=T1574.006-1) | 4, up to high |
 
 ## Sigma rules on GitHub
 

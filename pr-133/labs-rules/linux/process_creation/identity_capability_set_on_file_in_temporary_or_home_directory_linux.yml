@@ -7,7 +7,7 @@ description: Detects setcap giving a program in a temporary or home directory th
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1548.001/T1548.001.md
 - https://attack.mitre.org/techniques/T1548/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.privilege-escalation

@@ -6,7 +6,7 @@ references:
 - https://specterops.io/blog/2017/11/16/lateral-movement-using-outlooks-createobject-method-and-dotnettojscript/
 - https://attack.mitre.org/techniques/T1021/003/
 - https://attack.mitre.org/techniques/T1559/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.lateral-movement

@@ -6,7 +6,7 @@ description: Detects a script that reads the machine key of ASP.NET sites from t
 references:
 - https://www.microsoft.com/en-us/security/blog/2025/07/22/disrupting-active-exploitation-of-on-premises-sharepoint-vulnerabilities/
 - https://attack.mitre.org/techniques/T1552/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.credential-access

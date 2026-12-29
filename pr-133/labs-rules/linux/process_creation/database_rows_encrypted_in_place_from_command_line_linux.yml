@@ -7,7 +7,7 @@ description: 'Detects a database client told on the command line to overwrite a 
 references:
 - https://www.sysdig.com/blog/agentic-ransomware-for-automated-database-extortion
 - https://attack.mitre.org/techniques/T1486/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.impact

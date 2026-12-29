@@ -6,7 +6,7 @@ description: Detects a tiny virtual disk being created filled with zeros. Ransom
 references:
 - https://research.checkpoint.com/2026/dfir-report-the-gentlemen/
 - https://attack.mitre.org/techniques/T1486/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.impact

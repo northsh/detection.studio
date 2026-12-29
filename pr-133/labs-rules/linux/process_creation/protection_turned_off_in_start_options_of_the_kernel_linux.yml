@@ -1,0 +1,47 @@
+title: Protection Turned Off in Start Options of the Kernel - Linux
+id: 10cb9bf9-b12a-4332-a6bf-d784cbb521c3
+status: experimental
+description: Detects a command that adds start options which switch off SELinux, AppArmor, the kernel lockdown or the
+  check of module signatures, or that name another first program. After the next restart the machine runs without that
+  protection, or runs the program of the intruder first.
+references:
+- https://docs.datadoghq.com/security/default_rules/xccdf-org-ssgproject-content-rule-grub2-enable-selinux
+- https://man7.org/linux/man-pages/man7/kernel_lockdown.7.html
+- https://man7.org/linux/man-pages/man7/bootparam.7.html
+- https://www.elastic.co/security-labs/threat-command/the-grand-finale-on-linux-persistence
+- https://attack.mitre.org/techniques/T1685/
+- https://attack.mitre.org/techniques/T1542/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.persistence
+- attack.t1685
+- attack.t1542
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_place:
+    CommandLine|re: (grubby\s.*--args|GRUB_CMDLINE_LINUX|/etc/default/grub|/boot/(grub2?|loader)/|/etc/kernel/cmdline|kernelstub\s.*(-a|--add-options)|rpm-ostree\s+kargs\s.*--append|grub2?-editenv\s.*\sset\s)
+  selection_option:
+    CommandLine|re: (^|[\s"'=/|])(selinux=0|enforcing=0|apparmor=0|lockdown=none|module\.sig_enforce=0|security=none|lsm=["'\s]|(rd)?init=/)
+  filter_main_undo:
+    CommandLine|contains:
+    - --remove-args
+    - --delete
+  filter_main_removed: # sed takes the option out again
+    Image|endswith: /sed
+    CommandLine|re: 's([/|,#])[^/|,#]*(selinux=0|enforcing=0|apparmor=0|lockdown=none|sig_enforce=0|security=none|init=)[^/|,#]*[/|,#]\s*[/|,#]'
+  filter_main_systemd: # systemd named as first program is the normal case
+    CommandLine|re: init=(/usr)?/lib/systemd/systemd
+  filter_main_search:
+    Image|endswith:
+    - /grep
+    - /egrep
+    - /cat
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrators who turn SELinux off for good; Red Hat describes this way
+- Recovery of a machine by hand
+level: medium

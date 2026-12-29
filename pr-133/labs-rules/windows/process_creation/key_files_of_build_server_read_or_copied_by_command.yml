@@ -1,0 +1,47 @@
+title: Key Files of Build Server Read or Copied by Command
+id: b2c9053d-1e72-4430-9a49-f108f5b80781
+status: experimental
+description: Detects a command that reads, copies or packs the files with which Jenkins and the agents of Azure DevOps and
+  GitHub protect their secrets. With the key files of Jenkins an intruder decrypts all stored passwords elsewhere, and with
+  the key of an agent they can pose as that agent and receive its jobs.
+references:
+  - https://www.crowdstrike.com/en-us/blog/your-jenkins-belongs-to-us-now-abusing-continuous-integration-systems/
+  - https://www.synacktiv.com/en/publications/azure-devops-build-agent-analysis
+  - https://attack.mitre.org/techniques/T1552/001/
+  - https://attack.mitre.org/techniques/T1552/004/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.credential-access
+  - attack.t1552.001
+  - attack.t1552.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_file:
+    CommandLine|re: (?i)(hudson\.util\.secret|jenkins[^|&]*[\\/](secrets[\\/]+master\.key|credentials\.xml)|\.credentials_rsaparams)
+  selection_tool:
+    Image|endswith:
+      - \cmd.exe
+      - \powershell.exe
+      - \pwsh.exe
+      - \xcopy.exe
+      - \robocopy.exe
+      - \esentutl.exe
+      - \certutil.exe
+      - \findstr.exe
+      - \curl.exe
+      - \7z.exe
+      - \7za.exe
+      - \rar.exe
+      - \WinRAR.exe
+      - \tar.exe
+      - \makecab.exe
+      - \notepad.exe
+      - \python.exe
+  condition: all of selection_*
+falsepositives:
+  - Backup and move of a Jenkins server by script
+  - Administrators who recover a lost password
+level: high

@@ -8,7 +8,7 @@ references:
 - https://cloud.google.com/blog/topics/threat-intelligence/brickstorm-espionage-campaign
 - https://www.cisa.gov/news-events/analysis-reports/ar25-338a
 - https://attack.mitre.org/techniques/T1037/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

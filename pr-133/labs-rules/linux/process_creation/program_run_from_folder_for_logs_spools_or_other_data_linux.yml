@@ -9,8 +9,9 @@ references:
 - https://attack.mitre.org/techniques/T1036/005/
 - https://attack.mitre.org/techniques/T1059/004/
 - https://refspecs.linuxfoundation.org/FHS_3.0/fhs-3.0.html
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
+modified: '2026-12-28'
 tags:
 - attack.stealth
 - attack.execution
@@ -68,6 +69,9 @@ detection:
     - /run/media/
   filter_main_container_start:
     Image: /run/podman-init
+  filter_main_debconf:  # questions of a package, asked before it is installed
+    CommandLine|contains: ' /var/cache/debconf/tmp.ci/'
+    ParentCommandLine|contains: /dpkg-preconfigure
   condition: 1 of selection_* and not 1 of filter_main_*
 falsepositives:
 - Software that unpacks helpers into its cache, such as agents of configuration management

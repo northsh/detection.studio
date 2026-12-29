@@ -1,0 +1,32 @@
+title: AWS Mail Limits Lifted With Access Key
+id: 87524347-97f1-48d1-a7af-dbfdd9bba358
+status: experimental
+description: Detects a long-lived access key asking AWS to let the account send mail to anybody. People do this once in the console, while programs of intruders do it with a stolen key, in many regions, to send phishing from a trusted sender.
+references:
+- https://www.wiz.io/blog/wiz-discovers-cloud-email-abuse-campaign
+- https://www.rapid7.com/blog/post/dr-threat-actors-aws-workmail-phishing-campaigns/
+- https://docs.aws.amazon.com/ses/latest/dg/logging-using-cloudtrail.html
+- https://attack.mitre.org/techniques/T1496/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.t1496.004
+- attack.t1078.004
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: ses.amazonaws.com
+    eventName: PutAccountDetails
+    userIdentity.accessKeyId|startswith: AKIA  # long-lived key, which the AWS console and roles never use
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Own scripts that set up mail sending in new accounts
+level: high

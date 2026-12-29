@@ -7,7 +7,7 @@ description: Detects Nomad, Consul or a similar server starting a shell with a d
 references:
 - https://www.wiz.io/blog/jinx-0132-cryptojacking-campaign
 - https://attack.mitre.org/techniques/T1190/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.execution

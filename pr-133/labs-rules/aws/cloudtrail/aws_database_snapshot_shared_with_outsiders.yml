@@ -1,0 +1,31 @@
+title: AWS Database Snapshot Shared With Outsiders
+id: 1c6b15d3-51d6-4e3b-ac90-7920b326d093
+status: experimental
+description: Detects a copy of a managed database being shared with another account or with everybody. The receiver can restore it and read all the data, without any download from the victim that could be noticed.
+references:
+- https://raw.githubusercontent.com/DataDog/stratus-red-team/main/docs/attack-techniques/AWS/aws.exfiltration.rds-share-snapshot.md
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/exfiltration_rds_snapshot_shared_with_another_account
+- https://unit42.paloaltonetworks.com/sugarcrm-cloud-incident-black-hat/
+- https://attack.mitre.org/techniques/T1537/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.exfiltration
+- attack.t1537
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: rds.amazonaws.com
+    eventName:
+    - ModifyDBClusterSnapshotAttribute
+    - ModifyDBSnapshotAttribute
+    requestParameters.attributeName: restore
+    requestParameters.valuesToAdd|exists: true
+  filter_main_backup:  # AWS Backup copies snapshots to other accounts for customers
+    userAgent: backup.amazonaws.com
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Backup copies in a second account of one's own, and test data for another team
+level: medium

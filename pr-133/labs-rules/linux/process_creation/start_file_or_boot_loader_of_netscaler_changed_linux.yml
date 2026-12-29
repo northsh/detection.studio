@@ -1,0 +1,26 @@
+title: Start File or Boot Loader of NetScaler Changed - Linux
+id: 764a85f9-c7cd-4e13-9abf-7adb9b42c355
+status: experimental
+description: Detects a command that writes to the files that a Citrix NetScaler runs at every start, from the user scripts to
+  the boot loader. Intruders change them so that a web shell or a backdoor comes back after a restart or an update.
+references:
+- https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-201a
+- https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
+- https://attack.mitre.org/techniques/T1037/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1037.004
+- attack.t1542.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (>\s*|\bof=|\b(tee|vi|vim|nano|touch)\s([^;|&]*\s)?|\b(sed|perl)\s+([^;|&]*\s)?-\w*i[^;|&]*\s|\b(cp|mv|ln)\s[^;|&]*\s)["']?((/flash)?/nsconfig/(rc\.netscaler|nsafter\.sh|nsbefore\.sh)|/flash/boot/loader)["']?\s*([;|&"')]|$)
+  condition: selection
+falsepositives:
+- Settings that administrators add to rc.netscaler or nsafter.sh
+- Repair of the boot loader by hand
+level: medium

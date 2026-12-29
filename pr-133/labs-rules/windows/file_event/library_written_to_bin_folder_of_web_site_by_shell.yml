@@ -6,7 +6,7 @@ description: Detects a command shell, a script host or the web server itself wri
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1505.004/T1505.004.md
 - https://attack.mitre.org/techniques/T1505/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.persistence

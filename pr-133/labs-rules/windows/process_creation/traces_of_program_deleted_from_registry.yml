@@ -6,7 +6,7 @@ description: Detects keys being deleted in which Windows notes that a program us
 references:
 - https://unit42.paloaltonetworks.com/unit42-paranoid-plugx/
 - https://attack.mitre.org/techniques/T1070/009/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

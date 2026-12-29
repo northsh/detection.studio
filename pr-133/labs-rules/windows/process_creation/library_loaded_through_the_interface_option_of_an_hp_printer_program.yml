@@ -1,0 +1,26 @@
+title: Library Loaded Through the Interface Option of an HP Printer Program
+id: 60be9e75-ffe2-49c0-a285-4ce59186e77f
+status: experimental
+description: Detects a program of the HP printer software told to load its interface library from a folder outside
+  of the HP software. The programs load any DLL named there, so code of an intruder runs inside a signed program.
+references:
+- https://www.hexacorn.com/blog/2019/08/19/sitting-on-the-lolbins-1/
+- https://attack.mitre.org/techniques/T1218/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)\s["']?[/-]uiDll[\s:=]
+  filter_main_hp:
+    CommandLine|re: '(?i)[/-]uiDll[\s:=]+["'']?(?:[a-z]:\\Program Files(?: \(x86\))?\\HP\\|[^\\/:\s]+(?:["''\s]|$))'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Other software with an option of the same name
+level: medium

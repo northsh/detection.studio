@@ -9,7 +9,7 @@ references:
 - https://www.hexacorn.com/blog/2021/02/24/beyond-good-ol-run-key-part-132/
 - https://www.hexacorn.com/blog/2019/11/18/beyond-good-ol-run-key-part-123/
 - https://attack.mitre.org/techniques/T1218/011/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

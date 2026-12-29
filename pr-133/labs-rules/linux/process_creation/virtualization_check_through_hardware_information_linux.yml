@@ -5,9 +5,9 @@ description: Detects tools and files that reveal whether a host is a virtual mac
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1497.001/T1497.001.md
 - https://attack.mitre.org/techniques/T1497/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
-modified: '2026-12-24'
+modified: '2026-12-28'
 tags:
 - attack.t1497.001
 logsource:
@@ -19,8 +19,8 @@ detection:
     - /systemd-detect-virt
     - /dmidecode
   selection_dmi:
-    CommandLine|contains:
-    - /sys/class/dmi/id/
+    # product_uuid alone is a serial number that ordinary programs read to tell machines apart
+    CommandLine|re: /sys/class/dmi/id/(?:[^p]|p[^r]|product_[^u]|$)
   selection_sysctl:
     CommandLine|contains:
     - hw.hv_vendor

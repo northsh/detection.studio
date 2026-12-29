@@ -1,0 +1,32 @@
+title: Google Workspace Mail Routing Setting Added or Changed
+id: 09d65ce7-0f0a-42da-8381-63583cbd5702
+status: experimental
+description: "Detects a mail routing rule being added or changed for a Google Workspace. Intruders with administrator rights route copies of mail to an outside address."
+references:
+    - https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/google_workspace/collection_google_workspace_custom_gmail_route_created_or_modified
+    - https://attack.mitre.org/techniques/T1114/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+    - attack.collection
+    - attack.t1114.003
+logsource:
+    product: gcp
+    service: google_workspace.admin
+detection:
+    selection:
+        eventService: 'admin.googleapis.com'
+        eventName:
+            - 'CREATE_GMAIL_SETTING'
+            - 'CHANGE_GMAIL_SETTING'
+            - 'CREATE_APPLICATION_SETTING'
+            - 'CHANGE_APPLICATION_SETTING'
+        setting_name:
+            - 'EMAIL_ROUTE'
+            - 'MESSAGE_SECURITY_RULE'
+            - 'UNIFIED_MAIL_ROUTING'
+            - 'ALIAS_TABLE'
+    condition: selection
+falsepositives:
+    - Mail administrators who set up a gateway or an archive
+level: medium

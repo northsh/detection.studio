@@ -5,7 +5,7 @@ description: Detects a program with the name of a small Windows tool that runs f
   folder that is searched first, it runs instead of the real tool whenever a script calls that one.
 references:
 - https://attack.mitre.org/techniques/T1574/007/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.persistence

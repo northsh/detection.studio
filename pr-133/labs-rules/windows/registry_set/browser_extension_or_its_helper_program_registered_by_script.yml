@@ -7,7 +7,7 @@ references:
 - https://attack.mitre.org/techniques/T1176/001/
 - https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging
 - https://chromeenterprise.google/policies/#ExtensionInstallForcelist
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

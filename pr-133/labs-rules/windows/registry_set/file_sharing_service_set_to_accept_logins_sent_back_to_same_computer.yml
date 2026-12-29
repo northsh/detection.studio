@@ -6,7 +6,7 @@ references:
 - https://www.synacktiv.com/en/publications/bypassing-windows-authentication-reflection-mitigations-for-system-shells-part.html
 - https://attack.mitre.org/techniques/T1557/001/
 - https://attack.mitre.org/techniques/T1112/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

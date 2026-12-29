@@ -6,7 +6,7 @@ description: Detects dbghelp.dll or dbgcore.dll loaded by LSASS itself. These li
 references:
 - https://attack.mitre.org/techniques/T1003/001/
 - https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.credential-access

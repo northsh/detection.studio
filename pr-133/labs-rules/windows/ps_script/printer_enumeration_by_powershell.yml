@@ -5,7 +5,7 @@ description: Detects a script that lists printers.
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1120/T1120.md
 - https://attack.mitre.org/techniques/T1120/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1120

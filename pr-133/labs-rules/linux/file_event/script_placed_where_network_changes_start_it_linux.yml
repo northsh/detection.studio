@@ -1,0 +1,39 @@
+title: Script Placed Where Network Changes Start It - Linux
+id: 95df68af-8ec4-403e-8fe2-9f37dd9aade5
+status: experimental
+description: Detects a new script in one of the folders whose content runs as root when a network connection comes
+  up or goes down, written by something other than a package manager. It starts at boot and at each reconnection without
+  a service or a cron job.
+references:
+- https://www.elastic.co/security-labs/threat-command/the-grand-finale-on-linux-persistence
+- https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: ^/((etc|usr/lib|usr/local/lib)/(NetworkManager/dispatcher\.d|networkd-dispatcher)/|etc/network/if-(pre-up|up|down|post-down)\.d/|etc/dhcp/dhclient-(enter|exit)-hooks\.d/|etc/ppp/ip-(up|down)\.d/)
+  filter_main_packages:
+    Image|endswith:
+    - /dpkg
+    - /dpkg-deb
+    - /rpm
+    - /yum
+    - /dnf
+    - /dnf5
+    - /zypper
+    - /pacman
+    - /apk
+    - /snapd
+    - /cloud-init
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators who set routes or mount network drives this way
+- Setup scripts of VPN clients
+level: medium

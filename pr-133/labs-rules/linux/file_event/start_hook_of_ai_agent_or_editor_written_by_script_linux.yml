@@ -10,7 +10,7 @@ references:
 - https://securitylabs.datadoghq.com/articles/coding-agent-project-trust-code-execution-before-first-prompt/
 - https://research.checkpoint.com/2026/rce-and-api-token-exfiltration-through-claude-code-project-files-cve-2025-59536/
 - https://attack.mitre.org/techniques/T1546/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

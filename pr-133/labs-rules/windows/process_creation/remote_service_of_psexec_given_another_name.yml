@@ -6,7 +6,7 @@ description: Detects PsExec told to use an own name for the service on the other
 references:
 - https://thedfirreport.com/2022/04/25/quantum-ransomware
 - https://attack.mitre.org/techniques/T1021/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.lateral-movement

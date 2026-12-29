@@ -1,0 +1,33 @@
+title: Record of Sudo Sign-Ins Written by Other Program - Linux
+id: 0fbfb593-887f-445f-ae83-475c2569b655
+status: experimental
+description: Detects a program other than sudo writing to the folder in which sudo remembers who gave a password
+  lately. A forged record lets an intruder use sudo without knowing the password.
+references:
+- https://raw.githubusercontent.com/nongiach/sudo_inject/master/README.md
+- https://attack.mitre.org/techniques/T1548/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.t1548.003
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: '^(/var)?/run/sudo/ts/.|^/var/(lib|db)/sudo/ts/.|^(/var)?/run/sudo-rs/.'
+  filter_main_sudo: # sudo keeps the records itself
+    Image|endswith:
+    - /sudo
+    - /sudo-rs
+    - /sudo.ws
+  filter_main_clean_up: # empties the folder when the machine starts
+    Image|endswith:
+    - /systemd-tmpfiles
+    - /systemd
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Restoring a machine from a backup
+level: high

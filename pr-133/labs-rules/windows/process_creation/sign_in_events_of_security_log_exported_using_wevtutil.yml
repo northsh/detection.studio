@@ -6,7 +6,7 @@ references:
 - https://reliaquest.com/blog/socgholish-fakeupdates/
 - https://attack.mitre.org/techniques/T1654/
 - https://attack.mitre.org/techniques/T1033/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.discovery

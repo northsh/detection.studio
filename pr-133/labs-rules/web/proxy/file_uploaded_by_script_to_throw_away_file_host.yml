@@ -1,0 +1,27 @@
+title: File Uploaded by Script to Throw-Away File Host
+id: 6ef8c1de-7ac3-4378-8863-01671eb7aa0a
+status: experimental
+description: Detects a program other than a browser uploading to a site that stores files without an account for hours or days. Tampered packages and thieves of passwords send their loot there, because it needs no own server and leaves no owner.
+references:
+- https://checkmarx.com/blog/the-evolutionary-tale-of-a-persistent-python-threat/
+- https://attack.mitre.org/techniques/T1567/002/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.exfiltration
+- attack.t1567.002
+logsource:
+  category: proxy
+  definition: 'Requirements: The proxy has to look inside encrypted connections, otherwise method and path are missing.'
+detection:
+  selection:
+    cs-method:
+    - PUT
+    - POST
+    cs-host|re: (?i)(^|\.)(transfer\.sh|temp\.sh|bashupload\.com|catbox\.moe|tmpfiles\.org|oshi\.at|file\.io|gofile\.io|0x0\.st|wsend\.net)(:\d+)?$
+  filter_main_browser:
+    c-useragent|startswith: Mozilla/
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators and developers who pass on a file from the command line
+level: medium

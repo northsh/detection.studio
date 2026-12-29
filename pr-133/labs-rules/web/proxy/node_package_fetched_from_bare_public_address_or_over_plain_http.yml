@@ -1,0 +1,30 @@
+title: Node Package Fetched From Bare Public Address or Over Plain HTTP
+id: 7cf1dc74-28b0-4906-ae94-bbaaf3c856ea
+status: experimental
+description: Detects a package manager for Node fetching something without encryption or from a server that is only named by its public address. Malicious
+  npm packages list a dependency by web address instead of by name, so that the harmful part never appears in the registry.
+references:
+- https://www.crowdstrike.com/en-us/blog/phantomraven-llm-generated-information-stealer-for-bug-bounty-hunting/
+- https://attack.mitre.org/techniques/T1195/001/
+- https://attack.mitre.org/techniques/T1105/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.initial-access
+- attack.command-and-control
+- attack.t1195.001
+- attack.t1105
+logsource:
+  category: proxy
+detection:
+  selection_agent:
+  - c-useragent|re: ^(npm|pnpm|yarn)/[0-9]
+  - c-useragent|startswith: Bun/
+  selection_target:
+    c-uri|re: ^(http://|https://[0-9]{1,3}(\.[0-9]{1,3}){3}[:/])
+  filter_main_internal:
+    c-uri|re: ^https?://(localhost|127\.|10\.|192\.168\.|169\.254\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.|172\.(1[6-9]|2[0-9]|3[01])\.|[^./:]+[:/]|[^/:]+\.(local|lan|internal|corp|intranet|home\.arpa)[:/])
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- A package server of the company that is reached without encryption under a public name
+level: medium

@@ -153,7 +153,7 @@ Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $false
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Rubeus asreproast](https://detection.studio/labs/replay?test=T1558.004-1) | 2, up to medium |
-| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.004-3) | 9, up to high |
+| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.004-3) | 7, up to high |
 
 ## Sigma rules on GitHub
 

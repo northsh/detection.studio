@@ -1,0 +1,26 @@
+title: Traffic of NetSupport Remote Control
+id: ecebfc65-beaf-4937-84fa-48ae87391865
+status: experimental
+description: Detects the web traffic of the remote control program NetSupport Manager, which speaks to its server through the made-up page fakeurl.htm. Criminals install unchanged copies of it through fake browser updates and copied commands.
+references:
+- https://unit42.paloaltonetworks.com/cortex-xdr-detects-netsupport-manager-rat-campaign/
+- https://www.zscaler.com/blogs/security-research/netsupport-rat-installed-fake-update-notices
+- https://attack.mitre.org/techniques/T1219/002/
+- https://attack.mitre.org/techniques/T1071/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.t1219.002
+- attack.t1071.001
+logsource:
+  category: proxy
+detection:
+  selection_uri:
+    c-uri|endswith: /fakeurl.htm
+  selection_ua:
+    c-useragent|startswith: NetSupport Manager/
+  condition: 1 of selection_*
+falsepositives:
+- Schools and companies that use NetSupport themselves
+level: medium

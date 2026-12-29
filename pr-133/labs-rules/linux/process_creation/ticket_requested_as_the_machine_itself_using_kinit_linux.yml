@@ -1,0 +1,39 @@
+title: Ticket Requested as the Machine Itself Using Kinit - Linux
+id: 567d345b-0873-4c33-be0e-3a2c6d246ccb
+status: experimental
+description: Detects kinit asking for a ticket with the keytab of the host. Any intruder with root rights on a host
+  in a FreeIPA or Active Directory domain can do this, and then query the directory without the password of a user.
+references:
+- https://specterops.io/blog/2019/12/04/attacking-freeipa-part-ii-enumeration/
+- https://attack.mitre.org/techniques/T1558/
+- https://attack.mitre.org/techniques/T1078/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.lateral-movement
+- attack.t1558
+- attack.t1078.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith: /kinit
+  selection_keytab:
+    CommandLine|re: '\s-[a-z]*k'
+  selection_machine:
+  - CommandLine|re: '\s["'']?host/\S+'
+  - CommandLine|re: '\s["'']?[\w.-]+\\?\$(@\S+)?["'']?(\s|$)'
+  - CommandLine|re: '^(\S*/)?kinit\s+-k\s*$'
+  - CommandLine|re: '\s-[a-z]*t\s*(FILE:)?/etc/krb5\.keytab\s*$'
+  filter_main_service: # planned renewal of the ticket of the machine
+    ParentImage|endswith:
+    - /cron
+    - /crond
+    - /systemd
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrators testing domain membership
+- Scripts for backup or monitoring that sign in as the machine
+level: low

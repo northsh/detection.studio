@@ -1,0 +1,36 @@
+title: TeamCity Login Bypassed Through Crafted Address
+id: 0f6213ed-053a-4593-b57b-e3b353c7ba9a
+status: experimental
+description: Detects web requests to a TeamCity build server that use an address ending in /RPC2, or a jsp parameter with
+  a hidden second address, to reach its interface without a login. Intruders create an administrator or an access key in this
+  way and then control the software that the server builds.
+references:
+  - https://www.rapid7.com/blog/post/ra-cve-2024-27198-analysis/
+  - https://www.rapid7.com/blog/post/ra-cve-2023-42793-analysis/
+  - https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-347a
+  - https://attack.mitre.org/techniques/T1190/
+  - https://attack.mitre.org/techniques/T1136/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.initial-access
+  - attack.persistence
+  - attack.t1190
+  - attack.t1136.001
+logsource:
+  category: webserver
+detection:
+  selection_rpc:
+    cs-uri-stem|re: (?i)/app/rest/.+/RPC2$
+  selection_jsp:
+    cs-uri-query|re: (?i)(^|[?&])jsp=(/|%2f)*(app|admin|httpauth)(/|%2f)[^&]*(;|%3b)[^&]*\.jsp
+  filter_main_refused:
+    sc-status:
+      - 400
+      - 401
+      - 403
+      - 404
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Vulnerability scanners
+level: high

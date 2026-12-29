@@ -7,7 +7,7 @@ references:
 - https://github.com/GTFOBins/GTFOBins.github.io
 - https://gtfobins.github.io/
 - https://attack.mitre.org/techniques/T1059/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.execution

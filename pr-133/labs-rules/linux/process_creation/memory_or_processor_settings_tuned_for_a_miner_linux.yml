@@ -8,7 +8,7 @@ references:
 - https://www.elastic.co/security-labs/threat-command/outlaw-linux-malware
 - https://securitylabs.datadoghq.com/articles/attackers-deploying-new-tactics-in-campaign-targeting-exposed-docker-apis/
 - https://attack.mitre.org/techniques/T1496/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.impact

@@ -9,7 +9,7 @@ references:
 - https://attack.mitre.org/techniques/T1098/004/
 - https://attack.mitre.org/techniques/T1053/003/
 - https://attack.mitre.org/techniques/T1546/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

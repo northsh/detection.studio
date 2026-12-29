@@ -1,0 +1,24 @@
+title: Every Computer Trusted by Windows Remote Management Client
+id: 9f9625f9-5f39-4a3b-ac24-d72c1a263486
+status: experimental
+description: Detects the list of trusted hosts of the Windows remote management client being set to a lone star, which stands for every computer. The client then logs on to any computer by address without checking who it is, which intruders set up before moving to other machines with stolen passwords or hashes.
+references:
+  - https://raw.githubusercontent.com/HackTricks-wiki/hacktricks/master/src/network-services-pentesting/5985-5986-pentesting-winrm.md
+  - https://raw.githubusercontent.com/HackTricks-wiki/hacktricks/master/src/windows-hardening/lateral-movement/winrm.md
+  - https://attack.mitre.org/techniques/T1021/006/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.lateral-movement
+  - attack.t1021.006
+logsource:
+  category: registry_set
+  product: windows
+detection:
+  selection:
+    TargetObject|endswith: \WSMAN\Client\trusted_hosts
+    Details|re: (^|,)\s*\*\s*(,|$)
+  condition: selection
+falsepositives:
+  - Administrators and deployment tools that manage computers outside the domain
+level: medium

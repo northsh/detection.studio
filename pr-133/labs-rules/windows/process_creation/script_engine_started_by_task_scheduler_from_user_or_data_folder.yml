@@ -1,0 +1,66 @@
+title: Script Engine Started by Task Scheduler From User or Data Folder
+id: 5deb7a6b-06ee-43be-b000-8d9a6f99f647
+status: experimental
+description: 'Detects the task scheduler starting Node.js, Python, PHP, Deno, Bun, AutoIt, AutoHotkey or Java from a folder that needs no special rights, also under another file name. Malware that brings its own engine uses a task to return after a restart. Python and similar tools installed for one user are left out only while their script lies outside data and temporary folders and is not given as code or web address. First check: the script on the command line and who made the task.'
+references:
+  - https://cloud.google.com/blog/topics/threat-intelligence/new-malware-russia-coldriver
+  - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+  - https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan/
+  - https://thedfirreport.com/2023/02/06/collect-exfiltrate-sleep-repeat/
+  - https://www.sophos.com/en-us/blog/clickfix-campaign-abuses-deno-runtime-for-infostealer-delivery
+  - https://attack.mitre.org/techniques/T1053/005/
+  - https://attack.mitre.org/techniques/T1059/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+  - attack.persistence
+  - attack.execution
+  - attack.t1053.005
+  - attack.t1059
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_scheduler:
+    - ParentImage|endswith: \svchost.exe
+      ParentCommandLine|re: (?i)(\s-s\s+Schedule|-k\s+netsvcs(\s+-p)?\s*$)
+    - ParentImage|endswith: \taskeng.exe
+  selection_engine:
+    - Image|re: (?i)\\(node|bun|deno|pythonw?[\d.]*|pyw?|php(-cgi|-win)?|autoit3(_x(64|86))?|autohotkey\w*|javaw?|luajit|lua[\d.]*|rubyw?|w?perl)\.exe$
+    - OriginalFileName:
+        - node.exe
+        - bun.exe
+        - deno.exe
+        - python.exe
+        - pythonw.exe
+        - php.exe
+        - php-win.exe
+        - AutoIt3.exe
+        - AutoHotkey.exe
+        - AutoHotkey.rc
+        - java.exe
+        - javaw.exe
+    - Product|startswith:
+        - Node.js
+        - AutoHotkey
+        - AutoIt
+    - Product:
+        - Python
+        - PHP
+        - Deno
+        - Bun
+  selection_folder:
+    Image|re: (?i)^[a-z]:\\(Users|ProgramData|Windows\\Temp|Temp|PerfLogs)\\
+  installed_for_one_user:
+    - Image|re: (?i)^[a-z]:\\(Users\\[^\\]+\\(AppData\\Local\\(Programs\\(Python\\Python\d+(-32|-arm64)?|AutoHotkey(\\[^\\]+)?)|Python\\[^\\]+|Microsoft\\WindowsApps(\\[^\\]+)?|nvm\\[^\\]+|(ana|mini)(conda|forge)3?(\\envs\\[^\\]+)?)|AppData\\Roaming\\(uv\\python\\.+|nvm\\[^\\]+)|scoop\\apps\\.+|(ana|mini)(conda|forge)3?(\\envs\\[^\\]+)?|\.pyenv\\.+)|ProgramData\\(ana|mini)(conda|forge)3?(\\envs\\[^\\]+)?)\\[^\\]+\.exe$
+    - Image|re: (?i)^[a-z]:\\Users\\[^\\]+\\(AppData\\Local\\pypoetry\\Cache\\virtualenvs\\[^\\]+|\.virtualenvs\\[^\\]+|([^\\]+\\)*(\.venv|venv|\.env))\\Scripts\\pythonw?\.exe$
+  hidden_script:
+    - CommandLine|re: (?i)^("[^"]+"|[^"]*?\.exe)\s+(-[wx]\s+\S+\s+|-\S+\s+|/\S+\s+|run\s+)*"?([a-z]:[\\/]+(ProgramData|Temp|Windows[\\/]+Temp|PerfLogs|Users[\\/]+Public|Users[\\/]+[^\\/"]+[\\/]+AppData)[\\/]|%(Local)?AppData%|%ProgramData%|%Public%|%Te?mp%|https?:)
+    - CommandLine|re: (?i)^("[^"]+"|[^"]*?\.exe)\s+(-[wx]\s+\S+\s+|-\S+\s+)*(-[a-z]*[cempr]["'\s]|-m[a-z_]|--(eval|print|require|import)[=\s])
+    - CurrentDirectory|re: (?i)^[a-z]:\\(ProgramData|Temp|Windows\\Temp|PerfLogs|Users\\Public|Users\\[^\\]+\\AppData)\\
+  condition: all of selection_* and (not installed_for_one_user or hidden_script)
+falsepositives:
+  - Own scripts run as a module (python -m) or from a Python environment in a folder merely called env
+  - People who plan their own script with an engine unpacked in an unusual folder of their profile, or with a script or working folder in AppData
+  - Management agents and updaters that keep an engine in ProgramData
+level: medium

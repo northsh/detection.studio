@@ -9,7 +9,7 @@ references:
 - https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-352a
 - https://www.huntress.com/blog/kawalocker-ransomware-deployed
 - https://attack.mitre.org/techniques/T1685/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.defense-impairment

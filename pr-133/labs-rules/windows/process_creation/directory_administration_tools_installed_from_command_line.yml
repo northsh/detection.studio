@@ -9,7 +9,7 @@ references:
 - https://redcanary.com/blog/threat-intelligence/blackbyte-ransomware/
 - https://research.checkpoint.com/2026/dfir-report-the-gentlemen/
 - https://attack.mitre.org/techniques/T1087/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.discovery

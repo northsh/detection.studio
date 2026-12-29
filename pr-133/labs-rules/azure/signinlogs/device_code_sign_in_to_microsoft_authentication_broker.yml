@@ -1,0 +1,30 @@
+title: Device Code Sign-In to Microsoft Authentication Broker
+id: 39274316-11b4-4d38-b27f-94cd4995dc6d
+status: experimental
+description: Detects a successful sign-in with a device code to the Microsoft Authentication Broker, a part of Windows and phones that does not need such codes. Phishers have victims type in a code and receive tokens that they exchange for mail, files and a device registration of their own.
+references:
+- https://www.microsoft.com/en-us/security/blog/2025/02/13/storm-2372-conducts-device-code-phishing-campaign/
+- https://www.esentire.com/blog/tycoon-2fa-operators-adopt-oauth-device-code-phishing
+- https://www.elastic.co/security-labs/tycoon-2fa-aitm-detection-engineering
+- https://attack.mitre.org/techniques/T1566/
+- https://attack.mitre.org/techniques/T1528/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.initial-access
+- attack.credential-access
+- attack.t1566
+- attack.t1528
+logsource:
+  product: azure
+  service: signinlogs
+detection:
+  selection:
+    AuthenticationProtocol: deviceCode
+    AppId: 29d9ed98-a469-4536-ade2-f981bc1d605e
+    ResultType: 0
+  condition: selection
+falsepositives:
+- Rare devices without a browser that sign in through the broker
+- Phishing tests
+level: high

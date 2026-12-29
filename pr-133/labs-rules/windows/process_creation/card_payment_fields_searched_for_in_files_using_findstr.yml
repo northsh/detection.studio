@@ -6,7 +6,7 @@ references:
 - https://www.huntress.com/blog/parks-recreation-platform-webshell-attack
 - https://attack.mitre.org/techniques/T1552/001/
 - https://attack.mitre.org/techniques/T1213/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.credential-access

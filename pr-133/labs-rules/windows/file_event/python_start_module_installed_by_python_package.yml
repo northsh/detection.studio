@@ -1,0 +1,29 @@
+title: Python Start Module Installed by Python Package
+id: 48cbd419-1fba-4b4e-b2e4-240da2929854
+status: experimental
+description: Detects Python or uv writing sitecustomize.py or usercustomize.py straight into the folder of installed packages
+  on Windows. Python runs these modules at every start. Hardly any honest package brings one, while malicious packages use
+  them as a backdoor that stays when the package is removed.
+references:
+- https://securitylabs.datadoghq.com/articles/litellm-compromised-pypi-docker/
+- https://blog.talosintelligence.com/the-serpents-tongue-luring-the-python-out-of-its-den/
+- https://attack.mitre.org/techniques/T1546/018/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.018
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_writer:
+    Image|re: (?i)\\(pythonw?[\d.]*|pip[\d.]*|uvx?|conda|mamba|poetry)\.exe$
+  selection_file:
+    TargetFilename|re: (?i)\\site-packages\\(sitecustomize|usercustomize)\.py$
+  condition: all of selection_*
+falsepositives:
+- Packages for tracing programs or measuring test coverage, which use the same hook
+- Companies that adapt Python for all users
+level: medium

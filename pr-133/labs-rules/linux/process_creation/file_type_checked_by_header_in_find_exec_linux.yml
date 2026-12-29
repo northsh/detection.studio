@@ -6,7 +6,7 @@ description: Detects find starting a shell for every file that reads the first b
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1005/T1005.md
 - https://attack.mitre.org/techniques/T1005/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.collection

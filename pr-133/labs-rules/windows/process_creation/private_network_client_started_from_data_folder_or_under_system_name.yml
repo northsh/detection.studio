@@ -9,7 +9,7 @@ references:
 - https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt
 - https://blog.talosintelligence.com/uat-8302/
 - https://attack.mitre.org/techniques/T1572/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.command-and-control

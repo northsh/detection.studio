@@ -10,8 +10,9 @@ references:
 - https://attack.mitre.org/techniques/T1543/002/
 - https://attack.mitre.org/techniques/T1546/004/
 - https://github.com/Neo23x0/auditd/blob/master/audit.rules
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
+modified: '2026-12-28'
 tags:
 - attack.persistence
 - attack.privilege-escalation
@@ -94,6 +95,9 @@ detection:
     - '4294967295'
     - '-1'
     - unset
+  filter_main_sysmon:  # writes its own unit again whenever services are loaded anew
+    exe|startswith: /opt/sysmon/sysmon
+    comm: sysmon
   condition: selection and not 1 of filter_main_* and (not python or started_by_service)
 falsepositives:
 - Installers from outside the package manager that write a unit or a job, such as those of agents

@@ -1,0 +1,36 @@
+title: Windowless Python Started While Python Package Is Installed
+id: 800c8ba6-9b90-4ef5-9cd9-972436bf21cd
+status: experimental
+description: Detects the install or build script of a Python package starting pythonw.exe, the Python that shows no window.
+  Building a package has no use for it. Malicious packages start their next stage this way during pip install, so that it
+  goes on unseen after the installation has ended.
+references:
+- https://www.welivesecurity.com/en/eset-research/pernicious-potpourri-python-packages-pypi/
+- https://unit42.paloaltonetworks.com/malicious-packages-in-pypi/
+- https://attack.mitre.org/techniques/T1195/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.initial-access
+- attack.execution
+- attack.stealth
+- attack.t1195.001
+- attack.t1059.006
+- attack.t1564.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentCommandLine|re: (?i)setup\.py["']?\s+(-\S+\s+)*(install|develop|egg_info|bdist_wheel|build|sdist)|pip-setuptools-caller|[/\\](pip-install|pip-req-build)-[^/\\]+[/\\]|_in_process\.py|build_meta
+  selection_child:
+  - Image|endswith: \pythonw.exe
+  - OriginalFileName: pythonw.exe
+  - CommandLine|re: (?i)\bpythonw(\.exe)?["\x27]?\s
+  # pip that was itself started by pythonw.exe (IDLE, Thonny) goes on with it for every step
+  filter_main_windowless_pip:
+    ParentImage|endswith: \pythonw.exe
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Packages that open a program with a window of their own at the end of the installation
+level: high

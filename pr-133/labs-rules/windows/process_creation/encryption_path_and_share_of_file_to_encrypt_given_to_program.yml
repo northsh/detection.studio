@@ -9,7 +9,7 @@ references:
 - https://www.huntress.com/blog/tales-of-too-many-rmms
 - https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-109a
 - https://attack.mitre.org/techniques/T1486/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.impact

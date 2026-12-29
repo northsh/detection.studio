@@ -1,0 +1,26 @@
+title: Elevation Prompt Shown Again and Again by PowerShell Script
+id: 68b16fdc-a588-400c-991e-ba7ba3b0bef6
+status: experimental
+description: Detects a script that asks for administrator rights inside a loop. Intruders repeat the prompt of User
+  Account Control until the user gives in and clicks yes.
+references:
+- https://research.checkpoint.com/?p=31843
+- https://www.esentire.com/blog/new-botnet-emerges-from-the-shadows-nightshadec2
+- https://attack.mitre.org/techniques/T1548/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.t1548.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_loop:
+    ScriptBlockText|re: (?i)(\bwhile\s*\([^{]{1,120}\)|\bfor\s*\(\s*;[^{]{0,60}\)|\b(do|until)\b)\s*\{[\s\S]{0,400}\s-verb["']?[\s:]+["']?runas\b
+  selection_refused:
+    ScriptBlockText|re: (?i)\bcatch\b|\s-(ea|erroraction)["']?[\s:]+["']?(silentlycontinue|ignore|0)\b
+  condition: all of selection_*
+falsepositives:
+- Menu scripts that start one of their choices with administrator rights
+level: high

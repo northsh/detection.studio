@@ -1,0 +1,26 @@
+title: Files Renamed and Icon Set for Their New Ending by PowerShell Script
+id: 072c7e7a-5fc9-5c7a-9e5f-fe3fd308a1ae
+status: experimental
+description: Detects a PowerShell script that registers an icon for a file ending and also renames files. Ransomware marks the files it encrypted this way.
+references:
+- https://www.rapid7.com/blog/post/tr-kyber-ransomware-double-trouble-windows-esxi-attacks-explained/
+- https://attack.mitre.org/techniques/T1486/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.t1491.001
+- attack.t1486
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_icon:
+    ScriptBlockText|re: (?i)(?:\b(?:Set|New)-Item(?:Property)?\b|\b[sn]p\s|SetValue\(|\breg(?:\.exe)?["']?\s+add\b)[^\r\n;]{0,200}\\\.[a-z0-9]{2,16}\\DefaultIcon\b
+  selection_rename:
+    ScriptBlockText|re: (?i)(?:\bRename-Item\b|\b(?:ren|rni)\s|File\]::Move\(|\.MoveTo\()
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: high

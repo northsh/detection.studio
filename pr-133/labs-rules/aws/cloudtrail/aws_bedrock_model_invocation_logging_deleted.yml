@@ -6,7 +6,7 @@ references:
 - https://www.sysdig.com/blog/growing-dangers-of-llmjacking
 - https://cloud.google.com/blog/topics/threat-intelligence/llmjacking-monetizing-compromised-cloud-models
 - https://attack.mitre.org/techniques/T1685/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

@@ -5,7 +5,7 @@ description: 'Detects a library entered in the copy files setting of a printer. 
 references:
 - https://attack.mitre.org/techniques/T1547/012/
 - https://attack.mitre.org/techniques/T1068/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.privilege-escalation

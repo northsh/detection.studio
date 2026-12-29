@@ -1,0 +1,28 @@
+title: Refresh Token Traded for New Access From Command Line - Linux
+id: 2bb0209a-76d2-4c9d-a1f1-5232cfaeb8bf
+status: experimental
+description: Detects a download tool that hands a refresh token to a sign-in server and gets a fresh access token back. Tools of the cloud do this inside themselves; by hand it is done with a token copied from the files of another person.
+references:
+  - https://raw.githubusercontent.com/HackTricks-wiki/hacktricks-cloud/master/src/pentesting-cloud/gcp-security/gcp-persistence/gcp-non-svc-persistence.md
+  - https://attack.mitre.org/techniques/T1528/
+  - https://attack.mitre.org/techniques/T1550/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.credential-access
+  - attack.lateral-movement
+  - attack.t1528
+  - attack.t1550.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_tool:
+    CommandLine|re: (^|[\s;|&"'(/\\])(curl|wget|https?|xh)\s
+  selection_grant:
+    CommandLine|re: grant_type\\?["']?\s*[=:]\s*\\?["']?refresh_token
+  condition: all of selection_*
+falsepositives:
+  - Own scripts for mail, music or storage services that renew their token
+  - Developers who test a sign-in server
+level: low

@@ -6,7 +6,7 @@ description: Detects the settings with which Outlook no longer asks when another
 references:
 - https://blog.talosintelligence.com/lemon-duck-brings-cryptocurrency-miners/
 - https://attack.mitre.org/techniques/T1685/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.defense-impairment

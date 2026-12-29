@@ -1,0 +1,31 @@
+title: Groovy Plug-In Placed on Artifactory Server - Linux
+id: c4b28091-c6fc-47ee-8c37-9e30a2572d0b
+status: experimental
+description: Detects a Groovy file written into the plug-in folder of JFrog Artifactory. The server loads it
+  and runs its code on request. Attackers who gained administrator rights on such servers in 2026 added plug-ins
+  to run commands, make tokens and collect passwords.
+references:
+- https://www.wiz.io/blog/artifactory-under-attack-in-the-wild-exploitation-of-cve-2026-42016-cve-2026-4201
+- https://raw.githubusercontent.com/jfrog/artifactory-user-plugins/master/README.md
+- https://attack.mitre.org/techniques/T1505/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.execution
+- attack.t1505
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: (?i)/artifactory/(.+/)?plugins/[^/]+\.groovy$
+  filter_main_package_tools:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /git
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators who add a plug-in of their own or from the vendor collection
+level: medium

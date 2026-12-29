@@ -1,0 +1,35 @@
+title: AWS DNS Query Logging Removed
+id: c7992b3a-aa09-4ee8-9a40-7f9697ebcc30
+status: experimental
+description: Detects the recording of name lookups in AWS networks or hosted zones being deleted or taken off a network. Intruders do this to hide which control servers and mining pools their machines ask for.
+references:
+- https://raw.githubusercontent.com/DataDog/stratus-red-team/main/docs/attack-techniques/AWS/aws.defense-evasion.dns-delete-logs.md
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/defense_evasion_route53_dns_query_resolver_config_deletion
+- https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/logging-using-cloudtrail.html
+- https://attack.mitre.org/techniques/T1685/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685.002
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_resolver:
+    eventSource: route53resolver.amazonaws.com
+    eventName:
+    - DeleteResolverQueryLogConfig
+    - DisassociateResolverQueryLogConfig
+  selection_zone:
+    eventSource: route53.amazonaws.com
+    eventName: DeleteQueryLoggingConfig
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Networks or zones being retired
+level: medium

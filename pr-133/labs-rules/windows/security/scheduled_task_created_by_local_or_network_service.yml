@@ -5,7 +5,7 @@ description: 'Detects a scheduled task created by one of the two restricted serv
 references:
 - https://attack.mitre.org/techniques/T1053/005/
 - https://attack.mitre.org/techniques/T1134/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.privilege-escalation

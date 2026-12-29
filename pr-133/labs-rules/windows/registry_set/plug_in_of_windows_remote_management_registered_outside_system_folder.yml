@@ -6,7 +6,7 @@ description: Detects a library outside the system folder registered as plug-in o
 references:
 - https://explorer953.github.io/posts/exploring-winrm-plugins-for-lateral-movement
 - https://attack.mitre.org/techniques/T1021/006/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.lateral-movement

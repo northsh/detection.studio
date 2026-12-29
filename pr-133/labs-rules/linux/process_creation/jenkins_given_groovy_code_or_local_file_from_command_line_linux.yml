@@ -1,0 +1,42 @@
+title: Jenkins Given Groovy Code or Local File From Command Line - Linux
+id: a7124a95-5db8-4391-a41b-88c3accf9e3b
+status: experimental
+description: Detects the command line client of Jenkins used with Groovy code or with a file name after an at
+  sign, or a web client calling the script console. The first runs any command on the server, the second makes
+  old versions hand out files such as their master key.
+references:
+- https://raw.githubusercontent.com/gquere/pwn_jenkins/master/README.md
+- https://raw.githubusercontent.com/jenkins-infra/jenkins.io/master/content/doc/book/managing/cli.adoc
+- https://attack.mitre.org/techniques/T1210/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.lateral-movement
+- attack.execution
+- attack.credential-access
+- attack.t1210
+- attack.t1059
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_client:
+    CommandLine|contains: jenkins-cli
+  selection_client_use:
+  - CommandLine|re: \s(groovy|groovysh)(\s|$)
+  - CommandLine|re: \s["\x27]?@/
+  selection_console_tool:
+  - Image|endswith:
+    - /curl
+    - /wget
+  - CommandLine|re: (^|[\s;|&"\x27(])(curl|wget)\s
+  selection_console:
+    CommandLine|re: /(scriptText|script)(["\x27\s?]|$)
+  selection_console_code:
+    CommandLine|contains:
+    - script=
+    - .groovy
+  condition: all of selection_client* or all of selection_console*
+falsepositives:
+- Scripts of administrators that set up Jenkins with Groovy
+level: medium

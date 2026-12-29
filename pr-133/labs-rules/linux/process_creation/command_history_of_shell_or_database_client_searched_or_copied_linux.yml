@@ -1,0 +1,50 @@
+title: Command History of Shell or Database Client Searched or Copied - Linux
+id: c7e91b42-5f3d-48a6-8d20-6b4a9e0f1c73
+status: experimental
+description: 'Detects a text, search or copy tool that is given the history file of a shell or of a database client. People
+  type passwords, host names and whole database logins into commands, and the history keeps them. Intruders collect these
+  files from every home folder. First check: whether the files belong to other accounts than the one that ran the command,
+  and what else that session searched. The histories of database clients are our extension; the reports show those of shells.'
+references:
+  - https://unit42.paloaltonetworks.com/ai-campaign-targets-linux-infrastructure/
+  - https://securitylabs.datadoghq.com/articles/attackers-deploying-new-tactics-in-campaign-targeting-exposed-docker-apis/
+  - https://attack.mitre.org/techniques/T1552/003/
+  - https://attack.mitre.org/techniques/T1552/001/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+  - attack.credential-access
+  - attack.t1552.003
+  - attack.t1552.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_tool:
+    Image|re: /([efz]?grep|rg|ag|[gmn]?awk|sed|strings|cut|sort|less|more|cat|tac|nl|bat|head|tail|od|xxd|hexdump|base64|xargs|find|cp|dd|tar|zip|7z[ar]?|rsync|scp|curl|busybox|python[\d.]*|perl[\d.]*)$
+  selection_file:
+    - CommandLine|re: (\.(bash|zsh|sh|ash|ksh|mysql|mariadb|psql|sqlite|rediscli|python|node_repl|php|irb)_history|\.(bash|zsh|mysql|psql)_hist[a-z]*\*|\.zhistory|\.histfile|\.dbshell|mongosh_repl_history|fish_history)([^a-zA-Z0-9_]|$)
+    - Image|endswith: /find
+      CommandLine|re: -i?name\s+\S*\*[a-z.]*_?hist(ory)?\*?[\"']?(\s|$)
+  filter_main_own_look:
+    Image|re: /(tail|head|less|more|nl)$
+  filter_main_plain_search:
+    Image|re: /([efz]?grep|rg|ag|[gmn]?awk)$
+  secret_word:
+    CommandLine|re: (?i)((^|[^a-z0-9.])(pass[a-z]*|pwd|secrets?|tokens?|cred[a-z]*|(api|access|private)?[_-]?keys?|sshpass|ssh|scp|sudo|mysql(dump)?|psql|mongo(db|sh)?|redis(-cli)?|curl|aws)([^a-z0-9_]|$)|([|(]|\s--\s+|\s-e\s+)\\?-p)
+  several_files:
+    CommandLine|re: (\.(bash|zsh|sh|ash|ksh|mysql|mariadb|psql|sqlite|rediscli|python|node_repl|php|irb)_history|\.(bash|zsh|mysql|psql)_hist[a-z]*\*|\.zhistory|\.histfile|\.dbshell|mongosh_repl_history|fish_history).*(\.(bash|zsh|sh|ash|ksh|mysql|mariadb|psql|sqlite|rediscli|python|node_repl|php|irb)_history|\.(bash|zsh|mysql|psql)_hist[a-z]*\*|\.zhistory|\.histfile|\.dbshell|mongosh_repl_history|fish_history)|(/home/|/Users/|~)\*|\s(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\s
+  filter_main_edit:
+    Image|endswith: /sed
+    CommandLine|re: \s(-[a-zA-Z]*i\S*|--in-place\S*)\s
+  filter_main_left_out:
+    Image|re: /(tar|rsync|zip)$
+    CommandLine|re: (--exclude[= ]|-x )\S*(\.(bash|zsh|sh|ash|ksh|mysql|mariadb|psql|sqlite|rediscli|python|node_repl|php|irb)_history|\.(bash|zsh|mysql|psql)_hist[a-z]*\*|\.zhistory|\.histfile|\.dbshell|mongosh_repl_history|fish_history)
+  history_given:
+    CommandLine|re: \s[^-\s=*][^\s=]*/\S*(\.(bash|zsh|sh|ash|ksh|mysql|mariadb|psql|sqlite|rediscli|python|node_repl|php|irb)_history|\.(bash|zsh|mysql|psql)_hist[a-z]*\*|\.zhistory|\.histfile|\.dbshell|mongosh_repl_history|fish_history)
+  condition: all of selection_* and not (filter_main_own_look and not several_files) and not (filter_main_plain_search and not secret_word and not several_files) and not filter_main_edit and not (filter_main_left_out and not history_given)
+falsepositives:
+  - Administrators who look up an earlier command of their own or show their own history with cat
+  - Scripts that move home folders to a new machine
+  - Forensic collection after an incident
+level: low

@@ -1,0 +1,28 @@
+title: Private Key of Certificate Authority Backed Up with Certutil
+id: 833d0680-a68b-4544-b03d-6016ed61d1fb
+status: experimental
+description: Detects certutil being used to save the certificate and private key of a certificate authority to a file. Whoever holds that key can make valid certificates for any account in the domain for years, so intruders back it up through a remote service or by hand.
+references:
+  - https://raw.githubusercontent.com/ShutdownRepo/The-Hacker-Recipes/main/docs/src/ad/persistence/adcs/certificate-authority.md
+  - https://raw.githubusercontent.com/ly4k/Certipy/main/certipy/commands/ca.py
+  - https://attack.mitre.org/techniques/T1649/
+  - https://attack.mitre.org/techniques/T1552/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.credential-access
+  - attack.t1649
+  - attack.t1552.004
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    - Image|endswith: \certutil.exe
+    - OriginalFileName: CertUtil.exe
+  selection_cli:
+    CommandLine|re: (?i)\s["']?[-/–]backup(key)?["']?(\s|$)
+  condition: all of selection_*
+falsepositives:
+  - Planned backups of a certificate authority
+level: medium
