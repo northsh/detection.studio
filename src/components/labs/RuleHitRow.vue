@@ -5,6 +5,8 @@ import { useRouter } from "vue-router";
 import { ArrowUpRight, ChevronRight, LoaderCircle } from "lucide-vue-next";
 import { toast } from "vue-sonner";
 import { Button } from "@/components/ui/button";
+import LevelMark from "@/components/workbench/LevelMark.vue";
+import RuleGroupIcon from "@/components/sigma/RuleGroupIcon.vue";
 import LevelText from "./LevelText.vue";
 import { eventFields, labsSeed, logName, rawUrl, ruleUrl, type LabsEvent, type LabsRule, type RuleHit } from "@/lib/labs";
 import { fetchRule } from "@/lib/githubRule";
@@ -44,9 +46,11 @@ async function openInStudio() {
       <ChevronRight class="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform" :class="open && 'rotate-90'" />
       <span class="min-w-0 flex-1">
         <span class="block text-sm leading-snug">{{ rule.title }}</span>
-        <span class="mt-0.5 block text-xs text-muted-foreground">
-          <LevelText :level="rule.level" /> · {{ rule.source === "labs" ? "Labs rule" : "SigmaHQ" }} · {{ logName(rule.log) }} ·
-          {{ hit.matches === 1 ? "1 event" : `${hit.matches} events` }}
+        <span class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+          <span class="flex items-center gap-1.5"><LevelMark :level="rule.level" aria-hidden="true" /><LevelText :level="rule.level" /></span>
+          <span class="flex items-center gap-1"><RuleGroupIcon :icon="{ kind: 'log', name: rule.log }" />{{ logName(rule.log) }}</span>
+          <span>{{ hit.matches === 1 ? "1 event" : `${hit.matches} events` }}</span>
+          <span>{{ rule.source === "labs" ? "Labs" : "SigmaHQ" }}</span>
         </span>
       </span>
     </button>

@@ -108,7 +108,7 @@ Someone weakening an Entra control leaves an audit row with the `OperationName` 
 | No unexpected federated domains, the path to [Golden SAML](/docs/deeper/golden-saml) | `Set domain authentication`, `Set federation settings on domain` |
 | Application credentials limited and short-lived (MS.AAD.5.5v1 to 5.7v1) | `Add service principal credentials`, `Update application - Certificates and secrets management` |
 
-`Update authorization policy` covers several SCuBA controls at once. Read `TargetResources.modifiedProperties` to see which setting moved. A change to `PermissionGrantPolicyIdsAssignedToDefaultUserRole` reopens user consent, the setting behind [illicit OAuth consent](/docs/deeper/oauth-consent).
+`Update authorization policy` covers several SCuBA controls at once. Read `TargetResources.modifiedProperties` to see which setting moved. A change to the property Graph calls `permissionGrantPolicyIdsAssignedToDefaultUserRole` can reopen user consent, the setting behind [illicit OAuth consent](/docs/deeper/oauth-consent).
 
 Emergency access accounts are the ones an attacker most wants. They're excluded from Conditional Access policies that block sign-in. Microsoft tells you to alert on every sign-in by them. Its guidance asks for two or more cloud-only accounts on `*.onmicrosoft.com`, protected with a FIDO2 key instead of those policies.
 

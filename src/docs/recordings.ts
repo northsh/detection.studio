@@ -31,7 +31,7 @@ function row(id: string): string {
   const { name, rules, level, seconds } = recorded(id);
   const link = `[${name.replace(/[[\]|\\]/g, "\\$&")}](/labs/replay?test=${id})`;
   const video = seconds ? `, ${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")} video` : "";
-  return `| ${link}${video} | ${rules ? `${rules}${level ? `, up to ${level}` : ""}` : "None"} |`;
+  return `| ${link}${video} | ${rules ? `${rules}${level ? `, up to ${level}` : ""}` : ""} |`;
 }
 
 /** The page's markdown with a table in place of each `<LabsRecordings>` line */

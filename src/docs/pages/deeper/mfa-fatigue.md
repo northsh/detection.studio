@@ -315,7 +315,7 @@ filter:
 
 The first check is a call to the account's owner on a number from your HR system, asking whether they requested the reset. While you wait, compare `client.ipAddress` on the role grant with the owner's earlier sign-ins. If the owner denies it, revoke the new role and delete the identity provider before you reset the account again, as both keep working without it.
 
-An attacker who waits two days gets past the window. So does one who promotes a second account and works from there. Keep a separate alert on `system.idp.lifecycle.create`, which few tenants see more than once a year, and require a second person to approve factor resets for administrators.
+An attacker who waits two days gets past the window. So does one who promotes a second account and works from there. Keep a separate alert on `system.idp.lifecycle.create`, whoever the actor is, and require a second person to approve factor resets for administrators.
 
 ## Severity and blind spots
 

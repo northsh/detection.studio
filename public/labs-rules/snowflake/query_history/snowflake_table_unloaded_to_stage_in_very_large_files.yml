@@ -1,0 +1,30 @@
+title: Snowflake Table Unloaded to Stage in Very Large Files
+id: 85148dde-7990-410a-a03d-c273c9758728
+status: experimental
+description: Detects data being unloaded from Snowflake to a stage with a file size limit of one gigabyte or more. Data thieves set the limit to five gigabytes when they copied whole tables. Not tested on real events; the names come from the documentation of the vendor.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion
+- https://docs.snowflake.com/en/sql-reference/account-usage/query_history
+- https://docs.snowflake.com/en/sql-reference/sql/copy-into-location
+- https://docs.snowflake.com/en/sql-reference/identifiers-syntax
+- https://attack.mitre.org/techniques/T1074/002/
+- https://attack.mitre.org/techniques/T1213/006/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+- attack.collection
+- attack.t1074.002
+- attack.t1213.006
+logsource:
+  product: snowflake
+  service: query_history
+  definition: 'Requirements: Rows of the view SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY, collected with their upper case column names, one event per row'
+detection:
+  selection:
+    EXECUTION_STATUS: success
+    QUERY_TEXT|re: (?is)^(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)*COPY(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+INTO(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)*(?:'@[^']*'|@)(?:[^'"/\-$]|\$\$(?:[^$]|\$[^$])*\$\$|\$[^$'"/\-]|[/\-]?'(?:[^'\\]|\\.)*'|[/\-]?"[^"]*"|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n|/[^*/'"]|-[^\-'"])*?\bMAX_FILE_SIZE(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)*=(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)*[1-9][0-9]{9}
+  condition: selection
+falsepositives:
+- Export jobs and database programs that ask for large files
+- Exports into one single file
+level: low

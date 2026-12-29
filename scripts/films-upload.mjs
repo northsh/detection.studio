@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+/**
+ * Stores new Labs films and their posters in films/ of the site's Bunny
+ * storage zone. It deletes nothing, and stops before the first upload if a
+ * stored file of the same name holds something else.
+ *
+ * Usage: NODE_USE_ENV_PROXY=1 node scripts/films-upload.mjs <folder with films> <storage zone> [--only <film>]
+ *
+ * The script knows no password. The network of the cloud environment adds the
+ * zone's own one to requests to storage.bunnycdn.com (header AccessKey).
+ */
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { localFiles, request } from "./bunny-prune.mjs";
+
+const NAME = /^(T\d{4}(?:\.\d{3})?-\d+-[0-9a-f]{8})(\.mp4|(-small)?\.webp)$/;
+
+/** Sorts the folder's films by what the store has. Both sides map a file name to its SHA-256. */
+export function planFilms(stored, local, only) {
+  const films = [...local].filter(([name]) => (only ? NAME.exec(name)?.[1] === only : NAME.test(name)));
+  return {
+    upload: films.filter(([name]) => !stored.has(name)).map(([name]) => name),
+    differ: films.filter(([name, hash]) => stored.has(name) && stored.get(name)?.toLowerCase() !== hash).map(([name]) => name),
+  };
+}
+
+async function main() {
+  const [folder, zone, flag, only] = process.argv.slice(2);
+  if (!folder || !/^[\w-]+$/.test(zone ?? "") || (flag && (flag !== "--only" || !only))) throw new Error("Pass the folder with the films and the storage zone");
+  const base = `https://storage.bunnycdn.com/${zone}/films/`;
+  const list = async () => {
+    const response = await request(base, { headers: { Accept: "application/json" } });
+    if (response.status === 404) return new Map();
+    if (!response.ok) throw new Error(`Listing films/ failed with status ${response.status}`);
+    return new Map((await response.json()).map((file) => [file.ObjectName, file.Checksum]));
+  };
+  const hash = (name) =>
+    createHash("sha256")
+      .update(readFileSync(join(folder, name)))
+      .digest("hex");
+  const local = new Map(localFiles(folder).map((name) => [name, hash(name)]));
+
+  const { upload, differ } = planFilms(await list(), local, only);
+  if (differ.length) throw new Error(`${differ.length} stored files hold something else, such as ${differ[0]}`);
+  for (let i = 0; i < upload.length; i += 10)
+    await Promise.all(
+      upload.slice(i, i + 10).map(async (name) => {
+        const headers = { Checksum: local.get(name).toUpperCase(), "Content-Type": "application/octet-stream" };
+        const response = await request(base + name, { method: "PUT", headers, body: readFileSync(join(folder, name)) });
+        if (!response.ok) throw new Error(`${name}: status ${response.status}`);
+      }),
+    );
+  const after = planFilms(await list(), local, only);
+  if (after.upload.length || after.differ.length) throw new Error(`${after.upload.length + after.differ.length} files did not arrive whole`);
+  console.log(`${upload.length} files uploaded`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
