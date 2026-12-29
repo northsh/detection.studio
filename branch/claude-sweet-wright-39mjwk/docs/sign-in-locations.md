@@ -12,6 +12,9 @@ Source: https://detection.studio/docs/sign-in-locations
 
 Impossible travel compares two sign-ins and asks whether a person could have covered the distance. VPNs and phone networks break it daily, and an attacker who rents an address near the victim passes. In the [Midnight Blizzard](https://detection.studio/docs/advanced/midnight-blizzard) intrusion, the password spray came from residential proxies. A session that changes network is a stronger sign, because a browser cookie should stay on the device it was issued to.
 
+> [!NOTE] Test the queries on your own data
+> The Splunk and ES|QL queries on this page haven't been run on a live system. Try each one over a week of sign-ins before you schedule it.
+
 ## Location fields in SaaS logs
 
 Check what the log already carries before you add a lookup. Okta and Entra ID resolve the address themselves.
@@ -367,8 +370,6 @@ Identity providers score location with history you don't have, so collect their 
 | `mcasImpossibleTravel` | Defender for Cloud Apps sees activity from two distant places |
 | `newCountry` | Activity comes from a place the user hasn't been before |
 | `anomalousToken` | A token has an odd lifetime or arrives from an unfamiliar place |
-
-SigmaHQ's [impossible travel rule](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/identity_protection/azure_identity_protection_impossible_travel.yml) matches `impossibleTravel`. Compare that value with your own risk log before you deploy it.
 
 ## Triage
 
