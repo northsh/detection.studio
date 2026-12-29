@@ -99,6 +99,10 @@ const SOURCES: Record<string, Setting> = {
   "okta//okta": { log: "Okta System Log", collect: "[Polling or log streaming](/docs/sources/okta#collecting-the-system-log)" },
   "kubernetes/application/audit": { log: "Kubernetes audit log", collect: "An audit policy that logs workload writes at the `Request` level" },
   "postgresql//postgresql": { log: "PostgreSQL server log", collect: `The server's log, ${SYSLOG}. Failed statements are in it by default.` },
+  "snowflake//login_history": {
+    log: "Snowflake login history",
+    collect: "A connector that polls `ACCOUNT_USAGE.LOGIN_HISTORY`, with the `SNOWFLAKE.SECURITY_VIEWER` role",
+  },
   "/webserver/": { log: "Web server access log", collect: "The access log with full query strings, from the server or the proxy in front of it" },
   "vmware//esxi_shell": { log: "ESXi `shell.log`", collect: `The host's logs, ${SYSLOG}` },
   "vmware//vcenter_events": { log: "vCenter events", collect: `vCenter's own log, ${SYSLOG}` },

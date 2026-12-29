@@ -459,3 +459,14 @@ Files: rsigma.md, sources/linux-macos.md
 ## References from pull request 128 (2026-12-28)
 
 - identity-grouping: that CloudTrail records anonymous `GetObject` and `ListObjects` calls only with S3 data events turned on rests on memory (docs.aws.amazon.com was blocked). The `AWSAccount` and `anonymous` values come from the Datadog post.
+
+## Snowflake page and the help desk takeover (2026-12-29)
+
+Files: deeper/snowflake-logins.md, deeper/mfa-fatigue.md, sources/servers.md
+
+- Anodot tokens in April 2026: seen in search results quoting BleepingComputer and TechRadar, whose sites are blocked here. Snowflake's own statement names "a specific third-party integration", not Anodot.
+- `RSA_KEYPAIR` is in one of Snowflake's own guides, `PROGRAMMATIC_ACCESS_TOKEN` in its token docs, `OAUTH_ACCESS_TOKEN` in Elastic's and Datadog's. Snowflake publishes no full list of factor values.
+- A null second factor for SSO logins, and OAuth logins from BI tools appearing under each person's name: from the column descriptions, not seen on an account.
+- The triage query and the "one token, two networks" hunt were not run. The delay between a login and its row is Snowflake's stated maximum.
+- Okta: no real `user.mfa.factor.activate` or `system.idp.lifecycle.create` record was found. The correlation reads only `eventType`, `outcome.result` and `actor.alternateId` from the second. The reset and role grant follow Panther's test records.
+- The Entra ID column of the takeover table comes from Microsoft's activity list. Which of those a help desk reset writes was not tried in a tenant.

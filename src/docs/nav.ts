@@ -243,6 +243,7 @@ export const NAV: NavGroup[] = [
       "deeper/mfa-fatigue",
       "deeper/saas-hunting",
       "deeper/oauth-consent",
+      "deeper/snowflake-logins",
       "deeper/device-code-phishing",
       "deeper/inbox-rules",
       "deeper/golden-saml",

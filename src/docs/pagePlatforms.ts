@@ -170,6 +170,7 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
   "deeper/mfa-fatigue": collected("The Okta System Log"),
   "deeper/saas-hunting": collected("Okta and other SaaS audit logs"),
   "deeper/oauth-consent": entra("Entra ID audit logs, which Defender holds too"),
+  "deeper/snowflake-logins": mapped("Snowflake's login history, polled into a SIEM or exported for hunting"),
   "deeper/device-code-phishing": entra("Entra ID sign-in and audit logs"),
   "deeper/inbox-rules": entra("Microsoft 365 audit logs, which Defender holds too"),
   "deeper/golden-saml": entra("AD FS and Entra ID events, which Defender for Identity covers too"),
