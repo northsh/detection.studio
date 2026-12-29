@@ -1,4 +1,4 @@
-import { rawUrl } from "@/lib/ruleSources";
+import { fetchRuleText } from "@/lib/ruleText";
 import { versioned } from "@/lib/versioned";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
@@ -31,9 +31,6 @@ export interface SigmaRule {
   /** A rule of Labs: whether an attack recorded there set it off */
   fired?: boolean;
 }
-
-/** A connection that drops once is common on a phone */
-const fetchTwice = (url: string) => fetch(url).catch(() => fetch(url));
 
 export const useSigmaRulesStore = defineStore("sigmaRules", () => {
   const rules = ref<SigmaRule[]>([]);
@@ -94,12 +91,7 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
     ruleError.value = null;
 
     try {
-      const url = rawUrl(rule, import.meta.env.BASE_URL);
-      const response = await fetchTwice(rule.source === "labs" ? versioned(url) : url);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch rule: ${response.status} ${response.statusText}`);
-      }
-      const text = await response.text();
+      const text = await fetchRuleText(rule);
       // Another rule was picked meanwhile
       if (latest === rulePath) currentRuleContent.value = text;
     } catch (err) {
