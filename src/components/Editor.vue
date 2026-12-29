@@ -3,6 +3,7 @@ import { X } from "lucide-vue-next";
 import { PhFiles, PhPencilSimpleLine } from "@phosphor-icons/vue";
 import { TabsList, TabsTrigger } from "reka-ui";
 import Pane from "@/components/workbench/Pane.vue";
+import StudioStart from "@/components/workbench/StudioStart.vue";
 import { layoutVersion, moveLayout, setPane, workbench } from "@/composables/useWorkbench";
 import PrismEditor from "./PrismEditor.vue";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -153,7 +154,7 @@ const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f6f8fa"));
                 @go-to-line="(line) => editors.get(fileId)?.goToLine(line)"
               />
             </TabsContent>
-            <p v-if="!fs.openFiles.length" class="m-auto px-6 text-center text-sm text-muted-foreground">Open a file from the list, or make a new one.</p>
+            <StudioStart v-if="!fs.openFiles.length" />
           </Pane>
         </Tabs>
       </ResizablePanel>

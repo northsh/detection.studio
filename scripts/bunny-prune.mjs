@@ -7,7 +7,7 @@
  * A stored file the new build does not hold is stale:
  *   - under a kept folder (hashed chunks, the lab guest's file system) it is
  *     deleted once it is older than KEEP_DAYS;
- *   - rules/ is left alone, because another script writes it;
+ *   - rules/ and films/ are left alone, because other scripts write them;
  *   - anywhere else (a removed page, a renamed image) it is deleted now.
  *
  * Usage: node scripts/bunny-prune.mjs <dist> [--dry-run]
@@ -21,8 +21,8 @@ import { pathToFileURL } from "node:url";
 /** Folders whose old files earlier builds' pages still load. */
 export const KEEP_PREFIXES = ["assets/", "lab/vm/rootfs/"];
 export const KEEP_DAYS = 14;
-/** Not part of the build: scripts/rule-pages.ts writes this folder, and shared links to a rule stay up */
-export const OTHER_PREFIXES = ["rules/"];
+/** Not part of the build: scripts/rule-pages.ts writes rules/, and shared links to a rule stay up. scripts/films-upload.mjs keeps films/ */
+export const OTHER_PREFIXES = ["rules/", "films/"];
 
 /**
  * Which stored files to delete. `remote` is every file in storage as
