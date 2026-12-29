@@ -3,11 +3,11 @@
 CI cannot read that repository, so its output is committed. Run from this repository's root, with the labs checkout's
 own environment (it holds PyYAML and the code that cleans the recordings):
 
-    uv run --project ../labs python scripts/import-labs.py --labs ../labs --atomics ../atomic-red-team --clips ../clips
+    uv run --project ../labs python scripts/import-labs.py --labs ../labs --atomics ../atomic-red-team
 
 --labs     a checkout after `labs inventory sync`, for the pinned SigmaHQ rules' titles and levels
 --atomics  Atomic Red Team at the commit the recordings used (ATOMICS below)
---clips    the mp4 and json files of the `recordings` branch, `video/windows/<system>/`, fetched from Git LFS
+--clips    only for a new film or new captions: the mp4 and json files of the `recordings` branch, `video/windows/<system>/`, fetched from Git LFS
 
 What goes out is what labs' own public copy would hold (collection/public): changed names, no test set aside, no log
 that may not be copied. Labs' own attacks stay out, and so does every statement about a rule that did not fire.
@@ -127,11 +127,17 @@ def moments(clip: Path) -> tuple[list[dict], list[list[float]]]:
     return out, idle
 
 
+def read_old(out: Path) -> dict[str, dict]:
+    """The tests of the last import."""
+    pages = [json.loads(path.read_text(encoding="utf-8")) for path in (out / "techniques").glob("*.json")]
+    return {test: entry for page in pages for test, entry in page["tests"].items()}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--labs", type=Path, required=True)
     parser.add_argument("--atomics", type=Path, required=True)
-    parser.add_argument("--clips", type=Path, required=True)
+    parser.add_argument("--clips", type=Path)
     parser.add_argument("--out", type=Path, default=Path("public/labs"))
     args = parser.parse_args()
     labs = args.labs.resolve()
@@ -165,7 +171,7 @@ def main() -> None:
     # Every recorded check: which rule matched which events, and during which tests
     found: dict[str, dict[str, dict]] = {}
     rules: dict[str, dict] = {}
-    unread: set[str] = set()
+    held: set[str] = set()
     for name, text in copy.files.items():
         if not name.startswith("labs/expectations/recorded/"):
             continue
@@ -177,14 +183,15 @@ def main() -> None:
         source, path = doc["rule"]["path"].split(":", 1)
         platform = doc["profile"].removeprefix("labs-collection-")
         rid = doc["rule"]["id"]
-        if source == "labs" and path.removeprefix("rules/") in own_rules.OTHERS:
+        if rid in held:
             continue
         if rid not in rules:
             body = copy.files[path] if source == "labs" else (labs / ".cache/sigma" / path).read_text(encoding="utf-8")
             if source == "labs":
-                body = own_rules.without_gaps(body, set())
-                if own_rules.unread(path, body):
-                    unread.add(path)
+                body, _ = own_rules.released(path, body)
+                if body is None:  # import-labs-rules.py says why
+                    held.add(rid)
+                    continue
             parts = list(yaml.load_all(body, yaml.CSafeLoader))
             log = next(part["logsource"] for part in parts if "logsource" in part)
             # A correlation raises the alert, and the rule it counts reads the log
@@ -208,20 +215,30 @@ def main() -> None:
             if known is None or len(tests) < len(known["tests"]):
                 found[test][rid] = hit
 
-    if unread:
-        sys.exit("\n".join(f"{path}: names SigmaHQ, and nobody read that statement yet" for path in sorted(unread)))
-
     captions = json.loads(Path(__file__).with_name("labs-clips.json").read_text())
     clips = {}
-    for test in captions:
-        meta = json.loads((args.clips / f"{test}.json").read_text())
+    old = read_old(args.out)
+    former = {f"techniques/{path.name}": path.read_text(encoding="utf-8") for path in (args.out / "techniques").glob("*.json")}
+    for test, texts in captions.items():
+        entry = old.get(test, {})
+        if [m["text"] for m in entry.get("clip", {}).get("moments", [])] == texts:
+            # The captions belong to the film somebody watched, so a newer one of the same test does not replace it
+            meta = {"platform": entry["platform"], "known": entry["clip"]}
+        elif args.clips:
+            meta = json.loads((args.clips / f"{test}.json").read_text())
+        else:
+            sys.exit(f"{test} has a new film or new captions: say where the films are with --clips")
         if test.lower() in copy.aside.get(meta["platform"], set()):
             continue
         clips[test] = meta
 
-    shutil.rmtree(args.out, ignore_errors=True)
+    kept = {f"{test}{end}" for test, meta in clips.items() if "known" in meta for end in (".mp4", ".webp", "-small.webp")}
+    shutil.rmtree(args.out / "techniques", ignore_errors=True)
     (args.out / "techniques").mkdir(parents=True)
-    (args.out / "clips").mkdir()
+    (args.out / "clips").mkdir(exist_ok=True)
+    for path in (args.out / "clips").iterdir():
+        if path.name not in kept:
+            path.unlink()
     written: dict[str, str] = {}
     index, techniques = [], {}
     for test in sorted(set(found) | set(clips), key=order):
@@ -255,7 +272,10 @@ def main() -> None:
         line = {"id": test, "name": atomic["name"], "platform": platform, "system": run.get("system"), "tactics": tactics,
                 "events": sum(run["counts"].values()) if "counts" in run else None, "rules": len(hits),
                 "level": max((rules[r]["level"] for r in hits), key=LEVELS.index, default=None)}  # fmt: skip
-        if clip:
+        if clip and "known" in clip:
+            entry["clip"] = clip["known"]
+            line["seconds"] = clip["known"]["seconds"]
+        elif clip:
             source = args.clips / f"{test}.mp4"
             marks, idle = moments(source)
             if len(marks) != len(captions[test]):
@@ -279,8 +299,14 @@ def main() -> None:
     dump = lambda value: json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n"  # noqa: E731
     for technique, page in techniques.items():
         written[f"techniques/{technique}.json"] = dump(page)
-    written["index.json"] = dump({"sigma": sigma, "atomics": ATOMICS, "imported": datetime.now(timezone.utc).date().isoformat(),
-                                  "techniques": {t: p["name"] for t, p in techniques.items()}, "tests": index})  # fmt: skip
+    listing = {"sigma": sigma, "atomics": ATOMICS, "imported": None,
+               "techniques": {t: p["name"] for t, p in techniques.items()}, "tests": index}  # fmt: skip
+    before = args.out / "index.json"
+    last = json.loads(before.read_text(encoding="utf-8")) if before.exists() else {}
+    # The date moves with the data, so a run that finds nothing new changes no file
+    same = former == written and listing == last | {"imported": None}
+    listing["imported"] = last["imported"] if same else datetime.now(timezone.utc).date().isoformat()
+    written["index.json"] = dump(listing)
 
     never = copy.aside["any"] | private_values(labs, copy.private, settings["keep"]) | {settings["key"]}
     checked = {}
