@@ -50,7 +50,7 @@ level: high
 ]
 ```
 
-Before reading on, try to keep the first two alerts and drop the rest without naming a product.
+Before reading on, try to keep the first two alerts and drop the rest. One of them needs a filter.
 
 ## Rules on the writer
 
@@ -95,11 +95,12 @@ level: high
   {"_expect": true, "_note": "A script with root copies its daemon into place", "Image": "/bin/cp", "TargetFilename": "/Library/LaunchDaemons/com.finder.helper.plist", "User": "root"},
   {"_expect": false, "_note": "A chat client registers its own agent", "Image": "/Applications/Contoso Chat.app/Contents/MacOS/Contoso Chat", "TargetFilename": "/Users/jdoe/Library/LaunchAgents/com.contoso.chat.plist", "User": "jdoe"},
   {"_expect": false, "_note": "Homebrew starts a database service", "Image": "/opt/homebrew/Library/Homebrew/vendor/portable-ruby/current/bin/ruby", "TargetFilename": "/Users/jdoe/Library/LaunchAgents/homebrew.mxcl.postgresql@17.plist", "User": "jdoe"},
+  {"_expect": false, "_note": "sudo brew services on an Intel Mac installs a daemon", "Image": "/usr/local/Homebrew/Library/Homebrew/vendor/portable-ruby/current/bin/ruby", "TargetFilename": "/Library/LaunchDaemons/homebrew.mxcl.dnsmasq.plist", "User": "root"},
   {"_expect": true, "_note": "A dropper writes the file with cat and a heredoc", "Image": "/bin/cat", "TargetFilename": "/Users/jdoe/Library/LaunchAgents/com.example.sync.plist", "User": "jdoe"},
   {"_expect": false, "_note": "The Contoso VPN package copies its daemon from a script", "Image": "/bin/cp", "TargetFilename": "/Library/LaunchDaemons/com.contoso.vpn.plist", "User": "root"}
 ]
 ```
-```yaml filter focus="8-17"
+```yaml filter focus="8-21"
 title: Contoso VPN and Homebrew launch items
 logsource:
   product: macos
@@ -112,13 +113,19 @@ filter:
     Image: '/bin/cp'
     User: 'root'
   selection_homebrew:
-    TargetFilename|contains: '/Library/LaunchAgents/homebrew.mxcl.'
-    Image|startswith: '/opt/homebrew/'
+    TargetFilename|contains:
+      - '/Library/LaunchAgents/homebrew.mxcl.'
+      - '/Library/LaunchDaemons/homebrew.mxcl.'
+    Image|startswith:
+      - '/opt/homebrew/'
+      - '/usr/local/Homebrew/'
     Image|endswith: '/ruby'
   condition: not 1 of selection_*
 ```
 
-Packages with an install script are the noise that remains, so collect a week of matches and write one filter entry for each. Pin the daemon's full path. A filter on `/bin/cp` alone would also hide the AMOS daemon, which a script copies the same way. An attacker with root could still overwrite the Contoso file, so have your device management check its contents. The Homebrew entry is weaker still, because a user can write to `/opt/homebrew`. Leave it out on Macs without Homebrew.
+Packages with an install script are the noise that remains, so collect a week of matches and write one filter entry for each. Pin the path. A filter on `/bin/cp` alone would also hide the AMOS daemon, which a script copies the same way. An attacker with root could still overwrite the Contoso file, so have your device management check its contents.
+
+Homebrew's entry is weaker, because the folders it trusts, `/opt/homebrew` on Apple silicon and `/usr/local/Homebrew` on Intel, belong to the user who installed Homebrew, and malware that runs as that user can put its own `ruby` there and pick a matching file name. Leave the entry out on Macs without Homebrew.
 
 `defaults write` gets past this list. It hands the change to `cfprefsd`, which then shows up as the writer, so look for `defaults` with a launch folder in process events.
 

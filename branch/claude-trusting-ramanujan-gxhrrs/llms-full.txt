@@ -13685,7 +13685,7 @@ filter:
   condition: not selection
 ```
 
-You should tune this rule on developer machines first, as coding agents and editors built on Node run `curl` through a shell all day and are likely to show up in the first week of results. The filter lists each command twice, with and without the shell, because `sh` can replace itself with a single `curl` that then has `node` as its parent. A filter on the word `localhost` would be shorter, and an attacker could add that word to any command. Use exact command lines. Build workers are easier, as they install the same few packages on each run, and the rule can page there from the start.
+You should tune this rule on developer machines first, as coding agents and editors built on Node run `curl` through a shell all day and are likely to show up in the first week of results. The filter lists each command twice, with and without the shell, because `sh` can replace itself with a single `curl` that then has `node` as its parent. One download can therefore alert twice, so group the alerts by host and parent process. A filter on the word `localhost` would be shorter, and an attacker could add that word to any command. Use exact command lines. Build workers are easier, as they install the same few packages on each run, and the rule can page there from the start.
 
 ## Windows install scripts
 
@@ -26130,7 +26130,7 @@ Medium is the right level. Enrolment and disk encryption scripts ask for the pas
 
 ## Stealers that skip the check
 
-The MacSync samples that Datadog analysed take whatever was typed, without a `dscl` call. The [ClickFix rule for piped shells](https://detection.studio/docs/deeper/clickfix#macos-terminal-pastes) sees its `curl` and bare `osascript`.
+The MacSync samples that Datadog analysed take whatever was typed, without a `dscl` call. [Huntress](https://www.huntress.com/blog/macsync-stealer-rat-reverse-engineering) describes a MacSync build that does run `dscl . authonly`, so expect both. The [ClickFix rule for piped shells](https://detection.studio/docs/deeper/clickfix#macos-terminal-pastes) sees its `curl` and bare `osascript`.
 
 A stealer can also keep the check out of the `dscl` command line. `dscl` accepts its commands on stdin, `sudo -S` tests a password that arrives through a pipe, and compiled malware can call Apple's Open Directory framework without starting a process. A dialog in a compiled app is no guarantee of that: Microsoft tells defenders to search for `dscl -authonly` from the fake `systemupdate.app` that [Sapphire Sleet](https://www.microsoft.com/en-us/security/blog/2026/04/16/dissecting-sapphire-sleets-macos-intrusion-from-lure-to-compromise/) used. When the check stays hidden, look for the persistence that follows.
 
@@ -26167,6 +26167,7 @@ osascript -e 'display dialog "Detection test" default answer "" with hidden answ
 
 ## References
 
+- [Huntress: Analysis of the MacSync stealer and RAT](https://www.huntress.com/blog/macsync-stealer-rat-reverse-engineering)
 - [Datadog Security Labs: Tech impersonators, ClickFix and macOS infostealers](https://securitylabs.datadoghq.com/articles/tech-impersonators-clickfix-and-macos-infostealers/)
 - [Microsoft: ClickFix campaign uses fake macOS utilities lures to deliver infostealers](https://www.microsoft.com/en-us/security/blog/2026/05/06/clickfix-campaign-uses-fake-macos-utilities-lures-deliver-infostealers/)
 - [Microsoft: Dissecting Sapphire Sleet's macOS intrusion](https://www.microsoft.com/en-us/security/blog/2026/04/16/dissecting-sapphire-sleets-macos-intrusion-from-lure-to-compromise/)
@@ -26228,7 +26229,7 @@ level: high
 ]
 ```
 
-Before reading on, try to keep the first two alerts and drop the rest without naming a product.
+Before reading on, try to keep the first two alerts and drop the rest. One of them needs a filter.
 
 ## Rules on the writer
 
@@ -26273,11 +26274,12 @@ level: high
   {"_expect": true, "_note": "A script with root copies its daemon into place", "Image": "/bin/cp", "TargetFilename": "/Library/LaunchDaemons/com.finder.helper.plist", "User": "root"},
   {"_expect": false, "_note": "A chat client registers its own agent", "Image": "/Applications/Contoso Chat.app/Contents/MacOS/Contoso Chat", "TargetFilename": "/Users/jdoe/Library/LaunchAgents/com.contoso.chat.plist", "User": "jdoe"},
   {"_expect": false, "_note": "Homebrew starts a database service", "Image": "/opt/homebrew/Library/Homebrew/vendor/portable-ruby/current/bin/ruby", "TargetFilename": "/Users/jdoe/Library/LaunchAgents/homebrew.mxcl.postgresql@17.plist", "User": "jdoe"},
+  {"_expect": false, "_note": "sudo brew services on an Intel Mac installs a daemon", "Image": "/usr/local/Homebrew/Library/Homebrew/vendor/portable-ruby/current/bin/ruby", "TargetFilename": "/Library/LaunchDaemons/homebrew.mxcl.dnsmasq.plist", "User": "root"},
   {"_expect": true, "_note": "A dropper writes the file with cat and a heredoc", "Image": "/bin/cat", "TargetFilename": "/Users/jdoe/Library/LaunchAgents/com.example.sync.plist", "User": "jdoe"},
   {"_expect": false, "_note": "The Contoso VPN package copies its daemon from a script", "Image": "/bin/cp", "TargetFilename": "/Library/LaunchDaemons/com.contoso.vpn.plist", "User": "root"}
 ]
 ```
-```yaml filter focus="8-17"
+```yaml filter focus="8-21"
 title: Contoso VPN and Homebrew launch items
 logsource:
   product: macos
@@ -26290,13 +26292,19 @@ filter:
     Image: '/bin/cp'
     User: 'root'
   selection_homebrew:
-    TargetFilename|contains: '/Library/LaunchAgents/homebrew.mxcl.'
-    Image|startswith: '/opt/homebrew/'
+    TargetFilename|contains:
+      - '/Library/LaunchAgents/homebrew.mxcl.'
+      - '/Library/LaunchDaemons/homebrew.mxcl.'
+    Image|startswith:
+      - '/opt/homebrew/'
+      - '/usr/local/Homebrew/'
     Image|endswith: '/ruby'
   condition: not 1 of selection_*
 ```
 
-Packages with an install script are the noise that remains, so collect a week of matches and write one filter entry for each. Pin the daemon's full path. A filter on `/bin/cp` alone would also hide the AMOS daemon, which a script copies the same way. An attacker with root could still overwrite the Contoso file, so have your device management check its contents. The Homebrew entry is weaker still, because a user can write to `/opt/homebrew`. Leave it out on Macs without Homebrew.
+Packages with an install script are the noise that remains, so collect a week of matches and write one filter entry for each. Pin the path. A filter on `/bin/cp` alone would also hide the AMOS daemon, which a script copies the same way. An attacker with root could still overwrite the Contoso file, so have your device management check its contents.
+
+Homebrew's entry is weaker, because the folders it trusts, `/opt/homebrew` on Apple silicon and `/usr/local/Homebrew` on Intel, belong to the user who installed Homebrew, and malware that runs as that user can put its own `ruby` there and pick a matching file name. Leave the entry out on Macs without Homebrew.
 
 `defaults write` gets past this list. It hands the change to `cfprefsd`, which then shows up as the writer, so look for `defaults` with a launch folder in process events.
 
