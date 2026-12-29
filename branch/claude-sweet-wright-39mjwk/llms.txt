@@ -100,6 +100,7 @@
 - [Office child processes](https://detection.studio/docs/deeper/office-child-processes.md): Catch Word, Excel and Outlook starting script hosts and LOLBins, and the indirect launches red teams use to hide the parent.
 - [ISO and LNK delivery](https://detection.studio/docs/deeper/iso-lnk-delivery.md): Catch disk images and shortcut files that deliver a payload around Mark of the Web, from the mount to the LOLBin the shortcut starts.
 - [ClickFix and fake CAPTCHAs](https://detection.studio/docs/deeper/clickfix.md): Catch the paste-and-run lure that gets a user to start PowerShell or mshta from the Run dialog, File Explorer or a browser upload dialog, or paste a command into Terminal on a Mac.
+- [Package install scripts](https://detection.studio/docs/deeper/install-scripts.md): Catch npm packages whose install scripts download and run a payload on developer machines and build workers.
 
 ## Execution
 
@@ -181,6 +182,11 @@
 - [Reverse shells](https://detection.studio/docs/deeper/reverse-shells.md): Catch bash /dev/tcp, netcat, Python and socat reverse shells, and the network events that catch the ones a command line hides.
 - [LD_PRELOAD rootkits](https://detection.studio/docs/deeper/ld-preload.md): Catch writes to /etc/ld.so.preload and LD_PRELOAD on the command line, from the kernel side where a userland rootkit cannot hide them.
 - [Container escapes](https://detection.studio/docs/deeper/container-escape.md): Catch privileged containers, host mounts, nsenter into PID 1 and direct calls to docker.sock from the host's process events.
+
+## macOS
+
+- [Fake macOS password prompts](https://detection.studio/docs/deeper/macos-password-prompts.md): Catch stealers that ask for the login password in an AppleScript dialog and check it with dscl before they use it.
+- [Launch agents and daemons](https://detection.studio/docs/deeper/launch-agents.md): Catch malware that writes a property list for launchd, borrows a vendor's name for it or arrives in a package.
 
 ## Agent-driven intrusions
 

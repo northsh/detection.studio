@@ -9,7 +9,7 @@ Source: https://detection.studio/docs/deeper/snowflake-logins
 > - Tie each service account to its own source range in a filter file. One shared allowlist lets any stolen token work from any vendor's network.
 > - Put the same ranges in a Snowflake network policy. The login view arrives up to two hours late, which is long enough to copy a table.
 
-Snowflake accounts are robbed with valid credentials, so the login record is your first evidence. In 2024 UNC5537 signed in to customer accounts with passwords taken by infostealers, some of them unchanged for four years. [Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion) and Snowflake notified about 165 organisations. In April 2026 the stolen credential was a token: attackers used ones reportedly taken from the analytics vendor Anodot to enter [its customers' Snowflake accounts](https://www.techradar.com/pro/security/snowflake-customers-suffer-data-theft-attacks-after-third-party-issue-company-confirms-unusual-activity).
+Snowflake accounts are robbed with valid credentials, so the login record is your first evidence. In 2024 UNC5537 signed in to customer accounts with passwords taken by infostealers, some of them unchanged for four years. [Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion) and Snowflake notified about 165 organisations.
 
 Snowflake is ending password-only logins. Its [rollout plan](https://docs.snowflake.com/en/user-guide/security-mfa-rollout) set the last phase for August to October 2026, account by account, with extensions possible. Tokens and keys are what remains to steal.
 
@@ -114,7 +114,7 @@ filter:
 
 Each filter entry pairs a user with a range. A flat list of trusted addresses would let `SVC_LOADER`'s key pass from the monitoring vendor's network, and vendor ranges on a public cloud are shared with whoever rents a server there.
 
-People can hold OAuth tokens too. A BI tool that signs in on behalf of its users produces `OAUTH_ACCESS_TOKEN` under each person's name, so give the tool an entry with its range and client type, and no user. Don't filter on `REPORTED_CLIENT_TYPE` alone: the client sends that value itself, and [Snowflake says](https://docs.snowflake.com/en/sql-reference/account-usage/login_history) it isn't authenticated.
+People can hold OAuth tokens too. A BI tool that signs in on behalf of its users can produce `OAUTH_ACCESS_TOKEN` under each person's name. If yours does, give the tool an entry with its range and client type, and no user. Don't filter on `REPORTED_CLIENT_TYPE` alone: the client sends that value itself, and [Snowflake says](https://docs.snowflake.com/en/sql-reference/account-usage/login_history) it isn't authenticated.
 
 ## Triage
 
@@ -167,4 +167,3 @@ Give a test service user a programmatic access token and a network policy that a
 - [Snowflake: Planning for the deprecation of single-factor passwords](https://docs.snowflake.com/en/user-guide/security-mfa-rollout)
 - [Datadog: Threat hunting and monitoring in Snowflake](https://securitylabs.datadoghq.com/articles/a-guide-to-threat-hunting-and-monitoring-in-snowflake/)
 - [Panther: Snowflake login without MFA](https://github.com/panther-labs/panther-analysis/blob/develop/rules/snowflake_rules/snowflake_stream_login_without_mfa.yml)
-- [TechRadar: Anodot breach hits Snowflake customers](https://www.techradar.com/pro/security/snowflake-customers-suffer-data-theft-attacks-after-third-party-issue-company-confirms-unusual-activity)
