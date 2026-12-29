@@ -51,7 +51,7 @@ export function useNewFile() {
     // "splunk-stats" → "splunk_stats_pipeline", "sql-table" on ClickHouse →
     // "clickhouse_table_pipeline", "rename-fields" → "rename_fields_pipeline".
     const base = example?.siems ? `${siem}-${exampleId.replace(/^[^-]+-/, "")}` : exampleId;
-    fs.value.addFile({
+    return fs.value.addFile({
       name: `${base.replace(/-/g, "_")}_pipeline`,
       content: sigmaPipelineTemplate(fs.value.getFile(sigma.value.active_sigma_rule_file_id), siem, exampleId),
       type: "pipeline",

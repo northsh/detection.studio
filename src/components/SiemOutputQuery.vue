@@ -14,6 +14,9 @@ import { parseSigmaError } from "@/lib/sigmaError";
 import FieldActionsMenu from "./FieldActionsMenu.vue";
 import type { PrismEditor as PrismEditorInstance } from "prism-code-editor";
 import { FIELD_TOKEN, markFieldTokens, outputNames } from "@/lib/outputFields";
+import { HINT_TOKEN, markHints, type QueryHint } from "@/lib/queryHints";
+import { useQueryHints } from "@/composables/useQueryHints";
+import QueryHints from "@/components/workbench/QueryHints.vue";
 
 /**
  * Head
@@ -88,16 +91,20 @@ const fieldNames = computed(() => outputNames(sigma.value?.siem_fields ?? []));
 let outputEditor: PrismEditorInstance | null = null;
 function onEditorReady(editor: PrismEditorInstance) {
   outputEditor = editor;
-  editor.on("tokenize", (tokens) => markFieldTokens(tokens, fieldNames.value));
+  editor.on("tokenize", (tokens) => {
+    markFieldTokens(tokens, fieldNames.value);
+    markHints(tokens, hints.value);
+  });
   editor.update();
 }
-watch(fieldNames, () => outputEditor?.update());
+const { hints } = useQueryHints();
+watch([fieldNames, hints], () => outputEditor?.update());
 
-function fieldAt(event: MouseEvent): HTMLElement | null {
+function tokenAt(event: MouseEvent, type: string): HTMLElement | null {
   // The highlighted text has pointer-events: none, so compare positions
   const root = outputEditor?.container;
   if (!root) return null;
-  for (const el of root.querySelectorAll<HTMLElement>(`.token.${FIELD_TOKEN}`)) {
+  for (const el of root.querySelectorAll<HTMLElement>(`.token.${type}`)) {
     for (const r of el.getClientRects()) {
       if (event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom) {
         return el;
@@ -109,7 +116,7 @@ function fieldAt(event: MouseEvent): HTMLElement | null {
 
 const hovered = ref<HTMLElement | null>(null);
 function onMouseMove(event: MouseEvent) {
-  const el = fieldAt(event);
+  const el = tokenAt(event, FIELD_TOKEN) ?? tokenAt(event, HINT_TOKEN);
   if (el === hovered.value) return;
   hovered.value?.classList.remove("ds-field-hover");
   el?.classList.add("ds-field-hover");
@@ -123,12 +130,16 @@ function onMouseLeave() {
 
 const actionsOpen = ref(false);
 const actionsField = ref("");
+const actionsHint = ref<QueryHint>();
 const actionsAnchor = ref<{ left: number; top: number; width: number; height: number } | null>(null);
 const panelRef = ref<HTMLElement | null>(null);
 function onOutputClick(event: MouseEvent) {
-  const el = fieldAt(event);
+  const field = tokenAt(event, FIELD_TOKEN);
+  const mark = tokenAt(event, HINT_TOKEN);
+  const el = field ?? mark;
   if (!el) return;
-  actionsField.value = el.textContent ?? "";
+  actionsField.value = field?.textContent ?? "";
+  actionsHint.value = hints.value.find((h) => mark?.classList.contains(`${HINT_TOKEN}-${h.id}`));
   const r = el.getBoundingClientRect();
   const panel = panelRef.value?.getBoundingClientRect();
   actionsAnchor.value = {
@@ -167,7 +178,12 @@ const showRawError = ref(false);
         </button>
       </div>
     </template>
-    <template #actions><BackendOutputControls v-if="workbench.output === 'query'" /></template>
+    <template #actions>
+      <template v-if="workbench.output === 'query'">
+        <BackendOutputControls />
+        <QueryHints />
+      </template>
+    </template>
 
     <CompareTargets v-if="workbench.output === 'compare'" />
     <EveryTarget v-else-if="workbench.output === 'all'" />
@@ -221,7 +237,7 @@ const showRawError = ref(false);
         </ScrollArea>
       </div>
 
-      <FieldActionsMenu v-model:open="actionsOpen" :output="actionsField" :anchor="actionsAnchor" />
+      <FieldActionsMenu v-model:open="actionsOpen" :output="actionsField" :hint="actionsHint" :anchor="actionsAnchor" />
       <PrismEditor
         id="siem-query-editor"
         @ready="onEditorReady"
@@ -249,6 +265,19 @@ const showRawError = ref(false);
   text-decoration-style: solid;
   text-decoration-color: currentColor;
   background: color-mix(in oklab, var(--color-primary) 18%, transparent);
+  border-radius: 2px;
+}
+#siem-query-editor .token.ds-field:has(.ds-hint) {
+  text-decoration: none;
+}
+/* A hint, which the menu of the same click explains */
+#siem-query-editor .token.ds-hint {
+  text-decoration: underline wavy var(--color-amber-400);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+#siem-query-editor .token.ds-hint.ds-field-hover {
+  background: color-mix(in oklab, var(--color-amber-400) 18%, transparent);
   border-radius: 2px;
 }
 </style>
