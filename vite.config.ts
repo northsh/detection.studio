@@ -14,6 +14,7 @@ import docsOgPlugin from "./src/lib/plugins/docsOgPlugin.ts";
 import docsGitPlugin from "./src/lib/plugins/docsGitPlugin.ts";
 import { dropWorkerPreloads, writeSiteFiles } from "./src/lib/plugins/siteFiles.ts";
 import { writeServiceWorker } from "./src/lib/plugins/offline.ts";
+import { recordedEventsPlugin } from "./src/lib/plugins/recordedEventsPlugin.ts";
 import { transformHtmlTemplate } from "@unhead/vue/server";
 import tailwindcss from "@tailwindcss/vite";
 import Markdown from "unplugin-vue-markdown/vite";
@@ -80,6 +81,8 @@ export default defineConfig({
       // Kept between CI runs by actions/cache (deploy.yml)
       cacheDir: path.resolve(import.meta.dirname, "node_modules/.cache/docs-og"),
     }),
+    // Labs' recorded events by log, for the Studio's Data pane
+    recordedEventsPlugin(path.resolve(import.meta.dirname, "public/labs/techniques")),
     tailwindcss(),
     sigmaRepoPlugin(),
     svgLoader(),

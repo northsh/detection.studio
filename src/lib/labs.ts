@@ -4,6 +4,8 @@
  */
 import { versioned } from "@/lib/versioned";
 import type { ExampleSeed } from "@/lib/docsExamples";
+import type { EventPart } from "@/lib/insights/datasets";
+import type { Part } from "@/lib/insights/logSource";
 
 export type Level = "informational" | "low" | "medium" | "high" | "critical";
 export type LabsPlatform = "windows" | "linux";
@@ -118,6 +120,18 @@ export function loadLabsTechnique(id: string): Promise<LabsTechnique> {
     hit = fetchJson<LabsTechnique>(`techniques/${id}.json`);
     hit.catch(() => techniques.delete(id));
     techniques.set(id, hit);
+  }
+  return hit;
+}
+
+const parts = new Map<Part, Promise<EventPart>>();
+/** The recorded events of one group of logs */
+export function loadEventPart(part: Part): Promise<EventPart> {
+  let hit = parts.get(part);
+  if (!hit) {
+    hit = fetchJson<EventPart>(`events/${part}.json`);
+    hit.catch(() => parts.delete(part));
+    parts.set(part, hit);
   }
   return hit;
 }

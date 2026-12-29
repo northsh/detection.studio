@@ -37,6 +37,7 @@ export interface StudioActions {
   share: () => void;
   importLink: () => void;
   uploadData: () => void;
+  chooseData: () => void;
   inspectorOpen: () => boolean;
   toggleInspector: () => void;
 }
@@ -202,7 +203,23 @@ export function useStudioCommands(actions: StudioActions) {
       checked: () => workbench.output === "all",
       run: () => setOutput(workbench.output === "all" ? "query" : "all"),
     },
-    { id: "data.upload", title: "Upload sample data", group: "Convert", keywords: "events json csv test", icon: Database, run: actions.uploadData },
+    {
+      id: "data.upload",
+      title: "Upload sample data",
+      group: "Convert",
+      keywords: "events json ndjson csv evtx windows event log test",
+      icon: Database,
+      run: actions.uploadData,
+    },
+    {
+      id: "data.recording",
+      title: "Use an attack recording as sample data",
+      group: "Convert",
+      keywords: "labs dataset atomic red team events match",
+      icon: Database,
+      disabled: () => (workspace.value.dataStore().current_data_frame ? "Clear the workspace's sample data first." : undefined),
+      run: actions.chooseData,
+    },
     ...supportedSiems.map((s): Command => ({
       id: `convert.${s.id}`,
       title: `Convert to ${s.name}`,

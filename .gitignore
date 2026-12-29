@@ -30,8 +30,10 @@ dist-ssr
 
 # Rust / rsigma-wasm build artifacts
 rsigma-wasm/target/
+evtx-wasm/target/
 # Generated wasm-pack output; built in CI and locally via `bun run build:wasm`
 src/lib/rsigma-wasm/pkg/
+src/lib/evtx-wasm/pkg/
 
 # Sigma Repo
 .sigma-repo/

@@ -82,4 +82,12 @@ export interface SigmaStore {
   // SigmaHQ validation data state
   validation_loading: Ref<boolean>;
   validation_error: Ref<string>;
+  /** Loads the rule's own SigmaHQ test events again after they were cleared */
+  loadValidationData: () => Promise<void>;
+  /** A detection rule on some events, with the workspace's pipelines and filters. Null once `isStale` */
+  evaluateRule: (
+    ruleYaml: string,
+    eventsJson: string,
+    isStale?: () => boolean,
+  ) => Promise<{ result: RsigmaEvalResult; skipped: { name: string; error: string }[] } | null>;
 }
