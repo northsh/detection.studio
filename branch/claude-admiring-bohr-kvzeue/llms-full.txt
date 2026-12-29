@@ -11244,7 +11244,7 @@ Rules that read it: [Launch agents and daemons](https://detection.studio/docs/de
 
 # Server and network logs
 
-> The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, vCenter events and Zeek DCE-RPC records.
+> The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, Snowflake logins, vCenter events and Zeek DCE-RPC records.
 
 Source: https://detection.studio/docs/sources/servers
 
@@ -11298,6 +11298,19 @@ A failed query is logged with its SQL text. `log_min_error_statement` defaults t
 
 Rules that read it: [Hallucination tells](https://detection.studio/docs/deeper/hallucinations).
 
+## Snowflake login history
+
+| Property | Detail |
+| --- | --- |
+| Written when | A user, integration or service account tries to authenticate to the Snowflake account, whether or not it succeeds |
+| Written on | The `LOGIN_HISTORY` view in `SNOWFLAKE.ACCOUNT_USAGE`, which keeps a year |
+| Setting | On by default. The reader needs the `SNOWFLAKE.SECURITY_VIEWER` role, and each poll uses warehouse credits |
+| Volume | Low. One row per login, up to 2 hours late |
+
+`SECOND_AUTHENTICATION_FACTOR` is null for single sign-on, tokens and key pairs as well as for a bare password, so a rule on that column alone matches your integrations too, and `USER_NAME` is null when Snowflake can't match a failed attempt to a user.
+
+Rules that read it: [Stolen Snowflake credentials](https://detection.studio/docs/deeper/snowflake-logins).
+
 ## ESXi shell log
 
 | Property | Detail |
@@ -11350,6 +11363,7 @@ Rules that read it: [Service creation over ntsvcs](https://detection.studio/docs
 - [nginx: ngx_http_log_module](https://nginx.org/en/docs/http/ngx_http_log_module.html)
 - [Apache: mod_log_config](https://httpd.apache.org/docs/2.4/mod/mod_log_config.html)
 - [PostgreSQL: Error reporting and logging](https://www.postgresql.org/docs/current/runtime-config-logging.html)
+- [Snowflake: LOGIN_HISTORY view](https://docs.snowflake.com/en/sql-reference/account-usage/login_history)
 - [Google Threat Intelligence Group: Defending vSphere from UNC3944](https://cloud.google.com/blog/topics/threat-intelligence/defending-vsphere-from-unc3944)
 - [VMware: vSphere 8 security configuration guide](https://github.com/vmware/vcf-security-and-compliance-guidelines/tree/main/security-configuration-hardening-guide/vsphere/8.0)
 - [Zeek: DCE-RPC script source](https://github.com/zeek/zeek/blob/master/scripts/base/protocols/dce-rpc/main.zeek)
@@ -23824,13 +23838,13 @@ Invoke-AtomicTest T1098.001 -TestGuids $guid -Cleanup
 
 # MFA push fatigue
 
-> Count Okta Verify pushes per user to catch push bombing, then follow it with the factor reset an attacker uses to keep the account.
+> Count Okta Verify pushes per user to catch push bombing, then follow a help desk factor reset to the admin role or identity provider that comes next.
 
 Source: https://detection.studio/docs/deeper/mfa-fatigue
 
 > [!TIP] Page summary
 > - Count `system.push.send_factor_verify_push` events per user with a Sigma correlation rule, and alert at 5 pushes in 10 minutes.
-> - Alert on any `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` or new factor enrolment that follows a burst of pushes.
+> - Page someone when an account whose factors were reset grants an admin role or adds an identity provider within a day. Join on the reset's `target`, as its `actor` is the help desk.
 > - Turn on number matching in Okta Verify. It turns a blind approval into a code the attacker has to relay, which is far harder.
 
 An attacker who already has a valid password signs in as the victim over and over. Each attempt sends an Okta Verify push to the victim's phone. Sooner or later the victim taps Approve to make it stop, often at night or after a call from a fake help desk. Lapsus$ and Scattered Spider both used push bombing against Okta and Microsoft tenants in 2022, and it still works anywhere that pushes carry no number challenge. ATT&CK files it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
@@ -23979,9 +23993,167 @@ filter:
 
 Keep the excluded range tight. An attacker on the service desk's network is who you want this rule to see. Tuning the threshold up for the desk's users beats excluding a whole office.
 
-## The factor reset that follows
+## Takeover after a help desk reset
 
-After one approval, the attacker's next move is to enrol their own phone or ask the help desk to reset the victim's factors. That turns a single approved push into lasting access. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting#resetting-a-users-mfa) runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same user in the previous hour. When the service desk resets the factors, `actor.alternateId` holds the service desk account and the victim is in `target`, so join the push event's `actor` to the reset's `target` in a scheduled search or in your SIEM's [risk scoring](https://detection.studio/docs/baselining#scoring-anomalies-in-python).
+A phone call to the help desk gets an attacker past MFA with no push at all. [Okta described the sequence](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection) in 2023: the service desk resets every factor of a highly privileged user, the attacker signs in with the password they already hold, and the account then grants admin roles or adds a second identity provider. CISA's [Scattered Spider advisory](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a) reports the same calls in its 2025 update.
+
+| Step | Okta `eventType` | Entra ID `OperationName` |
+| --- | --- | --- |
+| Reset | `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` | `Admin deleted security info` |
+| New factor | `user.mfa.factor.activate` | `User registered security info` |
+| Admin role | `user.account.privilege.grant`, `group.privilege.grant` | `Add member to role`, or `Add member to role completed (PIM activation)` |
+| Federation | `system.idp.lifecycle.create` | `Set federation settings on domain`, `Set domain authentication` |
+
+Each step alone is routine admin work, so the rule has to tie the reset to what the account did next. Grouping both events by `actor.alternateId` looks like the way to do it.
+
+```sigma live exercise focus="32-33"
+title: Okta factors reset
+name: okta_factors_reset
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: user.mfa.factor.reset_all
+    outcome.result: SUCCESS
+  condition: selection
+level: low
+---
+title: Okta admin role granted or identity provider added
+name: okta_admin_change
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType:
+      - user.account.privilege.grant
+      - system.idp.lifecycle.create
+    outcome.result: SUCCESS
+  condition: selection
+level: medium
+---
+title: Okta admin change by an account whose factors were reset
+correlation:
+  type: temporal_ordered
+  rules:
+    - okta_factors_reset
+    - okta_admin_change
+  group-by:
+    - actor.alternateId
+  timespan: 1d
+level: critical
+```
+```json events
+[
+  {"_expect": true, "_note": "The help desk resets Carol's factors after a phone call", "eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com", "type": "User"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+  {"_expect": true, "_note": "Carol's account makes another user a super administrator", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com", "type": "User"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "debugContext": {"debugData": {"privilegeGranted": "Super administrator"}}, "outcome": {"result": "SUCCESS"}},
+  {"_expect": false, "_note": "An admin's role grant is refused", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com", "type": "User"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "FAILURE"}}
+]
+```
+```json replay
+[
+  {"note": "Carol's factors are reset, then her account creates a super administrator", "alert": true, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Bob's factors are reset, and Dave adds an administrator the same morning", "alert": false, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "bob@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]}
+]
+```
+
+Carol's takeover raises nothing. Before reading on, compare who the `actor` is in each of her two events, then change the correlation so they share a key.
+
+### Joining target to actor
+
+> [!SUCCESS]- Show the answer
+> The help desk is the `actor` of the reset and Carol is in its `target` array. In the role grant Carol is the `actor`, and `target` holds the account she promoted. Sigma's `aliases` gives the two fields one name, `account`, and the correlation groups by that.
+
+```sigma live focus="33-38"
+title: Okta factors reset
+name: okta_factors_reset
+id: 7c1e5a92-3d48-4f6b-8a07-b2f94e6d1c35
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: user.mfa.factor.reset_all
+    outcome.result: SUCCESS
+  condition: selection
+level: low
+---
+title: Okta admin role granted or identity provider added
+name: okta_admin_change
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType:
+      - user.account.privilege.grant
+      - system.idp.lifecycle.create
+    outcome.result: SUCCESS
+  condition: selection
+level: medium
+---
+title: Okta admin change by an account whose factors were reset
+correlation:
+  type: temporal_ordered
+  rules:
+    - okta_factors_reset
+    - okta_admin_change
+  aliases:
+    account:
+      okta_factors_reset: target.alternateId
+      okta_admin_change: actor.alternateId
+  group-by:
+    - account
+  timespan: 1d
+level: critical
+```
+```json events
+[
+  {"_expect": true, "_note": "The help desk resets Carol's factors after a phone call", "eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com", "type": "User"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+  {"_expect": true, "_note": "Carol's account makes another user a super administrator", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com", "type": "User"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "debugContext": {"debugData": {"privilegeGranted": "Super administrator"}}, "outcome": {"result": "SUCCESS"}},
+  {"_expect": false, "_note": "An admin's role grant is refused", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com", "type": "User"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "FAILURE"}}
+]
+```
+```json replay
+[
+  {"note": "Carol's factors are reset, then her account creates a super administrator", "alert": true, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Bob's factors are reset, and Dave adds an administrator the same morning", "alert": false, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "bob@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]}
+]
+```
+
+`target` is an array. Splunk extracts it as `target{}.alternateId`, so map the field in a [pipeline](https://detection.studio/docs/data-quality/field-mapping) and replay a real reset before you trust the rule.
+
+An administrator with a new phone sets this off: the help desk resets their factors and they carry on granting roles the same day. If you rehearse resets with a test account, exclude that account and leave the help desk in.
+
+```yaml [filters/reset-drills.yml]
+title: Contoso factor reset drills
+logsource:
+  product: okta
+  service: okta
+filter:
+  rules:
+    - 7c1e5a92-3d48-4f6b-8a07-b2f94e6d1c35 # Okta factors reset
+  selection:
+    target.alternateId: 'reset-drill@example.com'
+  condition: not selection
+```
+
+The first check is a call to the account's owner on a number from your HR system, asking whether they requested the reset. While you wait, compare `client.ipAddress` on the role grant with the owner's earlier sign-ins. If the owner denies it, revoke the new role and delete the identity provider before you reset the account again, as both keep working without it.
+
+An attacker who waits two days gets past the window. So does one who promotes a second account and works from there. Keep a separate alert on `system.idp.lifecycle.create`, which few tenants see more than once a year, and require a second person to approve factor resets for administrators.
 
 ## Severity and blind spots
 
@@ -24001,6 +24173,8 @@ Five denied pushes to one test user should raise a single alert from the correla
 
 With number matching on, a second run should give the same push count, while the denials move to the fields described above.
 
+For the takeover rule, reset the factors of a test administrator, sign in as them, and grant a read-only admin role to a second test user.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
@@ -24015,6 +24189,9 @@ With number matching on, a second run should give the same push count, while the
 - [SigmaHQ: Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml)
 - [Splunk: Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml)
 - [Splunk: Okta Mismatch Between Source and Response for Verify Push Request](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml)
+- [Okta Security: Cross-tenant impersonation](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection)
+- [CISA: Scattered Spider](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a)
+- [Microsoft: Entra audit log activities](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities)
 - [Okta: Event types](https://developer.okta.com/docs/reference/api/event-types/)
 - [Sigma: Correlation rules](https://sigmahq.io/docs/meta/correlations.html)
 - [ATT&CK T1621: Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/)
@@ -24323,6 +24500,177 @@ Accept the prompt and the rule should alert. If the user sees "Need admin approv
 - [NVISO: Detecting ConsentFix OAuth2 authorization code phishing](https://blog.nviso.eu/2026/01/29/consentfix-a-k-a-authcodefix-detecting-oauth2-authorization-code-phishing/)
 - [Push Security: ConsentFix debrief](https://pushsecurity.com/blog/consentfix-debrief)
 - [ATT&CK T1528: Steal Application Access Token](https://attack.mitre.org/techniques/T1528/)
+
+
+# Stolen Snowflake credentials
+
+> Catch a stolen password, token or private key signing in to Snowflake, by checking each service account's login against the network it belongs to.
+
+Source: https://detection.studio/docs/deeper/snowflake-logins
+
+> [!TIP] Page summary
+> - Alert on successful logins with a credential that works without a prompt: a password without a second factor, an OAuth token, a programmatic access token or a key pair.
+> - Tie each service account to its own source range in a filter file. One shared allowlist lets any stolen token work from any vendor's network.
+> - Put the same ranges in a Snowflake network policy. The login view arrives up to two hours late, which is long enough to copy a table.
+
+Snowflake accounts are robbed with valid credentials, so the login record is your first evidence. In 2024 UNC5537 signed in to customer accounts with passwords taken by infostealers, some of them unchanged for four years. [Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion) and Snowflake notified about 165 organisations.
+
+Snowflake is ending password-only logins. Its [rollout plan](https://docs.snowflake.com/en/user-guide/security-mfa-rollout) set the last phase for August to October 2026, account by account, with extensions possible. Tokens and keys are what remains to steal.
+
+## Logs to collect
+
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Snowflake login history](https://detection.studio/docs/sources/servers#snowflake-login-history) | A user, integration or service account tries to authenticate to the Snowflake account, whether or not it succeeds | A connector that polls `ACCOUNT_USAGE.LOGIN_HISTORY`, with the `SNOWFLAKE.SECURITY_VIEWER` role |
+
+Snowflake keeps logins in its own view, `SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY`. Search them there or in your SIEM.
+
+| Where | How a rule runs there | Delay |
+| --- | --- | --- |
+| Your SIEM | A connector polls the view with SQL, then the converted rules below run as usual. [Elastic](https://www.elastic.co/docs/reference/integrations/snowflake) (in preview) and [Sentinel](https://github.com/Azure/Azure-Sentinel/tree/master/Solutions/Snowflake) have one | The view's, up to 2 hours, plus the polling interval |
+| Snowflake | A scheduled SQL query that you write by hand, as pySigma has no Snowflake backend | Up to 2 hours |
+
+Set the rule's look-back past that delay, or the search misses late rows. The rules below use Snowflake's own column names, which a [pipeline](https://detection.studio/docs/data-quality/field-mapping) maps to your connector's. In Elastic, the first factor is `snowflake.login_history.first_authentication_factor`.
+
+## Common rule failures
+
+Matching a password without a second factor covers the 2024 intrusions, so it is the obvious rule to start with.
+
+```sigma live exercise focus="6-10"
+title: Snowflake login without MFA
+logsource:
+  product: snowflake
+  service: login_history
+detection:
+  selection:
+    EVENT_TYPE: LOGIN
+    IS_SUCCESS: 'YES'
+    FIRST_AUTHENTICATION_FACTOR: PASSWORD
+    SECOND_AUTHENTICATION_FACTOR: null
+  condition: selection
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "A password from an infostealer log signs in as an analyst with no MFA", "EVENT_ID": "393754014361001", "EVENT_TYPE": "LOGIN", "USER_NAME": "AMIRA.HADDAD", "CLIENT_IP": "203.0.113.45", "REPORTED_CLIENT_TYPE": "SNOWSQL_CLI", "FIRST_AUTHENTICATION_FACTOR": "PASSWORD", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": true, "_note": "A token stolen from a cost-monitoring vendor is used from the thief's server", "EVENT_ID": "393754014361002", "EVENT_TYPE": "LOGIN", "USER_NAME": "SVC_COSTMON", "CLIENT_IP": "203.0.113.77", "REPORTED_CLIENT_TYPE": "PYTHON_DRIVER", "FIRST_AUTHENTICATION_FACTOR": "OAUTH_ACCESS_TOKEN", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": true, "_note": "A copied private key signs in as the load job", "EVENT_ID": "393754014361003", "EVENT_TYPE": "LOGIN", "USER_NAME": "SVC_LOADER", "CLIENT_IP": "203.0.113.45", "REPORTED_CLIENT_TYPE": "GO_DRIVER", "FIRST_AUTHENTICATION_FACTOR": "RSA_KEYPAIR", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": false, "_note": "The vendor's own servers use the same token", "EVENT_ID": "393754014361004", "EVENT_TYPE": "LOGIN", "USER_NAME": "SVC_COSTMON", "CLIENT_IP": "198.51.100.20", "REPORTED_CLIENT_TYPE": "PYTHON_DRIVER", "FIRST_AUTHENTICATION_FACTOR": "OAUTH_ACCESS_TOKEN", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": false, "_note": "An engineer passes Duo", "EVENT_ID": "393754014361005", "EVENT_TYPE": "LOGIN", "USER_NAME": "BOB.LARSEN", "CLIENT_IP": "192.0.2.10", "REPORTED_CLIENT_TYPE": "SNOWFLAKE_UI", "FIRST_AUTHENTICATION_FACTOR": "PASSWORD", "SECOND_AUTHENTICATION_FACTOR": "MFA_TOKEN", "IS_SUCCESS": "YES"},
+  {"_expect": false, "_note": "A stolen password is refused", "EVENT_ID": "393754014361006", "EVENT_TYPE": "LOGIN", "USER_NAME": "AMIRA.HADDAD", "CLIENT_IP": "203.0.113.45", "REPORTED_CLIENT_TYPE": "SNOWSQL_CLI", "FIRST_AUTHENTICATION_FACTOR": "PASSWORD", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "NO", "ERROR_MESSAGE": "INCORRECT_USERNAME_PASSWORD"}
+]
+```
+
+The stolen vendor token and the copied private key both get in unseen. Once your account reaches the last rollout phase, this rule stops matching anything, and a quiet rule looks like good news. Before reading on, try to cover the other credentials. Then look at what the vendor's own login does to your rule.
+
+## How to fix it
+
+> [!SUCCESS]- Show the answer
+> List the factors that need nothing typed or tapped: `OAUTH_ACCESS_TOKEN`, `PROGRAMMATIC_ACCESS_TOKEN` and `RSA_KEYPAIR`, next to the password without a second factor. Every integration now matches on every login, so the rule needs a filter that knows where each one lives. A stolen token is identical to the original. The address it arrives from is the difference you can log.
+
+```sigma live focus="7-19" open="filter"
+title: Snowflake login with a replayable credential
+id: 3f8d2b67-9a14-4c5e-b7d3-60e1c8a94f52
+logsource:
+  product: snowflake
+  service: login_history
+detection:
+  selection:
+    EVENT_TYPE: LOGIN
+    IS_SUCCESS: 'YES'
+  password_only:
+    FIRST_AUTHENTICATION_FACTOR: PASSWORD
+    SECOND_AUTHENTICATION_FACTOR: null
+  token_or_key:
+    FIRST_AUTHENTICATION_FACTOR:
+      - OAUTH_ACCESS_TOKEN
+      - PROGRAMMATIC_ACCESS_TOKEN
+      - RSA_KEYPAIR
+  condition: selection and (password_only or token_or_key)
+level: high
+```
+```yaml filter [filters/snowflake-service-accounts.yml] focus="8-14"
+title: Contoso Snowflake service accounts at home
+logsource:
+  product: snowflake
+  service: login_history
+filter:
+  rules:
+    - 3f8d2b67-9a14-4c5e-b7d3-60e1c8a94f52 # Snowflake login with a replayable credential
+  costmon:
+    USER_NAME: SVC_COSTMON
+    CLIENT_IP|cidr: 198.51.100.0/26 # The vendor's published egress range
+  loader:
+    USER_NAME: SVC_LOADER
+    CLIENT_IP|cidr: 192.0.2.64/28 # Our own NAT gateways
+  condition: not (costmon or loader)
+```
+```json events
+[
+  {"_expect": true, "_note": "A password from an infostealer log signs in as an analyst with no MFA", "EVENT_ID": "393754014361001", "EVENT_TYPE": "LOGIN", "USER_NAME": "AMIRA.HADDAD", "CLIENT_IP": "203.0.113.45", "REPORTED_CLIENT_TYPE": "SNOWSQL_CLI", "FIRST_AUTHENTICATION_FACTOR": "PASSWORD", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": true, "_note": "A token stolen from a cost-monitoring vendor is used from the thief's server", "EVENT_ID": "393754014361002", "EVENT_TYPE": "LOGIN", "USER_NAME": "SVC_COSTMON", "CLIENT_IP": "203.0.113.77", "REPORTED_CLIENT_TYPE": "PYTHON_DRIVER", "FIRST_AUTHENTICATION_FACTOR": "OAUTH_ACCESS_TOKEN", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": true, "_note": "A copied private key signs in as the load job", "EVENT_ID": "393754014361003", "EVENT_TYPE": "LOGIN", "USER_NAME": "SVC_LOADER", "CLIENT_IP": "203.0.113.45", "REPORTED_CLIENT_TYPE": "GO_DRIVER", "FIRST_AUTHENTICATION_FACTOR": "RSA_KEYPAIR", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": false, "_note": "The vendor's own servers use the same token", "EVENT_ID": "393754014361004", "EVENT_TYPE": "LOGIN", "USER_NAME": "SVC_COSTMON", "CLIENT_IP": "198.51.100.20", "REPORTED_CLIENT_TYPE": "PYTHON_DRIVER", "FIRST_AUTHENTICATION_FACTOR": "OAUTH_ACCESS_TOKEN", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": false, "_note": "An engineer passes Duo", "EVENT_ID": "393754014361005", "EVENT_TYPE": "LOGIN", "USER_NAME": "BOB.LARSEN", "CLIENT_IP": "192.0.2.10", "REPORTED_CLIENT_TYPE": "SNOWFLAKE_UI", "FIRST_AUTHENTICATION_FACTOR": "PASSWORD", "SECOND_AUTHENTICATION_FACTOR": "MFA_TOKEN", "IS_SUCCESS": "YES"},
+  {"_expect": false, "_note": "A stolen password is refused", "EVENT_ID": "393754014361006", "EVENT_TYPE": "LOGIN", "USER_NAME": "AMIRA.HADDAD", "CLIENT_IP": "203.0.113.45", "REPORTED_CLIENT_TYPE": "SNOWSQL_CLI", "FIRST_AUTHENTICATION_FACTOR": "PASSWORD", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "NO", "ERROR_MESSAGE": "INCORRECT_USERNAME_PASSWORD"}
+]
+```
+
+Each filter entry pairs a user with a range. A flat list of trusted addresses would let `SVC_LOADER`'s key pass from the monitoring vendor's network, and vendor ranges on a public cloud are shared with whoever rents a server there.
+
+People can hold OAuth tokens too. A BI tool that signs in on behalf of its users can produce `OAUTH_ACCESS_TOKEN` under each person's name. If yours does, give the tool an entry with its range and client type, and no user. Don't filter on `REPORTED_CLIENT_TYPE` alone: the client sends that value itself, and [Snowflake says](https://docs.snowflake.com/en/sql-reference/account-usage/login_history) it isn't authenticated.
+
+## Triage
+
+Read what the session did before you ask who it was. `QUERY_HISTORY` carries the login's `EVENT_ID` in `AUTHN_EVENT_ID` and arrives sooner, within 45 minutes.
+
+```sql
+SELECT start_time, query_type, query_text,
+       rows_written_to_result, outbound_data_transfer_bytes
+FROM snowflake.account_usage.query_history
+WHERE authn_event_id = 393754014361002
+ORDER BY start_time;
+```
+
+`SHOW TABLES`, then `CREATE TEMP STAGE`, `COPY INTO` that stage and `GET` is the order UNC5537 worked in. If you see it, disable the user first. A vendor that moved to new addresses is the usual false positive, and its queries look like last week's.
+
+## Blind spots
+
+A thief who works from inside the vendor's network passes the filter, as the address is right. For your few accounts that read customer tables, baseline the volume in `QUERY_HISTORY` as well.
+
+Single sign-on logins don't match either. Snowflake sees the identity provider's assertion, so a hijacked Okta or Entra session belongs to the rules on [Okta](https://detection.studio/docs/sources/okta) and [Entra ID](https://detection.studio/docs/sources/entra-id) logs.
+
+## Network policies
+
+A network policy refuses the login that this rule can only report. Check that yours covers a stolen token, as the credential type changes which policy applies.
+
+| Credential or policy | Behaviour |
+| --- | --- |
+| Snowflake OAuth token | The user's own policy is ignored for token requests. Put the vendor's range on the security integration or the account |
+| Programmatic access token | Needs a network policy by default. An authentication policy with `NETWORK_POLICY_EVALUATION` at `ENFORCED_NOT_REQUIRED` or `NOT_ENFORCED` removes that protection |
+| Policy on a user | Replaces the account's policy, so a wide one here undoes a strict one there |
+
+## Hunting tips
+
+Refused logins from anonymous VPNs show you which credentials to rotate. Snowflake's [Malicious IP Protection](https://docs.snowflake.com/en/user-guide/malicious-ip-protection) blocks VPN, proxy and Tor addresses by default. UNC5537 came mainly through the Mullvad and Private Internet Access VPNs. A blocked attempt has `IS_SUCCESS` `NO` and a `malicious_ip_protection_info` entry in `LOGIN_DETAILS`. A service account in that list has no reason to be on a VPN.
+
+A token used from two networks on the same day may have been copied, even when both ranges are in your filter. `FIRST_AUTHENTICATION_FACTOR_ID` identifies the credential, so count distinct `CLIENT_IP` values per ID.
+
+## Testing the rule
+
+Give a test service user a programmatic access token and a network policy that allows your lab's address, then leave the user out of the filter file. Sign in once with the token through SnowSQL or the Python connector, and the alert should arrive within two hours plus your polling interval. Add the user and its range to the filter, sign in again, and it should stay quiet.
+
+## References
+
+- [Mandiant: UNC5537 targets Snowflake customer instances](https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion)
+- [Snowflake: LOGIN_HISTORY view](https://docs.snowflake.com/en/sql-reference/account-usage/login_history)
+- [Snowflake: QUERY_HISTORY view](https://docs.snowflake.com/en/sql-reference/account-usage/query_history)
+- [Snowflake: Network policies](https://docs.snowflake.com/en/user-guide/network-policies)
+- [Snowflake: Programmatic access tokens](https://docs.snowflake.com/en/user-guide/programmatic-access-tokens)
+- [Snowflake: Malicious IP Protection](https://docs.snowflake.com/en/user-guide/malicious-ip-protection)
+- [Snowflake: Planning for the deprecation of single-factor passwords](https://docs.snowflake.com/en/user-guide/security-mfa-rollout)
+- [Datadog: Threat hunting and monitoring in Snowflake](https://securitylabs.datadoghq.com/articles/a-guide-to-threat-hunting-and-monitoring-in-snowflake/)
+- [Panther: Snowflake login without MFA](https://github.com/panther-labs/panther-analysis/blob/develop/rules/snowflake_rules/snowflake_stream_login_without_mfa.yml)
 
 
 # Device code phishing

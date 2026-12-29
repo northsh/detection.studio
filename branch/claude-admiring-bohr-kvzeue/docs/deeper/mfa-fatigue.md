@@ -1,12 +1,12 @@
 # MFA push fatigue
 
-> Count Okta Verify pushes per user to catch push bombing, then follow it with the factor reset an attacker uses to keep the account.
+> Count Okta Verify pushes per user to catch push bombing, then follow a help desk factor reset to the admin role or identity provider that comes next.
 
 Source: https://detection.studio/docs/deeper/mfa-fatigue
 
 > [!TIP] Page summary
 > - Count `system.push.send_factor_verify_push` events per user with a Sigma correlation rule, and alert at 5 pushes in 10 minutes.
-> - Alert on any `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` or new factor enrolment that follows a burst of pushes.
+> - Page someone when an account whose factors were reset grants an admin role or adds an identity provider within a day. Join on the reset's `target`, as its `actor` is the help desk.
 > - Turn on number matching in Okta Verify. It turns a blind approval into a code the attacker has to relay, which is far harder.
 
 An attacker who already has a valid password signs in as the victim over and over. Each attempt sends an Okta Verify push to the victim's phone. Sooner or later the victim taps Approve to make it stop, often at night or after a call from a fake help desk. Lapsus$ and Scattered Spider both used push bombing against Okta and Microsoft tenants in 2022, and it still works anywhere that pushes carry no number challenge. ATT&CK files it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
@@ -155,9 +155,167 @@ filter:
 
 Keep the excluded range tight. An attacker on the service desk's network is who you want this rule to see. Tuning the threshold up for the desk's users beats excluding a whole office.
 
-## The factor reset that follows
+## Takeover after a help desk reset
 
-After one approval, the attacker's next move is to enrol their own phone or ask the help desk to reset the victim's factors. That turns a single approved push into lasting access. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting#resetting-a-users-mfa) runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same user in the previous hour. When the service desk resets the factors, `actor.alternateId` holds the service desk account and the victim is in `target`, so join the push event's `actor` to the reset's `target` in a scheduled search or in your SIEM's [risk scoring](https://detection.studio/docs/baselining#scoring-anomalies-in-python).
+A phone call to the help desk gets an attacker past MFA with no push at all. [Okta described the sequence](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection) in 2023: the service desk resets every factor of a highly privileged user, the attacker signs in with the password they already hold, and the account then grants admin roles or adds a second identity provider. CISA's [Scattered Spider advisory](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a) reports the same calls in its 2025 update.
+
+| Step | Okta `eventType` | Entra ID `OperationName` |
+| --- | --- | --- |
+| Reset | `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` | `Admin deleted security info` |
+| New factor | `user.mfa.factor.activate` | `User registered security info` |
+| Admin role | `user.account.privilege.grant`, `group.privilege.grant` | `Add member to role`, or `Add member to role completed (PIM activation)` |
+| Federation | `system.idp.lifecycle.create` | `Set federation settings on domain`, `Set domain authentication` |
+
+Each step alone is routine admin work, so the rule has to tie the reset to what the account did next. Grouping both events by `actor.alternateId` looks like the way to do it.
+
+```sigma live exercise focus="32-33"
+title: Okta factors reset
+name: okta_factors_reset
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: user.mfa.factor.reset_all
+    outcome.result: SUCCESS
+  condition: selection
+level: low
+---
+title: Okta admin role granted or identity provider added
+name: okta_admin_change
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType:
+      - user.account.privilege.grant
+      - system.idp.lifecycle.create
+    outcome.result: SUCCESS
+  condition: selection
+level: medium
+---
+title: Okta admin change by an account whose factors were reset
+correlation:
+  type: temporal_ordered
+  rules:
+    - okta_factors_reset
+    - okta_admin_change
+  group-by:
+    - actor.alternateId
+  timespan: 1d
+level: critical
+```
+```json events
+[
+  {"_expect": true, "_note": "The help desk resets Carol's factors after a phone call", "eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com", "type": "User"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+  {"_expect": true, "_note": "Carol's account makes another user a super administrator", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com", "type": "User"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "debugContext": {"debugData": {"privilegeGranted": "Super administrator"}}, "outcome": {"result": "SUCCESS"}},
+  {"_expect": false, "_note": "An admin's role grant is refused", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com", "type": "User"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "FAILURE"}}
+]
+```
+```json replay
+[
+  {"note": "Carol's factors are reset, then her account creates a super administrator", "alert": true, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Bob's factors are reset, and Dave adds an administrator the same morning", "alert": false, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "bob@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]}
+]
+```
+
+Carol's takeover raises nothing. Before reading on, compare who the `actor` is in each of her two events, then change the correlation so they share a key.
+
+### Joining target to actor
+
+> [!SUCCESS]- Show the answer
+> The help desk is the `actor` of the reset and Carol is in its `target` array. In the role grant Carol is the `actor`, and `target` holds the account she promoted. Sigma's `aliases` gives the two fields one name, `account`, and the correlation groups by that.
+
+```sigma live focus="33-38"
+title: Okta factors reset
+name: okta_factors_reset
+id: 7c1e5a92-3d48-4f6b-8a07-b2f94e6d1c35
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: user.mfa.factor.reset_all
+    outcome.result: SUCCESS
+  condition: selection
+level: low
+---
+title: Okta admin role granted or identity provider added
+name: okta_admin_change
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType:
+      - user.account.privilege.grant
+      - system.idp.lifecycle.create
+    outcome.result: SUCCESS
+  condition: selection
+level: medium
+---
+title: Okta admin change by an account whose factors were reset
+correlation:
+  type: temporal_ordered
+  rules:
+    - okta_factors_reset
+    - okta_admin_change
+  aliases:
+    account:
+      okta_factors_reset: target.alternateId
+      okta_admin_change: actor.alternateId
+  group-by:
+    - account
+  timespan: 1d
+level: critical
+```
+```json events
+[
+  {"_expect": true, "_note": "The help desk resets Carol's factors after a phone call", "eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com", "type": "User"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+  {"_expect": true, "_note": "Carol's account makes another user a super administrator", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com", "type": "User"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "debugContext": {"debugData": {"privilegeGranted": "Super administrator"}}, "outcome": {"result": "SUCCESS"}},
+  {"_expect": false, "_note": "An admin's role grant is refused", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com", "type": "User"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "FAILURE"}}
+]
+```
+```json replay
+[
+  {"note": "Carol's factors are reset, then her account creates a super administrator", "alert": true, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Bob's factors are reset, and Dave adds an administrator the same morning", "alert": false, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "bob@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]}
+]
+```
+
+`target` is an array. Splunk extracts it as `target{}.alternateId`, so map the field in a [pipeline](https://detection.studio/docs/data-quality/field-mapping) and replay a real reset before you trust the rule.
+
+An administrator with a new phone sets this off: the help desk resets their factors and they carry on granting roles the same day. If you rehearse resets with a test account, exclude that account and leave the help desk in.
+
+```yaml [filters/reset-drills.yml]
+title: Contoso factor reset drills
+logsource:
+  product: okta
+  service: okta
+filter:
+  rules:
+    - 7c1e5a92-3d48-4f6b-8a07-b2f94e6d1c35 # Okta factors reset
+  selection:
+    target.alternateId: 'reset-drill@example.com'
+  condition: not selection
+```
+
+The first check is a call to the account's owner on a number from your HR system, asking whether they requested the reset. While you wait, compare `client.ipAddress` on the role grant with the owner's earlier sign-ins. If the owner denies it, revoke the new role and delete the identity provider before you reset the account again, as both keep working without it.
+
+An attacker who waits two days gets past the window. So does one who promotes a second account and works from there. Keep a separate alert on `system.idp.lifecycle.create`, which few tenants see more than once a year, and require a second person to approve factor resets for administrators.
 
 ## Severity and blind spots
 
@@ -177,6 +335,8 @@ Five denied pushes to one test user should raise a single alert from the correla
 
 With number matching on, a second run should give the same push count, while the denials move to the fields described above.
 
+For the takeover rule, reset the factors of a test administrator, sign in as them, and grant a read-only admin role to a second test user.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
@@ -191,6 +351,9 @@ With number matching on, a second run should give the same push count, while the
 - [SigmaHQ: Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml)
 - [Splunk: Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml)
 - [Splunk: Okta Mismatch Between Source and Response for Verify Push Request](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml)
+- [Okta Security: Cross-tenant impersonation](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection)
+- [CISA: Scattered Spider](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a)
+- [Microsoft: Entra audit log activities](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities)
 - [Okta: Event types](https://developer.okta.com/docs/reference/api/event-types/)
 - [Sigma: Correlation rules](https://sigmahq.io/docs/meta/correlations.html)
 - [ATT&CK T1621: Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/)
