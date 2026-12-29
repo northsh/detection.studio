@@ -156,9 +156,9 @@ Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments $command
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [WMI Execute Remote Process](https://detection.studio/labs/replay?test=T1047-6) | 5, up to medium |
-| [Create a Process using WMI Query and an Encoded Command](https://detection.studio/labs/replay?test=T1047-7) | 9, up to high |
-| [Impacket wmiexec.py](https://detection.studio/labs/replay?test=T1047-11) | 3, up to medium |
+| [WMI Execute Remote Process](https://detection.studio/labs/replay?test=T1047-6) | 1, up to medium |
+| [Create a Process using WMI Query and an Encoded Command](https://detection.studio/labs/replay?test=T1047-7) | 8, up to high |
+| [Impacket wmiexec.py](https://detection.studio/labs/replay?test=T1047-11) | 1, up to low |
 
 ## Sigma rules on GitHub
 

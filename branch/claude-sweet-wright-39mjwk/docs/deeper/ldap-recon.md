@@ -183,8 +183,8 @@ Invoke-AtomicTest T1087.002 -TestGuids $guid
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Adfind - Enumerate Active Directory Admins](https://detection.studio/labs/replay?test=T1087.002-6) | 1, up to high |
-| [Adfind - Enumerate Active Directory Trusts](https://detection.studio/labs/replay?test=T1482-5) | 7, up to high |
-| [Adfind - Query Active Directory Groups](https://detection.studio/labs/replay?test=T1069.002-8) | 6, up to high |
+| [Adfind - Enumerate Active Directory Trusts](https://detection.studio/labs/replay?test=T1482-5) | 4, up to high |
+| [Adfind - Query Active Directory Groups](https://detection.studio/labs/replay?test=T1069.002-8) | 4, up to high |
 
 ## Sigma rules on GitHub
 

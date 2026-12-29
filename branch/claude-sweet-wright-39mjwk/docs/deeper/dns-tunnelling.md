@@ -173,9 +173,9 @@ Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [DNS Long Domain Query](https://detection.studio/labs/replay?test=T1071.004-3) | 5, up to medium |
-| [DNS Large Query Volume](https://detection.studio/labs/replay?test=T1071.004-1) | 5, up to medium |
-| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 12, up to high |
+| [DNS Long Domain Query](https://detection.studio/labs/replay?test=T1071.004-3) | 1, up to medium |
+| [DNS Large Query Volume](https://detection.studio/labs/replay?test=T1071.004-1) | 1, up to medium |
+| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 8, up to high |
 
 ## Sigma rules on GitHub
 

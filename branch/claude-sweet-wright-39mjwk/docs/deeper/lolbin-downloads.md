@@ -251,9 +251,9 @@ Invoke-AtomicTest T1105 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [certutil download (urlcache)](https://detection.studio/labs/replay?test=T1105-7) | 8, up to high |
-| [Curl Download File](https://detection.studio/labs/replay?test=T1105-18) | 5, up to high |
-| [Windows - BITSAdmin BITS Download](https://detection.studio/labs/replay?test=T1105-9) | 9, up to high |
+| [certutil download (urlcache)](https://detection.studio/labs/replay?test=T1105-7) | 4, up to high |
+| [Curl Download File](https://detection.studio/labs/replay?test=T1105-18) | 4, up to high |
+| [Windows - BITSAdmin BITS Download](https://detection.studio/labs/replay?test=T1105-9) | 6, up to high |
 
 ## Sigma rules on GitHub
 

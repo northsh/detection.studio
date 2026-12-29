@@ -27,6 +27,7 @@
 - [Baselining and rarity](https://detection.studio/docs/baselining.md): Stack-count a behaviour rule across the fleet, approve what belongs with a filter keyed on fields an attacker can't produce, and score tempo where a query can't.
 - [Correlation and sequencing](https://detection.studio/docs/correlation.md): Count events, distinct values or rule matches per entity within a time window, chain quiet rules into one alert, and check which backends convert each correlation type.
 - [Context and enrichment](https://detection.studio/docs/enrichment.md): Join asset, identity and indicator data to a match, choose when the join runs, and keep hosts and accounts missing from the lookup in the results.
+- [Suspicious sign-in locations](https://detection.studio/docs/sign-in-locations.md): Find stolen SaaS sessions by network, distance and first use, with Splunk and ES|QL queries that also work without a GeoIP lookup.
 - [Time and missing events](https://detection.studio/docs/time.md): Pick the time field a scheduled rule filters on, size its look-back against measured lag, and catch events stamped in the future or not sent at all.
 - [Detection resilience](https://detection.studio/docs/resilience.md): Block a technique where a control exists, keep the rule as the check that the control still holds, and tell a blocked attempt from a success and a disabled control.
 

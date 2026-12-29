@@ -154,8 +154,8 @@ runas /netonly /user:EXAMPLE\nobody cmd.exe
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Mimikatz Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-1) | 6, up to high |
-| [Invoke-WMIExec Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-3) | 8, up to high |
+| [Mimikatz Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-1) | 3, up to high |
+| [Invoke-WMIExec Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-3) | 4, up to high |
 
 ## Sigma rules on GitHub
 

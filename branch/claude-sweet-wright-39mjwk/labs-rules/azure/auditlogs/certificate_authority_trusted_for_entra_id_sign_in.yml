@@ -1,0 +1,30 @@
+title: Certificate Authority Trusted for Entra ID Sign-In
+id: 2a8ef8fa-9a91-4f99-8180-55be6b9818b2
+status: experimental
+description: Detects a certificate authority being added to the ones that Microsoft Entra ID trusts for sign-in with certificates. Whoever holds the key of a trusted authority can make a certificate for any user, administrators included, and it keeps working after a password reset. Not tested on real events; the names come from the documentation of the vendor.
+references:
+- https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-certificate-based-authentication
+- https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities
+- https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs
+- https://attack.mitre.org/techniques/T1556/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+- attack.persistence
+- attack.credential-access
+- attack.defense-impairment
+- attack.t1556
+logsource:
+  product: azure
+  service: auditlogs
+  definition: 'Requirements: The AuditLogs category of the Microsoft Entra diagnostic settings has to be collected (Azure Monitor table AuditLogs)'
+detection:
+  selection:
+    ActivityDisplayName:
+    - Create CertificateAuthorityEntity
+    - Add CertificateBasedAuthConfiguration
+    Result: success
+  condition: selection
+falsepositives:
+- Administrators setting up smart cards or sign-in with certificates, or replacing an authority that expires
+level: medium

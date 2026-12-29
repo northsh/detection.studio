@@ -201,8 +201,8 @@ The image-open rule stays quiet, because the test mounts the image from PowerShe
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Mount an ISO image and run executable from the ISO](https://detection.studio/labs/replay?test=T1553.005-2), 0:19 video | 7, up to medium |
-| [Execute LNK file from ISO](https://detection.studio/labs/replay?test=T1553.005-4) | 6, up to medium |
+| [Mount an ISO image and run executable from the ISO](https://detection.studio/labs/replay?test=T1553.005-2), 0:19 video | 4, up to medium |
+| [Execute LNK file from ISO](https://detection.studio/labs/replay?test=T1553.005-4) | 2, up to medium |
 
 ## Sigma rules on GitHub
 
