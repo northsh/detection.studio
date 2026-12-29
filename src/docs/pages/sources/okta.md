@@ -1,15 +1,14 @@
 ---
 icon: okta
 title: Okta
-description: Collect the Okta System Log without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your tenant.
-badges: ["okta", "System Log", "hardening", "filters"]
+description: Collect the Okta System Log without gaps, map its fields for Sigma, and alert when someone weakens the policies that protect your tenant.
+badges: ["okta", "System Log", "filters"]
 ---
 
 > [!TIP] Page summary
 > - Poll the System Log API with your SIEM's Okta integration, and add Log Streaming only if you need alerts within seconds. Okta returns 90 days of history, so ship it to your SIEM and keep it there.
 > - Alert on every policy, policy rule, network zone, identity provider and admin role change. SigmaHQ's policy rules miss `deactivate`, so use the fixed rule below.
 > - Alert when your log stream or event hook stops. It's the first control an attacker with admin rights will switch off.
-> - Require phishing-resistant authenticators for every admin, and keep admin session binding and protected actions turned on.
 
 Okta is the front door to most of your SaaS apps, so an attacker who becomes an Okta admin owns all of them. In August 2023 Okta warned that attackers had talked help desks into resetting the MFA of super administrators, then added a second identity provider and used it to sign in as any user they liked. Two months later, an attacker took HAR files from Okta's own support system and replayed the session tokens inside them against customer tenants. In both cases, the attacker's work shows up in the System Log as admin activity.
 
@@ -73,42 +72,13 @@ Elastic renames Okta's fields, so you'll need a [pipeline](/docs/data-quality/fi
 
 One search on `authenticationContext.externalSessionId` returns each action a hijacked admin session took, as they all carry the same value. It's the field you'll want first in an incident.
 
-## Hardening controls and their events
+## Hardening the tenant
 
-Turning an Okta control off writes the event type listed beside it. The controls come from Okta's own guidance and ASD's Blueprint.
-
-| Control | Event types that show it weakened |
-| --- | --- |
-| Phishing-resistant authenticators (FastPass, FIDO2) for admins, as ASD's Blueprint requires for privileged users | `security.authenticator.lifecycle.deactivate`, `system.mfa.factor.deactivate`, `user.mfa.factor.deactivate` |
-| Authentication and session policies | `policy.lifecycle.update`, `.deactivate`, `.delete`, and the same three for `policy.rule` |
-| Network zones that block anonymisers | `zone.update`, `zone.deactivate`, `zone.delete` |
-| Few super admins, custom roles for the rest | `user.account.privilege.grant`, `group.privilege.grant`, `iam.resourceset.bindings.add` |
-| No inbound federation you didn't set up | `system.idp.lifecycle.create`, `system.idp.lifecycle.update` |
-| No unscoped API tokens | `system.api_token.create` |
-| ThreatInsight and password attack protection | `security.attack_protection.settings.update` |
-| Logs leaving the tenant | `system.log_stream.lifecycle.deactivate`, `.delete`, `event_hook.deactivated`, `event_hook.deleted` |
-
-Admin session binding ends an admin console session when requests arrive from a different AS number, which stops a replayed HAR file token. Okta's support guidance suggests watching `user.session.access_admin_app` for admin console sign-ins from unexpected places.
-
-## Hardening guides
-
-Start from the Okta IDaaS STIG even if you don't work for the US government. Okta wrote it with DISA, each check names the Admin Console setting it tests, and version 1.1 added network and non-human identity checks. Run HealthInsight next to see which of those your tenant fails today.
+Each control you turn on in Okta writes its own event when it blocks something, and another when an admin turns it off. The order to do them in, the exact settings and those events have their own page.
 
 <Cards>
-<Card title="DISA: Okta IDaaS STIG" icon="shield" href="https://www.stigviewer.com/stigs/okta_identity_as_a_service_idaas">The checklist Okta and DISA published in 2025. Read the high-severity findings first, then the session and lockout checks.</Card>
-<Card title="Okta Security: STIG update for non-human identities" icon="shield" href="https://sec.okta.com/articles/2026/02/okta-STIG-hardening-nhi/">Okta's notes on the STIG revision. Read the API token and service app sections, as those are the credentials attackers reuse after a breach.</Card>
-<Card title="Okta Help: HealthInsight tasks" icon="shield" href="https://help.okta.com/oie/en-us/Content/topics/security/healthinsight/healthinsight-security-task-recomendations.htm">The settings Okta audits under Security, HealthInsight, each rated for security and end-user impact. Start with the tasks that change sign-on policy.</Card>
-<Card title="Okta Security: Protecting admin sessions" icon="shield" href="https://sec.okta.com/protectingadminsessions">Okta's own guide for admin accounts after the 2023 support breach. Read the admin session binding and protected actions sections.</Card>
-<Card title="CISA: Phishing-resistant MFA" icon="shield" href="https://cisa.gov/sites/default/files/publications/fact-sheet-implementing-phishing-resistant-mfa-508c.pdf">The 2022 fact sheet on FIDO and PKI authenticators. Read the section on which accounts to move first.</Card>
+<Card href="/docs/sources/okta-hardening">Settings to turn on, and the events that show them working or weakened.</Card>
 </Cards>
-
-Settings the table above doesn't cover:
-
-- Set "Maximum app session idle time" to 15 minutes on the Okta Admin Console app's Sign On tab, as [STIG finding V-273187](https://www.stigviewer.com/stigs/okta_identity_as_a_service_idaas/2025-11-19/finding/V-273187) requires. A stolen admin cookie is then useful for a shorter window.
-- Lock accounts after three failed sign-ins in 15 minutes in the password policy, per the [Okta IDaaS STIG checks](https://cyber.trackr.live/stig/Okta_Identity_as_a_Service_%28IDaaS%29/1/1). Each lock writes `user.account.lock`, which gives a spray rule a second signal.
-- Turn on admin email notifications for protected actions under Settings, Account, so a second admin hears about a super admin grant. The [protected actions help page](https://help.okta.com/en-us/Content/Topics/security/admin-console-protected-actions.htm) lists which changes count.
-- Enable number matching for Okta Verify push for users who can't move to FastPass or FIDO2 yet. CISA treats it as the interim step in its [number matching guidance](https://cisa.gov/news-events/alerts/2022/10/31/cisa-releases-guidance-phishing-resistant-and-numbers-matching).
-- If you license Identity Threat Protection, set an entity risk policy that ends sessions in Universal Logout apps when a user's risk turns high. The [ITP overview](https://help.okta.com/oie/en-us/Content/topics/itp/overview.htm) links the policy and Universal Logout setup pages.
 
 ## Common rule failures
 

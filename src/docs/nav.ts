@@ -141,6 +141,7 @@ export const NAV: NavGroup[] = [
       "sources/linux-macos",
       "sources/servers",
       "sources/okta",
+      "sources/okta-hardening",
       "sources/entra-id",
       "sources/microsoft-365",
       "sources/google-workspace",
