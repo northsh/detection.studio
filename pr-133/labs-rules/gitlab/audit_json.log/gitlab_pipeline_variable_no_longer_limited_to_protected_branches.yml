@@ -1,0 +1,30 @@
+title: GitLab Pipeline Variable No Longer Limited to Protected Branches
+id: d888fe99-7308-4af4-9190-9295c699a769
+status: experimental
+description: Detects a pipeline variable that lost its protection, so that jobs of any branch can read it. Intruders who can only push to an ordinary branch do this to get hold of deployment passwords.
+references:
+- https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Threat%20Detections/ci_variable_protection_disabled.md
+- https://docs.gitlab.com/user/compliance/audit_event_types/
+- https://attack.mitre.org/techniques/T1552/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.credential-access
+- attack.defense-impairment
+- attack.t1552
+- attack.t1685
+logsource:
+  product: gitlab
+  service: audit_json.log
+detection:
+  selection:
+    event_name:
+    - ci_variable_updated
+    - ci_group_variable_updated
+    - ci_instance_variable_updated
+    change: variable protection
+    to: 'false'
+  condition: selection
+falsepositives:
+- Developers who need a harmless variable in all branches
+level: medium
