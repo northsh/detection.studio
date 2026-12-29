@@ -14,15 +14,22 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **Don't publish attacker IPs you haven't verified.** Use the documentation ranges instead: 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24, with example.com and contoso-style names.
 - **Long-running subagents frustrated the user** (one ran for an hour on one page). Give each agent a word budget and a time limit, and have it hand back what it has. Verify live blocks once, at the end, not after every edit.
 
+## How we work
+
+The user, 2026-12-29: "Change how we work, in every session."
+
+- **Before a task**, answer in three lines: what you think the goal is, whether this is the best way to reach it given what you know, and what you would do instead. If you disagree, say so before you build. The manager answers the objection and does not repeat the order.
+- **At each milestone**, ask whether it is still worth doing. If not, stop and say why.
+- **Reports to the user come only from the manager session.** Other sessions write to the manager. They answer when the user writes to them directly, and a permission only the user can give is asked where it is needed.
+- **The board** has one format: `Session | Doing now | On track? | Needs me?`, at most eight words per cell. "On track" is yes, no or unsure, and rests on something the manager checked, not on what the session said. Under it: one line on what changed course and why, and at most three decisions, each answerable with yes or no.
+- **When:** the user asks, something needs them, or once at the end of the day. Nothing for small steps.
+
 ## Talking to the user
 
-The user reads updates on a phone, between other things. The same rules hold in detection.studio and Labs.
+The user reads on a phone, between other things. The same rules hold in detection.studio and Labs.
 
 - Use plain, everyday words and short sentences. Say what happened and what it means for them.
-- For a status, use one table: a row per area, a one-word status, a short summary, the decision needed. Say what each area waits on, such as "macOS is waiting on your Mac to be available".
-- Put all open decisions in that table, each with your advice. Don't ask for them one message at a time.
 - Leave out pull request numbers, commit ids, test counts and internal terms unless the user asks. Say what a thing is instead.
-- Write only when something changed, a result is in or a decision is needed.
 - Reports to other sessions and pages in the repository can hold the full detail.
 
 ## The app
@@ -257,6 +264,8 @@ Keep this list current. When something ships, take it out of here and add a line
 - **Windows versions per rule (2026-12-29, later, low priority).** The user: "point out which Sigma rules will break at which matrix version in Detection Studio [...] this Sigma rule will only work for this version and above. And maybe point to a Windows article as to why". Needs recordings on several versions of Windows and Windows Server first.
 - **Linux applications (2026-12-29).** The user: "looking at applications is going to be a massive win", naming Keycloak, Teleport, Artifactory and kernel module abuse, "50 to 60 applications". Labs ranks and tests them first, in its own session. Handbook pages follow for the few that teach something general, such as a service account that starts a shell. First candidate, once a real machine confirms it: Node writes files through io_uring, which auditd watches and syscall rules don't record. No page mentions io_uring yet.
 - **A homepage for north.sh Labs (2026-12-29).** The user: "why does this exist and who is it for", "we can tell you whether a signal will work on Windows Server 2022 and if not, why", "submit your own tests to be run on our infrastructure and donate here", "remain open source", no sign-up. A private draft comes first. It goes live when the user says so. The page lives in the Labs repository and is served by Bunny at labs.north.sh, from a storage zone of its own, as `bunny-prune.mjs` would delete it from this site's (the user: "we can host it on Bunny CDN", "Doesn't necessarily need to be GitHub pages"). It is basic, uses this site's theme and shadcn-vue components, and has no converter on it. Everything else that is public goes on detection.studio (the user: "all the public pages are going to be posted on that website").
+- **New-file menu (2026-12-29).** The user, on the "+" menu of the file list: the four correlation and four standard rules "are very minimal templates compared to the kind of complex that we want to invoke", "maybe we can have a search button here to encourage people to load from browser and have a pop-up front of the browser, or maybe just like an inline search", "very basic and very host and Windows specific", "make them a little bit denser on the UI". Wanted: an inline search over the rule browser that loads a rule on the spot, richer templates beyond Windows hosts (cloud, identity, network, Linux), and a denser menu.
+- **Labs replay like Sentry (2026-12-29).** The user: "improve the labs page a lot with info", "a matrix showing the details of the conditions under which the lab was run. For example, did it have Sysmon? Can they inspect the Sysmon configuration", "a lot of iconography", and the same test "across various different Windows servers": recorded on one, "should also work across these other ones, but we haven't yet validated them", or for desktop versions only. Mark a version as recorded or not validated. Say that a test should work there only with a source for it.
 - **Labs data on a schedule (2026-12-29).** The user: "keep maybe scheduled workflow to keep the videos and labs and rules up to date periodically". Daily, without an AI in it. Proposed: the workflow runs in the private Labs repository, because the logs here are public and a stopped import prints its find, and pushes the result here with a key the user creates. The first import by hand is done (2026-12-29). The workflow is drafted for Labs and waits for the user's yes and key. Films: Linux ones first, from a Bunny zone of their own, with captions from the commands typed. Exit code 124 is allowed only for a film somebody looked at. 596 films of tests on this site ended well, 84 MB in all. The "Studio" session has it.
 - **PostgreSQL and TimescaleDB as a Studio target (0bb):** RSigma converts Sigma to both, and its converter might compile to WASM. Untested, and the user has not asked for it yet.
 - **Page review (0l, 0f):** every technique and Advanced page was reread between 2026-12-26 and 2026-12-28 for claims that are wrong, repeated or useless to a senior engineer. The eleven platform guides followed on 2026-12-28. Their open claims are in `UNVERIFIED.md`.
