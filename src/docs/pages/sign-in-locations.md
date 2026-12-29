@@ -371,8 +371,6 @@ Identity providers score location with history you don't have, so collect their 
 | `newCountry` | Activity comes from a place the user hasn't been before |
 | `anomalousToken` | A token has an odd lifetime or arrives from an unfamiliar place |
 
-SigmaHQ's [impossible travel rule](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/identity_protection/azure_identity_protection_impossible_travel.yml) matches `impossibleTravel`. Compare that value with your own risk log before you deploy it.
-
 ## Triage
 
 1. Check whether the second address belongs to your VPN, web gateway or a hosting provider.
