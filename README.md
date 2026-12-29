@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/images/logo.png" [alt="detection.studio](https://detection.studio/ Logo" width="120" height="120">
+  <img src="src/images/logo.png" alt="detection.studio logo" width="120" height="120">
 </p>
 
 <h1 align="center">detection.studio</h1>
@@ -21,6 +21,13 @@
   <a href="https://detection.studio"><strong>detection.studio</strong></a>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/images/studio-dark.png">
+    <img src=".github/images/studio-light.png" alt="The Studio with a Sigma rule, its Splunk query, the test events it matched and the inspector">
+  </picture>
+</p>
+
 ## About
 
 [detection.studio](https://detection.studio/) is a privacy-focused tool for security professionals to convert Sigma detection rules to SIEM-specific languages (like Splunk SPL, Elasticsearch ES|QL, Grafana Loki etc.) entirely in the browser. No server processing means your sensitive detection rules never leave your device.
@@ -37,7 +44,7 @@
 
 ## Build & Deploy Locally
 
-[If you want to run detection.studio](https://detection.studio/) locally, you can follow these steps:
+To run detection.studio locally, follow these steps:
 
 ### Installation
 

@@ -5,7 +5,7 @@
  *   <Screenshot src="/images/docs/clickfix/lure.png" alt="..." caption="..." />
  *
  * `src` is a path under public/, written from the site root; the base path is
- * added here. A click opens the image in a lightbox (DocsPageEnhancements). Images rendered from the HTML mock-ups in docs-assets/screens are
+ * added here. A click opens the image in a lightbox (DocsPageEnhancements). Images rendered from the HTML mock-ups in scripts/screens are
  * illustrations, so their caption starts with "Illustration" unless `capture`
  * is set for a real screen capture.
  */

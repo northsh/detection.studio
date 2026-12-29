@@ -62,7 +62,7 @@ if (import.meta.main) {
   const github = args.includes("--github");
   const showScores = args.includes("--scores");
   const only = args.filter((a) => !a.startsWith("--"));
-  const toml = readFileSync(join(ROOT, "dslop.toml"), "utf8");
+  const toml = readFileSync(join(ROOT, "scripts/dslop.toml"), "utf8");
   const floors = metricFloors(toml);
   // Run the metrics with an unreachable floor so dslop reports every page's score,
   // then compare against dslop.toml's floors here.
@@ -112,7 +112,7 @@ if (import.meta.main) {
     if (pattern) {
       const [, path, row, col, rule] = pattern;
       findings++;
-      report(rel(path), row, col, rule, `dslop flags this as ${rule} (see dslop.toml)`);
+      report(rel(path), row, col, rule, `dslop flags this as ${rule} (see scripts/dslop.toml)`);
       continue;
     }
     const metric = /^\s*(\S+\.md)\s+([a-z-]+)=(-?[0-9.]+)/.exec(line);
@@ -128,7 +128,7 @@ if (import.meta.main) {
         "1",
         "1",
         name,
-        `${name} is ${score.toFixed(2)}, below the floor of ${floor} in dslop.toml. Vary sentence length within paragraphs, and keep each term in the sections about it.`,
+        `${name} is ${score.toFixed(2)}, below the floor of ${floor} in scripts/dslop.toml. Vary sentence length within paragraphs, and keep each term in the sections about it.`,
       );
     }
   }
