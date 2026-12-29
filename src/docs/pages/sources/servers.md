@@ -1,7 +1,7 @@
 ---
 icon: platforms
 title: Server and network logs
-description: The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, vCenter events and Zeek DCE-RPC records.
+description: The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, Snowflake logins, vCenter events and Zeek DCE-RPC records.
 ---
 
 Each server or sensor on this page decides, through its own configuration, which requests leave a record. The Kubernetes API server writes no audit events until you give it a policy, Zeek needs a copy of the traffic, and PostgreSQL logs errors but not successful queries. ESXi and vCenter reach your SIEM through a [syslog relay](/docs/coverage/telemetry#syslog-and-appliances), which can lose events of its own.
@@ -53,6 +53,19 @@ A failed query is logged with its SQL text. `log_min_error_statement` defaults t
 `log_connections` is off by default too, though failed logins are still logged. The `state_code`, `statement` and `remote_host` keys belong to `jsonlog`. The default `stderr` prefix omits the client address.
 
 <RulesReading source="postgresql//postgresql" />
+
+## Snowflake login history
+
+| Property | Detail |
+| --- | --- |
+| Written when | A user, integration or service account tries to authenticate to the Snowflake account, whether or not it succeeds |
+| Written on | The `LOGIN_HISTORY` view in `SNOWFLAKE.ACCOUNT_USAGE`, which keeps a year |
+| Setting | On by default. The reader needs the `SNOWFLAKE.SECURITY_VIEWER` role, and each poll uses warehouse credits |
+| Volume | Low. One row per login, up to 2 hours late |
+
+`SECOND_AUTHENTICATION_FACTOR` is null for single sign-on, tokens and key pairs as well as for a bare password, so a rule on that column alone matches your integrations too, and `USER_NAME` is null when Snowflake can't match a failed attempt to a user.
+
+<RulesReading source="snowflake//login_history" />
 
 ## ESXi shell log
 
@@ -106,6 +119,7 @@ SMB3 encryption hides the call from Zeek. It parses only the outer transform hea
 - [nginx: ngx_http_log_module](https://nginx.org/en/docs/http/ngx_http_log_module.html)
 - [Apache: mod_log_config](https://httpd.apache.org/docs/2.4/mod/mod_log_config.html)
 - [PostgreSQL: Error reporting and logging](https://www.postgresql.org/docs/current/runtime-config-logging.html)
+- [Snowflake: LOGIN_HISTORY view](https://docs.snowflake.com/en/sql-reference/account-usage/login_history)
 - [Google Threat Intelligence Group: Defending vSphere from UNC3944](https://cloud.google.com/blog/topics/threat-intelligence/defending-vsphere-from-unc3944)
 - [VMware: vSphere 8 security configuration guide](https://github.com/vmware/vcf-security-and-compliance-guidelines/tree/main/security-configuration-hardening-guide/vsphere/8.0)
 - [Zeek: DCE-RPC script source](https://github.com/zeek/zeek/blob/master/scripts/base/protocols/dce-rpc/main.zeek)
