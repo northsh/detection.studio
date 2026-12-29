@@ -1,0 +1,2 @@
+import{hn as e}from"./app-DxzrOM4D.js";var t=e(`pause`,[[`rect`,{x:`14`,y:`3`,width:`5`,height:`18`,rx:`1`,key:`kaeet6`}],[`rect`,{x:`5`,y:`3`,width:`5`,height:`18`,rx:`1`,key:`1wsw3u`}]]);export{t};
+//# sourceMappingURL=pause-C9tgSF5R.js.map
