@@ -5,7 +5,6 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 ## Working with this user
 
 - **An interruption is not a cancellation.** When the user stops you mid-task, they are adding instructions. Keep everything they asked for on the backlog below and finish it, unless they explicitly say to drop something.
-- **Write to the user in plain, short language** (the user, 2026-12-29: "incredibly tough to read, very mentally challenging. You use more human language"). Say what happened and what you need from them, in a few everyday sentences. Leave out pull request numbers, commit ids, tables of test counts and lab terms unless they ask. Give one coherent picture by area of work, each with what it is waiting on, such as "macOS is waiting on your Mac to be available" (the user, the same day: "don't ask for one decision at a time. I would appreciate like a more coherent approach"). Use one table with a row per area, a one-word status, a short summary and the decision needed.
 - **Write every request down here** (see "Backlog") as soon as it arrives, so nothing is lost between sessions.
 - **Do not create pull requests.** Push directly to `main` (it deploys via `.github/workflows/deploy.yml`) and to the session branch you were given. The remote prints "Changes must be made through a pull request"; that is a bypassed warning, not a failure.
 - **Commit and push everything to `main`** while the site is in beta (the user's instruction, 2026-12-18), work in progress included, as well as to the session branch.
@@ -14,6 +13,17 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **Never commit `src/templates/__tests__/zzcases.integration.test.ts`.** It is a local scratch harness.
 - **Don't publish attacker IPs you haven't verified.** Use the documentation ranges instead: 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24, with example.com and contoso-style names.
 - **Long-running subagents frustrated the user** (one ran for an hour on one page). Give each agent a word budget and a time limit, and have it hand back what it has. Verify live blocks once, at the end, not after every edit.
+
+## Talking to the user
+
+The user reads updates on a phone, between other things. The same rules hold in detection.studio and Labs.
+
+- Use plain, everyday words and short sentences. Say what happened and what it means for them.
+- For a status, use one table: a row per area, a one-word status, a short summary, the decision needed. Say what each area waits on, such as "macOS is waiting on your Mac to be available".
+- Put all open decisions in that table, each with your advice. Don't ask for them one message at a time.
+- Leave out pull request numbers, commit ids, test counts and internal terms unless the user asks. Say what a thing is instead.
+- Write only when something changed, a result is in or a decision is needed.
+- Reports to other sessions and pages in the repository can hold the full detail.
 
 ## The app
 
