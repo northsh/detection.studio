@@ -43,7 +43,7 @@ import Pane from "@/components/workbench/Pane.vue";
 import MenuBar from "@/components/workbench/MenuBar.vue";
 import StatusBar from "@/components/workbench/StatusBar.vue";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { PhMagnifyingGlassPlus } from "@phosphor-icons/vue";
+import { PhDatabase, PhMagnifyingGlassPlus } from "@phosphor-icons/vue";
 import { provideProblems } from "@/composables/useProblems";
 import { useFileHistory } from "@/composables/useFileHistory";
 import DeletedFilesDialog from "@/components/DeletedFilesDialog.vue";
@@ -224,7 +224,13 @@ watch(
 );
 watch(revealRequest, (request) => request && (phonePane.value = "rule"));
 
-const uploadData = useDataUpload();
+const { open: uploadData } = useDataUpload();
+/** The empty Data pane, with the recordings that suit the rule. On a phone it is a tab */
+const choosingData = ref(false);
+function chooseData() {
+  choosingData.value = true;
+  setPane("data", true);
+}
 let uploading = false;
 function openDataUpload() {
   uploading = true;
@@ -234,7 +240,9 @@ function openDataUpload() {
 watch(
   () => workspaceStore.currentWorkspace?.dataStore()?.current_data_frame,
   (frame, before) => {
-    if (!frame || before) return;
+    if (!!frame === !!before) return;
+    choosingData.value = false;
+    if (!frame) return;
     workbench.open.data = true;
     // Not for data that came with the page or a workspace: the rule is read first
     if (uploading) phonePane.value = "data";
@@ -256,7 +264,7 @@ function toggleInspector() {
   else if (isWide.value) togglePane("inspector");
   else inspectorSheet.value = !inspectorSheet.value;
 }
-const dataOpen = computed(() => hasData.value && workbench.open.data);
+const dataOpen = computed(() => (hasData.value || choosingData.value) && workbench.open.data);
 /** Sizes before anybody drags: the editor and the tables get the most room */
 const rows = computed(() => {
   const share = { editor: 50, problems: workbench.open.problems ? 18 : 0, output: labOpen.value ? 45 : 24, data: dataOpen.value ? 34 : 0 };
@@ -337,6 +345,7 @@ useStudioCommands({
   share: openShareDialog,
   importLink: () => (importDialogOpen.value = true),
   uploadData: () => openDataUpload(),
+  chooseData,
   inspectorOpen: () => inspectorDocked.value || inspectorSheet.value,
   toggleInspector,
 });
@@ -516,10 +525,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
         </ResizablePanelGroup>
         <LabPanel v-if="labSeen" v-show="phonePane === 'lab'" />
         <DataView v-if="hasData" v-show="phonePane === 'data'" class="min-h-0 w-full flex-1" />
-        <div v-else-if="phonePane === 'data'" class="m-auto flex flex-col items-center gap-3 px-8 text-center text-sm text-muted-foreground">
-          <p>Upload events to see which ones the rule matches. They stay in the browser.</p>
-          <Button variant="outline" @click="openDataUpload()"><PlusIcon class="size-4" />Upload sample data</Button>
-        </div>
+        <DataView v-else-if="phonePane === 'data'" class="min-h-0 w-full flex-1" />
         <ProblemsPanel v-if="phonePane === 'problems'" />
         <Pane v-if="phonePane === 'inspector'" id="inspector" title="Inspector" :icon="PhMagnifyingGlassPlus"><Inspector /></Pane>
       </div>
@@ -543,18 +549,25 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
 
             <template v-if="dataOpen">
               <ResizableHandle id="data-gap" class="pane-gap" />
-              <ResizablePanel id="data-row" :order="4" :default-size="rows.data" :min-size="10" class="min-h-0"><DataView /></ResizablePanel>
+              <ResizablePanel id="data-row" :order="4" :default-size="rows.data" :min-size="10" class="min-h-0"
+                ><DataView @close="choosingData = false"
+              /></ResizablePanel>
             </template>
             <!-- Without data there is nothing to show, so its pane is one line -->
-            <button
-              v-else-if="!hasData"
-              type="button"
-              class="mt-1 flex h-7 shrink-0 items-center justify-center gap-2 rounded-sm bg-(--pane-bar) text-xs text-muted-foreground hover:bg-(--pane-bar-active) hover:text-foreground"
-              data-test-id="upload-data"
-              @click="openDataUpload()"
-            >
-              <PlusIcon class="size-3.5" />Upload sample data
-            </button>
+            <div v-else-if="!hasData" class="mt-1 flex h-7 shrink-0 gap-px text-xs text-muted-foreground" data-test-id="upload-data">
+              <button
+                v-for="[label, icon, act] in [
+                  ['Upload sample data', PlusIcon, openDataUpload],
+                  ['Use an attack recording', PhDatabase, chooseData],
+                ] as const"
+                :key="label"
+                type="button"
+                class="flex flex-1 items-center justify-center gap-2 bg-(--pane-bar) first:rounded-l-sm last:rounded-r-sm hover:bg-(--pane-bar-active) hover:text-foreground"
+                @click="act()"
+              >
+                <component :is="icon" class="size-3.5" />{{ label }}
+              </button>
+            </div>
           </ResizablePanelGroup>
         </ResizablePanel>
 

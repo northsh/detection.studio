@@ -146,6 +146,8 @@ level: high
 
 A hit in the web log tells you someone tried, and you need other logs to see whether it worked. The process side shows that only if the app shelled out, and the cloud side shows it once the keys are used elsewhere. The encodings come from Elastic's [web server SSRF rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml), which lists more, including octal and IPv4-mapped IPv6.
 
+Don't limit the web log rule to status 200. Mandiant reproduced the Adminer SSRF (CVE-2021-21311) that UNC2903 used, and the [access log](https://cloud.google.com/blog/topics/threat-intelligence/cloud-metadata-abuse-unc2903) recorded a 302 redirect or a 403 although the attack had worked.
+
 IMDSv2 blocks the classic SSRF, because the token needs a `PUT` and IMDSv2 rejects token requests carrying `X-Forwarded-For`, as [Hacking the Cloud](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md) explains. Its default hop limit of 1 also keeps containers on bridge networking away from the service, though Amazon Linux 2023 images raise the limit to 2. It does nothing against an attacker who already runs code on the instance, so keep the process rule above.
 
 An attacker often spends stolen instance credentials on something that lasts longer than the session token.
@@ -196,3 +198,5 @@ Both public rules for this technique read CloudTrail.
 - [Datadog Security Labs: From detection to enforcement, migrating from IMDSv1 to IMDSv2](https://securitylabs.datadoghq.com/articles/from_detection_to_enforcement_migrating_from_imdsv1_to_imdsv2/)
 - [Hacking the Cloud: Bypass credential exfiltration detection](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/avoiding-detection/steal-keys-undetected.md)
 - [Hacking the Cloud: Introduction to the instance metadata service](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md)
+- [Mandiant: Old Services, New Tricks, Cloud Metadata Abuse by UNC2903](https://cloud.google.com/blog/topics/threat-intelligence/cloud-metadata-abuse-unc2903)
+- [Wiz: IMDS Abused, Hunting Rare Behaviors to Uncover Exploits](https://www.wiz.io/blog/imds-anomaly-hunting-zero-day)

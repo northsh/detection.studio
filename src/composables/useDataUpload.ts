@@ -1,15 +1,16 @@
+import { ref } from "vue";
 import { useFileDialog } from "@vueuse/core";
 import { toast } from "vue-sonner";
-import { EVTX_ERROR_MESSAGE, handleDataFile } from "@/lib/dataFileHandler";
+import { handleDataFile } from "@/lib/dataFileHandler";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 
 /**
  * The file dialog that loads sample events into the current workspace. The
- * evaluator tells JSON, NDJSON and CSV apart from the contents. `.evtx` can be
- * picked so that it gets an answer instead of a greyed-out file.
+ * evaluator tells JSON, NDJSON and CSV apart from the contents.
  */
 export function useDataUpload() {
   const workspace = useWorkspaceStore();
+  const reading = ref(false);
   const { open, onChange } = useFileDialog({
     accept: "application/json,.json,.ndjson,.jsonl,text/csv,.csv,application/x-evtx,.evtx",
     directory: false,
@@ -18,10 +19,18 @@ export function useDataUpload() {
   });
   onChange(async (files: FileList | null) => {
     if (!files?.length) return;
+    // Reading a large event log takes seconds: the events belong to the workspace they were picked in
     const data = workspace.currentWorkspace?.dataStore();
-    const content = await handleDataFile(files[0]);
-    if (content === null) toast.error("The file was not loaded", { description: EVTX_ERROR_MESSAGE });
-    else data?.setCurrentDataFrame(content);
+    reading.value = true;
+    try {
+      const { text, unreadable } = await handleDataFile(files[0]);
+      data?.setCurrentDataFrame(text);
+      if (unreadable) toast.warning(`${unreadable.toLocaleString("en")} damaged ${unreadable === 1 ? "record was" : "records were"} left out`);
+    } catch (e) {
+      toast.error("The file was not loaded", { description: e instanceof Error ? e.message : String(e) });
+    } finally {
+      reading.value = false;
+    }
   });
-  return open;
+  return { open, reading };
 }

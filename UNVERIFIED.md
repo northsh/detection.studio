@@ -447,3 +447,15 @@ Files: splunk/index.md, elastic/index.md
 
 - ElastAlert 2 maintainers calling instances independent, and two Helm replicas alerting twice (search summaries of jertel/elastalert2 discussions 938 and 451, which GitHub access here refuses). The retry behaviour is confirmed from `send_pending_alerts` in elastalert.py.
 - The Splunk `props.conf`, `transforms.conf` and `alert_actions.conf` examples follow Splunk's specifications and guides but have not been loaded into a Splunk server. The Elastic `finish.jq` output matches Kibana's rule schema but has not been imported into Kibana.
+
+## RSigma guide and Aurora Linux section (2026-12-28)
+
+Files: rsigma.md, sources/linux-macos.md
+
+- RSigma behind a real shipper (Alloy, Vector, Fluent Bit over OTLP), the systemd unit and the container image: from the project's docs. The daemon was tested with events posted over HTTP, and webhooks against a local listener.
+- Webhook retries (three by default) and drops on a full queue: from the project's docs.
+- Aurora Linux: rule loading was tested with `--dry-run`. The events it records, the DNS limits, the BTF failure and what `--tamper-protection enforce` blocks come from its docs, as the agent was not run on a host.
+
+## References from pull request 128 (2026-12-28)
+
+- identity-grouping: that CloudTrail records anonymous `GetObject` and `ListObjects` calls only with S3 data events turned on rests on memory (docs.aws.amazon.com was blocked). The `AWSAccount` and `anonymous` values come from the Datadog post.

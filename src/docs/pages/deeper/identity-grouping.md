@@ -232,6 +232,8 @@ Read the alert's access key prefix first. AWS documents `AKIA` as the prefix of 
 
 Attackers without agent tooling spread one key across addresses too. In Datadog's [attacker doth persist too much](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/) case, a leaked `AKIA` key in an organization management account was used from five distinct IP addresses within 150 minutes, and the attacker then built persistence in Identity Center and Lambda. A per-identity count of distinct `sourceIPAddress` values over that window groups those five addresses under one ARN, where a per-IP count splits them into five sources.
 
+Anonymous S3 reads carry no ARN to group on. Each session in Datadog's [ARTEX sightings](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/) opened with unauthenticated `GetObject` and `ListObjects` calls, which CloudTrail records with a `userIdentity.type` of `AWSAccount` and an `accountId` of `anonymous`. Group those by bucket and source address, and turn on S3 data events for the buckets, or CloudTrail won't record them.
+
 ## Testing the rule
 
 Run the ten read-only calls below within five minutes, from a role that isn't in your filter file. Each has a different `eventName`.
@@ -272,3 +274,4 @@ The public rules below match single events. None of them counts enumeration per 
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
 - [Datadog Security Labs: The attacker doth persist too much, methinks](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/)
 - [AWS: IAM unique ID prefixes](https://github.com/awsdocs/iam-user-guide/blob/main/doc_source/reference_identifiers.md)
+- [Datadog Security Labs: On the hunt for ARTEX, understanding agentic attacks in AWS environments](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/)

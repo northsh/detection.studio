@@ -183,3 +183,4 @@ The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the c
 - [Microsoft: Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon)
 - [Microsoft: DeviceFileCertificateInfo table](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicefilecertificateinfo-table)
 - [ATT&CK T1574.001: DLL](https://attack.mitre.org/techniques/T1574/001/)
+- [Elastic Security Labs: Hunting for Suspicious Windows Libraries for Execution and Defense Evasion](https://www.elastic.co/security-labs/blog/Hunting-for-Suspicious-Windows-Libraries-for-Execution-and-Evasion)

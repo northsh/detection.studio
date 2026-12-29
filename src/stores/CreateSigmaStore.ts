@@ -1,3 +1,4 @@
+import { flattenWindowsJson } from "@/lib/windowsEvents";
 import { defineStore, type StoreDefinition } from "pinia";
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { computedAsync, useOnline } from "@vueuse/core";
@@ -131,7 +132,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         }
 
         if (!started.value) return;
-        const rsigmaEvaluator = getEvaluator();
+        getEvaluator();
         if (!evaluatorReady.value) {
           search_error.value = "rsigma engine is still loading...";
           return;
@@ -141,7 +142,6 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         search_error.value = "";
 
         try {
-          const pipelines = pipeline_files.value;
           if (/^correlation:/m.test(ruleYaml)) {
             const result = await evaluateCorrelation(ruleYaml, eventsJson);
             if (isStale()) return;
@@ -150,35 +150,9 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
             if (result.error) search_error.value = result.error;
             return;
           }
-          let result = await rsigmaEvaluator.evaluate(
-            ruleYaml,
-            eventsJson,
-            pipelines.map((f) => f.content),
-            filter_yamls.value,
-          );
-          if (isStale()) return;
-
-          // rsigma supports fewer pipeline features than pySigma. Rather than
-          // failing the whole evaluation, find the pipelines it rejects and
-          // evaluate without them.
-          const skipped: { name: string; error: string }[] = [];
-          if (result.error && pipelines.length && /pipeline/i.test(result.error)) {
-            const ruleAlone = await rsigmaEvaluator.evaluate(ruleYaml, "[{}]", [], []);
-            if (isStale()) return;
-            if (!ruleAlone.error) {
-              const usable: string[] = [];
-              for (const file of pipelines) {
-                const probe = await rsigmaEvaluator.evaluate(ruleYaml, "[{}]", [file.content], []);
-                if (isStale()) return;
-                if (probe.error) skipped.push({ name: file.name, error: probe.error });
-                else usable.push(file.content);
-              }
-              if (skipped.length) {
-                result = await rsigmaEvaluator.evaluate(ruleYaml, eventsJson, usable, filter_yamls.value);
-                if (isStale()) return;
-              }
-            }
-          }
+          const answer = await evaluateRule(ruleYaml, eventsJson, isStale);
+          if (!answer) return;
+          const { result, skipped } = answer;
           unsupported_pipelines.value = skipped;
           search_results.value = result;
           if (result.error) {
@@ -191,6 +165,44 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         } finally {
           if (!isStale()) is_searching.value = false;
         }
+      }
+
+      /**
+       * A detection rule on some events, with the workspace's pipelines and
+       * filters. rsigma supports fewer pipeline features than pySigma: rather
+       * than failing the whole evaluation, find the pipelines it rejects and
+       * evaluate without them. Null once `isStale`.
+       */
+      async function evaluateRule(ruleYaml: string, eventsJson: string, isStale: () => boolean = () => false) {
+        const evaluator = getEvaluator();
+        const pipelines = pipeline_files.value;
+        const filters = filter_yamls.value;
+        const skipped: { name: string; error: string }[] = [];
+        let result = await evaluator.evaluate(
+          ruleYaml,
+          eventsJson,
+          pipelines.map((f) => f.content),
+          filters,
+        );
+        if (isStale()) return null;
+        if (result.error && pipelines.length && /pipeline/i.test(result.error)) {
+          const ruleAlone = await evaluator.evaluate(ruleYaml, "[{}]", [], []);
+          if (isStale()) return null;
+          if (!ruleAlone.error) {
+            const usable: string[] = [];
+            for (const file of pipelines) {
+              const probe = await evaluator.evaluate(ruleYaml, "[{}]", [file.content], []);
+              if (isStale()) return null;
+              if (probe.error) skipped.push({ name: file.name, error: probe.error });
+              else usable.push(file.content);
+            }
+            if (skipped.length) {
+              result = await evaluator.evaluate(ruleYaml, eventsJson, usable, filters);
+              if (isStale()) return null;
+            }
+          }
+        }
+        return { result, skipped };
       }
 
       /**
@@ -277,159 +289,6 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         return match ? match[1].trim() : null;
       }
 
-      /**
-       * Flatten a Windows Event XML-to-JSON structure into a flat object
-       * suitable for Sigma rule evaluation.
-       *
-       * Input shape (from EVTX-to-JSON converters):
-       *   { "Event": { "System": { ... }, "EventData": { ... } } }
-       *
-       * Output: flat object with EventData fields + key System fields hoisted
-       * to the top level, matching what Sigma rules expect.
-       */
-      function flattenWindowsEvent(event: any): any {
-        if (!event || typeof event !== "object") return event;
-
-        // Not a Windows Event structure -- return as-is
-        const evt = event.Event ?? event;
-        if (!evt || typeof evt !== "object") return event;
-        const system = evt.System;
-        const eventData = evt.EventData;
-        if (!system && !eventData) return event;
-
-        const flat: Record<string, any> = {};
-
-        // Hoist EventData fields to top level
-        if (eventData && typeof eventData === "object") {
-          for (const [key, value] of Object.entries(eventData)) {
-            flat[key] = value;
-          }
-        }
-
-        // Hoist key System fields
-        if (system && typeof system === "object") {
-          if (system.EventID != null) flat.EventID = system.EventID;
-          if (system.Channel != null) flat.Channel = system.Channel;
-          if (system.Computer != null) flat.Computer = system.Computer;
-          if (system.Level != null) flat.Level = system.Level;
-          if (system.Task != null) flat.Task = system.Task;
-          if (system.Opcode != null) flat.Opcode = system.Opcode;
-          if (system.Keywords != null) flat.Keywords = system.Keywords;
-          if (system.EventRecordID != null) flat.EventRecordID = system.EventRecordID;
-
-          // Provider name
-          const providerName = system.Provider?.["#attributes"]?.Name ?? system.Provider?.Name;
-          if (providerName) flat.Provider_Name = providerName;
-
-          // TimeCreated
-          const systemTime = system.TimeCreated?.["#attributes"]?.SystemTime ?? system.TimeCreated?.SystemTime;
-          if (systemTime && !flat.UtcTime) flat.SystemTime = systemTime;
-
-          // Security UserID
-          const userId = system.Security?.["#attributes"]?.UserID ?? system.Security?.UserID;
-          if (userId) flat.SecurityUserID = userId;
-
-          // Execution ProcessID / ThreadID
-          const procId = system.Execution?.["#attributes"]?.ProcessID ?? system.Execution?.ProcessID;
-          const threadId = system.Execution?.["#attributes"]?.ThreadID ?? system.Execution?.ThreadID;
-          if (procId != null) flat.ExecutionProcessID = procId;
-          if (threadId != null) flat.ExecutionThreadID = threadId;
-        }
-
-        return flat;
-      }
-
-      /**
-       * Split concatenated JSON text into individual JSON strings.
-       * Handles: single object, JSON array, NDJSON, and concatenated
-       * pretty-printed JSON (e.g. `{ ... }\n{ ... }`).
-       */
-      function splitJsonObjects(text: string): string[] {
-        // First, try parsing as a single valid JSON value
-        try {
-          const parsed = JSON.parse(text);
-          if (Array.isArray(parsed)) return parsed.map((o) => JSON.stringify(o));
-          return [JSON.stringify(parsed)];
-        } catch {
-          // Not a single valid JSON value
-        }
-
-        // Try NDJSON: if every non-empty line parses independently
-        const lines = text.split("\n").filter((l) => l.trim());
-        const ndjsonAttempt: string[] = [];
-        let isNdjson = true;
-        for (const line of lines) {
-          try {
-            JSON.parse(line);
-            ndjsonAttempt.push(line);
-          } catch {
-            isNdjson = false;
-            break;
-          }
-        }
-        if (isNdjson && ndjsonAttempt.length > 0) return ndjsonAttempt;
-
-        // Concatenated pretty-printed JSON: use brace-depth tracking to
-        // find boundaries between top-level objects.
-        const objects: string[] = [];
-        let depth = 0;
-        let start = -1;
-        let inString = false;
-        let escape = false;
-
-        for (let i = 0; i < text.length; i++) {
-          const ch = text[i];
-          if (escape) {
-            escape = false;
-            continue;
-          }
-          if (ch === "\\") {
-            if (inString) escape = true;
-            continue;
-          }
-          if (ch === '"') {
-            inString = !inString;
-            continue;
-          }
-          if (inString) continue;
-
-          if (ch === "{") {
-            if (depth === 0) start = i;
-            depth++;
-          } else if (ch === "}") {
-            depth--;
-            if (depth === 0 && start >= 0) {
-              objects.push(text.slice(start, i + 1));
-              start = -1;
-            }
-          }
-        }
-
-        return objects.length > 0 ? objects : [text];
-      }
-
-      /**
-       * Normalize validation JSON: parse, flatten nested Windows Event
-       * structures, and return NDJSON suitable for rsigma evaluation.
-       *
-       * Handles single objects, arrays, NDJSON, and concatenated
-       * pretty-printed JSON from SigmaHQ regression data.
-       */
-      function normalizeValidationJson(jsonText: string): string {
-        const jsonStrings = splitJsonObjects(jsonText);
-
-        return jsonStrings
-          .map((s) => {
-            try {
-              const obj = JSON.parse(s);
-              return JSON.stringify(flattenWindowsEvent(obj));
-            } catch {
-              return s;
-            }
-          })
-          .join("\n");
-      }
-
       const holdsOtherData = () => !!ownDataStore.current_data_frame && !ownDataStore.validation_metadata;
 
       async function fetchValidationData(ruleYaml: string) {
@@ -490,7 +349,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
           // Normalize: flatten nested Windows Event XML-to-JSON structures
           // so that fields like EventData.TargetObject become top-level,
           // matching what Sigma rules expect.
-          const normalizedData = normalizeValidationJson(jsonText);
+          const normalizedData = flattenWindowsJson(jsonText);
 
           // The rule may have changed while fetching: only load data for the
           // rule still being edited, into this workspace's data store.
@@ -517,6 +376,12 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         } finally {
           validation_loading.value = false;
         }
+      }
+
+      /** Loads the rule's own test events again after they were cleared */
+      function loadValidationData() {
+        lastValidationPath = "";
+        return fetchValidationData(file_content.value ?? "");
       }
 
       // Watch for rule content changes and auto-fetch validation data
@@ -832,6 +697,8 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         // SigmaHQ validation data state
         validation_loading,
         validation_error,
+        loadValidationData,
+        evaluateRule,
       };
     },
     {

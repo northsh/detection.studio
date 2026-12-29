@@ -1,12 +1,12 @@
 ---
 icon: stream
 title: Detection architectures
-description: Compare search-driven, schema-driven, endpoint-native, metric-driven and data lake platforms by where fields resolve, how rules run and how a converted rule fails.
+description: Compare search-driven, schema-driven, endpoint-native, metric-driven, data lake and stream-driven platforms by where fields resolve, how rules run and how a converted rule fails.
 ---
 
 A broken rule fails at conversion on some platforms, and on others it deploys and returns nothing. The difference comes from the stage where each platform resolves field names and the scheduler that runs the query.
 
-## Five architectures
+## Six architectures
 
 | Architecture | Platforms | Fields resolve at | A wrong field name |
 | --- | --- | --- | --- |
@@ -15,6 +15,7 @@ A broken rule fails at conversion on some platforms, and on others it deploys an
 | Endpoint-native | [Defender](/docs/defender), [CrowdStrike](/docs/crowdstrike), [SentinelOne](/docs/sentinelone) | The vendor's own event model | Refused, dropped or widened, by vendor |
 | Metric-driven | [Loki](/docs/loki) ruler, Grafana alerting | Query time, then counted | Counts zero, which looks healthy |
 | Data lake | [Athena, Databricks, ClickHouse](/docs/datalake), [SQLite](/docs/sqlite) | The table you point the query at | Query error, or no rows |
+| Stream-driven | [RSigma](/docs/rsigma) | The event as it arrives | Runs and matches nothing |
 
 <Flow title="Stage where each architecture resolves fields" :steps="[
   { label: 'Sensor', kind: 'service', sub: 'endpoint-native, the vendor event model', icon: 'defender', etl: ['extract'] },
@@ -75,6 +76,10 @@ The three SQL dialects treat case differently, and a plain equality on ClickHous
 <Cards>
 <Card href="/docs/sqlite">The first day of an incident, with a zip of exported logs and no SIEM.</Card>
 </Cards>
+
+### Stream-driven
+
+[RSigma](/docs/rsigma) holds the Sigma rules in memory and tests each event before it is stored, so there is no converted query, schedule or look-back. It can't search last week either, so the logs still need a home. By default it ignores `logsource`, and Windows rules fire on Linux events until you turn routing on.
 
 Enforcement points such as [Cloudflare WAF](/docs/edge/cloudflare) evaluate the same rule on each request, then block, challenge or log it.
 

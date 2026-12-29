@@ -228,3 +228,4 @@ Invoke-AtomicTest T1027 -TestGuids $guid -InputArgs $url
 - [PowerShell: about_Logging_Windows](https://github.com/MicrosoftDocs/PowerShell-Docs/blob/main/reference/7.5/Microsoft.PowerShell.Core/About/about_Logging_Windows.md)
 - [ATT&CK T1027: Obfuscated Files or Information](https://attack.mitre.org/techniques/T1027/)
 - [ATT&CK T1059.001: PowerShell](https://attack.mitre.org/techniques/T1059/001/)
+- [Unit 42: Pulling Back the Curtains on EncodedCommand PowerShell Attacks](https://unit42.paloaltonetworks.com/unit42-pulling-back-the-curtains-on-encodedcommand-powershell-attacks/)

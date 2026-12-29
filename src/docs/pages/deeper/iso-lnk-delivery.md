@@ -183,6 +183,8 @@ Images rarely arrive as plain attachments, so hunt for browser processes writing
 
 Shortcut metadata can tie campaigns together, so keep those fields and pivot on them if your mail gateway or sandbox parses them. Mandiant found that APT29's 2022 LNK files shared an icon location, machine ID and MAC address with some from its 2021 campaigns. Mandiant also notes that Explorer hides the `.lnk` extension even with "show file extensions" turned on, so a shortcut with a PDF icon fools users who check extensions.
 
+Collect `Microsoft-Windows-VHDMP-Operational` from workstations to get the time of the mount. The DFIR Report used event 12 in that channel to confirm that a user had mounted the IcedID image behind a [Quantum ransomware case](https://thedfirreport.com/2022/04/25/quantum-ransomware/).
+
 ## Testing with Atomic Red Team
 
 The [atomic test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) mounts an ISO and opens the shortcut inside, which runs `cmd.exe /c start rundll32 AllTheThingsx64.dll,#2` from the mounted drive. The mounted-drive rule should alert.
@@ -222,3 +224,5 @@ The image-open rule stays quiet, because the test mounts the image from PowerShe
 - [Mandiant: Tracking APT29 phishing campaigns](https://cloud.google.com/blog/topics/threat-intelligence/tracking-apt29-phishing-campaigns/)
 - [Microsoft: Breaking down NOBELIUM's latest early-stage toolset](https://www.microsoft.com/en-us/security/blog/2021/05/28/breaking-down-nobeliums-latest-early-stage-toolset/)
 - [Microsoft: Raspberry Robin worm and pre-ransomware activity](https://www.microsoft.com/en-us/security/blog/2022/10/27/raspberry-robin-worm-part-of-larger-ecosystem-facilitating-pre-ransomware-activity/)
+- [The DFIR Report: Quantum Ransomware](https://thedfirreport.com/2022/04/25/quantum-ransomware/)
+- [Red Canary: Mark-of-the-Web Bypass](https://redcanary.com/threat-detection-report/techniques/mark-of-the-web-bypass/)

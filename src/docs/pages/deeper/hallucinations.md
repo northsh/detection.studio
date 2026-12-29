@@ -172,6 +172,8 @@ Malware that asks a model for its next command produces different command lines 
 
 A file write rule on `%TEMP%\thinking_robot_log.txt` is a cheap way to catch PROMPTFLUX, which logs model responses there according to the same report. Later samples can change the name.
 
+Guessed AWS account IDs show up in CloudTrail. In an intrusion that [Sysdig](https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes) attributes to an LLM-assisted attacker, the `AssumeRole` calls included the accounts `123456789012` and `210987654321`, which were outside the victim's organization. Hunt for failed `AssumeRole` calls from your principals to account IDs you don't own.
+
 ## Testing the rules
 
 Try to log on with a made-up name, and give the domain controller's IP address instead of its name. The address makes Windows use NTLM and write event 4776.
@@ -205,3 +207,4 @@ Public rules for this tell are rare. The closest ones look for unknown account n
 - [PostgreSQL: jsonlog.c field names](https://github.com/postgres/postgres/blob/master/src/backend/utils/error/jsonlog.c)
 - [Debian sources: bash_command_not_found](https://sources.debian.org/src/command-not-found/23.04.0-3/bash_command_not_found)
 - [Google Threat Intelligence Group: Advances in threat actor usage of AI tools](https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools)
+- [Sysdig: AI-assisted cloud intrusion achieves admin access in 8 minutes](https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes)

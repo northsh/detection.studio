@@ -39,6 +39,7 @@ import elastic from "@/images/elasticsearch.svg?component";
 import grafana from "@/images/grafana.svg?component";
 import kql from "@/images/kql.svg?component";
 import sqlite from "@/images/sqlite.svg?component";
+import rsigma from "@/images/rsigma.svg?component";
 import sigma from "@/images/sigma.svg?component";
 import crowdstrike from "@/images/crowdstrike.svg?component";
 import secops from "@/images/secops.svg?component";
@@ -78,6 +79,7 @@ export const DOCS_ICONS: Record<string, DocsIcon> = {
   agent: { icon: PhRobot, tint: tile("teal") },
   loki: { icon: grafana, tint: tile("orange"), logo: true },
   sqlite: { icon: sqlite, tint: tile("sky"), logo: true },
+  rsigma: { icon: rsigma, tint: tile("orange"), logo: true },
   crowdstrike: { icon: crowdstrike, tint: tile("rose"), logo: true },
   secops: { icon: secops, tint: tile("blue"), logo: true },
   defender: { icon: kql, tint: tile("blue"), logo: true },

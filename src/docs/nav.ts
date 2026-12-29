@@ -126,7 +126,7 @@ export const NAV: NavGroup[] = [
     logos: true,
     icon: "hunt",
     accent: "#0ea5e9",
-    pages: ["secops", "crowdstrike", "sentinelone", "loki", "datalake", "sqlite", "edge/cloudflare"],
+    pages: ["secops", "crowdstrike", "sentinelone", "loki", "datalake", "sqlite", "rsigma", "edge/cloudflare"],
   },
   {
     title: "Log sources",

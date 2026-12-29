@@ -11,8 +11,8 @@ import { build } from "vite";
 import type { OfflineManifest } from "../../offline/manifest.ts";
 
 const PAGES = ["", "settings"];
-/** Not worth storing: the lab's Linux guest needs 234 MB of its own files, and Sentry needs a connection */
-const LEFT_OUT = /^(?:v86|libv86|xterm|LabPanel|sentryLazy)-/;
+/** Not worth storing: the lab's Linux guest needs 234 MB of its own files, Sentry needs a connection, and few readers open an EVTX file */
+const LEFT_OUT = /^(?:v86|libv86|xterm|LabPanel|sentryLazy|evtx|evtxWorker|evtx_wasm_bg)-/;
 /** Asked for by a fixed name */
 const NAMED = ["site.webmanifest", "favicon.ico", "images/logomark_light_64.webp", "images/logomark_dark_64.webp", "images/favicon/favicon-196x196.png"];
 /** Without one of these the Studio does not work, so a build where the search misses one must fail */
