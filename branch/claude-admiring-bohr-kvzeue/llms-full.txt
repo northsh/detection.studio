@@ -218,7 +218,11 @@ A rule that finds something new can show no match in the recordings, which hold 
 
 ## Sample data and evaluation
 
-Load events into the sample data panel to see which ones a rule matches. It takes JSON, NDJSON, JSONL and CSV. The format is detected from the content. Files with a UTF-16 byte order mark, which Windows PowerShell 5 writes with `Out-File`, are decoded correctly. EVTX files are refused with a message: convert them to JSON first with a tool such as EvtxECmd.
+Load events into the sample data panel to see which ones a rule matches. It takes EVTX, JSON, NDJSON, JSONL and CSV, and detects the format from the content. Files with a UTF-16 byte order mark, which Windows PowerShell 5 writes with `Out-File`, are decoded correctly.
+
+Fields under `Event.System` and `Event.EventData` in a Windows event log move to the top level, where Sigma rules read them. JSON written by `evtx_dump` is flattened the same way. A `4688` event keeps `NewProcessName`, so a rule that reads `Image` needs a [pipeline](https://detection.studio/docs/pipelines) that maps the two.
+
+Without a file of your own, pick a recording from [Labs](https://detection.studio/labs). The empty panel runs the rule on the recorded events of its log source and lists the attacks it matches first, then the other recordings in that log.
 
 Evaluation runs in the browser on [RSigma](https://detection.studio/docs/rsigma), compiled to WebAssembly, and shows records, matches and the match rate. A regex box filters the raw lines. Check two limits before you trust a result.
 
