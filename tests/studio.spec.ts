@@ -10,7 +10,7 @@ test.describe("Studio", () => {
 
   test("sample data: result tabs and the skipped-pipeline notice", async ({ page }) => {
     await open(page);
-    await newRule(page, /Process Creation/);
+    await newRule(page, /Blank rule/);
     await expectOutput(page, "suspicious_command");
 
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Upload events to match" }).click()]);

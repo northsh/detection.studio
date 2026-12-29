@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { RULE_TEMPLATES } from "@/templates/ruleTemplates";
 import { supportedSiems } from "@/types/SIEMs";
 import OfflineSettings from "@/components/OfflineSettings.vue";
 import { useSettingsStore, type Theme } from "@/stores/SettingsStore";
@@ -21,12 +22,7 @@ const defaultTemplate = ref(settingsStore.defaultTemplate);
 const theme = ref<Theme>(settingsStore.theme);
 
 // Templates options
-const templateOptions = [
-  { value: "process_creation", label: "Process Creation", description: "Detect process execution events" },
-  { value: "network_connection", label: "Network Connection", description: "Detect outbound network activity" },
-  { value: "registry_event", label: "Registry Event", description: "Detect registry key modifications" },
-  { value: "file_event", label: "File Event", description: "Detect file creation or changes" },
-];
+const templateOptions = RULE_TEMPLATES.filter((t) => t.type === "sigma").map((t) => ({ value: t.id, label: t.title, description: t.log }));
 
 // Theme options
 const themeOptions: { value: Theme; label: string }[] = [

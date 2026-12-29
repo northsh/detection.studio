@@ -6,8 +6,8 @@ import { open, newRule, selectSiem, expectOutput } from "./helpers";
 test.describe("Export", () => {
   test("converts every rule in the workspace and downloads the queries", async ({ page }) => {
     await open(page);
-    await newRule(page, /Process Creation/);
-    await newRule(page, /Network Connection/);
+    await newRule(page, /Blank rule/);
+    await newRule(page, /Network connection/);
     await selectSiem(page, /^Splunk/);
     await expectOutput(page, "=");
 

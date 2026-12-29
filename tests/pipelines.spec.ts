@@ -4,7 +4,7 @@ import { open, newRule, newPipeline, selectSiem, expectOutput } from "./helpers"
 test.describe("Pipelines", () => {
   test("the New menu creates a SIEM-specific pipeline example", async ({ page }) => {
     await open(page);
-    await newRule(page, /Process Creation/);
+    await newRule(page, /Blank rule/);
     await selectSiem(page, /^Splunk/);
     await newPipeline(page, "splunk-stats");
     await expect(page.getByText("splunk_stats_pipeline").first()).toBeVisible();

@@ -22,7 +22,7 @@ function go(navigate: (e: MouseEvent) => void, e: MouseEvent) {
         as-child
         :tooltip="link.label"
         :is-active="isExactActive"
-        class="font-medium text-muted-foreground hover:text-foreground data-[active=true]:text-foreground"
+        class="font-medium text-muted-foreground group-data-[collapsible=icon]:p-1.5! hover:text-foreground data-[active=true]:text-foreground"
       >
         <a :href="href" :data-test-id="link.to === '/docs' ? 'sidebar-docs' : undefined" @click="go(navigate, $event)">
           <IconTile :name="link.icon" size="sm" />
@@ -37,7 +37,7 @@ function go(navigate: (e: MouseEvent) => void, e: MouseEvent) {
       <SidebarMenuButton
         :is-active="isActive"
         tooltip="Settings"
-        class="font-medium text-muted-foreground hover:text-foreground data-[active=true]:text-foreground"
+        class="font-medium text-muted-foreground group-data-[collapsible=icon]:p-1.5! hover:text-foreground data-[active=true]:text-foreground"
         @click="go(navigate, $event)"
       >
         <span class="inline-flex size-5 shrink-0 items-center justify-center"><PhGearSix weight="duotone" class="size-3.5" /></span>

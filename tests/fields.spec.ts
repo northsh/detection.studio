@@ -40,7 +40,7 @@ test.describe("Field quick actions", () => {
 
   test("exclude a value: the filter opens with the value selected", async ({ page }) => {
     await open(page);
-    await newRule(page, /Process Creation/);
+    await newRule(page, /Blank rule/);
     await selectSiem(page, /^Splunk/);
     await expectOutput(page, "CommandLine=");
 
@@ -58,7 +58,7 @@ test.describe("Field quick actions", () => {
 
   test("rename a field a SIEM pipeline already renamed", async ({ page }) => {
     await open(page);
-    await newRule(page, /Process Creation/);
+    await newRule(page, /Blank rule/);
     await selectSiem(page, "ES | QL");
     await page.locator('[data-test-id="pipeline-selector"]:visible').click();
     await page.getByText("ECS Windows", { exact: true }).click();
