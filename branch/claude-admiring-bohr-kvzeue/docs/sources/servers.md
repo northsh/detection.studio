@@ -63,7 +63,7 @@ Rules that read it: [Hallucination tells](https://detection.studio/docs/deeper/h
 | Setting | On by default. The reader needs the `SNOWFLAKE.SECURITY_VIEWER` role, and each poll uses warehouse credits |
 | Volume | Low. One row per login, up to 2 hours late |
 
-`SECOND_AUTHENTICATION_FACTOR` is null for single sign-on, tokens and key pairs as well as for a bare password, so a rule on that column alone matches your integrations too, and `USER_NAME` is null when Snowflake can't match a failed attempt to a user.
+`SECOND_AUTHENTICATION_FACTOR` is null for any login without MFA, tokens and key pairs included, so a rule on that column alone matches your integrations too, and `USER_NAME` is null when Snowflake can't match a failed attempt to a user.
 
 Rules that read it: [Stolen Snowflake credentials](https://detection.studio/docs/deeper/snowflake-logins).
 

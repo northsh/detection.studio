@@ -60,7 +60,7 @@ Your collector has to flatten Workspace event parameters. Sigma can't match a va
 | `id.applicationName` | `data_stream.dataset` (`google_workspace.admin`) | Which Reports API application wrote it |
 | `actor.email` | `source.user.email` | The admin or user who did it |
 | `ipAddress` | `source.ip` | Where the request came from |
-| Parameter `ROLE_NAME` | `google_workspace.admin.role.name` | The role granted. `_SEED_ADMIN_ROLE` is super admin |
+| Parameter `ROLE_NAME` | `google_workspace.admin.role.name` | The role granted. `_SEED_ADMIN_ROLE` is super admin, a name to confirm in your own log |
 | Parameters `NEW_VALUE`, `OLD_VALUE` | `google_workspace.admin.new_value`, `.old_value` | The setting before and after |
 | Parameter `SETTING_NAME` | `google_workspace.admin.setting.name` | Which setting changed |
 
