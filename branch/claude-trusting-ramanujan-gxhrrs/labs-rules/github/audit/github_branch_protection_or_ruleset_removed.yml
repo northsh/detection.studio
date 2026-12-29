@@ -1,0 +1,33 @@
+title: GitHub Branch Protection or Ruleset Removed
+id: 70d2c853-988f-4579-85c2-07c0b214cfe0
+status: experimental
+description: "Detects the removal of a branch protection rule, or a repository ruleset being deleted or switched off. Intruders do this to push code to the main branch without review."
+references:
+    - https://socket.dev/blog/hardening-github-actions-against-insider-threats
+    - https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/github/defense_evasion_github_protected_branch_settings_changed
+    - https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+    - attack.defense-impairment
+    - attack.t1685
+logsource:
+    product: github
+    service: audit
+    definition: 'Requirements: The audit log streaming feature must be enabled to be able to receive such logs. You can enable following the documentation here: https://docs.github.com/en/enterprise-cloud@latest/admin/monitoring-activity-in-your-enterprise/reviewing-audit-logs-for-your-enterprise/streaming-the-audit-log-for-your-enterprise#setting-up-audit-log-streaming'
+detection:
+    selection_removed:
+        action:
+            - 'protected_branch.destroy'
+            - 'repository_ruleset.destroy'
+    selection_disabled:
+        action: 'repository_ruleset.update'
+        ruleset_enforcement:
+            - 'disabled'
+            - 'evaluate'  # only reports, blocks nothing
+        ruleset_old_enforcement: 'enabled'
+    condition: 1 of selection_*
+falsepositives:
+    - Administrators who replace old branch protections with rulesets
+    - Infrastructure as code that rebuilds the rules
+level: medium

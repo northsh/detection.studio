@@ -6,7 +6,7 @@ references:
 - https://asec.ahnlab.com/en/94552/
 - https://attack.mitre.org/techniques/T1505/005/
 - https://attack.mitre.org/techniques/T1021/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

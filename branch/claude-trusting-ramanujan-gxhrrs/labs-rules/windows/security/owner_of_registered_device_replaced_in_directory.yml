@@ -5,7 +5,7 @@ description: Detects the owner or user of an already registered device being tak
 references:
 - https://specterops.io/blog/2025/01/07/adfs-living-in-the-legacy-of-drs/
 - https://attack.mitre.org/techniques/T1098/005/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

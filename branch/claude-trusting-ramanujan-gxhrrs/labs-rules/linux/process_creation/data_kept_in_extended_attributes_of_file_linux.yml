@@ -5,7 +5,7 @@ description: Detects a long value being written into the extended attributes of 
   read out raw so that it can be piped on. A script kept there does not show in the content or the size of the file.
 references:
 - https://attack.mitre.org/techniques/T1564/014/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.stealth

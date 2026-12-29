@@ -5,7 +5,7 @@ description: Detects AWS calls whose client reports an operating system made for
 references:
 - https://www.fortinet.com/blog/threat-research/from-ci-cd-to-cloud-data-how-shai-hulud-persistence-leads-to-redshift-breach
 - https://attack.mitre.org/techniques/T1078/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.initial-access

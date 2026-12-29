@@ -6,7 +6,7 @@ description: Detects a graphical program started with a GTK module given as a fi
 references:
 - https://www.crowdstrike.com/blog/adversary-quest-walkthrough-four-protective-penguin-targeted-intrusion-challenges/
 - https://attack.mitre.org/techniques/T1574/006/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.privilege-escalation

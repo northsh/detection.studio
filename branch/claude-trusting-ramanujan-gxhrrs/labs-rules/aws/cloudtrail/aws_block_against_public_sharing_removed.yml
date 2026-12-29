@@ -1,0 +1,37 @@
+title: AWS Block Against Public Sharing Removed
+id: 3b5f9f45-3e5b-419a-9a7e-7c5a962a29d3
+status: experimental
+description: Detects the account-wide block against sharing disk snapshots, machine images or storage buckets with everybody being removed. Intruders must lift it before they can copy data out through a public share.
+references:
+- https://docs.aws.amazon.com/ebs/latest/userguide/block-public-access-snapshots-disable.html
+- https://docs.aws.amazon.com/AmazonS3/latest/userguide/cloudtrail-logging-s3-info.html
+- https://docs.datadoghq.com/security/default_rules/def-000-kft/
+- https://attack.mitre.org/techniques/T1578/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.exfiltration
+- attack.t1578.005
+- attack.t1537
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_ec2:
+    eventSource: ec2.amazonaws.com
+    eventName:
+    - DisableImageBlockPublicAccess
+    - DisableSnapshotBlockPublicAccess
+  selection_s3:
+    eventSource: s3.amazonaws.com
+    eventName: DeleteAccountPublicAccessBlock
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Companies that publish machine images or files on purpose
+level: medium

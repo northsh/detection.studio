@@ -6,7 +6,7 @@ references:
 - https://specterops.io/blog/2024/09/11/adcs-attack-paths-in-bloodhound-part-3/
 - https://specterops.io/blog/2025/08/11/certify-2-0/
 - https://attack.mitre.org/techniques/T1649/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.credential-access

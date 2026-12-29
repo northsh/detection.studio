@@ -1,0 +1,29 @@
+title: Administrative Shares Turned Off in Registry by Command
+id: 48594c75-578d-5dbf-9e2e-b4f89279a454
+status: experimental
+description: 'Detects a command that keeps Windows from creating its administrative shares at start. Attackers do it to lock administrators out of a machine they hold. Works without Sysmon: other rules look for this in its registry events.'
+references:
+- https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/remove-administrative-shares
+- https://attack.mitre.org/techniques/T1070/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1070.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_key:
+    CommandLine|re: (?i)\\LanmanServer\\Parameters\b
+  selection_change:
+    CommandLine|re:
+    - (?i)/v\s+["']?(?:AutoShareServer|AutoShareWks)["']?\s(?:.*\s)?/d\s+["']?(?:0x)?0+(?:[^\dxX]|$)
+    - (?i)/d\s+["']?(?:0x)?0+["']?\s(?:.*\s)?/v\s+["']?(?:AutoShareServer|AutoShareWks)(?:["'\s]|$)
+    - (?i)-Na?m?e?\s+["']?(?:AutoShareServer|AutoShareWks)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)
+    - (?i)-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)[^|;]*-Na?m?e?\s+["']?(?:AutoShareServer|AutoShareWks)(?:["'\s;]|$)
+    - (?i)SetValue\([^)]*["'](?:AutoShareServer|AutoShareWks)["']\s*,\s*["'(]*(?:0x)?0+(?:[^\dxX]|$)
+  condition: all of selection_*
+falsepositives:
+- Hardening by administrators
+level: medium

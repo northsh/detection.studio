@@ -6,7 +6,7 @@ description: Detects a library registered as a virtual channel add-in, which the
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1547/T1547.md
 - https://attack.mitre.org/techniques/T1547/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1547

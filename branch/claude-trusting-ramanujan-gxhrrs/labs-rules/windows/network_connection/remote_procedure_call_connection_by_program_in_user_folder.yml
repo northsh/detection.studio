@@ -4,7 +4,7 @@ status: experimental
 description: 'Detects a program in a user profile, public or temporary folder connecting to the endpoint mapper of another computer. Attack tools do this to reach DCOM, WMI, services or scheduled tasks on a remote host.'
 references:
 - https://attack.mitre.org/techniques/T1021/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.lateral-movement

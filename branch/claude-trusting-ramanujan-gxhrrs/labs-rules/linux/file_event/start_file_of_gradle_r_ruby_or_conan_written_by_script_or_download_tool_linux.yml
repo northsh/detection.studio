@@ -1,0 +1,36 @@
+title: Start File of Gradle, R, Ruby or Conan Written by Script or Download Tool - Linux
+id: 74453162-65f9-4037-9118-b8dd2e0d0cbd
+status: experimental
+description: Detects a shell, script language, download tool or program in a temporary folder writing a file that Gradle,
+  R, Maven, Conan or the consoles of Ruby and Perl run at each start. One such file puts code into every later build
+  or session of the user, and nothing in the projects shows it.
+references:
+  - https://raw.githubusercontent.com/gradle/actions/main/docs/setup-gradle.md
+  - https://raw.githubusercontent.com/wch/r-source/HEAD/src/library/base/man/Startup.Rd
+  - https://raw.githubusercontent.com/conan-io/docs/HEAD/reference/extensions/hooks.rst
+  - https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1546
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|re: /\.gradle/init\.d/[^/]+\.(gradle|kts)$|/\.gradle/init\.gradle(\.kts)?$|/init\.d/[^/]+\.gradle(\.kts)?$|/\.Rprofile$|/etc/(R/)?Rprofile\.site$|/\.(irbrc|pryrc|perldb|mavenrc|iex\.exs)$|/etc/mavenrc$|/\.conan2/extensions/(hooks|plugins)/[^/]+\.py$|/rubygems_plugin\.rb$
+  selection_writer:
+    Image|re: /(sh|bash|dash|zsh|tee|curl|wget|node|nodejs|bun|deno|python[\d.]*|perl[\d.]*|php[\d.]*|ruby[\d.]*|build-script-[a-z_]+)$|/go-build\d+/|^/(tmp|var/tmp|dev/shm)/
+  filter_main_gem_install:
+    Image|re: /ruby[\d.]*$
+    TargetFilename|re: /gems/[^/]+/lib/rubygems_plugin\.rb$
+  filter_main_runner: # the setup step for Gradle on build servers of GitHub
+    Image|contains: /externals/node
+    TargetFilename|contains: /init.d/
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Setup scripts for developer computers and images of build servers
+  - The package renv for R, when it is set up through a shell
+level: medium

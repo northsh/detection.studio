@@ -5,7 +5,7 @@ description: 'Detects a change to the list of named pipes or shares that can be 
 references:
 - https://attack.mitre.org/techniques/T1112/
 - https://attack.mitre.org/techniques/T1559/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.defense-impairment

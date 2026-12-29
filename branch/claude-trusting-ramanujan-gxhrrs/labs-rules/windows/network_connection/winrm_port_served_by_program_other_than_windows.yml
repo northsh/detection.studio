@@ -5,7 +5,7 @@ description: 'Detects a program other than Windows itself accepting a connection
 references:
 - https://attack.mitre.org/techniques/T1134/001/
 - https://attack.mitre.org/techniques/T1557/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.privilege-escalation

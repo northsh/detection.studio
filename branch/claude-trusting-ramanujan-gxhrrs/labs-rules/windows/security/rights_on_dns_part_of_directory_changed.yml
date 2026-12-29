@@ -7,7 +7,7 @@ description: Detects a change to the rights on the DNS container of the domain o
 references:
 - https://www.semperis.com/blog/dnsadmins-revisited/
 - https://attack.mitre.org/techniques/T1098/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.privilege-escalation

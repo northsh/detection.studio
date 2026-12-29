@@ -1,0 +1,31 @@
+title: State Files of Terraform Searched For
+id: af1c5473-30a5-4540-b78b-9f91b2c17002
+status: experimental
+description: Detects a search through whole folders for Terraform state files, or for words inside one. They hold the passwords and keys of everything Terraform has built, in clear text, so intruders collect them from build servers and developer machines.
+references:
+  - https://www.sysdig.com/blog/etherrat-dissected-how-a-react2shell-implant-delivers-5-payloads-through-blockchain-c2
+  - https://www.stepsecurity.io/blog/litellm-credential-stealer-hidden-in-pypi-wheel
+  - https://attack.mitre.org/techniques/T1552/001/
+  - https://attack.mitre.org/techniques/T1083/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.credential-access
+  - attack.discovery
+  - attack.t1552.001
+  - attack.t1083
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_name:
+    CommandLine|contains: tfstate
+  selection_search:
+    CommandLine|re: (?i)\bdir\s.*/s|\bwhere(\.exe)?"?\s.*/r|\bforfiles(\.exe)?"?\s|\bfindstr(\.exe)?"?\s|-r(ec(urse)?)?\b
+  filter_main_clean:  # old state files being deleted
+    CommandLine|re: (?i)\b(remove-item|del|erase)\b
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Secret scanners and inventory scripts
+  - Administrators who look for a lost state file
+level: medium

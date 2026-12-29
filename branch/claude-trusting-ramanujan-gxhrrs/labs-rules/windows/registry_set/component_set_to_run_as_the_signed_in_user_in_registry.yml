@@ -6,7 +6,7 @@ description: Detects a remote component of Windows set to run as the interactive
 references:
 - https://www.ibm.com/think/x-force/remotemonologue-weaponizing-dcom-ntlm-authentication-coercions
 - https://attack.mitre.org/techniques/T1021/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.lateral-movement

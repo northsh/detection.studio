@@ -140,6 +140,8 @@ A stealer can also keep the check out of the `dscl` command line. `dscl` accepts
 
 ## Testing the rules
 
+These rules pass on the events shown here. They haven't run on a real Mac yet.
+
 Run both commands on a test Mac. The password is wrong on purpose, and `dscl` still writes the process event. A managed Mac may count it toward the account's lockout policy.
 
 ```bash

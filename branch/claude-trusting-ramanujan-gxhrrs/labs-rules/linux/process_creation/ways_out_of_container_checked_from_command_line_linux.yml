@@ -6,7 +6,7 @@ description: Detects a check of the rights of the first process, of the crash ha
 references:
 - https://www.sysdig.com/blog/agentic-threat-actor-hits-the-orchestration-plane-ai-agent-driven-container-escape
 - https://attack.mitre.org/techniques/T1613/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.discovery

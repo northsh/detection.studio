@@ -7,7 +7,7 @@ description: Detects a user turning the Windows firewall off for a network profi
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1686/T1686.md
 - https://attack.mitre.org/techniques/T1686/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.defense-impairment

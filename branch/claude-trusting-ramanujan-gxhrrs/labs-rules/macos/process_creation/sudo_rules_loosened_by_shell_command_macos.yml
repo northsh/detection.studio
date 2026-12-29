@@ -1,0 +1,33 @@
+title: Sudo Rules Loosened by Shell Command - macOS
+id: 3d0a4b22-2892-4c3c-bf8b-6d463fb9e93f
+status: experimental
+description: Detects a shell command or tee writing to the sudo rules of a Mac. Malware adds lines that let the account act as root without a password or keep one confirmation valid for all windows.
+references:
+- https://objective-see.org/blog/blog_0x25.html
+- https://attack.mitre.org/techniques/T1548/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.t1548.003
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_shell:
+    Image|endswith:
+    - /bash
+    - /osascript
+    - /sh
+    - /zsh
+    CommandLine|contains: /etc/sudoers
+    CommandLine|re: '(?i)NOPASSWD|!tty_tickets|timestamp_timeout|timestamp_type\s*=\s*global'
+  selection_tee:
+    Image|endswith: /tee
+    CommandLine|contains: /etc/sudoers
+  condition: 1 of selection_*
+falsepositives:
+- Set-up scripts of developers and administrators
+- Tools such as virtual network helpers that add their own sudo rule
+level: medium

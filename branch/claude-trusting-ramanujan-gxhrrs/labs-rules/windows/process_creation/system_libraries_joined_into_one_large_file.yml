@@ -6,7 +6,7 @@ description: Detects the copy command joining a file with many system libraries 
 references:
 - https://www.sophos.com/en-us/blog/operation-crimson-palace-a-technical-deep-dive
 - https://attack.mitre.org/techniques/T1027/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

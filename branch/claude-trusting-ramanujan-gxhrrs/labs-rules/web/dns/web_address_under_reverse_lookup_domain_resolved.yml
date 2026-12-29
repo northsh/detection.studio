@@ -1,0 +1,29 @@
+title: Web Address Under Reverse Lookup Domain Resolved
+id: 64ee8e72-fe76-45da-9eb9-49e918c24997
+status: experimental
+description: Detects the lookup of an address for a name under .arpa. This domain serves to find names for addresses and holds no web sites. Phishers rent IPv6 ranges and use the matching names in their links, because filters do not check them.
+references:
+- https://www.bleepingcomputer.com/news/security/hackers-abuse-arpa-dns-and-ipv6-to-evade-phishing-defenses/
+- https://attack.mitre.org/techniques/T1566/002/
+- https://attack.mitre.org/techniques/T1583/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.initial-access
+- attack.resource-development
+- attack.t1566.002
+- attack.t1583.001
+logsource:
+  category: dns
+detection:
+  selection:
+    record_type:
+    - A
+    - AAAA
+    - HTTPS
+    query|re: (?i)(\.ip6\.arpa|(^|\.)[0-9_-]*[a-z][a-z0-9_-]*\.([0-9/-]+\.)+in-addr\.arpa)\.?$
+  condition: selection
+falsepositives:
+- DNS servers that shorten names on their way to other servers and then ask for type A; look at the lookups of clients
+- Faulty programs that ask for the wrong type; for IPv4 plain numbers are left out for this reason
+level: medium

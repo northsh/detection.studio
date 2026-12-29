@@ -7,7 +7,7 @@ description: Detects dd writing zeros or random data over a file in /var/log or 
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1070.002/T1070.002.md
 - https://attack.mitre.org/techniques/T1070/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.stealth

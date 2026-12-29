@@ -1,0 +1,36 @@
+title: Saved Token of Code Hosting Service Asked For by Script Runtime
+id: 3d6cc1fa-8071-4f2d-a8b0-af0acea1c6ea
+status: experimental
+description: Detects Node.js, Bun, Deno, Python or a Windows script host asking a developer tool to print its saved sign-in, such as with gh auth token. Worms in packages do this
+  to push code or publish packages in the name of the developer.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/08/04/chaindrop-supply-chain-compromise-anatomy-self-propagating-worm/
+  - https://snyk.io/blog/weaponizing-ai-coding-agents-for-malware-in-the-nx-malicious-package/
+  - https://www.wiz.io/blog/s1ngularity-supply-chain-attack
+  - https://attack.mitre.org/techniques/T1552/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.credential-access
+  - attack.t1552.001
+  - attack.t1528
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - \node.exe
+      - \bun.exe
+      - \deno.exe
+      - \python.exe
+      - \pythonw.exe
+      - \wscript.exe
+      - \cscript.exe
+      - \mshta.exe
+  selection_cli:
+    CommandLine|re: (?i)(\bgh(\.exe)?"?\s+auth\s+(token|status\s(.*\s)?(-t|--show-token))|\bgit(\.exe)?"?\s+credential(-\S+)?\s+(fill|get)|\bglab(\.exe)?"?\s+auth\s+status\s.*--show-token|\bnpm(\.cmd)?"?\s+(token\s+(list|create)|config\s+get\s+\S*_authToken))
+  condition: all of selection_*
+falsepositives:
+  - Release and dependency tools that reuse the sign-in of the GitHub command line tool
+level: medium

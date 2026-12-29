@@ -1,0 +1,27 @@
+title: GitHub Organization or Enterprise Owner Added
+id: 5f19f13c-8d69-4678-af3f-3dd486205f43
+status: experimental
+description: "Detects a member being made owner of a GitHub organization, or an administrator being added to the enterprise. Intruders raise an account they control to keep full access."
+references:
+    - https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/github/persistence_organization_owner_role_granted
+    - https://attack.mitre.org/techniques/T1098/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+    - attack.persistence
+    - attack.privilege-escalation
+    - attack.t1098.003
+logsource:
+    product: github
+    service: audit
+    definition: 'Requirements: The audit log streaming feature must be enabled to be able to receive such logs. You can enable following the documentation here: https://docs.github.com/en/enterprise-cloud@latest/admin/monitoring-activity-in-your-enterprise/reviewing-audit-logs-for-your-enterprise/streaming-the-audit-log-for-your-enterprise#setting-up-audit-log-streaming'
+detection:
+    selection_org:
+        action: 'org.update_member'
+        permission: 'admin'
+    selection_business:
+        action: 'business.add_admin'
+    condition: 1 of selection_*
+falsepositives:
+    - New owners after a change in the team
+level: medium

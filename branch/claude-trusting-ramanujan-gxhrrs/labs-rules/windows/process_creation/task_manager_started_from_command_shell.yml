@@ -7,7 +7,7 @@ description: Detects Task Manager started by the command prompt or PowerShell. U
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1057/T1057.md
 - https://attack.mitre.org/techniques/T1057/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.discovery

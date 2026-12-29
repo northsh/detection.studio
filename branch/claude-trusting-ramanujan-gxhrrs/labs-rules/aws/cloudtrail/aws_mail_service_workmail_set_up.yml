@@ -1,0 +1,25 @@
+title: AWS Mail Service WorkMail Set Up
+id: ce7a7d89-6112-49d9-ba8d-8cb6b3fa67cf
+status: experimental
+description: Detects a new WorkMail organization, which gives an account mailboxes of its own. Intruders create one to send phishing at once, because WorkMail lacks the sending limits that new users of the normal mail service face.
+references:
+- https://www.rapid7.com/blog/post/dr-threat-actors-aws-workmail-phishing-campaigns/
+- https://unit42.paloaltonetworks.com/javaghost-cloud-phishing/
+- https://docs.aws.amazon.com/workmail/latest/adminguide/logging-using-cloudtrail.html
+- https://attack.mitre.org/techniques/T1496/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.t1496.004
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: workmail.amazonaws.com
+    eventName: CreateOrganization
+  condition: selection
+falsepositives:
+- Small companies that choose WorkMail for their mail
+level: medium

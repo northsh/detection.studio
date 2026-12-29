@@ -1,0 +1,25 @@
+title: Saved Sign-Ins Read From Memory Using Pypykatz
+id: 47374f73-1cb8-57ea-95ba-bae7f8afc0bc
+status: experimental
+description: Detects pypykatz, a Python version of Mimikatz, reading the sign-ins of the running computer. The options are matched, because the program is often started by Python under a path of its own. Needs only process creation with command lines, not Sysmon.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.001/T1003.001.md
+- https://github.com/skelsec/pypykatz
+- https://attack.mitre.org/techniques/T1003/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.credential-access
+- attack.t1003.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|contains|all:
+    - pypykatz
+    - ' live '
+  condition: selection
+falsepositives:
+- Authorised security tests
+level: high

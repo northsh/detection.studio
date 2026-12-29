@@ -1,0 +1,37 @@
+title: Attack Tool for Windows Domain Run - Linux
+id: a943a382-4c85-4359-87cb-089ef8597ffb
+status: experimental
+description: Detects NetExec, CrackMapExec, Kerbrute, enum4linux and similar tools by the way they are called. Intruders
+  run them on a taken-over Linux server to guess passwords, coerce sign-ins and misuse certificates in the Windows
+  domain around it.
+references:
+- https://www.microsoft.com/en-us/security/blog/2026/05/22/from-edge-appliance-to-enterprise-compromise-multi-stage-linux-intrusion-via-f5-and-confluence/
+- https://raw.githubusercontent.com/ropnop/kerbrute/master/README.md
+- https://raw.githubusercontent.com/Pennyw0rth/NetExec/main/README.md
+- https://www.group-ib.com/blog/cybersuperman/
+- https://attack.mitre.org/techniques/T1110/003/
+- https://attack.mitre.org/techniques/T1087/002/
+- https://attack.mitre.org/techniques/T1021/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.discovery
+- attack.lateral-movement
+- attack.t1110.003
+- attack.t1087.002
+- attack.t1021.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_netexec:
+    CommandLine|re: '(^|[\s/"''])(nxc|netexec|crackmapexec|cme|nxcdb)(\.py)?\s+(-\S+\s+(\d+\s+)?)*(smb|ldap|winrm|mssql|rdp|wmi|ssh|ftp|vnc|nfs)\s'
+  selection_kerbrute:
+    CommandLine|re: '\s(userenum|passwordspray|bruteuser|bruteforce)\s(.*\s)?(-d|--domain|--dc)[\s=]'
+  selection_other:
+    CommandLine|re: '(^|[\s/"''])(enum4linux(-ng)?|bloodyAD|coercer|petitpotam|timeroast|windapsearch|adidnsdump|pywhisker|krbrelayx|gssapi-abuse|smbmap|certipy(-ad)?\s+(find|req|auth|relay|shadow|forge|template|ca))(\.(py|pl))?(\s|["'']|$)'
+  condition: 1 of selection_*
+falsepositives:
+- Security tests
+level: high

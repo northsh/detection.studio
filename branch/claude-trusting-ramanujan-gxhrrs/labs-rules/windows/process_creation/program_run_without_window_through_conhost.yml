@@ -7,7 +7,7 @@ references:
 - https://www.elastic.co/security-labs/threat-command/malicious-browser-extension-kremlin-banking-malware
 - https://attack.mitre.org/techniques/T1564/003/
 - https://attack.mitre.org/techniques/T1202/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.stealth

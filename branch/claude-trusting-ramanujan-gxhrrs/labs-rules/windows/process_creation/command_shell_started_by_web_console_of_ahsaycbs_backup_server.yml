@@ -7,7 +7,7 @@ references:
 - https://www.huntress.com/blog/ahsaycbs-webshells
 - https://attack.mitre.org/techniques/T1190/
 - https://attack.mitre.org/techniques/T1505/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.initial-access

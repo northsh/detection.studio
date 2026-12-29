@@ -1,0 +1,25 @@
+title: Memory of LSASS Saved Through Silent Process Exit by NanoDump
+id: 3b05711e-2fce-569a-a72a-f918bf072344
+status: experimental
+description: Detects the options with which NanoDump makes Windows' error reporting save the memory of LSASS, where passwords are kept. The options are matched, so a renamed copy is found too. Needs only process creation with command lines, not Sysmon.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.001/T1003.001.md
+- https://github.com/fortra/nanodump
+- https://attack.mitre.org/techniques/T1003/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.credential-access
+- attack.t1003.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|contains:
+    - --silent-process-exit
+    - '--werfault '
+  condition: selection
+falsepositives:
+- Authorised security tests
+level: high

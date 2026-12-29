@@ -7,7 +7,7 @@ references:
 - https://www.huntress.com/blog/fake-crypto-exchange-sessions-screenconnect
 - https://attack.mitre.org/techniques/T1203/
 - https://attack.mitre.org/techniques/T1219/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.execution

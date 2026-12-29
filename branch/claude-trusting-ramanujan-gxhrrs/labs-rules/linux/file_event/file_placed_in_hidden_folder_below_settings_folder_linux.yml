@@ -1,0 +1,27 @@
+title: File Placed in Hidden Folder Below Settings Folder - Linux
+id: 6c60a2dc-983e-4413-8178-d79b74f5742a
+status: experimental
+description: Detects a file written into a hidden folder, or one whose name is only dots, below /etc or in the system
+  program folders. Hardly any software does this. Miners keep their programs and settings there because nobody looks
+  for them.
+references:
+  - https://asec.ahnlab.com/en/94484/
+  - https://www.darktrace.com/blog/spinning-yarn-a-new-linux-malware-campaign-targets-docker-apache-hadoop-redis-and-confluence
+  - https://attack.mitre.org/techniques/T1564/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.stealth
+  - attack.t1564.001
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: ^/(etc|usr/s?bin|usr/lib/systemd|usr/include|boot|usr/share/terminfo)/(\S+/)?(\.[^/]+|\.{3,})/
+  filter_main_known:
+    TargetFilename|re: ^/etc/(\.git/|\.bzr/|\.hg/|\.java/|skel/|\.etckeeper|\.svn/|\.pwd|ansible/|opt/)|/\.(git|github|gitlab|circleci|vscode|well-known|venv|terraform|cache|sync)/
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Software that keeps its state in a hidden folder below /etc
+level: medium

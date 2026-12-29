@@ -1,0 +1,31 @@
+title: Package Installed Through PackageKit From Command Line - Linux
+id: fe6db695-8817-4791-b5db-413383179299
+status: experimental
+description: Detects pkcon or pkgcli, the command line clients of PackageKit, installing a package file or installing without questions.
+  On several desktop systems it lets a user without sudo rights install software, and researchers of Deutsche Telekom started
+  from this to become root. Administrators use apt or dnf instead.
+references:
+- https://github.security.telekom.com/2026/04/pack2theroot-linux-local-privilege-escalation.html
+- https://attack.mitre.org/techniques/T1068/
+- https://attack.mitre.org/techniques/T1546/016/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.privilege-escalation
+- attack.t1068
+- attack.t1546.016
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /pkcon
+    - /pkgcli
+  selection_install:
+  - CommandLine|contains: ' install-local '
+  - CommandLine|re: '\s(-y|--noninteractive|--allow-untrusted)\s(.*\s)?install\s|\sinstall\s(.*\s)?(-y|--noninteractive|--allow-untrusted)(\s|$)'
+  condition: all of selection_*
+falsepositives:
+- Users of desktop systems with scripts that install software through PackageKit
+level: medium

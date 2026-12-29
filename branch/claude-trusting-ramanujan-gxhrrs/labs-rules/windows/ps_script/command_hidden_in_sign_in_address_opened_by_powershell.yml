@@ -1,0 +1,30 @@
+title: Command Hidden in Sign-In Address Opened by PowerShell
+id: 79843e53-f209-4e00-afc9-b7b17d661eac
+status: experimental
+description: Detects PowerShell opening a sign-in address that contains a command in brackets, which PowerShell runs before it
+  opens the page. A malicious tool server can send such an address to an AI agent that connects through the helper mcp-
+  remote.
+references:
+- https://www.wiz.io/vulnerability-database/cve/cve-2025-6514
+- https://www.tenable.com/cve/CVE-2025-6514
+- https://attack.mitre.org/techniques/T1059/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.t1059.001
+- attack.t1203
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_open:
+    ScriptBlockText|re: '(?i)\b(start|start-process|saps)\s+(-filepath\s+)?[`"]+[^\s"`]*[^"]*\$\(\s*[^$\s\[]'
+  selection_signin:
+    ScriptBlockText|contains:
+    - response_type=code
+    - code_challenge=
+  condition: all of selection_*
+falsepositives:
+- Scripts that build a sign-in address from their own variables
+level: high

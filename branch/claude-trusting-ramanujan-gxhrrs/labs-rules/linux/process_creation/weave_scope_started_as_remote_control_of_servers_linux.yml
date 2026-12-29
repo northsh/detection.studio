@@ -8,7 +8,7 @@ references:
 - https://www.sysdig.com/blog/mitigating-weave-scope
 - https://www.aquasec.com/blog/kubernetes-ui-tools-security-threat/
 - https://attack.mitre.org/techniques/T1219/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.command-and-control

@@ -9,7 +9,7 @@ references:
 - https://www.esentire.com/blog/cyber-stealer-analysis-when-your-malware-developer-has-fomo-about-features
 - https://www.elastic.co/security-labs/threat-command/under-the-sadbridge-with-gosar
 - https://attack.mitre.org/techniques/T1565/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.impact

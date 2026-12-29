@@ -6,7 +6,7 @@ description: Detects a script that declares SetupDiGetClassDevs to list hardware
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1497.001/T1497.001.md
 - https://attack.mitre.org/techniques/T1497/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1497.001

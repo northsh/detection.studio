@@ -1,0 +1,48 @@
+title: Download or Decoding Tool Started by Xcode Build Script - macOS
+id: 91c6e02c-165d-4dbe-a0ea-729ed7d50458
+status: experimental
+description: Detects a download, decoding or scripting tool started by a script that Xcode runs while it builds a project. Malware that spreads through
+  shared Xcode projects hides its first command in such a build step, so that every developer who builds the project runs it.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2025/09/25/xcsset-evolves-again-analyzing-the-latest-updates-to-xcssets-inventory/
+  - https://redcanary.com/blog/threat-detection/mac-application-bundles
+  - https://unit42.paloaltonetworks.com/xcsset-v40-malware-analysis/
+  - https://attack.mitre.org/techniques/T1195/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.initial-access
+  - attack.execution
+  - attack.t1195.001
+  - attack.t1059.004
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_parent:
+    ParentCommandLine|contains:
+      - /Xcode/DerivedData/
+      - /Build/Intermediates.noindex/
+      - /Contents/SharedFrameworks/XCBuild
+  selection_child:
+    - Image|endswith:
+        - /xxd
+        - /base64
+        - /osascript
+        - /nc
+        - /osacompile
+    - Image|endswith:
+        - /curl
+        - /sh
+        - /bash
+        - /zsh
+      CommandLine|re: ((curl|wget)\s.*https?://|xxd\s+(-\S+\s+)*-r|base64\s+(-d|-D|--decode)|\|\s*(/bin/)?(ba|z)?sh(\s|$))
+    - Image|endswith: /openssl
+      CommandLine|re: \s-d(\s|$)
+  # React Native looks for its own server on the same machine
+  filter_main_local:
+    CommandLine|re: (localhost|127\.0\.0\.1)
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Projects that decode a provisioning file or fetch a dependency in a build step
+level: medium

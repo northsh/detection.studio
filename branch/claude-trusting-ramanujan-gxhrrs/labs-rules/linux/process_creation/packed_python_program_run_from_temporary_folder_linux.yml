@@ -1,0 +1,30 @@
+title: Packed Python Program Run From Temporary Folder - Linux
+id: fc7c79b7-bfe6-48e5-bb6e-5e03d9da9def
+status: experimental
+description: Detects Python running a packed program with the ending pyz from a temporary folder. Tampered packages and releases fetch their stealer as
+  such a single file, because it carries all its modules and needs no installation.
+references:
+  - https://www.wiz.io/blog/mini-shai-hulud-strikes-again-tanstack-more-npm-packages-compromised
+  - https://securitylabs.datadoghq.com/articles/backdoored-cemu-release-teampcp-supply-chain-campaign/
+  - https://attack.mitre.org/techniques/T1059/006/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.execution
+  - attack.command-and-control
+  - attack.t1059.006
+  - attack.t1105
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|re: /python[\d.]*$
+  selection_cli:
+    CommandLine|re: \s["']?/(tmp|var/tmp|dev/shm)/(\S+/)?[^/\s]+\.pyzw?(["'\s]|$)
+  filter_optional_tools:
+    CommandLine|re: /(pip|virtualenv|pipx|shiv|pex|zipapp)[^/\s]*\.pyz
+  condition: all of selection_* and not 1 of filter_optional_*
+falsepositives:
+  - Bootstrap scripts that fetch a Python tool as a single file
+level: medium

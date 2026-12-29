@@ -7,7 +7,7 @@ description: Detects cmd.exe whose command line begins with its first option ins
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1106/T1106.md
 - https://attack.mitre.org/techniques/T1106/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 modified: '2026-12-25'
 tags:

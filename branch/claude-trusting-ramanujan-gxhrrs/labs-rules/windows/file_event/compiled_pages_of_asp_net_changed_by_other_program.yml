@@ -1,0 +1,48 @@
+title: Compiled Pages of ASP.NET Changed by Other Program
+id: 38965ac9-44d2-42d1-ba22-d3dffce69e9e
+status: experimental
+description: Detects a program that is not part of ASP.NET writing into the folder where the web server keeps compiled pages. A library placed there under the usual name is loaded with the site, and the list of libraries to load at start in the same folder brings it back after every restart.
+references:
+  - https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/
+  - https://www.crowdstrike.com/en-us/blog/falcon-overwatch-detects-iceapple-framework/
+  - https://attack.mitre.org/techniques/T1505/003/
+  - https://attack.mitre.org/techniques/T1036/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.stealth
+  - attack.t1505.003
+  - attack.t1036.005
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_folder:
+    TargetFilename|contains: \Temporary ASP.NET Files\
+  selection_file:
+    - TargetFilename|endswith:
+        - .dll
+        - .compiled
+        - .exe
+    - TargetFilename|endswith: \preStartInitList.web
+  filter_main_aspnet:
+    Image|endswith:
+      - \w3wp.exe
+      - \iisexpress.exe
+      - \aspnet_compiler.exe
+      - \aspnet_wp.exe
+      - \csc.exe
+      - \vbc.exe
+      - \cvtres.exe
+      - \VBCSCompiler.exe
+      - \devenv.exe
+      - \MSBuild.exe
+      - \jsc.exe
+      - \WebDev.WebServer40.exe
+      - \aspnet_merge.exe
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Programs that host ASP.NET pages themselves, for example report servers
+  - Backup and restore of the whole server
+level: medium

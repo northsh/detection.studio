@@ -1,0 +1,27 @@
+title: Library Written Into Plugin Folder by Database Server - Linux
+id: f9664973-56c1-50e3-ac5d-e79b01310a9b
+status: experimental
+description: Detects MySQL or MariaDB itself writing a library into its plugin folder. An attacker with a database account saves a library this way, loads it as a function and runs commands on the server. Needs a log of new files, such as Sysmon for Linux.
+references:
+- https://attack.mitre.org/techniques/T1505/001/
+- https://github.com/microsoft/SysmonForLinux
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.t1505.001
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|contains: /plugin
+    TargetFilename|endswith: .so
+  selection_writer:
+    Image|endswith:
+    - /mysqld
+    - /mariadbd
+  condition: all of selection_*
+falsepositives:
+- Unknown
+level: high

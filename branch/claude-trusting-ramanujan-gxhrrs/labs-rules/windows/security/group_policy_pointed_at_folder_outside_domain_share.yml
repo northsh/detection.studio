@@ -7,7 +7,7 @@ description: Detects the file path of a group policy set to a place that is not 
 references:
 - https://www.synacktiv.com/en/publications/gpoddity-exploiting-active-directory-gpos-through-ntlm-relaying-and-more.html
 - https://attack.mitre.org/techniques/T1484/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.privilege-escalation

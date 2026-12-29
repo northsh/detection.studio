@@ -4,7 +4,7 @@ status: experimental
 description: Detects PowerShell passing the command to delete shadow copies to DiskShadow through its input. The command line of DiskShadow stays empty, so rules that read it see nothing.
 references:
 - https://attack.mitre.org/techniques/T1490/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.impact

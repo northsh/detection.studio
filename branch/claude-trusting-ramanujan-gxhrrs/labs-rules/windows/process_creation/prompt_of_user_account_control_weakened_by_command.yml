@@ -1,0 +1,29 @@
+title: Prompt of User Account Control Weakened by Command
+id: b0b0c07f-b0c3-56d4-81f2-785b84f805d2
+status: experimental
+description: 'Detects a command that switches User Account Control off, or makes it raise rights without asking or outside the secure desktop. Works without Sysmon: other rules look for this in its registry events.'
+references:
+  - https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/settings-and-configuration
+  - https://attack.mitre.org/techniques/T1548/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.privilege-escalation
+  - attack.t1548.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_key:
+    CommandLine|re: (?i)\\Policies\\System
+  selection_change:
+    CommandLine|re:
+      - (?i)/v\s+["']?(?:EnableLUA|ConsentPromptBehaviorAdmin|PromptOnSecureDesktop|FilterAdministratorToken|EnableInstallerDetection)["']?\s(?:.*\s)?/d\s+["']?(?:0x)?0+(?:[^\dxX]|$)
+      - (?i)/d\s+["']?(?:0x)?0+["']?\s(?:.*\s)?/v\s+["']?(?:EnableLUA|ConsentPromptBehaviorAdmin|PromptOnSecureDesktop|FilterAdministratorToken|EnableInstallerDetection)(?:["'\s]|$)
+      - (?i)-Na?m?e?\s+["']?(?:EnableLUA|ConsentPromptBehaviorAdmin|PromptOnSecureDesktop|FilterAdministratorToken|EnableInstallerDetection)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)
+      - (?i)-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)[^|;]*-Na?m?e?\s+["']?(?:EnableLUA|ConsentPromptBehaviorAdmin|PromptOnSecureDesktop|FilterAdministratorToken|EnableInstallerDetection)(?:["'\s;]|$)
+      - (?i)SetValue\([^)]*["'](?:EnableLUA|ConsentPromptBehaviorAdmin|PromptOnSecureDesktop|FilterAdministratorToken|EnableInstallerDetection)["']\s*,\s*["'(]*(?:0x)?0+(?:[^\dxX]|$)
+  condition: all of selection_*
+falsepositives:
+  - Administrators who prepare test machines
+level: high

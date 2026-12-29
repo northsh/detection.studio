@@ -7,7 +7,7 @@ description: Detects mkdir creating a directory whose name starts with a dot bel
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1564.001/T1564.001.md
 - https://attack.mitre.org/techniques/T1564/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.stealth

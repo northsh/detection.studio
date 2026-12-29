@@ -1,0 +1,35 @@
+title: Output of Editor Tunnel Captured in File
+id: 8e919d69-bbc8-47ae-a84c-d78dc3878fea
+status: experimental
+description: Detects a shell that starts the remote tunnel of Visual Studio Code or a similar editor and writes its output to a file. The output holds the code for the sign-in. A developer reads it on the screen; malware saves it to send it to the intruder, who then signs in and controls the machine.
+references:
+- https://www.zscaler.com/blogs/security-research/tropic-trooper-pivots-adaptixc2-and-custom-beacon-listener
+- https://www.darktrace.com/blog/darktrace-identifies-campaign-targeting-south-korea-leveraging-vs-code-for-remote-access
+- https://www.sophos.com/en-us/blog/velociraptor-incident-response-tool-abused-for-remote-access
+- https://attack.mitre.org/techniques/T1219/001/
+- https://attack.mitre.org/techniques/T1572/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.t1219.001
+- attack.t1572
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+  selection_tunnel:
+    CommandLine|re: (?i)(["\x27\s]\s*tunnel\s+(.*\s)?(--(name|accept-server-license-terms|random-name|cli-data-dir)|user\s+login|service\s+install)\b|\b(code|code-insiders|code-tunnel|cursor)(\.exe)?["\x27]*\s+tunnel\b).*(\s1?>{1,2}\s*["\x27]?[^&\s"\x27]|Out-File|Tee-Object|Set-Content)
+  filter_main_cloudflared:
+    CommandLine|contains: cloudflared
+  filter_main_thrown_away:
+    CommandLine|re: (?i)\s1?>\s*(nul|\$null)\b
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Scripts of developers that keep a log of their tunnel
+level: high

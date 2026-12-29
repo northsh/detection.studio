@@ -1,0 +1,33 @@
+title: Support Logs of Defender Deleted by Another Program
+id: a8d20b83-7d63-4a43-8ccf-91b9659bda24
+status: experimental
+description: Detects the diagnostic and support logs of Microsoft Defender being deleted by a shell or an unusual
+  program. Ransomware removes them to hide when and why Defender was triggered or switched off.
+references:
+- https://research.checkpoint.com/2026/dfir-report-the-gentlemen/
+- https://www.microsoft.com/en-us/security/blog/2026/05/28/the-gentlemen-ransomware-dissecting-a-self-propagating-go-encryptor/
+- https://attack.mitre.org/techniques/T1070/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.t1070.004
+logsource:
+  product: windows
+  category: file_delete
+detection:
+  selection:
+    TargetFilename|contains: \ProgramData\Microsoft\Windows Defender\Support\
+  filter_main_defender:
+    Image|contains:
+    - \Windows Defender\
+    - \Windows Defender Advanced Threat Protection\
+  filter_main_system:
+    Image|endswith:
+    - \System32\svchost.exe
+    - \System32\cleanmgr.exe
+    - \System32\TiWorker.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Support staff and clean-up tools that clear old Defender traces
+level: medium

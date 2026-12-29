@@ -133,7 +133,7 @@ On macOS, `Image` and `CommandLine` should come from `event.exec.target`, the pr
 
 The `script` field is filled for `./install.sh` and empty for `bash install.sh`. Sensors can spot dropped events from gaps in `seq_num`. Apple's `eslogger` command prints the raw events on a test Mac.
 
-Rules that read it: [ClickFix and fake CAPTCHAs](https://detection.studio/docs/deeper/clickfix), [Fake macOS password prompts](https://detection.studio/docs/deeper/macos-password-prompts), [Launch agents and daemons](https://detection.studio/docs/deeper/launch-agents), [Log tampering](https://detection.studio/docs/deeper/log-tampering), [LOLBin downloads](https://detection.studio/docs/deeper/lolbin-downloads).
+Rules that read it: [ClickFix and fake CAPTCHAs](https://detection.studio/docs/deeper/clickfix), [Fake macOS password prompts](https://detection.studio/docs/deeper/macos-password-prompts), [Log tampering](https://detection.studio/docs/deeper/log-tampering), [LOLBin downloads](https://detection.studio/docs/deeper/lolbin-downloads).
 
 ## macOS file creation
 

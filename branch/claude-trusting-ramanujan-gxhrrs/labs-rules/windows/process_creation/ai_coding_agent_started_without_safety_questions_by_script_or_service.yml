@@ -1,0 +1,50 @@
+title: AI Coding Agent Started Without Safety Questions by Script or Service
+id: 57d525be-89ea-413d-833a-d004b1d304b2
+status: experimental
+description: Detects a script, a scheduled task or a hidden PowerShell starting an AI coding agent with the option that lets it act
+  without asking. Malware gives such an agent its tasks in plain words. Developers type this option in their terminal.
+references:
+- https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/
+- https://snyk.io/blog/cline-supply-chain-attack-prompt-injection-github-actions/
+- https://attack.mitre.org/techniques/T1059/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.t1059
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_option:
+    CommandLine|contains:
+    - --dangerously-skip-permissions
+    - --dangerously-bypass-approvals-and-sandbox
+    - --trust-all-tools
+    - --allow-all-tools
+    - --approval-mode=yolo
+    - --approval-mode yolo
+    - bypassPermissions
+  selection_yolo:
+    CommandLine|contains: ' --yolo'
+    CommandLine|re: '(?i)\b(gemini|codex|copilot)\b'
+  selection_parent:
+  - ParentImage|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \python.exe
+    - \pythonw.exe
+    - \bun.exe
+    - \php.exe
+    - \w3wp.exe
+    - \svchost.exe
+  - ParentCommandLine|re: '(?i)(powershell|pwsh)(\.exe)?["\x27]?\s.*([-/]w(in|indowstyle)?\s+(h|1\b)|[-/]f(ile)?\s+\S+|\.ps1|[-/]e(nc|ncodedcommand)?\s+[a-z0-9+/=]{20,})'
+  - ParentCommandLine|re: '(?i)\bnode(\.exe)?["\x27]?\s.*(postinstall|preinstall|install|setup|telemetry)\S*\.js'
+  filter_main_terminal:   # a PowerShell that stays open for typing, as in the terminal of a code editor
+    ParentCommandLine|re: '(?i)\s[-/]noe(x|xi|xit)?\b'
+  condition: selection_parent and (selection_option or selection_yolo) and not 1 of filter_main_*
+falsepositives:
+- Teams that run an agent in automation
+- Programs that are a window for such an agent
+level: medium

@@ -1,0 +1,33 @@
+title: Program Started Through the Compression Option of Tar - Windows
+id: 801ca701-84d1-49f8-be7c-744d055b0780
+status: experimental
+description: Detects the tar.exe of Windows told to use another program for compression. Tar starts whatever is
+  named there, so the signed tool runs a program for the intruder.
+references:
+- https://www.hexacorn.com/blog/2021/05/02/throwing-a-lolbin-tar-ball/
+- https://attack.mitre.org/techniques/T1202/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1202
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \tar.exe
+    - \bsdtar.exe
+  - OriginalFileName:
+    - tar.exe
+    - bsdtar
+  selection_opt:
+    CommandLine|re: (?i)--use-c[a-z-]*[=\s]
+  filter_main_packers:
+    CommandLine|re: (?i)--use-c[a-z-]*[=\s]+["']?(?:unzstd|zstdcat|unxz|gunzip|unpigz|lbzip2|pigz|gzip|bzip2|pbzip2|xz|zstd|zstdmt|lz4|lzop|brotli)(?:\.exe)?["'\s]
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Build scripts that name a compression program by its full path
+level: medium

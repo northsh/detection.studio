@@ -1,0 +1,33 @@
+title: Azure Database Firewall Opened for New Address
+id: c87478cf-32d9-4a6d-8b2b-5914c45502a1
+status: experimental
+description: Detects a firewall rule being added or changed on an Azure database server, which decides from which internet addresses it can be reached. An intruder group opened SQL servers for its own address, copied the data and deleted the rule again.
+references:
+- https://www.microsoft.com/en-us/security/blog/2026/05/18/storm-2949-turned-compromised-identity-into-cloud-wide-breach/
+- https://learn.microsoft.com/en-us/azure/role-based-access-control/permissions/databases
+- https://attack.mitre.org/techniques/T1686/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1686
+logsource:
+  product: azure
+  service: activitylogs
+detection:
+  selection:
+    operationName:
+    - MICROSOFT.SQL/SERVERS/FIREWALLRULES/WRITE
+    - MICROSOFT.SQL/SERVERS/IPV6FIREWALLRULES/WRITE
+    - MICROSOFT.DBFORMYSQL/SERVERS/FIREWALLRULES/WRITE
+    - MICROSOFT.DBFORMYSQL/FLEXIBLESERVERS/FIREWALLRULES/WRITE
+    - MICROSOFT.DBFORMARIADB/SERVERS/FIREWALLRULES/WRITE
+    - MICROSOFT.DBFORPOSTGRESQL/FLEXIBLESERVERS/FIREWALLRULES/WRITE
+    - MICROSOFT.DOCUMENTDB/MONGOCLUSTERS/FIREWALLRULES/WRITE
+    - MICROSOFT.SYNAPSE/WORKSPACES/FIREWALLRULES/WRITE
+    - MICROSOFT.CACHE/REDIS/FIREWALLRULES/WRITE
+  condition: selection
+falsepositives:
+- Administrators and developers who allow their own address, often from the portal or a query tool
+- Infrastructure code
+level: low

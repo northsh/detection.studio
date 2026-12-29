@@ -1,0 +1,39 @@
+title: Browser Opened for Hidden Remote Control - macOS
+id: f0f7939b-4195-46c0-aa06-41721a1063ce
+status: experimental
+description: Detects a Chromium browser with an open control port that is also hidden, moved off the screen or open to any controller. Stealers start a copy of the user's browser profile this way and work in the sessions of the user unseen.
+references:
+- https://www.jamf.com/blog/amnesia-stealer-macos-infostealer-clickfix/
+- https://www.jamf.com/blog/lawfulrat-macos-rat/
+- https://attack.mitre.org/techniques/T1185/
+- https://attack.mitre.org/techniques/T1539/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.collection
+- attack.t1185
+- attack.t1539
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_browser:
+    Image|contains:
+    - /Arc.app/Contents/MacOS/
+    - /Brave Browser.app/Contents/MacOS/
+    - /Chromium.app/Contents/MacOS/
+    - /Google Chrome.app/Contents/MacOS/
+    - /Microsoft Edge.app/Contents/MacOS/
+    - /Opera.app/Contents/MacOS/
+    - /Vivaldi.app/Contents/MacOS/
+  selection_port:
+    CommandLine|contains: --remote-debugging-port=
+  selection_hidden:
+    CommandLine|re: '--headless\b|--remote-allow-origins=["'']?\*|--window-position=["'']?-?\d*,?-\d'
+  filter_main_tests:   # browser tests driven by Selenium or Puppeteer
+    CommandLine|contains: --enable-automation
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Test and printing tools that drive a browser without a window
+level: medium

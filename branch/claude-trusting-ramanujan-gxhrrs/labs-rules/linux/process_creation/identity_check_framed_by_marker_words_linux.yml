@@ -1,0 +1,26 @@
+title: Identity Check Framed by Marker Words - Linux
+id: f0b9f03d-2d0f-4d42-b48c-42b05a599f7f
+status: experimental
+description: Detects a shell line that prints a word, runs id or whoami, and prints a word again. Automated attack tools
+  and AI agents frame the output like this to cut it out of a web answer and prove that their code ran.
+references:
+  - https://www.sysdig.com/blog/llmjacking-evolved-attackers-are-using-stolen-ai-compute-to-build-offensive-agentic-tools
+  - https://attack.mitre.org/techniques/T1033/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.discovery
+  - attack.execution
+  - attack.t1033
+  - attack.t1059.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (^|[\s;|&"\x27`(/])(echo|printf)\s+(-\w+\s+)*["\x27]?[\w\-=:.#@%\[\]{}<>]{5,64}["\x27]?\s*(;|&&)\s*(/usr/bin/|/bin/)?(id|whoami)(\s+2>\S+)?\s*(;|&&)\s*(echo|printf)\s+(-\w+\s+)*["\x27]?[\w\-=:.#@%\[\]{}<>]{4,64}
+  condition: selection
+falsepositives:
+- Penetration tests and vulnerability scanners
+- Coding assistants and health checks that label their output
+level: medium

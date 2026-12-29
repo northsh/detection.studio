@@ -4,7 +4,7 @@ status: experimental
 description: 'Detects the members of the local Administrators or a remote access group being listed by a user from another computer. Attack tools collect these lists from many hosts to find accounts with useful rights.'
 references:
 - https://attack.mitre.org/techniques/T1069/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.discovery

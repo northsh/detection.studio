@@ -1,0 +1,30 @@
+title: Editor Tunnel for Remote Access Started - Linux
+id: dae12216-26fe-4c54-a770-6674b290c540
+status: experimental
+description: Detects the remote tunnel of Visual Studio Code or a similar editor being started or set up as a service. It gives whoever holds the linked account a shell and access to files through a service of Microsoft. Several spying groups use it as a back door without malware.
+references:
+- https://unit42.paloaltonetworks.com/stately-taurus-abuses-vscode-southeast-asian-espionage/
+- https://www.zscaler.com/blogs/security-research/tropic-trooper-pivots-adaptixc2-and-custom-beacon-listener
+- https://attack.mitre.org/techniques/T1219/001/
+- https://attack.mitre.org/techniques/T1572/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.persistence
+- attack.t1219.001
+- attack.t1572
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_name:
+    CommandLine|re: (^|/|[;|&(]\s*|\s-\w*c\s+["\x27]?)(code|code-insiders|code-tunnel|cursor)["\x27]?\s+(--\S+(\s+[^-\s]\S*)?\s+)*tunnel(["\x27\s]|$)
+  selection_options:
+    CommandLine|re: \stunnel\s(.*\s)?(--accept-server-license-terms|--random-name|service\s+install)\b
+  filter_main_other:
+    CommandLine|re: \stunnel\s+(status|kill|prune|unregister|help|--help|user\s+(show|logout))|cloudflared
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Developers who work on the machine from elsewhere
+level: medium

@@ -1,0 +1,27 @@
+title: Library Linked Straight Into System Folder - Linux
+id: 6f4d124a-8dd3-5181-af45-c024e79966e7
+status: experimental
+description: Detects the linker writing a shared library directly into a folder of the system's libraries. Software is normally built elsewhere and then installed. Attackers build a library on the machine where every program finds it. Needs a log of new files, such as Sysmon for Linux.
+references:
+- https://attack.mitre.org/techniques/T1574/006/
+- https://attack.mitre.org/techniques/T1554/
+- https://github.com/microsoft/SysmonForLinux
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1574.006
+- attack.t1554
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|re: ^/(?:usr/)?(?:local/)?lib(?:32|64|x32)?/.*\.so(?:\.\d+)*$
+  selection_writer:
+    Image|re: /(?:[a-z0-9_]+-)*ld(?:\.bfd|\.gold|\.lld)?$
+  condition: all of selection_*
+falsepositives:
+- Administrators who build a library in place
+level: high

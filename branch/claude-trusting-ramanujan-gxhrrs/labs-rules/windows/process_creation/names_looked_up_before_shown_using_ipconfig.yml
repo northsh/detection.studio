@@ -8,7 +8,7 @@ references:
 - https://www.zscaler.com/blogs/security-research/coldriver-updates-arsenal-baitswitch-and-simplefix
 - https://www.zscaler.com/blogs/security-research/targeted-attack-government-entities-middle-east-part-1
 - https://attack.mitre.org/techniques/T1016/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.discovery

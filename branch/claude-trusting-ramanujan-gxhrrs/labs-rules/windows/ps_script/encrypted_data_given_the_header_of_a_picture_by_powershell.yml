@@ -6,7 +6,7 @@ description: Detects a script that encrypts data and holds the first bytes of a 
 references:
 - https://www.bitdefender.com/en-us/blog/businessinsights/curly-comrades-new-threat-actor-targeting-geopolitical-hotbeds
 - https://attack.mitre.org/techniques/T1560/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.collection

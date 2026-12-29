@@ -1,0 +1,38 @@
+title: AWS Role Opened to Every AWS Account
+id: 3a03d035-b4fc-4652-bce1-46f99ae19c94
+status: experimental
+description: Detects the trust policy of an IAM role allowing every AWS account to use the role. Intruders open a strong role in this way so that they can return from an account of their own after stolen keys are gone.
+references:
+- https://raw.githubusercontent.com/DataDog/stratus-red-team/main/docs/attack-techniques/AWS/aws.persistence.iam-backdoor-role.md
+- https://www.rapid7.com/blog/post/dr-investigating-aws-persistence-mechanisms
+- https://aws.amazon.com/blogs/security/what-the-march-2026-threat-technique-catalog-update-means-for-your-aws-environment/
+- https://attack.mitre.org/techniques/T1098/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098.003
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_event:
+    eventSource: iam.amazonaws.com
+    eventName:
+    - CreateRole
+    - UpdateAssumeRolePolicy
+  selection_policy:
+  - requestParameters.policyDocument|re: '"Principal"\s*:\s*("\*"|\{\s*"AWS"\s*:\s*(\[\s*)?"\*")'
+  - requestParameters.assumeRolePolicyDocument|re: '"Principal"\s*:\s*("\*"|\{\s*"AWS"\s*:\s*(\[\s*)?"\*")'
+  filter_main_limited:  # the policy admits only accounts of one's own organization, or a named role
+  - requestParameters.policyDocument|contains:
+    - aws:PrincipalArn
+    - aws:PrincipalOrg
+  - requestParameters.assumeRolePolicyDocument|contains:
+    - aws:PrincipalArn
+    - aws:PrincipalOrg
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Training accounts and roles that are meant to be public
+level: high

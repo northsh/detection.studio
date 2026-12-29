@@ -5,7 +5,8 @@ description: Detects a file named like the ransom note of a known ransomware fam
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1486/T1486.md
 - https://attack.mitre.org/techniques/T1486/
-author: Detection Studio Labs
+- https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-319a
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1486
@@ -28,6 +29,7 @@ detection:
     - '\!-Recovery_Instructions-!.html'
     - \recovery_instructions.html
     - \cybervolk_readme.txt
+    - \CriticalBreachDetected.pdf
   selection_random_name:
     TargetFilename|re: \\[A-Za-z0-9]{9}\.README\.txt$
   condition: 1 of selection_*

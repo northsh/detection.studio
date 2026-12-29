@@ -175,7 +175,7 @@ Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 | --- | --- |
 | [DNS Long Domain Query](https://detection.studio/labs/replay?test=T1071.004-3) | 5, up to medium |
 | [DNS Large Query Volume](https://detection.studio/labs/replay?test=T1071.004-1) | 5, up to medium |
-| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 14, up to high |
+| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 12, up to high |
 
 ## Sigma rules on GitHub
 

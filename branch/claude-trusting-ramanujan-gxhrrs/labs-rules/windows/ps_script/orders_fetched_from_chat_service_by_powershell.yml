@@ -1,0 +1,38 @@
+title: Orders Fetched From Chat Service by PowerShell
+id: be69b08d-a0c4-47b0-8286-4a5ee08cd938
+status: experimental
+description: Detects a PowerShell script that reads incoming messages of a bot or channel at Telegram, Slack or Discord. Scripts of administrators only send messages there; one that also reads them most likely waits for orders.
+references:
+- https://www.group-ib.com/blog/shadowsilk/
+- https://attack.mitre.org/techniques/T1102/002/
+- https://attack.mitre.org/techniques/T1059/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.t1102.002
+- attack.t1059.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_telegram:
+    ScriptBlockText|contains|all:
+    - api.telegram.org
+    - getUpdates
+  selection_slack:
+    ScriptBlockText|contains:
+    - slack.com/api/conversations.history
+    - slack.com/api/channels.history
+    - slack.com/api/im.history
+  selection_discord:
+    ScriptBlockText|re: (?i)discord(app)?\.com/api/(v\d+/)?channels/[^\s"\x27]+/messages
+  selection_discord_read:
+    ScriptBlockText|contains:
+    - Method Get
+    - '?limit='
+    - '?after='
+  condition: selection_telegram or selection_slack or (selection_discord and selection_discord_read)
+falsepositives:
+- Bots that administrators or developers wrote in PowerShell
+level: medium

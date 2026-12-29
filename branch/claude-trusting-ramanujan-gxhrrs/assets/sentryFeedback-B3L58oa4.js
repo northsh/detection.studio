@@ -1,2 +1,0 @@
-import{t as e}from"./feedback-CnrQWhjE.js";function t(t,n){e({message:`Docs page ${n===`yes`?`helpful`:`not helpful`}: ${t}`,url:window.location.href,source:`docs-page-vote`,tags:{docs_page:t,helpful:n}})}export{t as sendPageVote};
-//# sourceMappingURL=sentryFeedback-B3L58oa4.js.map

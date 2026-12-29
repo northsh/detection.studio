@@ -1,0 +1,30 @@
+title: Program or Archive Named Like Office Lock File Written by Office - macOS
+id: ef307021-6e7a-4477-81ee-650b751eb71d
+status: experimental
+description: Detects a Microsoft Office program writing an archive, script or start entry whose name begins like its temporary lock files. Malicious documents use such names because the sandbox of Office lets them be written anywhere.
+references:
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/macos/defense_evasion_sandboxed_office_app_suspicious_zip_file
+- https://www.microsoft.com/en-us/security/blog/2022/07/13/uncovering-a-macos-app-sandbox-escape-vulnerability-a-deep-dive-into-cve-2022-26706/
+- https://attack.mitre.org/techniques/T1036/
+- https://attack.mitre.org/techniques/T1566/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.initial-access
+- attack.t1036
+- attack.t1566.001
+logsource:
+  product: macos
+  category: file_event
+detection:
+  selection:
+    Image|contains:
+    - /Microsoft Excel.app/
+    - /Microsoft PowerPoint.app/
+    - /Microsoft Word.app/
+    TargetFilename|re: '/~\$[^/]*\.(app|command|dylib|gz|pkg|plist|py|scpt|sh|tar|terminal|tgz|zip)$'
+  condition: selection
+falsepositives:
+- Unknown
+level: high

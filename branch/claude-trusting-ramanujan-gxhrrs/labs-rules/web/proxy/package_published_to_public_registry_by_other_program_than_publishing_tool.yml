@@ -1,0 +1,47 @@
+title: Package Published to Public Registry by Other Program Than Publishing Tool
+id: 7307fbe6-ba0b-46ef-a55e-247b612ab803
+status: experimental
+description: Detects an upload of a package to npm or PyPI by a plain script instead of the tools made for it. Worms rebuild the packages of a victim with their own code inside and publish them directly with the stolen token.
+references:
+- https://www.stepsecurity.io/blog/binding-gyp-npm-supply-chain-attack-spreads-like-worm
+- https://www.stepsecurity.io/blog/pgserve-compromised-on-npm-malicious-versions-harvest-credentials
+- https://attack.mitre.org/techniques/T1195/002/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.initial-access
+- attack.lateral-movement
+- attack.t1195.002
+logsource:
+  category: proxy
+  definition: 'Requirements: The proxy has to look inside encrypted connections, otherwise method and path are missing.'
+detection:
+  selection_npm:
+    cs-method: PUT
+    cs-host|contains: registry.npmjs.org
+  selection_pypi:
+    cs-method: POST
+    cs-host|contains: upload.pypi.org
+    c-useragent|contains:
+    - node
+    - undici
+    - axios/
+    - Bun/
+    - Deno/
+    - python-requests
+    - Python-urllib
+    - aiohttp
+    - python-httpx
+    - Go-http-client
+    - curl/
+    - Wget/
+  filter_main_npm_tools:
+    cs-host|contains: registry.npmjs.org
+    c-useragent|contains:
+    - npm/
+    - yarn/
+    - lerna/
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Less common publishing tools such as Flit or Bun that use a general web library
+level: medium

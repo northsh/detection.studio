@@ -1,0 +1,37 @@
+title: Debugger Set for Accessibility Program by PowerShell Script
+id: a5e4438c-1643-517f-98bf-062dca196356
+status: experimental
+description: 'Detects a PowerShell script that sets a debugger for a program of the logon screen, such as the on-screen keyboard. Windows then starts the debugger instead, as SYSTEM and before anyone signs in. Works without Sysmon: other rules look for this in its registry events.'
+references:
+- https://attack.mitre.org/techniques/T1546/008/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.008
+- attack.t1546.012
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_key:
+    ScriptBlockText|contains: \Image File Execution Options
+  selection_value:
+    ScriptBlockText|contains: Debugger
+  selection_program:
+    ScriptBlockText|contains:
+    - sethc.exe
+    - utilman.exe
+    - osk.exe
+    - magnify.exe
+    - narrator.exe
+    - displayswitch.exe
+    - atbroker.exe
+  selection_write:
+    ScriptBlockText|re: (?i)(?:\b(?:Set|New)-Item(?:Property)?\b|\b[sn]p\s|SetValue\(|\breg(?:\.exe)?["']?\s+add\b)
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: high

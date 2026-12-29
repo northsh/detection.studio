@@ -1,0 +1,31 @@
+title: Raw Disk Driver Known From Wipers Loaded
+id: a4db0ecd-4f02-4201-a293-6386d6e9fbe4
+status: experimental
+description: Detects the raw disk driver RawDisk, and the driver of a partition manager under a random name. Wipers bring these
+  drivers along to write over disks past the protection of Windows.
+references:
+- https://www.crowdstrike.com/en-us/blog/the-anatomy-of-wiper-malware-part-2/
+- https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-264a
+- https://www.welivesecurity.com/2022/03/01/isaacwiper-hermeticwizard-wiper-worm-targeting-ukraine/
+- https://attack.mitre.org/techniques/T1561/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.t1561.001
+- attack.t1561.002
+logsource:
+  product: windows
+  category: driver_load
+detection:
+  selection_name:
+    ImageLoaded|endswith:
+    - \rwdsk.sys
+    - \elrawdsk.sys
+  selection_random:
+    Signature|contains: CHENGDU YIWO
+    ImageLoaded|re: (?i)\\drivers\\[a-z]{4}\.sys$
+  condition: 1 of selection_*
+falsepositives:
+- Old forensic, backup or disk tools that contain RawDisk
+level: high

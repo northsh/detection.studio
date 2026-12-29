@@ -5,7 +5,7 @@ description: 'Detects WMIC creating an event filter, a command line consumer or 
 references:
 - https://attack.mitre.org/techniques/T1546/003/
 - https://attack.mitre.org/techniques/T1047/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.persistence

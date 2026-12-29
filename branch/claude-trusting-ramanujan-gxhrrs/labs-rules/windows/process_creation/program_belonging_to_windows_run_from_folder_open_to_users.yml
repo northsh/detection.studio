@@ -1,0 +1,51 @@
+title: Program Belonging to Windows Run From Folder Open to Users
+id: e717ddba-a56d-4e66-9ea2-46e720d8a566
+status: experimental
+description: 'Detects a program that is part of Windows by its own version data, but runs from a folder of users, from
+  program data or straight from the root of another drive, under any name. Attackers copy a signed Windows program there
+  because it loads the library lying beside it, so their code runs inside a trusted process. No list of program names
+  is needed. First check: the libraries in the same folder, their signer and age, and who put them there.'
+references:
+  - https://thedfirreport.com/2026/06/29/from-bing-search-to-ransomware-bumblebee-and-adaptixc2-deliver-akira-3/
+  - https://www.sophos.com/en-us/research/shadowpad-malware-analysis
+  - https://unit42.paloaltonetworks.com/unsigned-dlls/
+  - https://www.huntress.com/blog/threat-advisory-qakbot-activity-is-rising
+  - https://attack.mitre.org/techniques/T1574/001/
+  - https://attack.mitre.org/techniques/T1036/005/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+  - attack.stealth
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1574.001
+  - attack.t1036.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_program:
+    Company: Microsoft Corporation
+    Product|re: (?i)^Microsoft.{0,3} Windows.{0,3} Operating System$
+  selection_folder:
+    Image|re: (?i)^([a-z]:\\(Users|ProgramData|PerfLogs|Te?mp|Windows\\(Temp|Tasks|Debug)|\$Recycle\.Bin)\\|[d-z]:\\[^\\]+\.exe$)
+  filter_main_defender:
+    Image|re: (?i)^[a-z]:\\ProgramData\\Microsoft\\Windows Defender\\(Platform|Scans|Definition Updates)\\
+  filter_main_setup:
+    OriginalFileName|re: (?i)^(WEXTRACT|SFXCAB|MpSigStub|mpam[^\\]*)(\.exe)?(\s|$)
+  filter_main_dism:
+    Image|re: (?i)\\Temp\\[0-9A-F-]{36}\\DismHost\.exe$
+    ParentImage|re: (?i)\\(dism|cleanmgr|powershell|pwsh|svchost|TiWorker|setuphost|wuauclt|sysprep|wbem\\WmiPrvSE|MsMpEng)\.exe$
+    IntegrityLevel:
+      - High
+      - System
+  filter_main_windows_medium:
+    Image|re: (?i)^[d-z]:\\setup\.exe$
+    OriginalFileName|re: (?i)^setup(\.exe)?(\s|$)
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Old driver installers that bring tools of Windows with them, such as devcon or dpinst
+  - Administrators and developers who test a copy of a Windows program
+  - Copies of Windows tools in boot media kits kept in a user folder
+  - The Media Creation Tool of Microsoft, started from the download folder
+level: medium

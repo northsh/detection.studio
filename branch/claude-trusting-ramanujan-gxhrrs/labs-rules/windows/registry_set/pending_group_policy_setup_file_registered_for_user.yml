@@ -5,7 +5,7 @@ description: 'Detects a setup information file entered in the list of pending gr
 references:
 - https://attack.mitre.org/techniques/T1547/
 - https://attack.mitre.org/techniques/T1112/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.persistence

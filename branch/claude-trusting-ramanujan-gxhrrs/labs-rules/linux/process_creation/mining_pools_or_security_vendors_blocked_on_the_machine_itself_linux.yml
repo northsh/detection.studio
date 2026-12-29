@@ -8,7 +8,7 @@ references:
 - https://attack.mitre.org/techniques/T1496/001/
 - https://attack.mitre.org/techniques/T1686/
 - https://attack.mitre.org/techniques/T1565/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.impact

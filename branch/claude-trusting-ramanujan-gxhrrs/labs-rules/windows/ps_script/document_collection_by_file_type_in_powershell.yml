@@ -5,7 +5,7 @@ description: Detects a script that searches folders for documents by file type a
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1005/T1005.md
 - https://attack.mitre.org/techniques/T1005/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 modified: '2026-12-23'
 tags:

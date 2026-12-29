@@ -5,7 +5,7 @@ description: Detects a change to the forest-wide flags of the directory service.
 references:
 - https://specterops.io/blog/2025/05/27/understanding-mitigating-badsuccessor/
 - https://attack.mitre.org/techniques/T1484/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

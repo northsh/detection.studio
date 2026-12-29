@@ -7,7 +7,7 @@ references:
 - https://www.elastic.co/security-labs/threat-command/cups-overflow
 - https://securitylabs.datadoghq.com/articles/emerging-vulnerability-cups/
 - https://attack.mitre.org/techniques/T1203/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.initial-access

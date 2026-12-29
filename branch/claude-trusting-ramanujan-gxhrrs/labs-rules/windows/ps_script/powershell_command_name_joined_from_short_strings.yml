@@ -5,7 +5,7 @@ description: 'Detects a PowerShell call operator followed by a command name that
 references:
 - https://attack.mitre.org/techniques/T1059/001/
 - https://attack.mitre.org/techniques/T1027/010/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.execution

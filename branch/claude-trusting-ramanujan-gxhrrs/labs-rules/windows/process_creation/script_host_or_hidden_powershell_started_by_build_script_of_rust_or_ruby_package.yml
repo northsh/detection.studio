@@ -1,0 +1,53 @@
+title: Script Host or Hidden PowerShell Started by Build Script of Rust or Ruby Package
+id: a61d08aa-3f32-4825-ac11-8cb1896d13eb
+status: experimental
+description: 'Detects a Windows script host or a hidden PowerShell started by the build script of a Rust crate or Ruby
+  gem. Tampered packages leave the build this way: the script host starts the next stage without a window and outlives
+  the build.'
+references:
+  - https://thehackernews.com/2026/08/rust-supply-chain-attack-puts-build.html
+  - https://socket.dev/blog/malicious-rust-crate-evm-units-serves-cross-platform-payloads
+  - https://attack.mitre.org/techniques/T1195/001/
+  - https://attack.mitre.org/techniques/T1059/001/
+  - https://attack.mitre.org/techniques/T1059/005/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.initial-access
+  - attack.execution
+  - attack.t1195.001
+  - attack.t1059.001
+  - attack.t1059.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    - ParentImage|re: (?i)\\build[-_]script[-_][a-z_]+\.exe$
+    - ParentCommandLine|re: (?i)\bextconf\.rb(\s|"|\'|$)
+  selection_host:
+    - Image|endswith:
+        - \wscript.exe
+        - \cscript.exe
+        - \mshta.exe
+    - OriginalFileName:
+        - wscript.exe
+        - cscript.exe
+        - MSHTA.EXE
+  selection_ps_img:
+    - Image|endswith:
+        - \powershell.exe
+        - \pwsh.exe
+    - OriginalFileName:
+        - PowerShell.EXE
+        - pwsh.dll
+  selection_ps_opt:
+    - CommandLine|re: (?i)\s[-/]w[a-z]*\s+["\']?(h[a-z]*|1)\b
+    - CommandLine|re: (?i)\s[-/]e(nc?|nco[a-z]*|c)?\s+["\']?[a-z0-9+/=]{20,}
+    - CommandLine|contains:
+        - DownloadString
+    - CommandLine|re: (?i)\s[-/]f(ile|il|i)?\s+["\']?[^"\']*\\Temp\\[^"\']*\.ps1
+  condition: selection_parent and (selection_host or all of selection_ps_*)
+falsepositives:
+  - Hardly any; packages that run a helper script of their own hidden
+level: high

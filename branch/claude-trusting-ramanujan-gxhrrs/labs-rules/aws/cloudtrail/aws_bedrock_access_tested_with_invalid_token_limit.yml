@@ -5,7 +5,7 @@ description: Detects a Bedrock model being called with a token limit that is not
 references:
 - https://www.sysdig.com/blog/llmjacking-stolen-cloud-credentials-used-in-new-ai-attack
 - https://attack.mitre.org/techniques/T1526/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.discovery

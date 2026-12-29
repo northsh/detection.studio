@@ -1,0 +1,35 @@
+title: Administrator of Code Server Made or Taken Over on Command Line - Linux
+id: 28fa6667-038e-467a-b2f1-5831726d6ed1
+status: experimental
+description: Detects the management tool of Gitea, Forgejo, Gogs or GitLab making an administrator or setting
+  the password of an account. An intruder with a shell on the server becomes administrator of all projects this
+  way and can change code and build jobs.
+references:
+- https://raw.githubusercontent.com/HackTricks-wiki/hacktricks-cloud/master/src/pentesting-ci-cd/gitea-security/README.md
+- https://docs.gitlab.com/security/reset_user_password/
+- https://raw.githubusercontent.com/gogs/gogs/main/cmd/gogs/admin.go
+- https://attack.mitre.org/techniques/T1136/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1136.001
+- attack.t1098
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_gitea_create:
+    CommandLine|re: (gitea|forgejo|gogs)\S*\s+(.*\s)?admin\s+(.*\s)?(user\s+create|create-user)\s.*--admin(\s|=true|$)
+  selection_gitea_password:
+    CommandLine|re: (gitea|forgejo|gogs)\S*\s+(.*\s)?admin\s+(.*\s)?user\s+(change-password|generate-access-token)\s
+  selection_gitlab_rake:
+    CommandLine|contains: gitlab:password:reset
+  selection_gitlab_rails:
+    CommandLine|re: gitlab-rails\s+(runner|r)\s.*(\.admin\s*=\s*true|admin:\s*true|password_confirmation|personal_access_tokens\.(create|build)|set_token)
+  condition: 1 of selection_*
+falsepositives:
+- First setup of the server
+- Administrators who help a user or themselves back in
+level: medium

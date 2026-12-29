@@ -192,6 +192,8 @@ A one-day delay is enough for most of these incidents. The axios maintainers' [t
 
 ## Testing the rules
 
+These rules pass on the events shown here. They haven't run on a real Mac or Windows host yet.
+
 Make a package whose hook calls `curl` on a closed local port. The shell rule should alert on any Mac or Linux host with Node, because a project's own scripts run even where dependency scripts are blocked.
 
 ```bash

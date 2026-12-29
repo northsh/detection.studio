@@ -8,7 +8,7 @@ references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1546.005/T1546.005.md
 - https://attack.mitre.org/techniques/T1546/005/
 - https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.persistence

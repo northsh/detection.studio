@@ -1,0 +1,23 @@
+title: Program Named Like PowerShell Command Put in Search Path
+id: a341a224-69fe-538b-9c3a-e9dc378af126
+status: experimental
+description: Detects a command that makes or copies a program named like a PowerShell command, such as Get-Variable.exe, in a folder that Windows searches. PowerShell can start it in place of the command.
+references:
+- https://attack.mitre.org/techniques/T1574/008/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1574.008
+- attack.t1574.007
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)\\(?:WindowsApps|System32|WindowsPowerShell\\v1\.0)\\[\"']?(?:Get|Set|New|Remove|Out|Add|Invoke|Import|Export|Test|Start|Stop|Write|Read|Select|Where|ForEach|Format|Clear|Update)-[A-Za-z]+\.exe\b
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

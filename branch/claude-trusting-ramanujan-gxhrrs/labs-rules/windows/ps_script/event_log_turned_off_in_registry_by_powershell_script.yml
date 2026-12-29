@@ -1,0 +1,30 @@
+title: Event Log Turned Off in Registry by PowerShell Script
+id: 58cf91b7-bc39-5087-86a9-8c408192fff9
+status: experimental
+description: 'Detects a PowerShell script that switches off an event log, or the trace session that feeds it, by writing its settings into the registry. Works without Sysmon: other rules look for this in its registry events.'
+references:
+  - https://learn.microsoft.com/en-us/windows/win32/etw/configuring-and-starting-an-autologger-session
+  - https://attack.mitre.org/techniques/T1685/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.defense-impairment
+  - attack.t1685.001
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_key:
+    ScriptBlockText|re: (?i)(?:\\WINEVT\\Channels\\|\\Policies\\Microsoft\\Windows\\EventLog\\|\\WMI\\Autologger\\)
+  selection_change:
+    ScriptBlockText|re:
+      - (?i)/v\s+["']?(?:Enabled|Start)["']?\s(?:.*\s)?/d\s+["']?(?:0x)?0+(?:[^\dxX]|$)
+      - (?i)/d\s+["']?(?:0x)?0+["']?\s(?:.*\s)?/v\s+["']?(?:Enabled|Start)(?:["'\s]|$)
+      - (?i)-Na?m?e?\s+["']?(?:Enabled|Start)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)
+      - (?i)-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)[^|;]*-Na?m?e?\s+["']?(?:Enabled|Start)(?:["'\s;]|$)
+      - (?i)SetValue\([^)]*["'](?:Enabled|Start)["']\s*,\s*["'(]*(?:0x)?0+(?:[^\dxX]|$)
+  condition: all of selection_*
+falsepositives:
+  - Scripts that tune machines for performance
+level: high

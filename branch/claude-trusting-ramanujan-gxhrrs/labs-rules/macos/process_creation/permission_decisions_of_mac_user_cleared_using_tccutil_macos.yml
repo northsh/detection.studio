@@ -1,0 +1,25 @@
+title: Permission Decisions of Mac User Cleared Using Tccutil - macOS
+id: 7e92c622-ef5e-4433-82e1-e5012ed7d26c
+status: experimental
+description: Detects tccutil clearing the saved privacy decisions for all programs at once instead of one named program. Malware does this
+  after the user has refused, so that the question appears again and can be dressed up as coming from a trusted program.
+references:
+  - https://unit42.paloaltonetworks.com/xcsset-v40-malware-analysis/
+  - https://attack.mitre.org/techniques/T1548/006/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.privilege-escalation
+  - attack.t1548.006
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith: /tccutil
+  selection_cli:
+    CommandLine|re: (?i)\sreset\s+[a-z]+\s*$
+  condition: all of selection_*
+falsepositives:
+  - Support staff and developers who reset a permission that does not work
+level: medium

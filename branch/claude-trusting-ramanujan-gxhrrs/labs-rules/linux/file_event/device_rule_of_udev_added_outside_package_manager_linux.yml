@@ -1,0 +1,48 @@
+title: Device Rule of Udev Added Outside Package Manager - Linux
+id: 44956c1b-0d8b-433f-a966-c3e27f7757f0
+status: experimental
+description: Detects a new rule for udev, the service that runs commands when a device or network card appears, written
+  by something other than a package manager. A line with RUN starts a program as root at every boot, and few people
+  look there for it.
+references:
+- https://blog.xlab.qianxin.com/funnull-resurfaces-exposing-ringh23-arsenal-and-maccms-supply-chain-attacks/
+- https://www.elastic.co/security-labs/threat-command/linux-rootkits-2-caught-in-the-act
+- https://attack.mitre.org/techniques/T1546/017/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.017
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: ^/(etc|run|lib|usr/lib|usr/local/lib)/udev/rules\.d/[^/]+\.rules$
+  filter_main_packages:
+    Image|endswith:
+    - /dpkg
+    - /dpkg-deb
+    - /rpm
+    - /yum
+    - /dnf
+    - /dnf5
+    - /zypper
+    - /pacman
+    - /apk
+    - /snapd
+    - /cloud-init
+  filter_main_system:
+    Image|startswith:
+    - /usr/lib/systemd/
+    - /lib/systemd/
+    - /usr/libexec/netplan/
+    - /usr/lib/netplan/
+    - /usr/lib/snapd/
+    - /snap/snapd/
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators who give a device a fixed name or let users open it
+- Setup scripts of hardware tools, debuggers and virtual machine guests
+level: medium

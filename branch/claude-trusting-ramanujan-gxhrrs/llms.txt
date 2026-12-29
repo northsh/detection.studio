@@ -185,7 +185,7 @@
 ## macOS
 
 - [Fake macOS password prompts](https://detection.studio/docs/deeper/macos-password-prompts.md): Catch stealers that ask for the login password in an AppleScript dialog and check it with dscl before they use it.
-- [Launch agents and daemons](https://detection.studio/docs/deeper/launch-agents.md): Catch malware that writes a property list for launchd, borrows a vendor's name for it, or starts a hidden script at login.
+- [Launch agents and daemons](https://detection.studio/docs/deeper/launch-agents.md): Catch malware that writes a property list for launchd, borrows a vendor's name for it or arrives in a package.
 
 ## Agent-driven intrusions
 

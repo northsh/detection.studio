@@ -9,7 +9,7 @@ references:
 - https://blogs.blackberry.com/en/2021/08/threat-spotlight-lockbit-2-0-ransomware-takes-on-top-consulting-firm
 - https://trendmicro.com/vinfo/se/threat-encyclopedia/malware/ransom.win32.lockbit.x
 - https://attack.mitre.org/techniques/T1486/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.impact

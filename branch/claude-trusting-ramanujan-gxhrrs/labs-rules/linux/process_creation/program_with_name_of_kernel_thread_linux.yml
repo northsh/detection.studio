@@ -9,7 +9,7 @@ references:
 - https://unit42.paloaltonetworks.com/hildegard-malware-teamtnt/
 - https://www.elastic.co/security-labs/betting-on-bots
 - https://attack.mitre.org/techniques/T1036/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

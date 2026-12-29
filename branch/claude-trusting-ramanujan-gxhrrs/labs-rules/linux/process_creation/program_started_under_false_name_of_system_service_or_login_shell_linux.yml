@@ -1,0 +1,32 @@
+title: Program Started Under False Name of System Service or Login Shell - Linux
+id: 6ab69dd3-a00c-4084-b50e-f9aa8a09feb6
+status: experimental
+description: Detects a program started through a tool or shell option that gives it a false name in the process list,
+  such as a kernel thread, a login shell or a system service. Miners are hidden this way, for example with the tool XHide.
+references:
+  - https://asec.ahnlab.com/en/94484/
+  - https://asec.ahnlab.com/en/95808/
+  - https://attack.mitre.org/techniques/T1036/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.stealth
+  - attack.t1036.004
+  - attack.t1564
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  tool_place: # the renaming tool is brought along
+    Image|re: ^/(tmp|var/tmp|dev/shm|home|root|run|opt|srv|usr/share|var/www)/|/\.[^/]+/[^/]+$
+  tool_line:
+    CommandLine|re: ^\S+\s+-s\s+["\x27]?(\[[a-z][\w/:.\-]*\]|-(ba|da|z)?sh|/usr/(s?bin|lib)/\S+|/s?bin/\S+|(sshd|crond|cron|httpd|apache2|nginx|syslogd|rsyslogd|dbus-daemon|systemd)\b)[^/]*["\x27]?\s+(-d\s+)?(-p\s+\S+\s+)?["\x27]?(\./|/tmp/|/var/tmp/|/dev/shm/|/usr/share/|/home/|/root/)\S+
+  exec_line:
+    CommandLine|re: \bexec\s+(-[cl]+\s+)*-c?l?a\s+["\x27\\]*(-(ba|da|z)?sh\b|/usr/s?bin/|/s?bin/|/usr/lib/|(sshd|crond|cron|httpd|apache2|nginx|syslogd|rsyslogd|dbus-daemon|systemd\S*|kworker\S*|kthreadd|kswapd\S*|ksoftirqd\S*)["\x27\\]*\s)
+  filter_main_shell:
+    Image|re: /((ba|da|z|k)?sh|timeout|kill|pkill|script|su|chsh|usermod|useradd|curl)$
+    CommandLine|re: ^\S+\s+-s\s
+  condition: (all of tool_* or exec_line) and not 1 of filter_main_*
+falsepositives:
+  - Start scripts that give a service another name
+level: high

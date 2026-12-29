@@ -1,0 +1,25 @@
+title: Azure Subscription Moved to Another Tenant
+id: f001fcfd-7b8e-4a82-bd7c-f4ed39b3b980
+status: experimental
+description: Detects a subscription being moved to another Entra ID tenant. Intruders move it into a tenant of their own, where the owner can no longer see or stop it, and use it to mine cryptocurrency at the cost of the victim. The activity log moves along with it.
+references:
+- https://raw.githubusercontent.com/Azure/Azure-Sentinel/master/Solutions/Azure%20Activity/Analytic%20Rules/SubscriptionMigration.yaml
+- https://www.microsoft.com/en-us/security/blog/2023/07/25/cryptojacking-understanding-and-defending-against-cloud-compute-resource-abuse/
+- https://raw.githubusercontent.com/microsoft/Azure-Threat-Research-Matrix/main/docs/Persistence/AZT507/AZT507-3.md
+- https://attack.mitre.org/techniques/T1666/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.impact
+- attack.t1666
+logsource:
+  product: azure
+  service: activitylogs
+detection:
+  selection:
+    operationName: MICROSOFT.SUBSCRIPTION/UPDATETENANT/ACTION
+  condition: selection
+falsepositives:
+- Company mergers and a planned change of tenant
+level: high

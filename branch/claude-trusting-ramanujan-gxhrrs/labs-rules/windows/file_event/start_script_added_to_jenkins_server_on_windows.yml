@@ -1,0 +1,31 @@
+title: Start Script Added to Jenkins Server on Windows
+id: 309af2fc-6dc5-4444-905e-f082db89c214
+status: experimental
+description: Detects a Groovy script being placed where Jenkins runs it at every start, with all rights of the server. An
+  intruder who can write to the Jenkins folder can use it to come back after a restart, to add an administrator, or to read
+  out the stored passwords.
+references:
+  - https://raw.githubusercontent.com/jenkinsci/jenkins/master/core/src/main/java/jenkins/util/groovy/GroovyHookScript.java
+  - https://www.crowdstrike.com/en-us/blog/your-jenkins-belongs-to-us-now-abusing-continuous-integration-systems/
+  - https://attack.mitre.org/techniques/T1546/
+  - https://attack.mitre.org/techniques/T1059/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.persistence
+  - attack.execution
+  - attack.t1546
+  - attack.t1059
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: (?i)\\((init|boot-failure)\.groovy|(init|boot-failure)\.groovy\.d\\[^\\]+\.groovy)$
+  filter_main_git: # source folders of developers
+    Image|endswith: \git.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Setup of Jenkins by automation, which often uses such scripts
+  - Developers who work on such scripts in a source folder
+level: medium

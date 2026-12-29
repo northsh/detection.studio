@@ -1,0 +1,26 @@
+title: Archive or Database Written Into Folder Named Like npm Cache
+id: 122c1873-f39a-4395-9baf-3c95ebee38da
+status: experimental
+description: Detects an archive or a small database being written straight into a folder called .npm in the user profile. npm keeps only its
+  own subfolders there. Password stealers that arrive through npm packages gather their loot in this place, where it does not stand out.
+references:
+- https://www.stepsecurity.io/blog/joyfill-npm-supply-chain-compromise
+- https://attack.mitre.org/techniques/T1074/001/
+- https://attack.mitre.org/techniques/T1036/005/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.collection
+- attack.stealth
+- attack.t1074.001
+- attack.t1036.005
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: (?i)^[A-Z]:\\Users\\[^\\]+\\\.npm\\([^_\\][^\\]*\\)?[^\\]+\.(zip|7z|rar|tar|gz|tgz|enc|db|sqlite)$
+  condition: selection
+falsepositives:
+- Users who keep files of their own in that folder
+level: high

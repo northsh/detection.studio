@@ -7,7 +7,7 @@ description: Detects a policy that stops Windows from downloading updates by its
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1112/T1112.md
 - https://attack.mitre.org/techniques/T1112/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.defense-impairment

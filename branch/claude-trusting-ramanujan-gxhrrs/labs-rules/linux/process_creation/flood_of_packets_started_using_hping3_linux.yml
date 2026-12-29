@@ -6,7 +6,7 @@ description: Detects the packet tool sending as fast as it can, or started out o
 references:
 - https://asec.ahnlab.com/en/85165/
 - https://attack.mitre.org/techniques/T1498/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.impact

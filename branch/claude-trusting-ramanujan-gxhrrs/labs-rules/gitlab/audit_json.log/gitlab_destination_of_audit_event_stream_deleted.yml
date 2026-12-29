@@ -1,0 +1,31 @@
+title: GitLab Destination of Audit Event Stream Deleted
+id: 4a2ca063-f8e3-4d5e-bef4-6fc376cee37c
+status: experimental
+description: Detects the removal of a place to which GitLab sends its audit events. Intruders with owner or administrator rights cut the stream so that the security team no longer sees what they change.
+references:
+- https://docs.gitlab.com/security/detecting_security_incidents/
+- https://docs.gitlab.com/user/compliance/audit_event_types/
+- https://attack.mitre.org/techniques/T1685/002/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.defense-impairment
+- attack.t1685.002
+logsource:
+  product: gitlab
+  service: audit_json.log
+detection:
+  selection:
+    event_name:
+    - deleted_group_audit_event_streaming_destination
+    - deleted_instance_audit_event_streaming_destination
+    - destroy_event_streaming_destination
+    - destroy_instance_event_streaming_destination
+    - amazon_s3_configuration_deleted
+    - google_cloud_logging_configuration_deleted
+    - instance_amazon_s3_configuration_deleted
+    - instance_google_cloud_logging_configuration_deleted
+  condition: selection
+falsepositives:
+- Move of the stream to another log system
+level: high

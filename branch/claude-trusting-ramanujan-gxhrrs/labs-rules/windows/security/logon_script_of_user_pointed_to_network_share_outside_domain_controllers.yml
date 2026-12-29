@@ -1,0 +1,39 @@
+title: Logon Script of User Pointed to Network Share outside Domain Controllers
+id: 87556c83-e250-43bd-b2e9-849b7ed2a372
+status: experimental
+description: Detects the logon script or remote desktop start program of a user being set to a file on a network share other than NETLOGON or SYSVOL. Intruders who may edit an account point it to a share of theirs, so that the user runs their program at the next logon.
+references:
+  - https://raw.githubusercontent.com/ShutdownRepo/The-Hacker-Recipes/main/docs/src/ad/movement/dacl/logon-script.md
+  - https://attack.mitre.org/techniques/T1037/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1037.003
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_account:
+    EventID: 4738
+    ScriptPath|startswith: \\\\
+  selection_attribute:
+    EventID: 5136
+    AttributeLDAPDisplayName:
+      - scriptPath
+      - msTSInitialProgram
+    OperationType: '%%14674'
+    AttributeValue|startswith: \\\\
+  filter_main_domain_share_account:
+    ScriptPath|contains:
+      - \netlogon\
+      - \sysvol\
+  filter_main_domain_share_attribute:
+    AttributeValue|contains:
+      - \netlogon\
+      - \sysvol\
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Networks that keep logon scripts or terminal server programs on a file server
+level: medium

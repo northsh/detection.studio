@@ -1,0 +1,46 @@
+title: Firewall Settings Written by Shell or Script - Linux
+id: 83a38792-1241-53fe-849b-eef62ef08654
+status: experimental
+description: Detects a settings file of ufw, nftables or iptables being changed by a shell or simple command instead of the firewall's own tool. The change takes effect with the next restart and leaves no call of the tool behind.
+references:
+- https://attack.mitre.org/techniques/T1686/
+- https://man7.org/linux/man-pages/man8/auditctl.8.html
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.defense-impairment
+- attack.t1686
+logsource:
+  product: linux
+  service: auditd
+  definition: Needs audit rules with the key named below, for example -w /etc/ufw -p wa -k firewall
+detection:
+  selection:
+    type: SYSCALL
+    success: 'yes'
+    key: firewall
+    exe|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /sed
+    - /cp
+    - /mv
+    - /dd
+    - /truncate
+    - /touch
+    - /install
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+  condition: selection
+falsepositives:
+- Configuration management and set-up scripts
+level: medium

@@ -12,7 +12,7 @@ references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.003/T1003.003.md
 - https://attack.mitre.org/techniques/T1003/003/
 - https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-9-rawaccessread
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.credential-access

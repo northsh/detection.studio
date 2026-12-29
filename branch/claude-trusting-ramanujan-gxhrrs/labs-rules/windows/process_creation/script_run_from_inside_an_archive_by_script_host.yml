@@ -1,0 +1,28 @@
+title: Script Run From Inside an Archive by Script Host
+id: d2c20d7a-8b25-5128-9eaa-6bc2c35fd0bd
+status: experimental
+description: Detects Windows Script Host or MSHTA running a script whose path goes through a ZIP archive or a folder that an archive program unpacked it to for a moment. That is what happens when a user opens a script inside a downloaded archive.
+references:
+- https://redcanary.com/threat-detection-report/threats/gootloader/
+- https://attack.mitre.org/techniques/T1204/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.t1059.007
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_program:
+    Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+  selection_path:
+    CommandLine|re: (?i)(\.(zip|rar|7z)\\|\\Temp\\(Temp\d+_|7zO|Rar\$)|\\BNZ\.)[^\"]*\.(jse?|vb[se]|wsf|wsh|hta)\b
+  condition: all of selection_*
+falsepositives:
+- Administrators who start their own scripts from an archive
+level: high

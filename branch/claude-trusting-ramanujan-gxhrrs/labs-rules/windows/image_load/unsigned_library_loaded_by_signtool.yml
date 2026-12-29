@@ -1,0 +1,32 @@
+title: Unsigned Library Loaded by Signtool
+id: 361a1d34-996a-48d5-870f-f1a4a8e806d7
+status: experimental
+description: Detects the signing tool of the Windows SDK loading a library without a valid signature. Tools for forging signatures
+  patch the signing tool so that it loads their library, which then accepts expired certificates and changes the signing date.
+  On a signing server such a library could also read keys or swap the file to be signed.
+references:
+  - https://blog.talosintelligence.com/old-certificate-new-signature/
+  - https://raw.githubusercontent.com/Jemmy1228/HookSigntool/master/README.md
+  - https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool
+  - https://attack.mitre.org/techniques/T1553/002/
+  - https://attack.mitre.org/techniques/T1574/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.stealth
+  - attack.t1553.002
+  - attack.t1574
+logsource:
+  product: windows
+  category: image_load
+detection:
+  selection:
+    Image|endswith: \signtool.exe
+    ImageLoaded|endswith: .dll
+    Signed: 'false'
+  filter_main_native_images:
+    ImageLoaded|contains: \Windows\assembly\NativeImages_
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Signing with a library of a key service (option /dlib) or a key store that the maker did not sign
+level: medium
