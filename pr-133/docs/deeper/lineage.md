@@ -210,3 +210,4 @@ The rule should alert on `/usr/bin/whoami` under a parent whose command line con
 - [ATT&CK T1059.004: Unix Shell](https://attack.mitre.org/techniques/T1059/004/)
 - [Microsoft: Web shell attacks continue to rise](https://www.microsoft.com/en-us/security/blog/2021/02/11/web-shell-attacks-continue-to-rise/)
 - [NSA and ASD: Mitigating web shells](https://github.com/nsacyber/Mitigating-Web-Shells)
+- [Elastic Security Labs: Living off the coding agent, two tales of tunnels and LaunchAgents](https://www.elastic.co/security-labs/coding-agent-launchagent-tunnel-detection)

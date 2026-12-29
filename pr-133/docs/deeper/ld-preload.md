@@ -204,3 +204,4 @@ If the first line created the file, remove it afterwards. The Atomic Red Team te
 - [Elastic: Unusual Preload Environment Variable Process Execution](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_unusual_preload_env_vars.toml)
 - [Intezer: OrBit, a new undetected Linux threat](https://www.intezer.com/blog/incident-response/orbit-new-undetected-linux-threat/)
 - [BlackBerry: Symbiote, a new nearly impossible to detect Linux threat](https://blogs.blackberry.com/en/2022/06/symbiote-a-new-nearly-impossible-to-detect-linux-threat)
+- [Wiz: Linux rootkits explained, Part 1: Dynamic linker hijacking](https://www.wiz.io/blog/linux-rootkits-explained-part-1-dynamic-linker-hijacking)

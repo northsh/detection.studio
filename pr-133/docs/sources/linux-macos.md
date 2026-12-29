@@ -68,6 +68,30 @@ Select `Initiated` as `true` in a rule about outbound traffic. It is `false` for
 
 Rules that read it: [Reverse shells](https://detection.studio/docs/deeper/reverse-shells).
 
+## Aurora Linux
+
+| Property | Detail |
+| --- | --- |
+| Written when | An event on the host matches a loaded Sigma rule or an indicator. Aurora evaluates rules on the server itself and writes alerts |
+| Not written when | The event matches none of the loaded rules, or the rule is below `--min-level`, which defaults to `medium` |
+| Setting | The [aurora-linux](https://github.com/Nextron-Labs/aurora-linux) service, run as root on kernel 5.8 or later with `/sys/kernel/btf/vmlinux` present |
+| Written to | `/var/log/aurora-linux/aurora.log` as JSON lines, or a TCP or UDP target |
+
+Nextron's open-source agent for Linux suits a server that sends nothing to a SIEM. Aurora keeps its alerts and drops the other events, so you'll need a separate process log for an investigation.
+
+It captures process starts, new and overwritten files, and TCP connections with eBPF. It also builds auditd-style records, so SigmaHQ's `linux/auditd` rules run with no auditd installed. Release 0.4.0 ships 244 SigmaHQ rules, and a default install loads 172 of them.
+
+| Rules | Why they stay quiet | Fix |
+| --- | --- | --- |
+| 61 low and informational rules | Skipped by `--min-level` | `--min-level info` on hosts where you can take the noise |
+| 11 rules on sshd, cron and other daemons | Syslog input is off | `--syslog-journal`, or `--syslog-log /var/log/auth.log` |
+| 3 network rules on `DestinationHostname` | The name comes from DNS answers over UDP. Aurora misses DNS over TLS or HTTPS, and containers with their own network | Match the address too |
+| Your rules with `windash`, or with a correlation | The engine refuses the modifier, and files that hold more than one rule | List both dashes, and count in your SIEM or [RSigma](https://detection.studio/docs/rsigma) |
+
+Run `aurora --rules <folder> --dry-run` on your own rules in CI. It needs no root. The output names each rule it can't load and the command exits with an error, and `--strict-rules` extends that to rules that load but can't match, such as one that reads `Hashes`.
+
+Other eBPF tools can break when Aurora arrives. `--tamper-protection enforce` blocks Falco, Tetragon and bpftrace while Aurora runs, and on a kernel built without BTF the service stops at startup.
+
 ## Linux system log
 
 | Property | Detail |
@@ -116,6 +140,7 @@ Rules that read it: [ClickFix and fake CAPTCHAs](https://detection.studio/docs/d
 - [Linux audit: rules, watches and hard-wired events](https://github.com/linux-audit/audit-userspace/blob/master/docs/audit.rules.7)
 - [Linux audit: watch permissions and default rules in auditctl](https://github.com/linux-audit/audit-userspace/blob/master/docs/auditctl.8)
 - [Linux kernel: how a syscall becomes audit records](https://github.com/torvalds/linux/blob/master/kernel/auditsc.c)
+- [Aurora Linux: event sources, fields and rule support](https://github.com/Nextron-Labs/aurora-linux/blob/master/docs/detection.md)
 - [Sysmon for Linux: the file creation check](https://github.com/microsoft/SysmonForLinux/blob/main/ebpfKern/sysmonFileOpen.c)
 - [Sysmon for Linux: TCP and UDP tracking](https://github.com/microsoft/SysmonForLinux/blob/main/networkTracker.cpp)
 - [OpenSSH: login messages in auth.c](https://github.com/openssh/openssh-portable/blob/master/auth.c)

@@ -112,6 +112,8 @@ Your allow list trusts the sync account. The server it runs on is a domain contr
 
 A network sensor still sees DCSync after someone removes the SACL that the 4662 rule depends on. DCSync calls `IDL_DRSGetNCChanges` on the MS-DRSR interface `e3514235-4b06-11d1-ab04-00c04fc2dcd2`. The [MSRPC-to-ATT&CK notes](https://github.com/jsecurity101/MSRPC-to-ATTACK/blob/main/documents/MS-DRSR.md) on that interface treat domain controller to domain controller as the normal path for it. If Zeek watches your domain controller segment, a `DRSGetNCChanges` operation in `dce_rpc.log` from any address outside your domain controller subnets is the same finding, with the source IP included.
 
+Suricata needs two rules for the same traffic, because the DRSUAPI bind and the `DsGetNCChanges` request travel in separate packets of one TCP stream. NVISO's [DCSync rules](https://blog.nviso.eu/2021/11/15/detecting-dcsync-and-dcshadow-network-traffic/) set a flowbit on the bind with `noalert`, then alert on the request when the flowbit is set.
+
 ## Prevention and testing
 
 DCSync needs replication rights on the domain root. The prevention is a short list of who holds them. This lists every holder. Remove any that isn't a domain controller group, a built-in administrators group or your sync account.
@@ -155,3 +157,4 @@ Invoke-AtomicTest T1003.006 -TestGuids 129efd28-8497-4c87-a1b0-73b9a870ca3e
 - [Microsoft: Storm-0501's evolving techniques lead to cloud-based ransomware](https://www.microsoft.com/en-us/security/blog/2025/08/27/storm-0501s-evolving-techniques-lead-to-cloud-based-ransomware/)
 - [jsecurity101: MS-DRSR in MSRPC-to-ATT&CK](https://github.com/jsecurity101/MSRPC-to-ATTACK/blob/main/documents/MS-DRSR.md)
 - [ATT&CK T1003.006: DCSync](https://attack.mitre.org/techniques/T1003/006/)
+- [NVISO: Detecting DCSync and DCShadow Network Traffic](https://blog.nviso.eu/2021/11/15/detecting-dcsync-and-dcshadow-network-traffic/)
