@@ -1,0 +1,55 @@
+title: Shell or Script Host Started by C# Compiler or Designer
+id: 1f973156-7538-45ea-87f3-ddd170e49036
+status: experimental
+description: Detects the C# or Visual Basic compiler, its background server, the code analysis service or the form designer
+  of Visual Studio starting a shell or script host. These programs only read and translate source. They load analyzers and
+  controls named by the project, though, so a planted one can run commands on the computer of a developer or a build server.
+references:
+  - https://www.tenable.com/cve/CVE-2026-45555
+  - https://raw.githubusercontent.com/dotnet/roslyn/main/docs/compilers/Compiler%20Server.md
+  - https://attack.mitre.org/techniques/T1127/
+  - https://attack.mitre.org/techniques/T1195/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.execution
+  - attack.stealth
+  - attack.initial-access
+  - attack.t1127
+  - attack.t1195.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    - ParentImage|endswith:
+        - \VBCSCompiler.exe
+        - \csc.exe
+        - \vbc.exe
+        - \ServiceHub.RoslynCodeAnalysisService.exe
+        - \XDesProc.exe
+        - \WpfSurface.exe
+        - \DesignToolsServer.exe
+    - ParentImage|endswith: \dotnet.exe
+      ParentCommandLine|contains:
+        - \VBCSCompiler.dll
+        - \bincore\csc.dll
+        - \bincore\vbc.dll
+  selection_child:
+    Image|endswith:
+      - \cmd.exe
+      - \powershell.exe
+      - \pwsh.exe
+      - \mshta.exe
+      - \wscript.exe
+      - \cscript.exe
+      - \rundll32.exe
+      - \regsvr32.exe
+      - \certutil.exe
+      - \bitsadmin.exe
+      - \curl.exe
+  condition: all of selection_*
+falsepositives:
+  - Source generators that call a tool of their own through a shell
+  - Controls in the designer that start a program
+level: high

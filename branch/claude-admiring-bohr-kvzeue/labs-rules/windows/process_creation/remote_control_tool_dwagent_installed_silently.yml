@@ -8,7 +8,7 @@ references:
 - https://securelist.com/kimsuky-appleseed-pebbledash-campaigns/119785/
 - https://www.rapid7.com/blog/post/tr-muddying-tracks-state-sponsored-shadow-behind-chaos-ransomware/
 - https://attack.mitre.org/techniques/T1219/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.command-and-control

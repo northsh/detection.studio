@@ -1,0 +1,29 @@
+title: Git Told to Run a Program for All Projects of User
+id: 34770e72-9628-456a-a8a9-d8c1f7531dc1
+status: experimental
+description: Detects a setting of Git on Windows, for all projects of the user or of the machine, that names a program or a folder of hooks. Git then starts it in every project, at a commit, a listing or a connection. Newer versions of Git also accept whole hooks as settings.
+references:
+- https://socket.dev/blog/sandworm-mode-npm-worm-ai-toolchain-poisoning
+- https://socket.dev/glossary/git.md
+- https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.t1546
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)\bgit(\.exe|\.cmd)?"?\s+config\s+(\S+\s+)*?--(global|system)\s+.*(core\.(hooksPath|fsmonitor|sshCommand|pager)|init\.templateDir|hook\.[^\s=]+\.command)["\x27]?[\s=]+["\x27]?\S
+  filter_main_switch:  # the built-in file monitor
+    CommandLine|re: (?i)core\.fsmonitor["\x27]?[\s=]+["\x27]?(true|false)
+  filter_main_known:  # the SSH client of Windows and usual pagers
+    CommandLine|re: (?i)(core\.sshCommand.*[\\/]OpenSSH[\\/]ssh\.exe|core\.pager["\x27]?[\s=]+["\x27]?(less|more|cat|delta|bat)\b)
+  filter_main_read_or_remove:
+    CommandLine|re: (?i)\s--(unset|unset-all|get|get-all)\s
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Developers and companies that set common hooks or their own SSH key
+level: low

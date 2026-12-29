@@ -10,7 +10,7 @@ references:
 - https://isc.sans.edu/diary/Webshells+Remain+Popular/33096/
 - https://securitylabs.datadoghq.com/articles/beyond-mimolette-tracking-mimo-expansion-magento-cms-docker/
 - https://attack.mitre.org/techniques/T1572/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.command-and-control

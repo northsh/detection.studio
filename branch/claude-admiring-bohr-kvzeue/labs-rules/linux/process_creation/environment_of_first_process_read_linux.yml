@@ -1,0 +1,23 @@
+title: Environment of First Process Read - Linux
+id: f42f8e60-b37b-5d7a-b455-bd027ee915ad
+status: experimental
+description: Detects a command that reads the environment of the first process. In containers and on build machines it often holds passwords and tokens.
+references:
+- https://corgea.com/research/pymilvus-3-0-6-pypi-compromise-credential-stealer-december-2026
+- https://attack.mitre.org/techniques/T1552/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.t1552
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: \b(?:cat|grep|egrep|strings|xargs|tr|head|less|dd|cp|base64|awk|sed)\s.*/proc/1/environ\b
+  condition: selection
+falsepositives:
+- Start scripts of containers that pass settings on
+- Tools that find out whether they run in a container
+level: medium

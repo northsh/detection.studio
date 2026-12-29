@@ -7,7 +7,7 @@ references:
 - https://www.crowdstrike.com/en-us/blog/new-kiss-a-dog-cryptojacking-campaign-targets-docker-and-kubernetes/
 - https://www.aquasec.com/blog/advanced-persistent-threat-techniques-container-attacks/
 - https://attack.mitre.org/techniques/T1014/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

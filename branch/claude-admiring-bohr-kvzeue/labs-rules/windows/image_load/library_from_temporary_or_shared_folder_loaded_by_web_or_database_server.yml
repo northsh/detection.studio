@@ -1,0 +1,40 @@
+title: Library From Temporary or Shared Folder Loaded by Web or Database Server
+id: 4558ae6d-06e9-4d48-8bf3-3b9e65204dd4
+status: experimental
+description: Detects a web server worker or SQL Server loading an unsigned library from a temporary folder, a folder shared by all users or the bare .NET Framework folder. Intruders drop modules, reverse shells and database extensions there and have the server load them.
+references:
+  - https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-074a
+  - https://www.elastic.co/security-labs/threat-command/badiis-to-the-bone-new-insights-to-global-seo-poisoning-campaign
+  - https://blog.talosintelligence.com/uat-8099-chinese-speaking-cybercrime-group-seo-fraud/
+  - https://attack.mitre.org/techniques/T1505/004/
+  - https://attack.mitre.org/techniques/T1129/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.execution
+  - attack.t1505.004
+  - attack.t1129
+logsource:
+  product: windows
+  category: image_load
+detection:
+  selection_img:
+    Image|endswith:
+      - \w3wp.exe
+      - \sqlservr.exe
+      - \httpd.exe
+      - \nginx.exe
+      - \mysqld.exe
+      - \UMWorkerProcess.exe
+  selection_library:
+    ImageLoaded|re: (?i)(^[a-z]:\\(windows\\temp|perflogs|temp|tmp|programdata|users\\public|\$recycle\.bin)\\|\\appdata\\local\\temp\\|\\users\\[^\\]+\\(desktop|downloads|documents|music|videos|pictures)\\|\\windows\\microsoft\.net\\framework(64)?\\[^\\]+$)
+  filter_main_signed:
+    Signed: 'true'
+  filter_main_program: # the first thing a program loads is itself
+    ImageLoaded|endswith: .exe
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Web applications that compile helper libraries at run time into the temporary folder of their account
+  - Products that install an unsigned module under ProgramData
+level: medium

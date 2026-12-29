@@ -1,0 +1,25 @@
+title: Letters Taken From Session Setting in PowerShell Script
+id: 0b26823d-0ae4-5120-a9a6-ba6c49f71b3b
+status: experimental
+description: Detects a PowerShell script that takes single letters from the setting PSSessionConfigurationName. Attackers build the word iex from them, so that it does not appear.
+references:
+- https://research.checkpoint.com/2026/volant-manticore-flying-under-the-radar/
+- https://attack.mitre.org/techniques/T1027/010/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.execution
+- attack.stealth
+- attack.t1027.010
+- attack.t1059.001
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection:
+    ScriptBlockText|re: (?i)\$\{?PSSession(?:ConfigurationName|ApplicationName)\}?\s*\[\s*-?\d
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

@@ -6,7 +6,7 @@ description: Detects command line programs recording from a sound device. On a s
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1123/T1123.md
 - https://attack.mitre.org/techniques/T1123/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.collection

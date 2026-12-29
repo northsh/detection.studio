@@ -1,0 +1,30 @@
+title: AWS Older Version of IAM Policy Made Active
+id: ba42fb17-9b4e-4759-b3a8-01e0183c510e
+status: experimental
+description: Detects somebody making another stored version of an IAM policy the active one. Old versions often allow more than the current one, and an intruder with few rights can switch back to them without writing a policy.
+references:
+- https://raw.githubusercontent.com/Hacking-the-Cloud/hackingthe.cloud/main/content/aws/exploitation/iam_privilege_escalation.md
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/privilege_escalation_iam_customer_managed_policy_version_created_or_set_default
+- https://attack.mitre.org/techniques/T1098/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.t1098.003
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: iam.amazonaws.com
+    eventName: SetDefaultPolicyVersion
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators undoing a faulty policy change
+level: medium

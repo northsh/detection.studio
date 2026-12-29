@@ -10,7 +10,7 @@ references:
 - https://www.hexacorn.com/blog/2024/01/01/1-little-known-secret-of-hdwwiz-exe/
 - https://www.hexacorn.com/blog/2024/01/06/1-little-known-secret-of-fondue-exe/
 - https://attack.mitre.org/techniques/T1574/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

@@ -8,7 +8,7 @@ references:
 - https://blog.talosintelligence.com/new-tornet-backdoor-campaign/
 - https://research.checkpoint.com/2025/cracking-valleyrat-from-builder-secrets-to-kernel-rootkits/
 - https://attack.mitre.org/techniques/T1685/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.defense-impairment

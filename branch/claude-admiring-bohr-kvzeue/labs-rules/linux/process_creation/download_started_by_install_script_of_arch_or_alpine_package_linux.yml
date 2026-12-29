@@ -1,0 +1,43 @@
+title: Download Started by Install Script of Arch or Alpine Package - Linux
+id: bb2ab1ee-8d53-46cb-bc1f-c6c114c67a61
+status: experimental
+description: Detects a download or network tool started by the install script of a package of Arch Linux or Alpine Linux.
+  Fake packages in the user repository of Arch carried the genuine program and changed only this script, so that it fetches
+  a second script and runs it as root.
+references:
+- https://www.bitdefender.com/en-us/blog/hotforsecurity/fake-arch-linux-package-hid-a-script-that-could-run-attacker-controlled-code-as-root
+- https://www.bleepingcomputer.com/news/security/fake-arch-linux-packages-push-malware-with-root-privileges/
+- https://raw.githubusercontent.com/msys2/msys2-pacman/master/lib/libalpm/trans.c
+- https://attack.mitre.org/techniques/T1195/002/
+- https://attack.mitre.org/techniques/T1546/016/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.persistence
+- attack.t1195.002
+- attack.t1546.016
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_parent:
+    ParentCommandLine|re: '/tmp/alpm_\w+/\.INSTALL|lib/apk/exec/\S+\.(pre|post)-(install|upgrade|deinstall)'
+  selection_child:
+  - Image|endswith:
+    - /curl
+    - /wget
+    - /wget2
+    - /aria2c
+    - /nc
+    - /ncat
+    - /netcat
+    - /socat
+    - /git
+  - CommandLine|contains:
+    - /dev/tcp/
+    - 'sh -i '
+  condition: all of selection_*
+falsepositives:
+- Packages that fetch a font, a database or a browser component during setup
+level: high

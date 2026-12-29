@@ -1,0 +1,32 @@
+title: Text Record Looked Up Over HTTPS at Public DNS Service
+id: cd7d21b0-013f-41d5-9edd-afde17218e90
+status: experimental
+description: Detects a request to the web interface of a public DNS service for a text record. Malware hides commands and addresses in text records and asks for them over HTTPS, so that the DNS server of the company does not see it.
+references:
+- https://www.bleepingcomputer.com/news/security/attackers-abuse-google-dns-over-https-to-download-malware/
+- https://www.bleepingcomputer.com/news/security/chinese-hackers-use-dns-over-https-for-linux-malware-communication/
+- https://developers.google.com/speed/public-dns/docs/doh/json
+- https://attack.mitre.org/techniques/T1071/004/
+- https://attack.mitre.org/techniques/T1102/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.t1071.004
+- attack.t1102.001
+logsource:
+  category: proxy
+detection:
+  selection_page:
+    c-uri|contains:
+    - /resolve?
+    - /dns-query?
+  selection_type:
+    c-uri|re: (?i)[?&]type=(txt|16)(&|$)
+  selection_name:
+    c-uri|contains: name=
+  condition: all of selection_*
+falsepositives:
+- Certificate tools such as acme.sh that check their DNS entry
+- Web pages for testing DNS
+level: medium

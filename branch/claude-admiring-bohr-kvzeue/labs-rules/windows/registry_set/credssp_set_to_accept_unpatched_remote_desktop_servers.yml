@@ -5,7 +5,7 @@ description: Detects the registry value that lets the client fall back to vulner
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1112/T1112.md
 - https://attack.mitre.org/techniques/T1112/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1112

@@ -6,7 +6,7 @@ description: Detects the policy that lets the Defender service end when nothing 
 references:
 - https://securelist.com/incidents-at-brazilian-educational-institutions/120803/
 - https://attack.mitre.org/techniques/T1685/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.defense-impairment

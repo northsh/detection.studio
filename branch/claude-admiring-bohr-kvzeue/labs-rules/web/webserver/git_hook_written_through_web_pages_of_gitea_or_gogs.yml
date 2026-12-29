@@ -1,0 +1,35 @@
+title: Git Hook Written Through Web Pages of Gitea or Gogs
+id: 0321a765-c986-480e-b8fc-3d7dcb1fd8e9
+status: experimental
+description: Detects a Git hook, a script the server runs at every push, being written through the web pages or the interface of Gitea or Gogs. With the account of an administrator this gives an intruder commands on the server that holds all source code.
+references:
+- https://raw.githubusercontent.com/rapid7/metasploit-framework/master/modules/exploits/multi/http/gitea_git_hooks_rce.rb
+- https://raw.githubusercontent.com/rapid7/metasploit-framework/master/modules/exploits/multi/http/gogs_git_hooks_rce.rb
+- https://raw.githubusercontent.com/go-gitea/gitea/main/routers/api/v1/api.go
+- https://attack.mitre.org/techniques/T1059/004/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.persistence
+- attack.t1059.004
+- attack.t1546
+logsource:
+  category: webserver
+detection:
+  selection_page:
+    cs-method: POST
+    cs-uri-stem|re: /settings/hooks/git/[^/]+/?$
+  selection_api:
+    cs-method: PATCH
+    cs-uri-stem|re: /api/v1/repos/[^/]+/[^/]+/hooks/git/[^/]+/?$
+  filter_main_refused:
+    sc-status:
+    - 400
+    - 401
+    - 403
+    - 404
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrators who keep server hooks by the web pages, which has to be allowed first
+level: high

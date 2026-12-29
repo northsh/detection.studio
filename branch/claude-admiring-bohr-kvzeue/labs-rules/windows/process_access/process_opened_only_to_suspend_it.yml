@@ -6,7 +6,7 @@ description: Detects a process opened with no other right than to suspend and re
 references:
 - https://attack.mitre.org/techniques/T1685/
 - https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.defense-impairment

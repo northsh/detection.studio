@@ -7,7 +7,7 @@ references:
 - https://unit42.paloaltonetworks.com/cetus-cryptojacking-worm/
 - https://securelist.com/dero-miner-infects-containers-through-docker-api/116546/
 - https://attack.mitre.org/techniques/T1610/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.lateral-movement

@@ -6,7 +6,7 @@ references:
 - https://www.huntress.com/blog/you-can-run-but-you-cant-hide-defender-exclusions
 - https://blog.nviso.eu/2022/12/02/can-we-block-the-addition-of-local-microsoft-defender-antivirus-exclusions/
 - https://attack.mitre.org/techniques/T1685/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

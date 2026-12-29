@@ -7,7 +7,7 @@ references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1053.005/T1053.005.md
 - https://attack.mitre.org/techniques/T1053/005/
 - https://github.com/netero1010/GhostTask
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.persistence

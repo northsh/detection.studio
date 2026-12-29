@@ -8,7 +8,7 @@ references:
 - https://securitylabs.datadoghq.com/articles/redisraider-weaponizing-misconfigured-redis/
 - https://www.elastic.co/guide/en/security/8.19/potential-redis-config-set-cron-directory-persistence-redisraider.html
 - https://attack.mitre.org/techniques/T1053/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

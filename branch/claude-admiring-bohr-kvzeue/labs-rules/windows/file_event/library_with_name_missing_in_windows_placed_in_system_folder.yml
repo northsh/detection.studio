@@ -9,7 +9,7 @@ references:
 - https://www.hexacorn.com/blog/2024/12/26/la57setup-exe-lolbin/
 - https://www.hexacorn.com/blog/2020/09/18/beyond-good-ol-run-key-part-128/
 - https://attack.mitre.org/techniques/T1574/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

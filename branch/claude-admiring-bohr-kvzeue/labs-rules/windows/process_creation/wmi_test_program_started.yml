@@ -6,7 +6,7 @@ description: Detects the test program for Windows Management Instrumentation. It
 references:
 - https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OSBinaries/Wbemtest.yml
 - https://attack.mitre.org/techniques/T1047/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.execution

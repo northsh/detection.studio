@@ -1,0 +1,25 @@
+title: MinIO Client Given Storage Server and Keys on Command Line
+id: 250f9d1d-82b0-48f5-a486-b3ad177e487d
+status: experimental
+description: Detects the MinIO storage client being told of a server together with its keys. Malware and intruders
+  bring this tool along to upload stolen files to an S3 server of their own.
+references:
+- https://www.microsoft.com/en-us/security/blog/2026/07/09/gigawiper-anatomy-of-a-destructive-backdoor-assembled-from-multiple-malware/
+- https://attack.mitre.org/techniques/T1567/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.exfiltration
+- attack.t1567.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)\s(alias\s+(set|s)|config\s+host\s+add)\s+["']?[a-z][\w-]*/?["']?\s+["']?https?://\S+\s+\S+\s+\S+
+  filter_main_local:
+    CommandLine|re: (?i)https?://(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)
+  condition: selection and not filter_main_local
+falsepositives:
+- Administrators and build servers that use MinIO storage
+level: medium

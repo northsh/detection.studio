@@ -1,0 +1,52 @@
+title: Software Package Built in Temporary Folder - Linux
+id: ff2d279e-defd-4d7b-9983-23d314348e50
+status: experimental
+description: Detects a deb, rpm or snap package being built from a temporary folder on the machine. Intruders with sudo
+  rights for a package manager, or who want to stay, put together a small package whose setup script holds their command
+  and install it right away.
+references:
+- https://raw.githubusercontent.com/GTFOBins/GTFOBins.github.io/master/_gtfobins/dpkg
+- https://raw.githubusercontent.com/GTFOBins/GTFOBins.github.io/master/_gtfobins/rpm
+- https://raw.githubusercontent.com/GTFOBins/GTFOBins.github.io/master/_gtfobins/snap
+- https://attack.mitre.org/techniques/T1546/016/
+- https://attack.mitre.org/techniques/T1548/003/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.016
+- attack.t1548.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_deb:
+    Image|endswith:
+    - /dpkg-deb
+    - /dpkg
+    CommandLine|re: '\s(-b|--build)\s+(\S+\s+)*?["'']?(/tmp/|/var/tmp/|/dev/shm/)'
+  selection_rpm:
+    Image|endswith:
+    - /rpmbuild
+    - /rpmbuild-4
+    CommandLine|re: '_topdir[\s=]+["'']?(/tmp|/var/tmp|/dev/shm)|\s-b[abi]\s+(\S+\s+)*?(/tmp|/var/tmp|/dev/shm)/'
+  selection_fpm: # fpm is a Ruby program
+    CommandLine|re: '\bfpm\s.*--(before|after)-(install|remove|upgrade)[\s=]+["'']?(/tmp/|/var/tmp/|/dev/shm/)'
+  filter_main_helpers: # programs that make placeholder or repacked packages
+    ParentCommandLine|contains:
+    - equivs-build
+    - checkinstall
+    - mk-build-deps
+    - dpkg-repack
+  filter_main_app_packers: # tools for Electron and Java programs work in the temporary folder
+    CommandLine|contains:
+    - electron-installer
+    - /electron-builder/
+    - /jdk.jpackage
+    - /jdk.incubator.jpackage
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Build servers and developers who make packages in a temporary folder
+- Setup programs that wrap a download in a package, as some for fonts or drivers do
+level: low

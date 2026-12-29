@@ -5,7 +5,7 @@ description: Detects a module being loaded whose name belongs to a published ker
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1014/T1014.md
 - https://attack.mitre.org/techniques/T1014/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1014

@@ -9,7 +9,7 @@ references:
 - https://www.sophos.com/en-us/blog/qemu-abused-to-evade-detection-and-enable-ransomware-delivery
 - https://www.sophos.com/en-us/blog/gold-blade-remote-dll-sideloading-attack-deploys-redloader
 - https://attack.mitre.org/techniques/T1574/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

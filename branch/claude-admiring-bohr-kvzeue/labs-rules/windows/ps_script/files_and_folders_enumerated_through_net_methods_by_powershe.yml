@@ -6,7 +6,7 @@ description: Detects a script that walks through folders with the methods of Sys
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1083/T1083.md
 - https://attack.mitre.org/techniques/T1083/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.discovery

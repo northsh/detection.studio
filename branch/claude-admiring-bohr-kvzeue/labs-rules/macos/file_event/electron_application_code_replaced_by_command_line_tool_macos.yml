@@ -6,7 +6,7 @@ references:
 - https://www.huntress.com/blog/macsync-stealer-rat-reverse-engineering
 - https://www.huntress.com/blog/amos-stealer-chatgpt-grok-ai-trust
 - https://attack.mitre.org/techniques/T1554/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

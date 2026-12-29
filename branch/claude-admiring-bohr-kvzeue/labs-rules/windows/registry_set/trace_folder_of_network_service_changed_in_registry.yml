@@ -7,7 +7,7 @@ description: Detects the folder for trace files of a Windows network service set
 references:
 - https://itm4n.github.io/cve-2020-0668-windows-service-tracing-eop/
 - https://attack.mitre.org/techniques/T1068/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.privilege-escalation

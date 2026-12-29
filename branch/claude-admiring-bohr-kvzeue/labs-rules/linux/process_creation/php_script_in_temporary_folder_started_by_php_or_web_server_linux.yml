@@ -1,0 +1,37 @@
+title: PHP Script in Temporary Folder Started by PHP or Web Server - Linux
+id: e013bcd8-3eb8-49de-9516-232df17b16be
+status: experimental
+description: 'Detects PHP or a web server starting a second PHP with a script from a temporary folder, directly or through
+  a shell. Tampered Composer packages do this at the first page view: they save a stealer in /tmp and run it in the background,
+  apart from the web page.'
+references:
+  - https://socket.dev/blog/laravel-lang-compromise
+  - https://attack.mitre.org/techniques/T1195/001/
+  - https://attack.mitre.org/techniques/T1059/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.initial-access
+  - attack.execution
+  - attack.t1195.001
+  - attack.t1059
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|re: /(php[\d.]*|php-fpm[\d.]*|php-cgi[\d.]*|apache2|httpd|nginx|frankenphp|lsphp|caddy)$
+  selection_cli:
+    CommandLine|re: (^|[\s/;&"\'])php[\d.]*["\']?\s+(-[nqs]\s+|-d\s*\S+\s+|-f\s*)*["\']?/(?:tmp|var/tmp|dev/shm)/
+  filter_main_tests:
+    CommandLine|contains:
+      - phpunit
+      - PHPUnit
+      - pest
+      - composer-setup
+      - composer-temp
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Web applications that write PHP job files to the temporary folder
+  - Test tools that run each test from a temporary file
+level: medium

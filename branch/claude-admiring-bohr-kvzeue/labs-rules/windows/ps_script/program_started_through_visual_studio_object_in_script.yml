@@ -6,7 +6,7 @@ description: Detects a script that uses the automation object of Visual Studio t
 references:
 - https://pentestlab.blog/2024/01/15/lateral-movement-visual-studio-dte/
 - https://attack.mitre.org/techniques/T1021/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.lateral-movement

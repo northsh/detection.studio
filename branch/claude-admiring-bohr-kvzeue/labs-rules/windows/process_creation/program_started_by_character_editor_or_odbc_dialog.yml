@@ -8,7 +8,7 @@ references:
 - https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OSBinaries/Eudcedit.yml
 - https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OSBinaries/odbcad32.yml
 - https://attack.mitre.org/techniques/T1548/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

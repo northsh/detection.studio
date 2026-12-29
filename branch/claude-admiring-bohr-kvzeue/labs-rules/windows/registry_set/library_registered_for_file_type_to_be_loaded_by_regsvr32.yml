@@ -6,7 +6,7 @@ description: Detects a library entered for a file type so that Regsvr32 loads it
 references:
 - https://www.hexacorn.com/blog/2023/12/27/1-little-known-secret-of-regsvr32-exe-take-two/
 - https://attack.mitre.org/techniques/T1218/010/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

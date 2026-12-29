@@ -1,0 +1,28 @@
+title: GitHub Refused Change of Workflow File by Token Without the Right
+id: 7f39b5e4-bb7f-40bc-85c2-73d0be2a96f7
+status: experimental
+description: Detects a push that GitHub turned down because the token is not allowed to change workflow files. Worms and thieves of pipeline secrets try to plant a workflow with every token they find, and fail with some of them.
+references:
+- https://www.elastic.co/guide/en/security/8.19/github-actions-workflow-modification-blocked.html
+- https://www.stepsecurity.io/blog/ghostaction-returns
+- https://raw.githubusercontent.com/github/docs/main/src/audit-logs/data/ghec/organization.json
+- https://attack.mitre.org/techniques/T1677/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.persistence
+- attack.t1677
+logsource:
+  product: github
+  service: audit
+  definition: 'Requirements: The audit log streaming feature must be enabled to be able to receive such logs. You can enable following the documentation here: https://docs.github.com/en/enterprise-cloud@latest/admin/monitoring-activity-in-your-enterprise/reviewing-audit-logs-for-your-enterprise/streaming-the-audit-log-for-your-enterprise#setting-up-audit-log-streaming'
+detection:
+  selection:
+    action: protected_branch.rejected_ref_update
+    reasons.code: workflow_updates
+  condition: selection
+falsepositives:
+- New robots or apps that were not given the right to change workflows
+- Coding assistants that try to edit a workflow
+level: medium

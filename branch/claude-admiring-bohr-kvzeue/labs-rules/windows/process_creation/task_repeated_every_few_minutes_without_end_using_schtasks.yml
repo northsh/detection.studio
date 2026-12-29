@@ -6,7 +6,7 @@ references:
 - https://blog.talosintelligence.com/new-mortalkombat-ransomware-and-laplas-clipper-malware-threats/
 - https://www.zscaler.com/blogs/security-research/innfirat-new-rat-aiming-your-cryptocurrency-and-more
 - https://attack.mitre.org/techniques/T1053/005/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

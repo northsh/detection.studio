@@ -1,0 +1,26 @@
+title: Google Cloud Log Sink or Log Bucket Deleted
+id: 7d541d88-752f-436e-b8e4-33f697805db4
+status: experimental
+description: "Detects a log sink or a log bucket being deleted in Google Cloud. Intruders do this so that logs no longer reach the security team or can no longer be read."
+references:
+    - https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/gcp/defense_evasion_gcp_logging_bucket_deletion
+    - https://docs.cloud.google.com/logging/docs/audit-logging
+    - https://attack.mitre.org/techniques/T1685/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+    - attack.defense-impairment
+    - attack.t1685.002
+logsource:
+    product: gcp
+    service: gcp.audit
+detection:
+    selection:
+        gcp.audit.method_name:
+            - 'google.logging.v*.ConfigServiceV*.DeleteSink'
+            - 'google.logging.v*.ConfigServiceV*.DeleteBucket'
+    condition: selection
+falsepositives:
+    - Projects that are taken down
+    - Infrastructure as code that rebuilds the log export
+level: medium

@@ -1,0 +1,23 @@
+title: SSH Key Added to Account on ESXi Host - Linux
+id: dd72f2b7-ccda-4458-8d1f-595a6732a15b
+status: experimental
+description: Detects the file with the allowed SSH keys of an account on an ESXi host being written. Intruders add
+  their own key for root and can then come back without a password.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere
+- https://attack.mitre.org/techniques/T1098/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1098.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (>\s*|\b(tee|sed|scp|vi)\s.*|\b(cp|mv)\s.*\s)["']?/etc/ssh/keys-[^/\s]+/authorized_keys\d?\b
+  condition: selection
+falsepositives:
+- Keys rolled out by management tools or administrators
+level: medium

@@ -5,7 +5,7 @@ description: Detects a new inbound connector, which lets chosen outside servers 
 references:
 - https://www.microsoft.com/en-us/security/blog/2022/09/22/malicious-oauth-applications-used-to-compromise-email-servers-and-spread-spam/
 - https://attack.mitre.org/techniques/T1672/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.stealth

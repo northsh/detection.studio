@@ -1,0 +1,30 @@
+title: Archive or Memory Dump Downloaded From Exchange or ASP.NET Folder
+id: 1ea82331-78dd-43b8-83a6-574d4970ba63
+status: experimental
+description: Detects an archive, memory dump or mailbox file that is downloaded from a folder of the web server that never holds such files, such as aspnet_client or owa/auth. Intruders put stolen data there and fetch it with a plain web request.
+references:
+- https://unit42.paloaltonetworks.com/exchange-server-credential-harvesting/
+- https://attack.mitre.org/techniques/T1041/
+- https://attack.mitre.org/techniques/T1074/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.exfiltration
+- attack.collection
+- attack.t1041
+- attack.t1074.001
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|re: (?i)/(aspnet_client|system_web|owa/auth|ecp/auth|oab|autodiscover)/([^?]*/)?[^/]+\.(7z|zip|rar|cab|tar|gz|tgz|dmp|pst|edb|dit|sql|bak|tmp)$
+    cs-method:
+    - GET
+    - HEAD
+    sc-status:
+    - 200
+    - 206
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

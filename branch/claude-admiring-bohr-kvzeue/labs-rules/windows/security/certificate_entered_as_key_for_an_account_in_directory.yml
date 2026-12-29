@@ -8,7 +8,7 @@ references:
 - https://specterops.io/blog/2024/02/28/adcs-esc14-abuse-technique/
 - https://bloodhound.specterops.io/resources/edges/write-alt-security-identities
 - https://attack.mitre.org/techniques/T1098/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

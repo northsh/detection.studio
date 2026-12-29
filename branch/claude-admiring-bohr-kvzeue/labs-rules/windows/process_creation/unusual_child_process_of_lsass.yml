@@ -7,7 +7,7 @@ description: Detects a program that has LSASS as its parent process. LSASS start
 references:
 - https://attack.mitre.org/techniques/T1134/004/
 - https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.privilege-escalation

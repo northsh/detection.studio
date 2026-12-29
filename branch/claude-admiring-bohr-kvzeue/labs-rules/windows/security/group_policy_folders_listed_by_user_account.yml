@@ -12,7 +12,7 @@ references:
 - https://attack.mitre.org/techniques/T1552/006/
 - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5145
 - https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gpsb/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.credential-access

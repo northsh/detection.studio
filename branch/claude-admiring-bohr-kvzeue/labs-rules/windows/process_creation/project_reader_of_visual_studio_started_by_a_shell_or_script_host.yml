@@ -1,0 +1,43 @@
+title: Project Reader of Visual Studio Started by a Shell or Script Host
+id: 61dd79ce-ed42-4a19-8ba6-e4cd3366635f
+status: experimental
+description: Detects two helper programs of Visual Studio, the C++ project reader and the NuGet restore console,
+  started by hand. Both run code written inside a project file, so intruders use them in place of the well-watched
+  MSBuild.
+references:
+- https://raw.githubusercontent.com/r0nd-0/lolbas-findings/main/vcxprojreader/README.md
+- https://raw.githubusercontent.com/r0nd-0/lolbas-findings/main/nuget-build-tasks-console/README.md
+- https://lolbas-project.github.io/lolbas/OtherMSBinaries/VcxprojReader/
+- https://attack.mitre.org/techniques/T1127/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1127
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \VcxprojReader.exe
+    - \NuGet.Build.Tasks.Console.exe
+  - OriginalFileName:
+    - VcxprojReader.exe
+    - NuGet.Build.Tasks.Console.exe
+  selection_parent:
+    ParentImage|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \explorer.exe
+  condition: all of selection_*
+falsepositives:
+- Developers who look for the cause of a failed build
+level: high

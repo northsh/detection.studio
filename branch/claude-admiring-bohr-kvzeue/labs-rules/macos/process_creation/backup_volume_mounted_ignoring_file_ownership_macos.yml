@@ -5,7 +5,7 @@ description: Detects an APFS volume or Time Machine snapshot being mounted so th
 references:
 - https://www.microsoft.com/en-us/security/blog/2022/01/10/new-macos-vulnerability-powerdir-could-lead-to-unauthorized-user-data-access/
 - https://attack.mitre.org/techniques/T1006/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.credential-access

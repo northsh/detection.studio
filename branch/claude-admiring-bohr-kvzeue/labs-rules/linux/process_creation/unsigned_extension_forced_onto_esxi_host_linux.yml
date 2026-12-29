@@ -9,7 +9,7 @@ references:
 - https://ctid.mitre.org/blog/2024/05/22/infiltrating-defenses-abusing-vmware-in-mitres-cyber-intrusion/
 - https://cybersecuritynews.com/vmware-esxi-and-vcenter-exploited/
 - https://attack.mitre.org/techniques/T1505/006/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

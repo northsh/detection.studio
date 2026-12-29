@@ -1,0 +1,26 @@
+title: Encryption of Certificate Requests over RPC No Longer Required by Certificate Authority
+id: 7b20161c-ec9b-41be-833a-822bcd98f5de
+status: experimental
+description: Detects the interface flags of a certificate authority being set without the bit that demands encrypted certificate requests. Without it, intruders can relay the login of a computer or administrator to the request interface and receive a certificate in its name.
+references:
+  - https://raw.githubusercontent.com/wiki/ly4k/Certipy/06-%E2%80%90-Privilege-Escalation.md
+  - https://attack.mitre.org/techniques/T1649/
+  - https://attack.mitre.org/techniques/T1557/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.credential-access
+  - attack.t1649
+  - attack.t1557.001
+logsource:
+  category: registry_set
+  product: windows
+detection:
+  selection:
+    TargetObject|contains: \Services\CertSvc\Configuration\
+    TargetObject|endswith: \InterfaceFlags
+    Details|re: (?i)^DWORD \(0x[0-9a-f]{5}[014589cd][0-9a-f]{2}\)$
+  condition: selection
+falsepositives:
+  - Administrators who lift the requirement for very old clients
+level: high

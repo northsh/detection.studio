@@ -1,0 +1,35 @@
+title: GnuPG Key Folder Copied or Packed Into Temporary Folder - Linux
+id: 09690f80-ecbe-4e93-b2e1-05b3732f0978
+status: experimental
+description: Detects a command that copies or packs the .gnupg folder of a user into a temporary folder. It holds the secret keys with which developers sign releases and open encrypted backups.
+references:
+  - https://raw.githubusercontent.com/HackTricks-wiki/hacktricks/master/src/linux-hardening/post-exploitation/README.md
+  - https://raw.githubusercontent.com/rapid7/metasploit-framework/master/modules/post/multi/gather/gpg_creds.rb
+  - https://attack.mitre.org/techniques/T1552/004/
+  - https://attack.mitre.org/techniques/T1074/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.credential-access
+  - attack.collection
+  - attack.t1552.004
+  - attack.t1074.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_tool:
+    CommandLine|re: (^|[\s;|&"'(/])(cp|mv|tar|rsync|zip|7za?|7zz|cpio|install)\s
+  selection_source:
+    CommandLine|re: /\.gnupg([/\s"';)*]|$)
+  selection_target:
+    CommandLine|re: '[\s"''=f]/(tmp|var/tmp|dev/shm|run/shm)(/|[\s"'';)]|$)'
+  filter_main_left_out:  # an archive that leaves the folder out
+    CommandLine|re: --exclude[=\s]\S*\.gnupg
+  filter_main_moved_in:  # a file put into the key folder, not taken from it
+    CommandLine|re: \b(cp|mv|rsync|install)\s(.*\s)?["']?/(tmp|var/tmp|dev/shm)/\S+\s+(\S+\s+)*["']?(/home/[^/\s]+|/root|~)/\.gnupg\S*\s*$
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Users who move their keys to a new machine
+  - Test suites that work on a copy of a key folder
+level: medium

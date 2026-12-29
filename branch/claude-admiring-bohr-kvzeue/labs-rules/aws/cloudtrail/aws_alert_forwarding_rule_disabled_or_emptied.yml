@@ -1,0 +1,48 @@
+title: AWS Alert Forwarding Rule Disabled or Emptied
+id: 5e284c02-9e94-45f4-9192-f1bdaba6bfdf
+status: experimental
+description: Detects an EventBridge rule that passes on security findings being disabled, deleted or stripped of its targets. The security service keeps its findings, but mails, tickets and automatic answers stop.
+references:
+- https://raw.githubusercontent.com/Hacking-the-Cloud/hackingthe.cloud/main/content/aws/avoiding-detection/modify-guardduty-config.md
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/impact_aws_eventbridge_rule_disabled_or_deleted
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_event:
+  - eventSource: events.amazonaws.com
+    eventName:
+    - DeleteRule
+    - DisableRule
+    - RemoveTargets
+  - eventSource: events.amazonaws.com
+    eventName: PutRule
+    requestParameters.state: DISABLED
+  selection_rule:
+  - requestParameters.name|contains:
+    - alert
+    - cloudtrail
+    - finding
+    - guardduty
+    - security
+  - requestParameters.rule|contains:
+    - alert
+    - cloudtrail
+    - finding
+    - guardduty
+    - security
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Teams replacing one alert route with another
+level: medium

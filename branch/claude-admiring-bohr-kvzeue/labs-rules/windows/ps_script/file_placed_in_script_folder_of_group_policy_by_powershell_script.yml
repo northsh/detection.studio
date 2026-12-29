@@ -1,0 +1,26 @@
+title: File Placed in Script Folder of Group Policy by PowerShell Script
+id: ca88d38f-0c3d-5aaf-be5a-36b87105d70c
+status: experimental
+description: Detects a PowerShell script that writes to the folder of the scripts that the group policy of this computer runs at start or sign-in.
+references:
+- https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/
+- https://attack.mitre.org/techniques/T1037/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1037
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_folder:
+    ScriptBlockText|re: (?i)\\GroupPolicy\\(?:Machine|User)\\Scripts\\(?:Startup|Shutdown|Logon|Logoff)
+  selection_write:
+    ScriptBlockText|re: (?i)(?:File\]::(?:Write|Copy|Move)|\b(?:Copy|Move|New)-Item\b|\b(?:Set|Add)-Content\b|\bOut-File\b|-OutFile\b)
+  condition: all of selection_*
+falsepositives:
+- Set-up scripts for computers without a domain
+level: high

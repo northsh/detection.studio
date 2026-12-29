@@ -1,0 +1,56 @@
+title: Downloaded Action Code Changed During Build Job - Linux
+id: 8ed05417-74f4-4a7c-86b6-f5cd097775d4
+status: experimental
+description: Detects a script language, a shell or a copy tool that writes the description or the built code
+  of a GitHub action after the runner has fetched it. The next step of the job, or its clean-up at the end, then
+  runs the changed code with the secrets of the job.
+references:
+- https://raw.githubusercontent.com/AdnaneKhan/Cacheract/main/README.md
+- https://raw.githubusercontent.com/HackTricks-wiki/hacktricks-cloud/master/src/pentesting-ci-cd/github-security/abusing-github-actions/README.md
+- https://attack.mitre.org/techniques/T1554/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.execution
+- attack.stealth
+- attack.t1554
+- attack.t1195.002
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|re: /_actions/[^/]+/[^/]+/[^/]+/(.+/)?(action\.ya?ml|dist/.+\.[cm]?js)$
+  selection_writer:
+  - Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /cp
+    - /mv
+    - /install
+    - /sed
+    - /tee
+    - /dd
+    - /curl
+    - /wget
+    - /node
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+  - Image|re: /(python|perl|ruby|php|lua)[\d.]*$
+  - Image|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+  filter_main_dependencies:
+    TargetFilename|contains: /node_modules/
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Actions that build themselves in their own folder at the first start
+level: medium

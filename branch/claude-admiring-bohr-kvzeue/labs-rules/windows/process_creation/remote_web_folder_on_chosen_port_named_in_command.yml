@@ -6,7 +6,7 @@ references:
 - https://blog.talosintelligence.com/qakbot-affiliated-actors-distribute-ransom/
 - https://attack.mitre.org/techniques/T1105/
 - https://attack.mitre.org/techniques/T1204/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.command-and-control

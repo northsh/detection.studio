@@ -5,7 +5,7 @@ description: Detects a script that sends a file to an FTP server with the web cl
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1020/T1020.md
 - https://attack.mitre.org/techniques/T1048/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.exfiltration

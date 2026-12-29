@@ -1,0 +1,31 @@
+title: Hidden JavaScript File Dropped Into Temporary Folder by Node.js - Linux
+id: abcc675a-9766-4c9a-969c-53f200078ebb
+status: experimental
+description: Detects Node.js or Bun writing a script whose name starts with a dot straight into a temporary folder. Install scripts of malicious packages
+  save their next stage this way and start it as a separate process that outlives the installation.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/05/29/33-malicious-npm-packages-abuse-dependency-confusion-profile-developer-environments/
+  - https://attack.mitre.org/techniques/T1564/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.stealth
+  - attack.command-and-control
+  - attack.t1564.001
+  - attack.t1105
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_img:
+    Image|endswith:
+      - /node
+      - /nodejs
+      - /bun
+      - /deno
+  selection_file:
+    TargetFilename|re: ^/(tmp|var/tmp|dev/shm)/\.[^/]+\.(js|mjs|cjs)$
+  condition: all of selection_*
+falsepositives:
+  - Developer tools that keep a short-lived hidden script there
+level: medium

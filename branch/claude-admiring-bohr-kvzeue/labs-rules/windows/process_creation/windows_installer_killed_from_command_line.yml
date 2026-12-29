@@ -1,0 +1,24 @@
+title: Windows Installer Killed From Command Line
+id: ef13b0e1-df21-4b13-953e-35e042375ee4
+status: experimental
+description: Detects a command that ends the Windows Installer by force. Ransomware operators started an upgrade
+  of a security agent and killed the installer in the middle, after the old agent had stopped and before the new
+  one was running, which left the computer without protection.
+references:
+- https://www.bleepingcomputer.com/news/security/new-bring-your-own-installer-edr-bypass-used-in-ransomware-attack
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)(taskkill(\.exe)?["\']?\s.*[-/](im|fi)\s.*msiexec|pskill(64)?(\.exe)?["\']?\s.*msiexec|\b(Stop-Process|spps|kill)\s.*msiexec|wmic(\.exe)?["\']?\s+.*process\s.*msiexec.*(delete|terminate))
+  condition: selection
+falsepositives:
+- Administrators and update scripts that end a hanging installation
+level: low

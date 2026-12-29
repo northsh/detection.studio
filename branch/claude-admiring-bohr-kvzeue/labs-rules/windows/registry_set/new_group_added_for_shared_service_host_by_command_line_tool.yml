@@ -8,7 +8,7 @@ references:
 - https://attack.mitre.org/software/S1099
 - https://attack.mitre.org/groups/G0096
 - https://attack.mitre.org/techniques/T1543/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

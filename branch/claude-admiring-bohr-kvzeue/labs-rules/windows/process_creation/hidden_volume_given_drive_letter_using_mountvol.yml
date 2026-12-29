@@ -1,0 +1,27 @@
+title: Hidden Volume Given Drive Letter Using Mountvol
+id: ccb04fcc-35d6-4d24-9f2b-94a9fb3c0b92
+status: experimental
+description: Detects mountvol attaching a volume by its internal name to a drive letter or folder. Ransomware does
+  this to reach recovery and backup volumes that have no letter.
+references:
+- https://www.zscaler.com/blogs/security-research/analysis-blackbyte-ransomware-s-go-based-variants
+- https://attack.mitre.org/techniques/T1486/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.t1486
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \mountvol.exe
+  - OriginalFileName: MOUNTVOL.EXE
+  selection_volume:
+    CommandLine|re: (?i)\s"?[a-z]:\S*\s+"?\\\\[?.]\\Volume\{
+  condition: all of selection_*
+falsepositives:
+- Backup, imaging and setup software
+- Administrators who attach a volume by hand
+level: medium

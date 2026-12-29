@@ -6,7 +6,7 @@ description: Detects a command that removes the components for scripts from the 
 references:
 - https://www.huntress.com/blog/mimikatz-credential-dumping-defence-impairment
 - https://attack.mitre.org/techniques/T1685/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.defense-impairment

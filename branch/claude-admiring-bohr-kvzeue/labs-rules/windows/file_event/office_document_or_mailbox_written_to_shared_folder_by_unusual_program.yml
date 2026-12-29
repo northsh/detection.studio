@@ -9,7 +9,7 @@ references:
 - https://attack.mitre.org/techniques/T1074/001/
 - https://attack.mitre.org/techniques/T1025/
 - https://attack.mitre.org/techniques/T1039/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.collection

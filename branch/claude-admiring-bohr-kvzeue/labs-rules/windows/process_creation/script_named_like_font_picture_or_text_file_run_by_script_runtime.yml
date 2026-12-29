@@ -1,0 +1,29 @@
+title: Script Named Like Font, Picture or Text File Run by Script Runtime
+id: e74a6c3f-e617-465f-9a99-0ee6f77d9381
+status: experimental
+description: Detects Node.js, Bun, Deno or Python running a file that is named like a font, a picture, a word list or another harmless file. Fake interview
+  projects hide their code in such files, so that a look through the project shows nothing suspicious.
+references:
+  - https://socket.dev/blog/polinrider-north-korea-linked-supply-chain-campaign-expands
+  - https://www.jamf.com/blog/threat-actors-expand-abuse-of-visual-studio-code/
+  - https://blog.talosintelligence.com/beavertail-and-ottercookie/
+  - https://attack.mitre.org/techniques/T1036/008/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.stealth
+  - attack.execution
+  - attack.t1036.008
+  - attack.t1059.007
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|re: (?i)\\(node|bun|deno|pythonw?)\.exe$
+  selection_cli:
+    CommandLine|re: (?i)^("[^"]+"|\S+)\s+(run\s+)?(["'][^"']+|[^\s"'-]\S*)\.(woff2?|ttf|otf|eot|png|jpe?g|gif|ico|svg|webp|bmp|mp3|mp4|pdf|css|dic|dict|list|log)(["'\s]|$)
+  condition: all of selection_*
+falsepositives:
+  - Tests of a runtime that are given an unusual file on purpose
+level: high

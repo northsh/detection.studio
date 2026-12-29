@@ -1,0 +1,41 @@
+title: Program Rebuilt From Pixels of a Picture by PowerShell
+id: 4a51c8db-fdfc-4b2e-8e49-efc7a8b4eefd
+status: experimental
+description: Detects a PowerShell script that reads a picture pixel by pixel and turns the colours into bytes, a program
+  or code. Loaders fetch a harmless looking picture that carries the next stage this way. Needs PowerShell script block
+  logging.
+references:
+- https://www.microsoft.com/en-us/security/blog/2026/08/28/terminalfix-campaign-deploys-reverse-tunnel-through-multistage-intrusion
+- https://isc.sans.edu/diary.html?date=2026-09-21
+- https://attack.mitre.org/techniques/T1027/003/
+- https://attack.mitre.org/techniques/T1140/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.t1027.003
+- attack.t1140
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_pixels:
+    ScriptBlockText|contains:
+    - .GetPixel(
+    - .LockBits(
+  selection_bytes:
+    ScriptBlockText|contains:
+    - ::WriteAllBytes
+    - '[BitConverter]::'
+    - '[System.BitConverter]::'
+    - Assembly]::Load
+    - ::FromBase64String
+    - .GetString(
+    - VirtualAlloc
+    - Invoke-Expression
+    - '[ScriptBlock]::Create'
+    - .WriteByte(
+  condition: all of selection_*
+falsepositives:
+- Scripts that convert pictures for printers, displays or text output
+level: medium

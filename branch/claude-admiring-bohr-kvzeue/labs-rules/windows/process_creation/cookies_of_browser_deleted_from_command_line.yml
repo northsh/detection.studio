@@ -6,7 +6,7 @@ description: Detects the cookie file of a browser being deleted by a command. Th
 references:
 - https://blog.talosintelligence.com/2021/11/kimsuky-abuses-blogs-delivers-malware.html
 - https://attack.mitre.org/techniques/T1056/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.credential-access

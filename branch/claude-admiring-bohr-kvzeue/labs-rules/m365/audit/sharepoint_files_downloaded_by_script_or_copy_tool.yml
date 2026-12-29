@@ -1,0 +1,37 @@
+title: SharePoint Files Downloaded by Script or Copy Tool
+id: a9db9ec0-a551-4eaa-aa9b-7e557b121086
+status: experimental
+description: Detects files being downloaded from SharePoint or OneDrive by Rclone, PowerShell or a scripting library instead of a browser or the sync client. Data thieves use such programs with a stolen login to copy whole libraries.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/expansion-shinyhunters-saas-data-theft
+- https://attack.mitre.org/techniques/T1530/
+- https://attack.mitre.org/techniques/T1213/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.collection
+- attack.exfiltration
+- attack.t1530
+- attack.t1213.002
+logsource:
+  product: m365
+  service: audit
+detection:
+  selection_op:
+    Operation:
+    - FileDownloaded
+    - FileSyncDownloadedFull
+  selection_agent:
+    UserAgent|contains:
+    - aiohttp/
+    - curl/
+    - Go-http-client/
+    - PowerShell/
+    - python-httpx/
+    - python-requests/
+    - rclone
+    - Wget/
+  condition: all of selection_*
+falsepositives:
+- Backup, migration and reporting scripts run by administrators; exclude their accounts
+level: medium

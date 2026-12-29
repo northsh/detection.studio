@@ -1,0 +1,45 @@
+title: Program Run From Working Folder of Web Server
+id: 3ac89849-f55a-4aa3-aa53-585e02c26b08
+status: experimental
+description: Detects a program running from a folder that the web server uses for compiled pages, logs, history or temporary files, or from the program folder of IIS under a name that is not part of it. Intruders hide miners and tunnels there because the web server account can write to these folders.
+references:
+  - https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/
+  - https://attack.mitre.org/techniques/T1036/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.stealth
+  - attack.t1036.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_work:
+    Image|contains:
+      - \Temporary ASP.NET Files\
+      - \ASPNET_Cache\
+      - \inetpub\temp\
+      - \inetpub\logs\
+      - \inetpub\history\
+      - \inetpub\custerr\
+      - \aspnet_client\
+  selection_inetsrv:
+    Image|contains:
+      - \Windows\System32\inetsrv\
+      - \Windows\SysWOW64\inetsrv\
+  filter_main_iis:
+    Image|endswith:
+      - \inetsrv\w3wp.exe
+      - \inetsrv\appcmd.exe
+      - \inetsrv\InetMgr.exe
+      - \inetsrv\InetMgr6.exe
+      - \inetsrv\inetinfo.exe
+      - \inetsrv\iissetup.exe
+      - \inetsrv\WMSvc.exe
+      - \inetsrv\iisrstas.exe
+      - \inetsrv\iissyspr.exe
+      - \inetsrv\aspnetca.exe
+  condition: selection_work or (selection_inetsrv and not filter_main_iis)
+falsepositives:
+  - Extensions of the web server that put helper programs into its folder
+level: high

@@ -1,0 +1,31 @@
+title: Script in Settings Folder of AI Agent or Code Editor Run by JavaScript Runtime
+id: b3d52509-212d-44a4-b207-cdf93b985c39
+status: experimental
+description: Detects Node.js, Bun or Deno running a script that lies directly in the settings folder of an AI agent, a code editor or GitHub. Worms add
+  such a script to repositories together with a start hook, so that opening the project runs it.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/08/04/chaindrop-supply-chain-compromise-anatomy-self-propagating-worm/
+  - https://www.microsoft.com/en-us/security/blog/2026/06/02/preinstall-persistence-inside-red-hat-npm-miasma-credential-stealing-campaign/
+  - https://www.zscaler.com/fr/blogs/security-research/shai-hulud-campaign-evolution-miasma-hades-and-ai-scanner-evasion
+  - https://attack.mitre.org/techniques/T1059/007/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.execution
+  - attack.persistence
+  - attack.t1059.007
+  - attack.t1546
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|re: (?i)\\(node|bun|deno)\.exe$
+  selection_cli:
+    CommandLine|re: (?i)\.(claude|vscode|cursor|gemini|codex|windsurf|github)[\\/][^\s/\\"']+\.(js|mjs|cjs|ts)(["'\s]|$)
+  filter_optional_statusline:
+    CommandLine|contains: status
+  condition: all of selection_* and not 1 of filter_optional_*
+falsepositives:
+  - Developers who keep their own hook or status script right in this folder
+level: medium

@@ -5,7 +5,7 @@ description: Detects a script that creates a shortcut in a startup folder, which
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1547.001/T1547.001.md
 - https://attack.mitre.org/techniques/T1547/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1547.001

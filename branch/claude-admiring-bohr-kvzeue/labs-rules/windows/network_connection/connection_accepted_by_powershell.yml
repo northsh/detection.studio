@@ -5,7 +5,7 @@ description: 'Detects PowerShell accepting a connection from another host. A scr
 references:
 - https://attack.mitre.org/techniques/T1059/001/
 - https://attack.mitre.org/techniques/T1571/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.command-and-control

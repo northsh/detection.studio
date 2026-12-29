@@ -1,0 +1,34 @@
+title: Script for Python Plug-in of Notepad++ Placed by Another Program
+id: bb1f90a4-a39a-472d-9c28-1e9c9b52e1ae
+status: experimental
+description: Detects a program other than Notepad++ and its updater writing a Python file into the script folder of the PythonScript plug-in. Such scripts run inside the trusted editor. Red teams use this to load code without a Python installation.
+references:
+- https://trustedsec.com/blog/notepad-plugins-plug-and-payload
+- https://attack.mitre.org/techniques/T1546/
+- https://attack.mitre.org/techniques/T1059/006/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1546
+- attack.t1059.006
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: (?i)\\plugins\\(Config\\)?PythonScript\\scripts\\[^\\]+\.py$
+  filter_main_editor:
+    Image|endswith:
+    - \notepad++.exe
+    - \GUP.exe
+  filter_main_installer:
+    Image|endswith:
+    - \msiexec.exe
+    - \npp.Installer.x64.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Users who copy their own scripts into this folder
+- Software distribution that unpacks the plug-in
+level: medium

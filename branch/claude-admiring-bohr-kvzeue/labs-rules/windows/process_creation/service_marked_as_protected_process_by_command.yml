@@ -1,0 +1,29 @@
+title: Service Marked as Protected Process by Command
+id: 20f5f9f1-d233-5486-9038-976b6f99cf46
+status: experimental
+description: Detects a command that marks a service as protected in the registry. Windows then keeps security programs and administrators away from its process.
+references:
+- https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost/
+- https://attack.mitre.org/techniques/T1543/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.defense-impairment
+- attack.t1543.003
+- attack.t1112
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_write:
+    CommandLine|re: (?i)\breg(?:\.exe)?["']?\s+add\b
+  selection_value:
+    CommandLine|re: (?i)\\Services\\.*\bLaunchProtected\b
+  filter_main_off:
+    CommandLine|re: (?i)/d\s+[\"']?(?:0x)?0+(?:[^\dxX]|$)
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Tests by developers of security programs
+level: high

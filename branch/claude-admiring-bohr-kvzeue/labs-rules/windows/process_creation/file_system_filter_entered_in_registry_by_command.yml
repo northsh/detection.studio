@@ -1,0 +1,27 @@
+title: File System Filter Entered in Registry by Command
+id: 3199d681-0031-52c0-aed2-7dcbf8f9d8f9
+status: experimental
+description: Detects a command that writes the height of a file system filter to the registry by hand. Installers let Windows do this. Attackers enter a driver this way to sit above security programs, or change the height of theirs so that it no longer loads.
+references:
+- https://asec.ahnlab.com/en/96708/
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.defense-impairment
+- attack.t1685
+- attack.t1543.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_write:
+    CommandLine|re: (?i)\breg(?:\.exe)?["']?\s+add\b
+  selection_value:
+    CommandLine|re: (?i)\\Services\\[^\\]+\\(?:Parameters\\)?Instances\\.*\bAltitude\b
+  condition: all of selection_*
+falsepositives:
+- Set-up scripts of drivers without an installer
+level: high

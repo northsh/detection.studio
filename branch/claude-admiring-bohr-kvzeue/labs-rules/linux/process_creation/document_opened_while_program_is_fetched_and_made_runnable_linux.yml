@@ -6,7 +6,7 @@ description: Detects one command line that opens a document or web page for the 
 references:
 - https://www.zscaler.com/blogs/security-research/peek-apt36-s-updated-arsenal
 - https://attack.mitre.org/techniques/T1204/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.execution

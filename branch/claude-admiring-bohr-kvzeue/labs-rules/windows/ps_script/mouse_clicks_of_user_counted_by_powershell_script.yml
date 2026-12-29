@@ -1,0 +1,26 @@
+title: Mouse Clicks of User Counted by PowerShell Script
+id: 48b98193-df98-4d26-8d60-02cade87341d
+status: experimental
+description: Detects a script that asks Windows whether a mouse button was pressed. Malware waits for a number of
+  clicks before it goes on, because nobody clicks in an analysis machine.
+references:
+- https://research.checkpoint.com/2026/konni-targets-developers-with-ai-malware/
+- https://attack.mitre.org/techniques/T1497/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.t1497.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_call:
+    ScriptBlockText|re: (?i)GetAsyncKeyState\(\s*(\[\w+(\.\w+)*\]\s*)?(0x0*[1256]|[1256])\s*\)
+  selection_loop:
+    ScriptBlockText|re: (?i)\b(while|for|do)\s*[({]
+  condition: all of selection_*
+falsepositives:
+- Tools that record or repeat mouse clicks
+- Games and graphical tools written in PowerShell
+level: medium

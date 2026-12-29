@@ -7,7 +7,7 @@ references:
 - https://thedfirreport.com/2024/12/02/the-curious-case-of-an-egg-cellent-resume/
 - https://www.trendmicro.com/en_us/research/24/i/mdr-in-action--preventing-the-moreeggs-backdoor-from-hatching--.html
 - https://attack.mitre.org/techniques/T1497/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

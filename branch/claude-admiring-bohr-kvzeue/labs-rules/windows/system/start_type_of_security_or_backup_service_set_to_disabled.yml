@@ -1,0 +1,35 @@
+title: Start Type of Security or Backup Service Set to Disabled
+id: 4ac35a3d-1496-4e30-bff9-cc770ead8513
+status: experimental
+description: Detects the event of the service control manager for a change of the start type of a security, shadow copy
+  or backup service to disabled. Ransomware does this before it encrypts, so that the services do not come back. The event
+  does not depend on the program used. A change that is written directly to the registry does not cause it.
+references:
+- https://research.checkpoint.com/2026/dfir-report-the-gentlemen/
+- https://research.splunk.com/endpoint/9c2620a8-94a1-11ec-b40c-acde48001122
+- https://attack.mitre.org/techniques/T1489/
+- https://attack.mitre.org/techniques/T1490/
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.defense-impairment
+- attack.t1489
+- attack.t1490
+- attack.t1685
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    Provider_Name: Service Control Manager
+    EventID: 7040
+    param3: disabled
+    param4|re: (?i)^(VSS|swprv|SDRSVC|wbengine|WinDefend|WdNisSvc|Sense|MDCoreSvc|wscsvc|SecurityHealthService|mpssvc|BFE|Sysmon(64)?|Veeam.*|BackupExec.*|bedbg|Acr(onis|Sch).*|Macrium.*|ReflectService.*|ShadowProtectSvc|MSP360.*|Datto.*|CobianBackup.*|vsnapvss|Sentinel(Agent|HelperService|StaticEngine)|LogProcessorService|CSFalconService|CSAgent|xagt|cyserver|ekrn|efwd|Sophos.*|SAVService|HitmanPro.*|TMBMServer|ntrtscan|tmlisten|WRSVC|CylanceSvc|CbDefense|CarbonBlack.*|EPSecurityService|EPProtectedService|AVP.*|klnagent|McShield|masvc|HuntressAgent|HuntressRio|HuntressUpdater|WazuhSvc|elastic-?(agent|endpoint))$
+  condition: selection
+falsepositives:
+- Replacement of a security or backup product
+- Administrators who turn a service off on purpose
+- On systems in other languages the start type has another name
+level: medium

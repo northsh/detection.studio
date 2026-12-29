@@ -1,0 +1,26 @@
+title: Second Hosts File Written by PowerShell Script
+id: bb64d724-124c-565a-a0dc-1868b6933446
+status: experimental
+description: 'Detects a PowerShell script that writes the file hosts.ics, which Windows reads like the hosts file but few people watch. Attackers use it to send a name to another address. Works without Sysmon: other rules look for this in its file events.'
+references:
+- https://www.hexacorn.com/blog/2018/03/31/the-little-known-i-think-secret-of-hosts-ics/
+- https://attack.mitre.org/techniques/T1565/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.impact
+- attack.t1565.001
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_file:
+    ScriptBlockText|re: (?i)\\etc\\hosts\.ics\b
+  selection_write:
+    ScriptBlockText|re: (?i)(?:File\]::(?:Write|Append|Copy|Move|Replace)|\b(?:Copy|Move)-Item\b|\b(?:Set|Add)-Content\b|\bOut-File\b|-OutFile\b|\.Save\()
+  condition: all of selection_*
+falsepositives:
+- 'Unlikely: Internet Connection Sharing writes the file itself'
+level: high

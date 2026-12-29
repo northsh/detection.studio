@@ -5,7 +5,7 @@ description: Detects rundll32 calling functions that Windows itself uses to load
 references:
 - https://www.fortinet.com/blog/threat-research/ukrainian-excel-file-delivers-multi-stage-cobalt-strike-loader
 - https://attack.mitre.org/techniques/T1218/011/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.stealth

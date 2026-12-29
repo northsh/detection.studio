@@ -6,7 +6,7 @@ description: Detects PowerShell code that sets the parent process attribute for 
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1134.004/T1134.004.md
 - https://attack.mitre.org/techniques/T1134/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.defense-evasion

@@ -1,0 +1,48 @@
+title: Driver File Written by Program in User Folder or by Script
+id: 25afc86d-6cc6-460e-95e1-288b33554fcd
+status: experimental
+description: 'Detects a program that lies in a folder of users or program data, or a script program, writing a driver
+  file into a temporary, data or system folder. Tools that end security software carry a signed driver with a known weakness
+  and must put it on the disk before Windows can load it. The rule comes one step before the driver runs. First check:
+  signer and hash of the driver, and whether a new driver service or driver load follows.'
+references:
+  - https://www.sophos.com/en-us/blog/edr-kill-shifter
+  - https://www.huntress.com/blog/w2-malvertising-to-kernel-mode-edr-kill
+  - https://www.huntress.com/blog/encase-byovd-edr-killer
+  - https://www.sophos.com/en-us/blog/aukill-edr-killer-malware-abuses-process-explorer-driver
+  - https://attack.mitre.org/techniques/T1685/
+  - https://attack.mitre.org/techniques/T1068/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+  - attack.defense-impairment
+  - attack.privilege-escalation
+  - attack.t1685
+  - attack.t1068
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_writer:
+    - Image|re: (?i)^[a-z]:\\(Users|ProgramData|PerfLogs|Te?mp|Windows\\Temp|Windows\\Tasks|\$Recycle\.Bin)\\
+    - Image|re: (?i)^[a-z]:\\[^\\]+\.exe$
+    - Image|re: (?i)\\(powershell|pwsh|powershell_ise|cmd|wscript|cscript|mshta|rundll32|regsvr32|certutil|curl|bitsadmin|python[0-9.]*w?|node)\.exe$
+  selection_file:
+    TargetFilename|re: (?i)^[a-z]:\\(Windows\\(System32\\(drivers\\)?|SysWOW64\\|Temp\\|Tasks\\)?|Users\\[^\\]+\\AppData\\Local\\Temp\\([^\\]+\\)?|Users\\[^\\]+\\(Desktop|Downloads|Documents|Music|Pictures|Videos)\\|Users\\Public\\([^\\]+\\)?|ProgramData\\([^\\]+\\){0,3}|PerfLogs\\|Te?mp\\)?[^\\]+\.sys$
+  filter_main_defender:
+    Image|contains: :\ProgramData\Microsoft\Windows Defender\
+  filter_optional_sysinternals:
+    Image|re: (?i)\\(procexp|procmon|handle)(64a?)?\.exe$
+    TargetFilename|re: (?i)\\System32\\Drivers\\(PROCEXP152|PROCMON[0-9]{2})\.SYS$
+  filter_optional_avast_setup:
+    Image|re: (?i)^[a-z]:\\Windows\\Temp\\asw\.[0-9a-f]{16}\\instup\.exe$
+    TargetFilename|re: (?i)\\System32\\drivers\\(asw|avg)[a-z0-9]+\.sys$
+  condition: all of selection_* and not 1 of filter_*
+falsepositives:
+  - Portable hardware tools such as CPU-Z or HWiNFO, which unpack their driver to the temporary folder. The same drivers
+    are abused by attackers
+  - Installers, mostly of virus scanners such as Avira and Malwarebytes, that copy drivers straight into the system folder
+    from a temporary or download folder
+  - Administrators who copy drivers by script
+  - Setups of tools that bring a driver, such as Npcap, started from a temporary or download folder
+level: medium

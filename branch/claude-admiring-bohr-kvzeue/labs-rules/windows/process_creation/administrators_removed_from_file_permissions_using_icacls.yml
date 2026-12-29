@@ -6,7 +6,7 @@ description: Detects icacls or cacls taking the permissions of the Administrator
 references:
 - https://www.bitdefender.com/en-us/blog/businessinsights/curly-comrades-new-threat-actor-targeting-geopolitical-hotbeds
 - https://attack.mitre.org/techniques/T1222/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

@@ -1,0 +1,32 @@
+title: AWS Protection of Backup Vault Removed
+id: 45905343-c5c6-4dff-9901-17643487491f
+status: experimental
+description: Detects the lock or the access policy of an AWS Backup vault being deleted. Both stop people from deleting backups early, so an intruder removes them before destroying the backups.
+references:
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/impact_backup_vault_deleted_or_lock_removed
+- https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html
+- https://attack.mitre.org/techniques/T1490/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.defense-impairment
+- attack.t1490
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: backup.amazonaws.com
+    eventName:
+    - DeleteBackupVaultAccessPolicy
+    - DeleteBackupVaultLockConfiguration
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Backup administrators changing how long backups are kept
+level: medium

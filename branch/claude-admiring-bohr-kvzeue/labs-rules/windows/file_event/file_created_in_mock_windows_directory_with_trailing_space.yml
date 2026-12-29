@@ -7,7 +7,7 @@ description: Detects a file or directory created under "C:\Windows " with a spac
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1548.002/T1548.002.md
 - https://attack.mitre.org/techniques/T1548/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.privilege-escalation

@@ -5,7 +5,7 @@ description: Detects the Windows firewall being set to block outgoing connection
 references:
 - https://asec.ahnlab.com/en/17740/
 - https://attack.mitre.org/techniques/T1686/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

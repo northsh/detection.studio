@@ -1,0 +1,41 @@
+title: Boot Manager of Windows Replaced or Copied on Boot Partition
+id: d99c5b2a-b8d1-40de-93cc-934cd1d43c95
+status: experimental
+description: 'Detects the boot manager of Windows being written on the boot partition, or a renamed copy of it being laid beside it, by a program other than the tools and updates of Windows. Bootkits replace this file, or keep the original under another name, so that their code runs before Windows and outlives a new installation of the system.'
+references:
+- https://www.welivesecurity.com/en/eset-research/introducing-hybridpetya-petya-notpetya-copycat-uefi-secure-boot-bypass/
+- https://www.welivesecurity.com/2021/10/05/uefi-threats-moving-esp-introducing-especter-bootkit/
+- https://attack.mitre.org/techniques/T1542/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1542.003
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: '(?i)\\EFI\\Microsoft\\Boot\\bootmgfw[^\\]*$'
+  filter_main_windows_setup:
+    Image|endswith:
+      - ':\Windows\servicing\TrustedInstaller.exe'
+      - '\TiWorker.exe'
+      - ':\Windows\System32\poqexec.exe'
+      - '\SetupHost.exe'
+      - ':\Windows\System32\mighost.exe'
+      - '\SetupPlatform.exe'
+  filter_main_boot_tools:
+    Image|endswith:
+      - ':\Windows\System32\bcdboot.exe'
+      - ':\Windows\System32\bfsvc.exe'
+      - ':\Windows\bfsvc.exe'
+      - ':\Windows\System32\taskhostw.exe'
+      - ':\Windows\System32\ReAgentc.exe'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- 'Tools that create bootable media, restore images or set up a second operating system'
+- 'Administrators who repair the start of Windows by copying the file'
+level: high

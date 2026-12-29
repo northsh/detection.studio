@@ -8,7 +8,7 @@ references:
 - https://asec.ahnlab.com/en/87559/
 - https://www.bitdefender.com/en-us/blog/businessinsights/pendlock-rust-implant-malware-research
 - https://attack.mitre.org/techniques/T1055/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

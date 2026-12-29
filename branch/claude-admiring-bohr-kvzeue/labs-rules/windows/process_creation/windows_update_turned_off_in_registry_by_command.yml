@@ -1,0 +1,29 @@
+title: Windows Update Turned Off in Registry by Command
+id: a4a5991e-8339-507f-a3de-2add4c1ebbc1
+status: experimental
+description: 'Detects a command that stops Windows from fetching updates by policy. Works without Sysmon: other rules look for this in its registry events.'
+references:
+  - https://learn.microsoft.com/en-us/windows/deployment/update/waas-wu-settings
+  - https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.defense-impairment
+  - attack.t1685
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_key:
+    CommandLine|re: (?i)\\Windows\\WindowsUpdate\b
+  selection_change:
+    CommandLine|re:
+      - (?i)/v\s+["']?(?:NoAutoUpdate|DoNotConnectToWindowsUpdateInternetLocations|DisableWindowsUpdateAccess|SetDisableUXWUAccess)["']?\s(?:.*\s)?/d\s+["']?(?:0x)?0*1(?:\D|$)
+      - (?i)/d\s+["']?(?:0x)?0*1["']?\s(?:.*\s)?/v\s+["']?(?:NoAutoUpdate|DoNotConnectToWindowsUpdateInternetLocations|DisableWindowsUpdateAccess|SetDisableUXWUAccess)(?:["'\s]|$)
+      - (?i)-Na?m?e?\s+["']?(?:NoAutoUpdate|DoNotConnectToWindowsUpdateInternetLocations|DisableWindowsUpdateAccess|SetDisableUXWUAccess)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*(?:0x)?0*1(?:\D|$)
+      - (?i)-Va?l?u?e?\s+["'(]*(?:0x)?0*1(?:\D|$)[^|;]*-Na?m?e?\s+["']?(?:NoAutoUpdate|DoNotConnectToWindowsUpdateInternetLocations|DisableWindowsUpdateAccess|SetDisableUXWUAccess)(?:["'\s;]|$)
+      - (?i)SetValue\([^)]*["'](?:NoAutoUpdate|DoNotConnectToWindowsUpdateInternetLocations|DisableWindowsUpdateAccess|SetDisableUXWUAccess)["']\s*,\s*["'(]*(?:0x)?0*1(?:\D|$)
+  condition: all of selection_*
+falsepositives:
+  - Companies that distribute updates themselves
+level: medium

@@ -8,7 +8,7 @@ references:
 - https://attack.mitre.org/techniques/T1685/
 - https://learn.microsoft.com/en-us/windows/win32/etw/configuring-and-starting-an-autologger-session
 - https://learn.microsoft.com/en-us/windows/win32/etw/configuring-and-starting-the-global-logger-session
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.defense-impairment

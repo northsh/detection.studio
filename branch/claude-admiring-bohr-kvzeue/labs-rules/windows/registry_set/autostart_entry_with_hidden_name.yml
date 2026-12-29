@@ -5,7 +5,7 @@ description: 'Detects a value without a visible name written to a Run key. Attac
 references:
 - https://attack.mitre.org/techniques/T1547/001/
 - https://attack.mitre.org/techniques/T1564/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.persistence

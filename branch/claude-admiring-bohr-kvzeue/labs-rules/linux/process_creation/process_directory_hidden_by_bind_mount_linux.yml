@@ -7,7 +7,7 @@ references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1036.004/T1036.004.md
 - https://attack.mitre.org/techniques/T1036/004/
 - https://attack.mitre.org/techniques/T1564/013/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 modified: '2026-12-23'
 tags:

@@ -1,0 +1,32 @@
+title: Keys Read Out of Kerberos Keytab File - Linux
+id: 51b219e6-1d2a-4a1c-9a1b-56288a54b5d8
+status: experimental
+description: Detects a keytab file being copied, encoded or parsed, or klist told to print the keys inside. A keytab
+  holds the secret of the host or of a service, and an RC4 key in it is the same as the NT hash of the account.
+references:
+- https://raw.githubusercontent.com/swisskyrepo/InternalAllTheThings/main/docs/active-directory/ad-adds-linux.md
+- https://specterops.io/blog/2019/12/04/attacking-freeipa-part-ii-enumeration/
+- https://attack.mitre.org/techniques/T1558/
+- https://attack.mitre.org/techniques/T1552/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.t1558
+- attack.t1552.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_klist:
+    CommandLine|re: '^(\S*/)?klist\s(.*\s)?-[a-z]*K'
+  selection_reader:
+    CommandLine|re: '(^|[\s;|&"''(/])(cat|strings|base64|xxd|od|hexdump|cp|scp|curl|dd|tar|zip)\s.*\w\.keytab(["'';\s]|$)'
+  selection_script: # keytab given directly after the script, as parsers take it
+    CommandLine|re: '(^|[\s;|&"''(/])(python|perl)[\d.]*\s+\S+\.(py|pl)\s+["'']?\S*\w\.keytab(["'';\s]|$)'
+  filter_main_into_etc: # an administrator puts a new keytab in place
+    CommandLine|re: '^(\S*/)?cp\s(.*\s)?\S+\s+/etc/\S*\.keytab\s*$'
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrators who check a keytab or hand it to a service
+level: medium

@@ -1,0 +1,69 @@
+title: Remote Thread in Browser Started by Program in User Folder
+id: d0be4678-bf6c-4175-8b75-437106cc3916
+status: experimental
+description: Detects a program in a user or data folder, or a .NET tool, that starts a thread inside a browser. Stealers let the browser decrypt its protected key this way.
+references:
+- https://www.elastic.co/security-labs/katz-and-mouse-game
+- https://attack.mitre.org/techniques/T1055/
+- https://attack.mitre.org/techniques/T1555/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.privilege-escalation
+- attack.credential-access
+- attack.t1055
+- attack.t1555.003
+logsource:
+  product: windows
+  category: create_remote_thread
+detection:
+  selection_target:
+    TargetImage|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \brave.exe
+    - \opera.exe
+    - \vivaldi.exe
+    - \firefox.exe
+    - \chromium.exe
+  selection_host:
+    SourceImage|endswith:
+    - \RegAsm.exe
+    - \MSBuild.exe
+    - \InstallUtil.exe
+    - \AppLaunch.exe
+    - \aspnet_compiler.exe
+    - \aspnet_regbrowsers.exe
+    - \cvtres.exe
+    - \ilasm.exe
+    - \jsc.exe
+    - \RegSvcs.exe
+    - \vbc.exe
+    - \csc.exe
+    - \CasPol.exe
+  selection_folder:
+    SourceImage|contains:
+    - ':\Users\Public\'
+    - ':\Perflogs\'
+    - ':\ProgramData\'
+    - ':\Windows\Temp\'
+    - \AppData\Local\Temp\
+    - \AppData\LocalLow\
+    - \AppData\Roaming\
+    - \Desktop\
+    - \Downloads\
+    - \Documents\
+  filter_main_browser:   # a browser in a user folder starts its own processes
+    SourceImage|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \brave.exe
+    - \opera.exe
+    - \vivaldi.exe
+    - \firefox.exe
+    - \chromium.exe
+  condition: selection_target and (selection_host or selection_folder) and not 1 of filter_main_*
+falsepositives:
+- Tools for screen readers, input or window control that run from a user folder
+level: high

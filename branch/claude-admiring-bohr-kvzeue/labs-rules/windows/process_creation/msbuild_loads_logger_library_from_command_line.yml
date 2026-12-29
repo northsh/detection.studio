@@ -6,7 +6,7 @@ description: Detects MSBuild being told to load a logger from a library. The lib
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1127.001/T1127.001.md
 - https://attack.mitre.org/techniques/T1127/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.stealth

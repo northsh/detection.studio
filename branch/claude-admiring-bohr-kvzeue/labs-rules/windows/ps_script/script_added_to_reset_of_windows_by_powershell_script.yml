@@ -1,0 +1,25 @@
+title: Script Added to Reset of Windows by PowerShell Script
+id: 9653de94-ddbb-5cce-86cc-a285d7e6bc41
+status: experimental
+description: Detects a PowerShell script that writes the file which names programs to run when Windows is reset. Malware uses it to survive the reset that should remove it.
+references:
+- https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/add-a-script-to-push-button-reset-features
+- https://attack.mitre.org/techniques/T1542/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1542
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_file:
+    ScriptBlockText|contains: ResetConfig.xml
+  selection_write:
+    ScriptBlockText|re: (?i)(?:File\]::(?:Write|Append|Copy|Move|Replace)|\b(?:Copy|Move)-Item\b|\b(?:Set|Add)-Content\b|\bOut-File\b|-OutFile\b|\.Save\()
+  condition: all of selection_*
+falsepositives:
+- Computer makers and companies that prepare their own recovery image
+level: high

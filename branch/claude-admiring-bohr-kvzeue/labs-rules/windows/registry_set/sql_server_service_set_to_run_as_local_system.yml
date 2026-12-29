@@ -1,0 +1,31 @@
+title: SQL Server Service Set to Run as Local System
+id: f3a4f2ba-df01-487f-9aff-44338e4eb4e3
+status: experimental
+description: Detects the account of a SQL Server service being changed to the local system account in the registry. Intruders who control the database with a weak service account do this and restart the server, so that every later command from the database has full rights.
+references:
+  - https://asec.ahnlab.com/en/51343/
+  - https://attack.mitre.org/techniques/T1543/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1543.003
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|re: (?i)\\Services\\(MSSQLSERVER|MSSQL\$[^\\]+|SQLSERVERAGENT|SQLAgent\$[^\\]+)\\ObjectName$
+    Details|re: (?i)^(LocalSystem|\.\\LocalSystem|NT AUTHORITY\\SYSTEM)$
+  filter_main_setup:
+    Image|endswith:
+      - \setup.exe
+      - \setup100.exe
+      - \msiexec.exe
+      - \ScenarioEngine.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Administrators who choose the local system account in the services console or in SQL Server Configuration Manager
+  - Setup of products that bring their own SQL Server instance
+level: medium

@@ -7,7 +7,7 @@ description: Detects reg.exe reading the hardware description in the registry, s
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1082/T1082.md
 - https://attack.mitre.org/techniques/T1082/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.discovery

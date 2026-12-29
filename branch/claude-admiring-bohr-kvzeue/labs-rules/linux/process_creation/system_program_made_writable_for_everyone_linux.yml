@@ -6,7 +6,7 @@ description: Detects full rights for every user being given to a file in the fol
 references:
 - https://www.sophos.com/en-us/blog/chalubo-botnet-wants-to-ddos-from-your-server-or-iot-device
 - https://attack.mitre.org/techniques/T1222/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

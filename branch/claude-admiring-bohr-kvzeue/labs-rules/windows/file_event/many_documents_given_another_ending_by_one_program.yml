@@ -1,0 +1,51 @@
+title: Document Renamed With Another Ending
+id: 5b1b5f0e-6c0b-4a35-9f0e-3f0d6a7c2b84
+name: document_renamed_with_another_ending
+status: experimental
+description: Detects a new file that keeps the full name of a document, picture, archive or database and has something added behind it, such as report.docx.abc. One such file means nothing; the correlation below counts them.
+references:
+- https://attack.mitre.org/techniques/T1486/
+- https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-060a
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.t1486
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: (?i)\\[^\\]+\.(docx?|docm|xlsx?|xlsm|pptx?|pdf|rtf|odt|ods|txt|csv|jpe?g|png|gif|bmp|tiff?|psd|dwg|mp3|mp4|avi|mov|wav|zip|7z|rar|sql|sqlite|mdb|accdb|mdf|ldf|bak|pst|ost|vhdx?|vmdk|vmx)[.\[][^\\]{1,120}$
+  filter_main_known_ending:  # temporary, packed, signed, downloaded and compiled files, and shortcuts to recent documents
+    TargetFilename|re: (?i)\.(tmp|temp|bak|bk|old|orig|new|swp|log|lnk|gz|bz2|xz|zst|lz4|br|zip|7z|rar|sig|asc|md5|sha1|sha256|p7s|crdownload|part|partial|download|opdownload|mui|config|manifest|dll|exe|erb|map|js|css|json|xml|html?|txt|docx?|xlsx?|pptx?|pdf|jpe?g|png|gif|delete|ignore)$
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Programs that encrypt, sync or back up files under a longer name
+level: informational
+---
+title: Many Documents Given Another Ending by One Program
+id: c2f0a7d6-1f5b-4e39-8a55-7f7f2f4c9d13
+status: experimental
+description: Detects one program that writes 20 or more files within a minute that keep the full name of a document and have an ending of their own added behind it. Many ransomware families mark encrypted files that way. It does not see families that change the whole name, or encrypt without renaming.
+references:
+- https://attack.mitre.org/techniques/T1486/
+- https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-060a
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.t1486
+correlation:
+  type: value_count
+  rules:
+  - document_renamed_with_another_ending
+  group-by:
+  - ProcessGuid
+  timespan: 1m
+  condition:
+    field: TargetFilename
+    gte: 20
+falsepositives:
+- Programs that encrypt, sync or back up files under a longer name
+level: high

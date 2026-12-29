@@ -1,0 +1,34 @@
+title: Session of Telegram Desktop Copied by Another Program
+id: 941d81bd-6710-4ba1-8cd3-21830ba9c8a0
+status: experimental
+description: Detects the key file of a Telegram Desktop session being written by a program that is not Telegram. Stealers
+  copy the folder tdata, because whoever has it can use the account on another computer without password or code.
+references:
+- https://arcticwolf.com/resources/blog-uk/bluenoroff-uses-clickfix-fileless-powershell-ai-generated-fake-zoom-meetings-to-target-web3-sector/
+- https://attack.mitre.org/techniques/T1539/
+- https://attack.mitre.org/techniques/T1005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.collection
+- attack.t1539
+- attack.t1005
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: (?i)\\key_datas?$
+  filter_main_telegram:
+    Image|endswith:
+    - \Telegram.exe
+    - \Updater.exe
+    - \AyuGram.exe
+    - \Kotatogram.exe
+    - \64Gram.exe
+    - \Unigram.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Backup of a user profile, or a user who moves the portable version to another folder
+level: high

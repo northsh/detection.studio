@@ -1,0 +1,26 @@
+title: File System Filter Unloaded While Windows Runs
+id: f525856c-2c59-4707-a964-4e0ce3b2d15f
+status: experimental
+description: Detects a file system filter driver that is unloaded from the running system. Virus scanners, Sysmon and other
+  sensors watch files through such a driver and are blind without it. The filter manager writes the event itself, also when
+  a program calls the function directly and fltmc.exe never runs. A regular shutdown does not cause it.
+references:
+- https://posts.specterops.io/shhmon-silencing-sysmon-via-driver-unload-682b5be57650
+- https://learn.microsoft.com/en-us/windows-hardware/drivers/ifs/when-the-filterunloadcallback-routine-is-called
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    Provider_Name: Microsoft-Windows-FilterManager
+    EventID: 1
+  condition: selection
+falsepositives:
+- Update or removal of a virus scanner, a backup program or another product with a filter driver
+level: medium

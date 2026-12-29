@@ -7,7 +7,7 @@ description: Detects a program in a folder that users can write to that changes 
 references:
 - https://attack.mitre.org/techniques/T1055/013/
 - https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.stealth

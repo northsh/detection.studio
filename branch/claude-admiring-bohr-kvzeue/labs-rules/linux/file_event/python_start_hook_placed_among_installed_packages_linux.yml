@@ -1,0 +1,36 @@
+title: Python Start Hook Placed Among Installed Packages - Linux
+id: 5099e567-8a39-493d-8cc7-06dc4cc4bcc4
+status: experimental
+description: Detects sitecustomize.py or usercustomize.py being written among the installed Python packages, or a path file
+  in the package folder of Debian and Ubuntu. Python runs them at every start, whatever program is started. Malicious packages
+  leave such files behind, and they survive when the package is removed.
+references:
+- https://securitylabs.datadoghq.com/articles/litellm-compromised-pypi-docker/
+- https://dfir.ch/posts/publish_python_pth_extension/
+- https://blog.talosintelligence.com/the-serpents-tongue-luring-the-python-out-of-its-den/
+- https://attack.mitre.org/techniques/T1546/018/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.018
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_module:
+    TargetFilename|re: /python3[\d.]*/(site|dist)-packages/(sitecustomize|usercustomize)\.py$
+  selection_path_file:
+    TargetFilename|re: /python3[\d.]*/dist-packages/[^/]+\.pth$
+  filter_main_known_names:
+    TargetFilename|re: /(distutils-precedence|easy-install|_virtualenv|zope[^/]*|[^/]*-nspkg|__editable__[^/]*|_[^/]*_editable[^/]*)\.pth$
+  filter_main_package_manager:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Packages for measuring test coverage or for tracing programs, which use the same hook
+- Companies that adapt Python for all users
+level: medium

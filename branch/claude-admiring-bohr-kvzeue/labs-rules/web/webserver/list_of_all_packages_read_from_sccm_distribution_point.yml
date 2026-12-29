@@ -1,0 +1,30 @@
+title: List of All Packages Read From SCCM Distribution Point
+id: 6be138b3-681e-430a-bc87-000fb236434a
+status: experimental
+description: Detects a request for the folder Datalib of a distribution point of Microsoft Configuration Manager, which lists all software packages. Clients ask for one package by its number; attackers read the list to download all packages and search their scripts for passwords.
+references:
+- https://raw.githubusercontent.com/badsectorlabs/sccm-http-looter/main/README.md
+- https://raw.githubusercontent.com/fortra/impacket/master/impacket/examples/ntlmrelayx/attacks/httpattacks/sccmdpattack.py
+- https://attack.mitre.org/techniques/T1213/
+- https://attack.mitre.org/techniques/T1552/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.collection
+- attack.credential-access
+- attack.t1213
+- attack.t1552.001
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|endswith:
+    - /SMS_DP_SMSPKG$/Datalib
+    - /SMS_DP_SMSPKG$/Datalib/
+    - /SMS_DP_SMSPKG%24/Datalib
+    - /SMS_DP_SMSPKG%24/Datalib/
+    sc-status: 200
+  condition: selection
+falsepositives:
+- Administrators who look for a fault on the distribution point
+level: high

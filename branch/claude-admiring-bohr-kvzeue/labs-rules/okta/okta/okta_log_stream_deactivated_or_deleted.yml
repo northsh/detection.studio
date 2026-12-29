@@ -1,0 +1,25 @@
+title: Okta Log Stream Deactivated or Deleted
+id: 41ffa289-1a4b-4552-8baf-559fe30f96b0
+status: experimental
+description: "Detects a log stream that sends the Okta System Log to another system being turned off or deleted. Intruders with administrator rights do this so that the security team no longer sees their actions."
+references:
+    - https://raw.githubusercontent.com/okta/okta-developer-docs/master/packages/@okta/vuepress-site/.vuepress/public/docs/okta-event-types.csv
+    - https://attack.mitre.org/techniques/T1685/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+    - attack.defense-impairment
+    - attack.t1685.002
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        eventType:
+            - 'system.log_stream.lifecycle.deactivate'
+            - 'system.log_stream.lifecycle.delete'
+    condition: selection
+falsepositives:
+    - Planned move to another log target
+    - Okta turning off a stream whose target fails
+level: medium
