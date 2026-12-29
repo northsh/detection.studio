@@ -7,7 +7,7 @@ description: Detects a user account writing a file through the ADMIN$ share, as 
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1021.002/T1021.002.md
 - https://attack.mitre.org/techniques/T1021/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.lateral-movement

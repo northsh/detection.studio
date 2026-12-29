@@ -6,7 +6,7 @@ references:
 - https://specterops.io/blog/2026/06/10/oops-i-weaponized-the-database-abusing-ai-features-in-mssql-2025/
 - https://attack.mitre.org/techniques/T1505/001/
 - https://attack.mitre.org/techniques/T1187/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.exfiltration

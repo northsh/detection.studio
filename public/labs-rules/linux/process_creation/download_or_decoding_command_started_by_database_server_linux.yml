@@ -8,7 +8,7 @@ references:
 - https://www.aquasec.com/blog/pg_mem-a-malware-hidden-in-the-postgres-processes/
 - https://www.wiz.io/blog/postgresql-cryptomining
 - https://attack.mitre.org/techniques/T1190/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.execution

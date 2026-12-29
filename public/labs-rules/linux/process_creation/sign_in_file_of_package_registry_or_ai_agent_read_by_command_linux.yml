@@ -1,0 +1,44 @@
+title: Sign-In File of Package Registry or AI Agent Read by Command - Linux
+id: 1da3c588-cceb-4a07-9955-363558f3b94e
+status: experimental
+description: Detects a command-line tool reading the file in which a package registry client, a developer tool or an AI agent keeps its sign-in. Stealers
+  in packages and extensions collect these files to publish tampered packages or to use the paid account.
+references:
+  - https://research.checkpoint.com/2026/infostealer-riding-the-ai-train/
+  - https://securitylabs.datadoghq.com/articles/node-ipc-npm-malware-analysis/
+  - https://attack.mitre.org/techniques/T1552/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.credential-access
+  - attack.t1552.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+      - /cat
+      - /base64
+      - /grep
+      - /head
+      - /tail
+      - /strings
+      - /xxd
+      - /od
+      - /curl
+      - /wget
+      - /scp
+      - /cp
+      - /tar
+      - /zip
+      - /jq
+      - /awk
+      - /sed
+  selection_cli:
+    CommandLine|re: (\.cargo/credentials|\.gem/credentials|\.pypirc|gh/hosts\.yml|\.claude/\.?credentials\.json|\.codex/auth\.json|\.gemini/oauth_creds\.json|\.local/share/opencode/auth\.json|glab-cli/config\.yml|\.terraform\.d/credentials|\.composer/auth\.json|composer/auth\.json)
+  condition: all of selection_*
+falsepositives:
+  - Developers who look into or save their own settings
+  - Usage meters and status lines for AI agents
+level: low

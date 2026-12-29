@@ -7,7 +7,7 @@ description: Detects a script being copied, moved or downloaded into the directo
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1543.002/T1543.002.md
 - https://attack.mitre.org/techniques/T1543/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.persistence

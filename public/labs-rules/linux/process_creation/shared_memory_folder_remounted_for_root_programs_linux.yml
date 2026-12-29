@@ -7,7 +7,7 @@ description: Detects a temporary folder being mounted again so that programs in 
 references:
 - https://www.crowdstrike.com/blog/how-to-compromise-a-printer-in-3-simple-steps/
 - https://attack.mitre.org/techniques/T1548/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.privilege-escalation

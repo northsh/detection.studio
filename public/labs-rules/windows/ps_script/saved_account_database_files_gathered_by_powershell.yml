@@ -7,7 +7,7 @@ description: Detects a script that looks for files with the endings of saved acc
 references:
 - https://thedfirreport.com/2026/12/14/crushftp-exploit-leads-to-data-exfiltration-and-inc-ransomware/
 - https://attack.mitre.org/techniques/T1074/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.collection

@@ -5,7 +5,7 @@ description: 'Detects the sc tool given the name of another computer. Attackers 
 references:
 - https://attack.mitre.org/techniques/T1021/002/
 - https://attack.mitre.org/techniques/T1569/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.lateral-movement

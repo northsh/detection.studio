@@ -1,0 +1,27 @@
+title: Command Given to a Self-Extracting IExpress Package
+id: 98dfbca6-f19b-4786-93d5-b1830c294347
+status: experimental
+description: Detects a self-extracting package made with IExpress that is told to run another command than the one
+  packed in it. Old signed installers of Microsoft are built this way, so an intruder can start a program through
+  them.
+references:
+- https://www.hexacorn.com/blog/2019/05/22/vs2005_vcredist_x86-exe-as-a-lolbin/
+- https://attack.mitre.org/techniques/T1218/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    OriginalFileName|startswith: WEXTRACT.EXE
+  selection_opt:
+    CommandLine|re: (?i)\s["']?[/-]c:["']*(?:cmd|powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript|msiexec.*(?:https?://|\s\\\\)|[a-z]:\\|\\\\)
+  condition: all of selection_*
+falsepositives:
+- Administrators who unpack an old installer by hand
+level: medium

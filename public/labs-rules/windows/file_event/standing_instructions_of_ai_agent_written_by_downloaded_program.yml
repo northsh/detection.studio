@@ -1,0 +1,51 @@
+title: Standing Instructions of AI Agent Written by Downloaded Program
+id: 69717bb7-1d17-4e00-bfb3-f5dde5bb5d26
+status: experimental
+description: Detects a download tool or a program from a temporary or skill folder writing the file with standing instructions or
+  the memory of an AI agent. The agent reads it at every start, so lines added there steer it for good, even after the
+  malicious skill is gone.
+references:
+- https://www.tenable.com/blog/ai-coding-assistant-agent-harness-attacks
+- https://snyk.io/articles/skill-md-shell-access/
+- https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/
+- https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.t1546
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|endswith:
+    - \.claude\CLAUDE.md
+    - \.codex\AGENTS.md
+    - \.gemini\GEMINI.md
+    - \SOUL.md
+    - \HEARTBEAT.md
+    - \MEMORY.md
+    - \.cursorrules
+    - \.windsurfrules
+    - \.github\copilot-instructions.md
+  selection_writer:
+  - Image|endswith:
+    - \curl.exe
+    - \certutil.exe
+    - \bitsadmin.exe
+    - \mshta.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \rundll32.exe
+  - Image|contains:
+    - \AppData\Local\Temp\
+    - \Users\Public\
+    - \Windows\Temp\
+    - \Downloads\
+    - \skills\
+  condition: all of selection_*
+falsepositives:
+- Set-up steps that fetch the common instructions of a team
+- Installers that run from a temporary folder and add notes for agents
+level: medium

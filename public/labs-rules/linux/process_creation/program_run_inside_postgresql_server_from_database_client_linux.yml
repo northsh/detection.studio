@@ -1,0 +1,28 @@
+title: Program Run Inside PostgreSQL Server From Database Client - Linux
+id: 25436cde-ffdc-43e0-9b2c-8112423a72df
+status: experimental
+description: Detects a database client that tells a PostgreSQL server to start a program with COPY ... PROGRAM. The program
+  runs as the account of the server. Miners and botnets use it after guessing the password of an administrator.
+references:
+  - https://www.rapid7.com/db/modules/exploit/multi/postgres/postgres_copy_from_program_cmd_exec/
+  - https://www.aquasec.com/blog/pg_mem-a-malware-hidden-in-the-postgres-processes/
+  - https://attack.mitre.org/techniques/T1059/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.execution
+  - attack.lateral-movement
+  - attack.t1059.004
+  - attack.t1210
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)(^|[\s"\x27;(])copy\s+[^;]{1,300}?\s(from|to)\s+program\s+[\\"\x27$]
+  filter_main_pack:
+    CommandLine|re: (?i)\sprogram\s+[\\"\x27$]+(/usr)?(/bin/)?(gzip|gunzip|zcat|zstd|xz|bzip2|pigz|lz4)\b[^;|&`$]*$
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Database administrators who load or store data through a program
+level: high

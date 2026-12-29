@@ -1,0 +1,32 @@
+title: Start Script rc.local Created - Linux
+id: 8631e54d-9db4-5cfa-823f-03c6260bef46
+status: experimental
+description: Detects the old start script rc.local or rc.common being created. Current systems come without it but still run it at each start as root if it is there. Needs a log of new files, such as Sysmon for Linux.
+references:
+- https://attack.mitre.org/techniques/T1037/004/
+- https://github.com/microsoft/SysmonForLinux
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1037.004
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename:
+    - /etc/rc.local
+    - /etc/rc.common
+    - /etc/rc.d/rc.local
+  filter_main_package:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /dnf
+    - /yum
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Old programs whose instructions ask for rc.local
+level: high

@@ -5,7 +5,7 @@ description: Detects a write to an authorized_keys file, which grants key based 
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1098.004/T1098.004.md
 - https://attack.mitre.org/techniques/T1098/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1098.004

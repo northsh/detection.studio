@@ -7,7 +7,7 @@ references:
 - https://blog.talosintelligence.com/manjusaka-offensive-framework/
 - https://blog.talosintelligence.com/uncovering-qilin-attack-methods-exposed-through-multiple-cases/
 - https://attack.mitre.org/techniques/T1552/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.credential-access

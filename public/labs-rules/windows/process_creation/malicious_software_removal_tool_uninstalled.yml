@@ -6,7 +6,7 @@ references:
 - https://asec.ahnlab.com/en/60845/
 - https://www.zscaler.com/blogs/security-research/nodeloader-exposed-node-js-malware-evading-detection
 - https://attack.mitre.org/techniques/T1685/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

@@ -1,0 +1,38 @@
+title: Hidden Text Read From Finder Comment on Command Line - macOS
+id: d5232029-f218-4c13-8967-7d86e506b3cd
+status: experimental
+description: Detects mdls, xattr or osascript reading the Finder comment of a file. Intruders store a coded script in this rarely viewed field, where scanners do not look, and decode and run it from there.
+references:
+- https://blog.talosintelligence.com/bad-apples-weaponizing-native-macos-primitives-for-movement-and-execution/
+- https://attack.mitre.org/techniques/T1564/
+- https://attack.mitre.org/techniques/T1059/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1564
+- attack.t1059.002
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_attribute:
+    Image|endswith:
+    - /mdls
+    - /xattr
+    CommandLine|contains: kMDItemFinderComment
+  filter_main_write:   # writing or deleting a comment is not reading it
+    Image|endswith: /xattr
+    CommandLine|re: '\s-[a-z]*[wd][a-z]*\s'
+  selection_script:
+    Image|endswith:
+    - /bash
+    - /osascript
+    - /sh
+    - /zsh
+    CommandLine|re: '(?i)(get|set\s+\w+\s+to|return)\s+(the\s+)?comment\s+of\s+(the\s+)?\(?\s*(POSIX\s+file|document\s+file|file|alias|item|folder)\b'
+  condition: (selection_attribute and not filter_main_write) or selection_script
+falsepositives:
+- Scripts of users who sort files by their Finder comments
+level: medium

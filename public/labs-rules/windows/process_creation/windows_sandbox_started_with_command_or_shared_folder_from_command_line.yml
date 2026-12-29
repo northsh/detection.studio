@@ -7,7 +7,7 @@ description: Detects Windows Sandbox started from the command line with a comman
 references:
 - https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OtherMSBinaries/Wsb.yml
 - https://attack.mitre.org/techniques/T1564/006/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

@@ -8,7 +8,7 @@ references:
 - https://research.checkpoint.com/2023/the-rhysida-ransomware-activity-analysis-and-ties-to-vice-society/
 - https://www.trendmicro.com/en/research/24/i/how-ransomhub-ransomware-uses-edrkillshifter-to-disable-edr-and-.html
 - https://attack.mitre.org/techniques/T1070/007/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

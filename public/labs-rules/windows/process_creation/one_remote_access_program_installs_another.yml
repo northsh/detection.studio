@@ -1,0 +1,55 @@
+title: One Remote Access Program Installs Another
+id: 83624aa7-93ec-40a8-b19f-89550ce82c6f
+status: experimental
+description: Detects a remote access or remote management program that starts the setup of a different one. Intruders who came in through one product often add a second or third, so that they stay when the first is found.
+references:
+- https://www.microsoft.com/en-us/security/blog/2026/09/29/phishing-abuses-rmm-tools-persistent-access/
+- https://redcanary.com/blog/security-operations/rmm-detection/
+- https://www.huntress.com/blog/uptick-bomgar-exploitation
+- https://attack.mitre.org/techniques/T1219/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.persistence
+- attack.t1219.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|re: (?i)\\(ScreenConnect\.(ClientService|WindowsClient)|AteraAgent|AgentPackage[a-z]+|Syncro(Live)?\.[a-z.]+|RMM\.Agent(\.Launcher)?|SimpleService|Remote Access|bomgar-[a-z]+|TeamViewer(_Service|_Desktop)?|AnyDesk|rustdesk|MeshAgent[^\\]*|tacticalrmm|action1_agent|pdq-connect-agent|NinjaRMMAgent|SRService|SRAgent|rutserv|client32|Velociraptor|dwagsvc|FaronicsDeployAgent|jumpcloud-agent)\.exe$
+  selection_setup:
+    CommandLine|re: (?i)(ScreenConnect[^\s"]*|AnyDesk[^\s"]*|AteraAgent[^\s"]*|Splashtop[^\s"]*|TeamViewer[^\s"]*|rustdesk[^\s"]*|meshagent[^\s"]*|tacticalagent[^\s"]*|SimpleHelp[^\s"]*|NetSupport[^\s"]*|NinjaRMM[^\s"]*|NinjaOne[^\s"]*|action1_agent[^\s"]*|pdqconnect[^\s"]*|UltraViewer[^\s"]*|SyncroSetup[^\s"]*|dwagent[^\s"]*|tailscale[^\s"]*|\\ClientSetup)\.(msi|exe)\b
+  selection_how:
+    CommandLine|re: (?i)(msiexec|\s[/-]+(s|q|qn|qb|quiet|silent|verysilent|install|fullinstall|silent-install)\b|Invoke-WebRequest|\biwr\b|DownloadFile|\bcurl\b)
+  # updates of the same product
+  filter_main_screenconnect:
+    ParentImage|contains: ScreenConnect
+    CommandLine|contains: ScreenConnect
+  filter_main_anydesk:
+    ParentImage|endswith: \AnyDesk.exe
+    CommandLine|contains: AnyDesk
+  filter_main_teamviewer:
+    ParentImage|contains: \TeamViewer
+    CommandLine|contains: TeamViewer
+  filter_main_rustdesk:
+    ParentImage|endswith: \rustdesk.exe
+    CommandLine|contains: rustdesk
+  filter_main_mesh:
+    ParentImage|contains: \MeshAgent
+    CommandLine|contains: meshagent
+  # remote control that these products bring along
+  filter_main_splashtop:
+    ParentImage|re: (?i)\\(AteraAgent|AgentPackage[a-z]+|Syncro(Live)?\.[a-z.]+|NinjaRMMAgent)\.exe$
+    CommandLine|contains: Splashtop
+  filter_main_tactical:
+    ParentImage|endswith: \tacticalrmm.exe
+    CommandLine|contains:
+    - tacticalagent
+    - meshagent
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Management products that offer another product as built-in remote control
+- Service providers who move machines from one product to another
+level: medium

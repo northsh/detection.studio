@@ -1,0 +1,30 @@
+title: Google Cloud Disk, Snapshot or Image Shared
+id: 510f7f56-2a48-4a88-9fb1-e10ee1549111
+status: experimental
+description: "Detects the access policy of a disk, snapshot or image in Google Cloud being changed. Intruders share a disk with a project they control and copy its content there."
+references:
+    - https://securitylabs.datadoghq.com/cloud-security-atlas/attacks/sharing-compute-disk
+    - https://docs.cloud.google.com/compute/docs/logging/audit-logging
+    - https://attack.mitre.org/techniques/T1537/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+    - attack.exfiltration
+    - attack.t1537
+logsource:
+    product: gcp
+    service: gcp.audit
+detection:
+    selection:
+        gcp.audit.method_name|endswith:
+            - '.compute.disks.setIamPolicy'
+            - '.compute.regionDisks.setIamPolicy'
+            - '.compute.snapshots.setIamPolicy'
+            - '.compute.instantSnapshots.setIamPolicy'
+            - '.compute.regionInstantSnapshots.setIamPolicy'
+            - '.compute.images.setIamPolicy'
+            - '.compute.machineImages.setIamPolicy'
+    condition: selection
+falsepositives:
+    - Teams that share base images between projects
+level: medium

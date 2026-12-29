@@ -8,7 +8,7 @@ references:
 - https://blog.talosintelligence.com/xanthe-docker-aware-miner/
 - https://www.sysdig.com/blog/hiding-linux-processes-for-fun-and-profit
 - https://attack.mitre.org/techniques/T1014/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.stealth

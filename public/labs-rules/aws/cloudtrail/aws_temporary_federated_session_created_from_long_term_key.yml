@@ -6,7 +6,7 @@ references:
 - https://www.crowdstrike.com/blog/how-adversaries-persist-with-aws-user-federation/
 - https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/
 - https://attack.mitre.org/techniques/T1550/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

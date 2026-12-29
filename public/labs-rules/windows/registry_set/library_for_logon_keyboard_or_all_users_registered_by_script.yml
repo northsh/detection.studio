@@ -11,7 +11,7 @@ references:
 - https://attack.mitre.org/techniques/T1547/
 - https://learn.microsoft.com/en-us/windows/win32/secauthn/credential-providers-in-windows
 - https://learn.microsoft.com/en-us/windows/win32/tsf/text-service-registration
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

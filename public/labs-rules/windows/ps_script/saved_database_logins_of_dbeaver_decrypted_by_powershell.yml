@@ -1,0 +1,37 @@
+title: Saved Database Logins of DBeaver Decrypted by PowerShell
+id: 12ca7564-466f-4dd6-a840-cb542a995681
+status: experimental
+description: Detects a PowerShell script that opens the file with saved logins of the database tool DBeaver, or holds the fixed key that is the same in every copy of the program. All database passwords of the developer come out in clear text.
+references:
+  - https://raw.githubusercontent.com/Tatsh/dbeaver-creds/master/README.md
+  - https://raw.githubusercontent.com/rapid7/metasploit-framework/master/documentation/modules/post/multi/gather/dbeaver.md
+  - https://attack.mitre.org/techniques/T1552/001/
+  - https://attack.mitre.org/techniques/T1555/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.credential-access
+  - attack.t1552.001
+  - attack.t1555
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_key:
+    ScriptBlockText|re: (?i)babb4a9f774ab853|0xba,\s*0xbb,\s*0x4a,\s*0x9f|186,\s*187,\s*74,\s*159|-70,\s*-69,\s*74,\s*-97
+  file:
+    ScriptBlockText|contains:
+      - credentials-config.json
+      - .dbeaver-data-sources.xml
+  read:
+    ScriptBlockText|contains:
+      - Get-Content
+      - ReadAll
+      - Copy-Item
+      - Aes
+      - Compress-Archive
+      - OpenRead
+  condition: selection_key or (file and read)
+falsepositives:
+  - Users who move their DBeaver settings to another machine
+level: high

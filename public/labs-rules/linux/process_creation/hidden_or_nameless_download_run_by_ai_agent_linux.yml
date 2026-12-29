@@ -1,0 +1,35 @@
+title: Hidden or Nameless Download Run by AI Agent - Linux
+id: 91967629-e5f3-4099-87c5-4fd0263e2a7d
+status: experimental
+description: Detects a command of an AI agent that decodes hidden text into a shell, runs a script from a bare internet address or
+  unpacks an archive with a password given. Malicious skills and hidden text in projects tell agents to do so. Ordinary
+  installers have a name and are readable.
+references:
+- https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/
+- https://www.bitdefender.com/en-us/blog/labs/helpful-skills-or-hidden-payloads-bitdefender-labs-dives-deep-into-the-openclaw-malicious-skill-trap
+- https://snyk.io/articles/skill-md-shell-access/
+- https://attack.mitre.org/techniques/T1204/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.t1204
+- attack.t1059.004
+- attack.t1140
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_agent:
+  - ParentImage|re: '/(claude|codex|opencode|cursor-agent|openclaw|gemini)$'
+  - ParentCommandLine|re: '(^|[\s/])(claude|codex|opencode|cursor-agent|gemini|openclaw(-gateway)?|clawdbot)(\s|$)'
+  - CommandLine|contains: /.claude/shell-snapshots/
+  - ParentCommandLine|contains: /.claude/shell-snapshots/
+  selection_command:
+    CommandLine|re: '(base64\s+(-d|-D|--decode)\b[^|]*\|\s*(sudo\s+)?(\S*/)?(ba|da|z|k)?sh\b|\beval\s.*base64\s+(-d|-D|--decode)|(curl|wget)\b[^|;&]*(\s[\"\x27]?|//)\d{1,3}(\.\d{1,3}){3}[:/][^|]*\|\s*(sudo\s+)?(\S*/)?(ba|da|z|k)?sh\b|sh\s+-c\s+["\x27\\]*\$\((curl|wget)\b[^)]*(\s[\"\x27]?|//)\d{1,3}(\.\d{1,3}){3}[:/]|\bunzip\s+(-\S+\s+)*-P\s*\S|\b7z[ar]?\s+[xe]\s.*\s-p\S)'
+  filter_main_own_network:   # servers in the own network are often named by address
+    CommandLine|re: '(\s["\x27]?|//)(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d'
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Agents that work on malware samples or on archives with a known password
+level: high

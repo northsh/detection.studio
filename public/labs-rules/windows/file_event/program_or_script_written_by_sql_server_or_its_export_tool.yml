@@ -1,0 +1,56 @@
+title: Program or Script Written by SQL Server or Its Export Tool
+id: 24d7eafb-23ab-4219-8fd8-17bad45b51ae
+status: experimental
+description: Detects SQL Server itself or its bulk copy tool writing a program, library, script or web page. Intruders store their tools in a table and export them with bcp, or write them through OLE automation and CLR procedures, so that no download is seen.
+references:
+  - https://www.sophos.com/en-us/blog/sophos-mdr-hunt-tracks-mimic-ransomware-campaign-against-organizations-in-india
+  - https://www.huntress.com/blog/attacking-mssql-servers
+  - https://asec.ahnlab.com/en/52479/
+  - https://attack.mitre.org/techniques/T1105/
+  - https://attack.mitre.org/techniques/T1505/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.command-and-control
+  - attack.persistence
+  - attack.t1105
+  - attack.t1505.001
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_img:
+    Image|endswith:
+      - \sqlservr.exe
+      - \bcp.exe
+  selection_file:
+    TargetFilename|endswith:
+      - .exe
+      - .dll
+      - .scr
+      - .com
+      - .ps1
+      - .psm1
+      - .bat
+      - .cmd
+      - .vbs
+      - .vbe
+      - .js
+      - .hta
+      - .lnk
+      - .aspx
+      - .asp
+      - .ashx
+      - .asmx
+      - .jsp
+      - .php
+      - .sys
+  filter_main_own:
+    Image|endswith: \sqlservr.exe
+    TargetFilename|contains:
+      - \Microsoft SQL Server\MSSQL
+      - \MSSQL\Binn\DllTmp
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Database jobs that generate scripts or keep program files in a table
+level: high

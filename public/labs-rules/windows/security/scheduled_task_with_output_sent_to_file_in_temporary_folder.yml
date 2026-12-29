@@ -4,7 +4,7 @@ status: experimental
 description: 'Detects a new scheduled task that runs a command shell and sends the output to a file in the Windows temporary folder. Remote execution tools create such a task, read the file over the network and delete both.'
 references:
 - https://attack.mitre.org/techniques/T1053/005/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.execution

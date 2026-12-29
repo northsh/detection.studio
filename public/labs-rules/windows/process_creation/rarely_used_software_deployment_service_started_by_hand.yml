@@ -7,7 +7,7 @@ description: Detects the service for deploying software through policies started
 references:
 - https://www.huntress.com/blog/citrixbleed-2-dragonforce-ransomware
 - https://attack.mitre.org/techniques/T1068/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.privilege-escalation

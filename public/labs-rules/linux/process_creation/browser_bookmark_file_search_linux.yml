@@ -5,7 +5,7 @@ description: Detects a search for the files in which Firefox and Chromium based 
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1217/T1217.md
 - https://attack.mitre.org/techniques/T1217/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1217

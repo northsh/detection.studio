@@ -4,7 +4,7 @@ status: experimental
 description: 'Detects a COM class of a single user registered with a library in the program data, document or roaming profile folder. Programs that use the class then load the library of the attacker instead of the original one.'
 references:
 - https://attack.mitre.org/techniques/T1546/015/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.persistence

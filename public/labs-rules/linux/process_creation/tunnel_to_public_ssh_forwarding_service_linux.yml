@@ -6,7 +6,7 @@ description: Detects an SSH client that opens a port of this machine to the inte
 references:
 - https://www.elastic.co/security-labs/threat-command/coding-agent-launchagent-tunnel-detection
 - https://attack.mitre.org/techniques/T1572/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.command-and-control

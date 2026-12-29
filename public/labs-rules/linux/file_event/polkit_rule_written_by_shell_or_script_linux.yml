@@ -7,7 +7,7 @@ description: Detects a shell, download tool or script language writing a rule of
 references:
 - https://www.elastic.co/security-labs/threat-command/the-grand-finale-on-linux-persistence
 - https://attack.mitre.org/techniques/T1548/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.privilege-escalation

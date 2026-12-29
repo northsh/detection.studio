@@ -8,7 +8,7 @@ references:
 - https://www.netspi.com/blog/technical-blog/network-pentesting/exploiting-adidns/
 - https://blog.netspi.com/adidns-revisited/
 - https://attack.mitre.org/techniques/T1557/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.credential-access

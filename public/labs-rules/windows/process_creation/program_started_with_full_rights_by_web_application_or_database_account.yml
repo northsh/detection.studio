@@ -1,0 +1,30 @@
+title: Program Started With Full Rights by Web Application or Database Account
+id: 74bb7c03-8534-493a-af36-84eca348b5bc
+status: experimental
+description: Detects a program with the rights of the system started by a process of a web application pool or of the SQL Server service account. This is what token tricks such as the "potato" tools and PrintSpoofer leave behind after a server product was broken into.
+references:
+  - https://www.sophos.com/en-us/blog/sophos-mdr-hunt-tracks-mimic-ransomware-campaign-against-organizations-in-india
+  - https://asec.ahnlab.com/en/88627/
+  - https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/
+  - https://attack.mitre.org/techniques/T1134/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.privilege-escalation
+  - attack.t1134.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentUser|contains:
+      - IIS APPPOOL\
+      - NT SERVICE\MSSQL
+      - NT SERVICE\SQLAgent
+      - NT SERVICE\SQLSERVERAGENT
+  selection_child:
+    User|re: (?i)\\(SYSTEM|Syst.me)$
+  condition: all of selection_*
+falsepositives:
+  - Unknown
+level: high

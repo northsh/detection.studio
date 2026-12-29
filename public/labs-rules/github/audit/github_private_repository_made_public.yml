@@ -1,0 +1,28 @@
+title: GitHub Private Repository Made Public
+id: 701a4568-41ce-4992-9750-81b358ab9086
+status: experimental
+description: "Detects a private or internal GitHub repository being switched to public. Intruders with a stolen token do this to leak source code and secrets, because anyone can then clone the repository."
+references:
+    - https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/github/exfiltration_github_private_repository_turned_public
+    - https://socket.dev/blog/hardening-github-actions-against-insider-threats
+    - https://attack.mitre.org/techniques/T1567/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+    - attack.exfiltration
+    - attack.t1567.001
+logsource:
+    product: github
+    service: audit
+    definition: 'Requirements: The audit log streaming feature must be enabled to be able to receive such logs. You can enable following the documentation here: https://docs.github.com/en/enterprise-cloud@latest/admin/monitoring-activity-in-your-enterprise/reviewing-audit-logs-for-your-enterprise/streaming-the-audit-log-for-your-enterprise#setting-up-audit-log-streaming'
+detection:
+    selection:
+        action: 'repo.access'
+        visibility: 'public'
+        previous_visibility:
+            - 'private'
+            - 'internal'
+    condition: selection
+falsepositives:
+    - A project that is released as open source on purpose
+level: medium

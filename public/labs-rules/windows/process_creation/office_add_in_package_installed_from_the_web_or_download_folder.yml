@@ -1,0 +1,31 @@
+title: Office Add-In Package Installed From the Web or Download Folder
+id: d5093165-c861-4e45-bc54-5e5eecd7a742
+status: experimental
+description: Detects the installer for Office add-ins (VSTOInstaller.exe) installing an add-in package from a web address or from a download, temporary or public folder. Such an add-in is a program that Office loads at every start. Attackers have users confirm one installation dialogue and need no macro.
+references:
+- https://www.elastic.co/guide/en/security/8.19/suspicious-execution-via-microsoft-office-add-ins.html
+- https://attack.mitre.org/techniques/T1137/006/
+- https://attack.mitre.org/techniques/T1204/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.initial-access
+- attack.persistence
+- attack.t1137.006
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \VSTOInstaller.exe
+  - OriginalFileName: VSTOInstaller.exe
+  selection_cli:
+    CommandLine|re: (?i)(https?://|\\(Downloads|Temp|INetCache|Users\\Public)\\|\\\\[^\\\s"?.][^\\\s"]*@(ssl|\d+)\\)[^"]*\.vsto\b
+  filter_main_uninstall:
+    CommandLine|re: (?i)\s[/-]u(ninstall)?\b
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Makers of add-ins who offer their installation on a website
+- Peripheral software that installs its own add-in
+level: medium

@@ -9,7 +9,7 @@ references:
 - https://www.praetorian.com/blog/self-hosted-github-runners-are-backdoors/
 - https://www.stepsecurity.io/blog/pytorch-supply-chain-compromise
 - https://attack.mitre.org/techniques/T1543/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

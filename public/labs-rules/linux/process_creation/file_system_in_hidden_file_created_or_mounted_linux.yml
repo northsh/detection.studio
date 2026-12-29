@@ -6,7 +6,7 @@ description: Detects a file system being made in, or mounted from, a file whose 
   it is unmounted.
 references:
 - https://attack.mitre.org/techniques/T1564/005/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.stealth

@@ -6,7 +6,7 @@ description: Detects sed changing a PAM configuration file in place, which can l
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1556.003/T1556.003.md
 - https://attack.mitre.org/techniques/T1556/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1556.003

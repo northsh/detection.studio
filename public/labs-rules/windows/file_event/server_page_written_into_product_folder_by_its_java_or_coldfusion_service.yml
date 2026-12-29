@@ -1,0 +1,55 @@
+title: Server Page Written Into Product Folder by Its Java or ColdFusion Service
+id: cd73a153-e7fa-442b-b462-c2119e181663
+status: experimental
+description: Detects the Java or ColdFusion process of a server product creating a JSP or ColdFusion page below Program Files or its own folder. The pages of a product come with its installer, so a new one written by the running service is often a web shell.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2025/10/06/investigating-active-exploitation-of-cve-2025-10035-goanywhere-managed-file-transfer-vulnerability
+  - https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-339a
+  - https://attack.mitre.org/techniques/T1505/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.t1505.003
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_img:
+    - Image|endswith:
+        - \java.exe
+        - \javaw.exe
+        - \coldfusion.exe
+        - \GoAnywhere.exe
+        - \jbosssvc.exe
+        - \jp2launcher.exe
+    - Image|re: (?i)\\(tomcat\d*|prunsrv[^\\]*|beasvc[^\\]*|wrapper[^\\]*)\.exe$
+    - Image|re: (?i)\\[^\\]*tomcat[^\\]*\\bin\\[^\\]+\.exe$  # the launcher of Tomcat bears the name of the service
+  selection_page:
+    TargetFilename|endswith:
+      - .jsp
+      - .jspx
+      - .jspf
+      - .jsw
+      - .jsv
+      - .cfm
+      - .cfml
+      - .cfc
+  filter_main_unpack:
+    TargetFilename|contains:
+      - \WEB-INF\
+      - \META-INF\
+      - \AppData\
+      - \.m2\
+      - \.gradle\
+      - \workspace\
+      - \src\
+  filter_main_deploy:
+    Image|re: (?i)\\(tomcat\d*|prunsrv[^\\]*|[^\\]*tomcat[^\\]*\\bin\\[^\\]+)\.exe$
+    TargetFilename|contains: \webapps\
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Application servers that unpack a new application archive, which writes many pages at once
+  - Updates of the product through its own service
+  - Development tools
+level: medium

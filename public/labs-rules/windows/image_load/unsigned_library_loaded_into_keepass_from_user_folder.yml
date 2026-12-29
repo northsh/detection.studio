@@ -6,7 +6,7 @@ description: Detects KeePass that loads a library without a signature from a fol
 references:
 - https://attack.mitre.org/techniques/T1555/005/
 - https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.credential-access

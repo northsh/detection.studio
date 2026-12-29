@@ -10,7 +10,7 @@ references:
 - https://attack.mitre.org/techniques/T1053/005/
 - https://attack.mitre.org/techniques/T1559/001/
 - https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/create-method-in-class-win32-process
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.execution

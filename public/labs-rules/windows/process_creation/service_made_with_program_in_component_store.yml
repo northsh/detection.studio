@@ -1,0 +1,28 @@
+title: Service Made With Program in Component Store
+id: 3d570038-98fd-5c88-93ef-a66b09e876e2
+status: experimental
+description: Detects the service tool making a service whose program lies in the folder WinSxS. Windows keeps old and spare parts there and starts no service from it. The malware Snake hid its service this way.
+references:
+- https://attack.mitre.org/techniques/T1569/002/
+- https://attack.mitre.org/techniques/T1543/003/
+- https://attack.mitre.org/techniques/T1036/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1543.003
+- attack.t1036.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)\bsc(?:\.exe)?[\"']?\s.*\b(?:create|config)\s.*\bbinpath\s*=.*\\WinSxS\\
+  filter_main_servicing:
+    CommandLine|contains: \TiWorker.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Unlikely
+level: high

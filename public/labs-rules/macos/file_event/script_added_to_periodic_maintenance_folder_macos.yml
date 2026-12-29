@@ -5,7 +5,7 @@ description: Detects a file being written to the folders whose scripts macOS run
 references:
 - https://www.huntress.com/blog/insistence-on-persistence
 - https://attack.mitre.org/techniques/T1053/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

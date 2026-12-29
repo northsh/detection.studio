@@ -1,0 +1,28 @@
+title: GitHub Deploy Key With Write Access Added
+id: 82446125-133b-4900-bf1b-1e9d11729753
+status: experimental
+description: "Detects a deploy key that may push being added to a GitHub repository. The key belongs to the repository and not to a person, so an intruder who adds one keeps write access after the stolen account or token is revoked."
+references:
+    - https://socket.dev/blog/hardening-github-actions-against-insider-threats
+    - https://raw.githubusercontent.com/github/docs/main/src/audit-logs/data/ghec/organization.json
+    - https://attack.mitre.org/techniques/T1098/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+    - attack.persistence
+    - attack.t1098.004
+logsource:
+    product: github
+    service: audit
+    definition: 'Requirements: The audit log streaming feature must be enabled to be able to receive such logs. You can enable following the documentation here: https://docs.github.com/en/enterprise-cloud@latest/admin/monitoring-activity-in-your-enterprise/reviewing-audit-logs-for-your-enterprise/streaming-the-audit-log-for-your-enterprise#setting-up-audit-log-streaming'
+detection:
+    selection:
+        action: 'public_key.create'
+        read_only:
+            - 'false'
+            - false
+        repo|contains: '/'
+    condition: selection
+falsepositives:
+    - Deployment or release tools that push commits or tags with a deploy key
+level: medium

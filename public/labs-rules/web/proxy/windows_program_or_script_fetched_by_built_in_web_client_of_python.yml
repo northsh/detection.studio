@@ -1,0 +1,31 @@
+title: Windows Program or Script Fetched by Built-In Web Client of Python
+id: b0f688c2-9152-4f39-abc3-af2b66ca715f
+status: experimental
+description: Detects the web client that comes with Python fetching a Windows program or script. Malicious packages download
+  their next stage with it, because it needs no further package. Developers mostly use other clients, which name themselves
+  differently.
+references:
+- https://research.checkpoint.com/2022/cloudguard-spectral-detects-several-malicious-packages-on-pypi-the-official-software-repository-for-python-developers/
+- https://unit42.paloaltonetworks.com/malicious-packages-in-pypi/
+- https://socket.dev/blog/telnyx-python-sdk-compromised
+- https://attack.mitre.org/techniques/T1105/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.command-and-control
+- attack.t1105
+- attack.t1059.006
+logsource:
+  category: proxy
+detection:
+  selection:
+    c-useragent|startswith: Python-urllib/
+    c-uri|re: (?i)^[^?]*\.(exe|scr|hta|vbs|vbe|wsf|ps1|bat|cmd|msi)(\?.*)?$
+  filter_main_internal:
+    cs-host|re: ^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)
+  filter_optional_makers:
+    cs-host|re: (?i)(^|\.)(python\.org|microsoft\.com|visualstudio\.com|windows\.net)(:\d+)?$
+  condition: selection and not 1 of filter_*
+falsepositives:
+- Build scripts and installers in Python that fetch tools from the site of their maker
+level: low

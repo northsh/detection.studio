@@ -7,7 +7,7 @@ references:
 - https://www.elastic.co/security-labs/threat-command/sequel-on-persistence-mechanisms
 - https://gtfobins.github.io/gtfobins/apt/
 - https://attack.mitre.org/techniques/T1546/016/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

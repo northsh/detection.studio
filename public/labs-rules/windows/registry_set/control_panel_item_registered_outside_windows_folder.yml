@@ -6,7 +6,7 @@ description: Detects a library outside the Windows folder registered as item of 
 references:
 - https://securelist.com/lateral-movement-via-dcom-abusing-control-panel/118232/
 - https://attack.mitre.org/techniques/T1218/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

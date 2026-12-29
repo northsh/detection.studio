@@ -1,0 +1,44 @@
+title: Plugin of Obsidian Notes Placed by Another Program
+id: 3484f6a6-c60e-4fdf-ac2a-1e7734c4d1ff
+status: experimental
+description: 'Detects a program other than the note-taking application Obsidian that writes the code, the settings or the list of its plugins into a folder with notes. Plugins run with all rights of the user each time the notes are opened, and one popular plugin runs shell commands at start. Attackers have used such plugins to deliver a remote access tool.'
+references:
+- https://www.elastic.co/security-labs/phantom-in-the-vault
+- https://attack.mitre.org/techniques/T1546/
+- https://attack.mitre.org/techniques/T1176/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.execution
+- attack.t1546
+- attack.t1176
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_plugin:
+    TargetFilename|contains: '\.obsidian\plugins\'
+    TargetFilename|endswith:
+      - '\main.js'
+      - '\data.json'
+      - '\manifest.json'
+  selection_list:
+    TargetFilename|endswith: '\.obsidian\community-plugins.json'
+  filter_main_obsidian:
+    Image|endswith: '\Obsidian.exe'
+  filter_main_synchronisation:
+    Image|endswith:
+      - '\OneDrive.exe'
+      - '\Dropbox.exe'
+      - '\GoogleDriveFS.exe'
+      - '\iCloudDrive.exe'
+      - '\syncthing.exe'
+      - '\git.exe'
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- 'Users who install a plugin by copying or unpacking its files'
+- 'Other programs for synchronisation or backup that restore a folder with notes'
+- 'Developers who build a plugin straight into a test folder'
+level: medium

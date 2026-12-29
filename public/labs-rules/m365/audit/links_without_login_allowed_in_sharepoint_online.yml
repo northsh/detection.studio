@@ -1,0 +1,26 @@
+title: Links Without Login Allowed in SharePoint Online
+id: c760ed68-dfbe-4159-bd90-4b98ce842c42
+status: experimental
+description: Detects the setting being switched on that lets people share SharePoint or OneDrive files by links that need no login. An intruder with admin rights enabled it to hand out files of the victim to anyone who has the link.
+references:
+- https://www.sophos.com/en-us/blog/investigator-api-yourself-deploying-microsoft-graph-on-the-trail-of-an-attacker
+- https://www.elastic.co/guide/en/security/8.19/m365-sharepoint-site-sharing-policy-weakened.html
+- https://learn.microsoft.com/en-us/purview/audit-log-sharing
+- https://attack.mitre.org/techniques/T1567/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.exfiltration
+- attack.defense-impairment
+- attack.t1567
+logsource:
+  product: m365
+  service: audit
+detection:
+  selection:
+    Operation: SharingPolicyChanged
+    ModifiedProperties|re: (?i)ShareUsingAnonymousLinks\W{1,12}NewValue\W{1,12}(True|Enabled)
+  condition: selection
+falsepositives:
+- Administrators who allow open links for a site, for example for public material
+level: medium

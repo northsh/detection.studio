@@ -1,0 +1,23 @@
+title: Address of Microsoft Account Read From Registry by Command
+id: 2e81840d-1468-5629-9c77-3c8914541ffc
+status: experimental
+description: Detects a command that reads the list of Microsoft accounts of a user. Malware learns this way whose computer it is on.
+references:
+- https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke
+- https://attack.mitre.org/techniques/T1087/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.discovery
+- attack.t1087
+- attack.t1012
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)\breg(?:\.exe)?[\"']?\s+(?:query|export)\s.*\\IdentityCRL\\(?:StoredIdentities|UserExtendedProperties)\b
+  condition: selection
+falsepositives:
+- Inventory scripts that list linked accounts
+level: medium

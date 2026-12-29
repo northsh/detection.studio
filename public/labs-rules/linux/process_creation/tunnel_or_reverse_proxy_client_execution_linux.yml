@@ -7,7 +7,7 @@ description: Detects cloudflared, frp and gost being started as a tunnel, revers
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1572/T1572.md
 - https://attack.mitre.org/techniques/T1572/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.command-and-control

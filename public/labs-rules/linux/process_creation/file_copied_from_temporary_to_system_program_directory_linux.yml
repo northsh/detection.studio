@@ -5,7 +5,7 @@ description: Detects a file being copied or moved from a directory everybody can
   programs and libraries of the system. Malware settles there after it was dropped, and removes the first copy.
 references:
 - https://attack.mitre.org/techniques/T1070/010/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 modified: '2026-12-24'
 tags:

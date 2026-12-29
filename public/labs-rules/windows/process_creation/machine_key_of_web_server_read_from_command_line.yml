@@ -7,7 +7,7 @@ references:
 - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
 - https://www.zscaler.com/blogs/security-research/cve-2026-142748-pre-authentication-remote-code-execution-iis-and-asp-net
 - https://attack.mitre.org/techniques/T1552/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.credential-access

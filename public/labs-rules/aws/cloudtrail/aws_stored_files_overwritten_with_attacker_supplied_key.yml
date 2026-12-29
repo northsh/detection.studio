@@ -1,0 +1,28 @@
+title: AWS Stored Files Overwritten With Attacker-Supplied Key
+id: 84cbcd26-6749-4f06-a859-55ab58197dd3
+status: experimental
+description: Detects a stored file being copied with a new encryption key that the caller supplies and AWS does not keep. Extortionists overwrite whole buckets in this way and sell the key back, since nobody else can open the files again.
+references:
+- https://aws.amazon.com/blogs/security/preventing-unintended-encryption-of-amazon-s3-objects/
+- https://raw.githubusercontent.com/DataDog/stratus-red-team/main/docs/attack-techniques/AWS/aws.impact.s3-ransomware-client-side-encryption.md
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/impact_s3_unusual_object_encryption_with_sse_c
+- https://attack.mitre.org/techniques/T1486/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.t1486
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: s3.amazonaws.com
+    eventName: CopyObject
+    requestParameters.x-amz-server-side-encryption-customer-algorithm|exists: true
+  filter_main_rekey:  # the file had such a key before, so its owner is only changing it
+    requestParameters.x-amz-copy-source-server-side-encryption-customer-algorithm|exists: true
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Own programs that start using keys of their own for files already stored
+level: high

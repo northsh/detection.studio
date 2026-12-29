@@ -6,7 +6,7 @@ description: Detects Rundll32 calling a function of the library advpack that sta
 references:
 - https://www.hexacorn.com/blog/2024/10/19/beyond-good-ol-run-key-part-143/
 - https://attack.mitre.org/techniques/T1218/011/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

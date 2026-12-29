@@ -7,7 +7,7 @@ description: Detects the library or description of a little known management cla
 references:
 - https://specterops.io/blog/2025/09/18/more-fun-with-wmi/
 - https://attack.mitre.org/techniques/T1047/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.execution

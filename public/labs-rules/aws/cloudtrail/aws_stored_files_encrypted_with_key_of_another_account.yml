@@ -1,0 +1,34 @@
+title: AWS Stored Files Encrypted With Key of Another Account
+id: 6eb0278d-72d6-4c68-b5a2-a04d93ca5eee
+status: experimental
+description: Detects stored files, or the default setting of a bucket, being encrypted with a key that belongs to a different AWS account. An extortionist who owns that key can take it away and leave the victim with files that cannot be read.
+references:
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/impact_s3_object_encryption_with_external_key
+- https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-encryption-tracking.html
+- https://docs.aws.amazon.com/AmazonS3/latest/API/API_CopyObject.html
+- https://attack.mitre.org/techniques/T1486/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.t1486
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_file:
+    eventSource: s3.amazonaws.com
+    eventName: CopyObject
+    requestParameters.x-amz-server-side-encryption-aws-kms-key-id|startswith: 'arn:'
+  selection_bucket:
+    eventSource: s3.amazonaws.com
+    eventName: PutBucketEncryption
+    requestParameters.ServerSideEncryptionConfiguration.Rule.ApplyServerSideEncryptionByDefault.KMSMasterKeyID|startswith: 'arn:'
+  filter_main_own_file:  # the key belongs to the account that owns the log
+    requestParameters.x-amz-server-side-encryption-aws-kms-key-id|fieldref|contains: recipientAccountId
+  filter_main_own_bucket:  # the same for the default key of a bucket
+    requestParameters.ServerSideEncryptionConfiguration.Rule.ApplyServerSideEncryptionByDefault.KMSMasterKeyID|fieldref|contains: recipientAccountId
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Organizations that keep all keys in one central account; exclude that account
+level: medium

@@ -6,7 +6,7 @@ description: Detects 7-Zip opening a drive by its device path and taking out the
 references:
 - https://www.hexacorn.com/blog/2015/09/09/sailing-on-the-seven-zips-its-few-less-known-tricks-a-trick-to-trick-it-into-doing-more-tricks/
 - https://attack.mitre.org/techniques/T1006/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

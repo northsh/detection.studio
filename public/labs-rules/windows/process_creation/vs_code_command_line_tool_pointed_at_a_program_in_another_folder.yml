@@ -1,0 +1,37 @@
+title: VS Code Command-Line Tool Pointed at a Program in Another Folder
+id: cbbc74af-2f1d-4430-ba25-ee222b18e51f
+status: experimental
+description: Detects the command-line tool of Visual Studio Code told to use the installation in an unusual
+  folder. Any later command of the signed tool then starts the program placed in that folder.
+references:
+- https://lolbas-project.github.io/lolbas/OtherMSBinaries/code-tunnel/
+- https://attack.mitre.org/techniques/T1127/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1127
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \code-tunnel.exe
+    - \code.exe
+    - \code-insiders.exe
+    - \code-tunnel-insiders.exe
+  - OriginalFileName:
+    - code-tunnel.exe
+    - code.exe
+    - code-insiders.exe
+    - code-tunnel-insiders.exe
+  selection_use:
+    CommandLine|re: (?i)\sversion["']?\s+use\s.*--install-dir[=\s]
+  filter_main_default:
+    CommandLine|re: '(?i)--install-dir[=\s]+["'']?[a-z]:\\(?:Program Files(?: \(x86\))?|Users\\[^\\]+\\AppData\\Local\\Programs)\\Microsoft VS Code'
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Developers who keep a portable copy of Visual Studio Code in their own folder
+level: medium

@@ -5,7 +5,7 @@ description: Detects a federated session made from a user's key creating or chan
 references:
 - https://www.crowdstrike.com/blog/how-adversaries-persist-with-aws-user-federation/
 - https://attack.mitre.org/techniques/T1098/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

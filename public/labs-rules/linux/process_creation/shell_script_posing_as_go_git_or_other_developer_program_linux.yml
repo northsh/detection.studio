@@ -1,0 +1,48 @@
+title: Shell Script Posing as Go, Git or Other Developer Program - Linux
+id: edd71eea-9a27-49f5-802e-e0a2e1a5ded2
+status: experimental
+description: Detects a shell running a script that bears the name of a compiled program such as go, cargo, git or ssh
+  and lies in a temporary, cache or personal program folder. Malicious packages plant such a wrapper early in the search
+  path. It records or changes each call and then starts the real program.
+references:
+  - https://socket.dev/blog/malicious-ruby-gems-and-go-modules-steal-secrets-poison-ci
+  - https://attack.mitre.org/techniques/T1574/007/
+  - https://attack.mitre.org/techniques/T1036/005/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.persistence
+  - attack.stealth
+  - attack.credential-access
+  - attack.t1574.007
+  - attack.t1036.005
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+      - /sh
+      - /bash
+      - /dash
+      - /zsh
+      - /ash
+      - /busybox
+  selection_script:
+    CommandLine|re: ^(\S*/)?(ba|da|z|a)?sh\s+(-[a-z]+\s+)*(/tmp|/var/tmp|/dev/shm|/run|/(home/[^/\s]+|root)/(\.[^/\s]+|bin)|/opt/hostedtoolcache|/github)/(\S*/)?(go|gofmt|cargo|rustc|git|gcc|cc|ssh|scp|sudo|su|curl|wget|docker|kubectl|gh|dotnet|java|node|gpg)(\s|$)
+  filter_main_version_managers:
+    CommandLine|contains:
+      - /.asdf/
+      - /shims/
+      - /.goenv/
+      - /.jenv/
+      - /.sdkman/
+      - /.volta/
+      - /.pyenv/
+      - /node_modules/
+  filter_main_yarn: # yarn puts a small node script into its own temporary folder
+    CommandLine|re: \s/(var/)?tmp/yarn--\d+-[\d.]+/node(\s|$)
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Wrapper scripts that developers wrote themselves, for example to start a program in a container
+level: medium

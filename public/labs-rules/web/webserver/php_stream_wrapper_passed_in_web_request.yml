@@ -1,0 +1,37 @@
+title: PHP Stream Wrapper Passed in Web Request
+id: 7816da30-5dd5-44af-86ac-a4b3f6841990
+status: experimental
+description: Detects a web request that carries a PHP stream address such as php://filter, php://input, phar://, expect:// or data:text/plain. Attackers give these to a page that opens a file by name, to read its source code or to have their own code run.
+references:
+- https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/File%20Inclusion/Wrappers.md
+- https://attack.mitre.org/techniques/T1190/
+- https://attack.mitre.org/techniques/T1059/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.initial-access
+- attack.execution
+- attack.t1190
+- attack.t1059
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-query|re: (?i)((php|phar|expect|zip|compress\.zlib|compress\.bzip2)(:|%3a|%253a)(/|%2f|%252f){2}|=data(:|%3a|%253a)((/|%2f){2})?text(/|%2f)plain(;|%3b|,|%2c))
+  filter_main_refused:
+    sc-status:
+    - 301
+    - 302
+    - 307
+    - 308
+    - 400
+    - 401
+    - 403
+    - 404
+    - 405
+    - 410
+    - 429
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Vulnerability scanners
+level: medium

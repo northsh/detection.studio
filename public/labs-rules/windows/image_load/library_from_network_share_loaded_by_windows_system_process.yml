@@ -5,7 +5,7 @@ description: 'Detects a core Windows process such as LSASS, the service host or 
 references:
 - https://attack.mitre.org/techniques/T1574/
 - https://attack.mitre.org/techniques/T1547/008/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.privilege-escalation

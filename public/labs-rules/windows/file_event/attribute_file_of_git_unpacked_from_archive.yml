@@ -1,0 +1,38 @@
+title: Attribute File of Git Unpacked From Archive
+id: 593b42ff-9514-4575-a0f8-144e4286f101
+status: experimental
+description: Detects an unpacking tool on Windows writing the private attribute file of a Git project. A clone never brings this file along and it is seldom used. In a prepared archive it can assign every file a filter, a command from the Git settings of the project that runs as soon as Git reads the files.
+references:
+- https://git-scm.com/docs/gitattributes
+- https://socket.dev/glossary/git.md
+- https://attack.mitre.org/techniques/T1204/002/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.stealth
+- attack.t1204.002
+- attack.t1546
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    Image|endswith:
+    - \explorer.exe
+    - \tar.exe
+    - \unzip.exe
+    - \7z.exe
+    - \7zG.exe
+    - \7zFM.exe
+    - \WinRAR.exe
+    - \UnRAR.exe
+    - \Bandizip.exe
+    - \PeaZip.exe
+    - \powershell.exe
+    - \pwsh.exe
+    TargetFilename|re: (?i)\\\.git\\(modules\\.+\\)?info\\attributes$
+  condition: selection
+falsepositives:
+- Copies and restored backups of projects that use git-annex or filters for notebooks
+level: medium

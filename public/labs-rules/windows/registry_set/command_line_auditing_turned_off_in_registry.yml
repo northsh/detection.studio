@@ -6,7 +6,7 @@ description: Detects the registry value that stops command lines from being reco
 references:
 - https://attack.mitre.org/techniques/T1690/
 - https://github.com/OTRF/Security-Datasets/tree/master/datasets/atomic/windows/defense_evasion/host
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.defense-impairment

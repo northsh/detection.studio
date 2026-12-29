@@ -1,0 +1,31 @@
+title: Plug-in of Development Program Placed by Script or Command-Line Tool - Linux
+id: bc2daabb-dfeb-4b3d-a85b-7271c18e24c9
+status: experimental
+description: Detects a script, a command-line tool or a program in a temporary folder placing a plug-in into the folders of Sublime Text, the JetBrains programs, Eclipse or Kate. These programs load whatever lies there at every start, with all rights of the user, so an intruder gains a lasting foothold inside a trusted program.
+references:
+- https://attack.mitre.org/techniques/T1176/002/
+- https://www.rapid7.com/db/modules/exploit/multi/persistence/kate_plugin/
+- https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.t1176.002
+- attack.t1546
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|re: /\.config/sublime-text(-\d)?/(Packages/User/[^/]+\.py|Installed Packages/[^/]+\.sublime-package)$|/\.local/share/JetBrains/[A-Za-z]+20\d\d\.\d/.+\.jar$|/eclipse/dropins/.+\.jar$|/plugins/(kf[56]/)?ktexteditor/[^/]+\.so$
+  selection_writer:
+  - Image|re: /(sh|bash|dash|zsh|ksh|busybox|tee|cp|mv|install|curl|wget|nc|ncat|socat|node|bun|deno|(python|perl|ruby|php|lua)[\d.]*)$
+  - Image|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+  condition: all of selection_*
+falsepositives:
+- Scripts that set up the workplace of a developer
+- Developers who build a plug-in straight into the program
+level: medium

@@ -1,0 +1,41 @@
+title: SSH Client Run as System Account
+id: 14cfd9fc-b7e4-4233-b895-0f86fa7256a3
+status: experimental
+description: Detects the SSH client of Windows running with the rights of the system account. People use SSH under their own name; a client run by the system comes from a scheduled task or service, a way intruders keep a tunnel to their server open.
+references:
+- https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/
+- https://www.group-ib.com/blog/tortoiseshell-apt-toolset-infrastructure/
+- https://blog.talosintelligence.com/introducing-toymaker-an-initial-access-broker/
+- https://attack.mitre.org/techniques/T1572/
+- https://attack.mitre.org/techniques/T1053/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.persistence
+- attack.t1572
+- attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \ssh.exe
+  - Product: OpenSSH for Windows
+    CommandLine|contains: '@'
+  selection_system:
+  - IntegrityLevel:
+    - System
+    - S-1-16-16384
+  - User|endswith: \SYSTEM
+  # version queries and help of management software
+  filter_main_version:
+    CommandLine|re: (?i)ssh(\.exe)?"?\s+-V\s*$
+  filter_main_git:
+    ParentImage|endswith:
+    - \git.exe
+    - \git-remote-https.exe
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Backup, build or deployment services that reach other machines through SSH
+level: medium

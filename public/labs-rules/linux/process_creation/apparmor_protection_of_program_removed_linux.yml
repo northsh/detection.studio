@@ -1,0 +1,40 @@
+title: AppArmor Protection of Program Removed - Linux
+id: 1ed67632-b384-4458-9793-d100ac26f4a0
+status: experimental
+description: Detects a command that takes the AppArmor rules of one or all programs out of the kernel, or writes to
+  the kernel's files for this directly. Afterwards the program may do what the rules forbade. Writing through a trusted
+  program worked even without root before the fixes of March 2026.
+references:
+- https://www.qualys.com/2026/03/10/crack-armor.txt
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+modified: '2026-12-28'
+tags:
+- attack.defense-impairment
+- attack.privilege-escalation
+- attack.t1685
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_kernel_file:
+    CommandLine|re: (>|tee\s(.*\s)?|of=|-o)\s*["\']?/sys/kernel/security/apparmor/\.(remove|replace|load)
+  selection_tool:
+    CommandLine|re: (^|[\s;|&"\'(/])(aa-teardown|aa-disable)(\s|["\';|&)]|$)
+  selection_parser:
+    CommandLine|re: (^|[\s;|&"\'(/])apparmor_parser\s+(.*\s)?(-[A-Za-z]*R[A-Za-z]*|--remove)(\s|$)
+  filter_main_managers:
+    ParentImage|endswith:
+    - /snapd
+    - /virt-aa-helper
+    - /lxd
+    - /incusd
+    - /dpkg
+  filter_main_package_scripts:  # they run while a package is installed
+    ParentCommandLine|contains: '/var/lib/dpkg/info/'
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrators who turn a rule set off because it blocks a program
+- Programs for containers or virtual machines that remove their own rules
+level: medium

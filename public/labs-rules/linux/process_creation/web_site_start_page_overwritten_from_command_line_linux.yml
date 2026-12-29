@@ -5,7 +5,7 @@ description: Detects the start page of a web site being replaced with a file fro
   start page below a folder being replaced by one find command. Both are typical for defacement.
 references:
 - https://attack.mitre.org/techniques/T1491/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.impact

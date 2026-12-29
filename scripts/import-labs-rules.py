@@ -8,7 +8,7 @@ checkout's own environment:
 What goes out is what labs' own public copy holds (collection/public/settings.yaml lists rules/**/*.yml), after its
 scanner read every file. Statements about what a SigmaHQ rule misses stay private until the owner decides how to report
 them, so GAPS takes them out. A description that names SigmaHQ and stands in neither list stops the import: read it,
-then add it to one of them. Never edit public/labs-rules by hand.
+then add it to one of them. OTHERS are left out. Never edit public/labs-rules by hand.
 """
 
 from __future__ import annotations
@@ -39,6 +39,13 @@ COVERED = {
     "windows/file_event/python_startup_hook_file_written_by_another_program.yml",
     "windows/raw_access_thread/raw_disk_access_by_windows_program_run_as_user.yml",
     "windows/security/member_added_to_privileged_domain_group.yml",
+    "windows/registry_set/load_position_of_file_system_filter_changed_by_hand.yml",  # an address among its references
+}
+# Copies of rules by others under the Detection Rule License. They stay out while the rule browser says of every rule
+# from Labs that it is MIT and by an AI assistant
+OTHERS = {
+    "kubernetes/audit/command_run_in_pod_through_kubectl_exec_kubernetes.yml",
+    "kubernetes/audit/new_service_account_created_kubernetes.yml",
 }
 
 
@@ -46,16 +53,23 @@ def print_of(sentence: str) -> str:
     return hashlib.sha256(" ".join(sentence.split()).encode()).hexdigest()[:16]
 
 
+def unread(name: str, text: str) -> bool:
+    """Whether the rule names SigmaHQ in words that stand in neither list."""
+    return name.removeprefix("rules/") not in COVERED and bool(re.search(r"sigma\s*hq", text, re.I))
+
+
 def without_gaps(text: str, used: set[str]) -> str:
-    """The rule without those sentences of its description, however its lines are folded."""
-    rule = yaml.safe_load(text)
-    for sentence in re.split(r"(?<=\.)\s+(?=[A-Z])", rule["description"].strip()):
+    """The rule without those sentences of its description, however its lines are folded. A file can hold a rule and
+    the correlation that counts it."""
+    rules = list(yaml.safe_load_all(text))
+    rest = [{**rule, "description": ""} for rule in rules]
+    for sentence in [s for r in rules for s in re.split(r"(?<=\.)\s+(?=[A-Z])", r["description"].strip())]:
         if print_of(sentence) not in GAPS:
             continue
         used.add(print_of(sentence))
         text, n = re.subn(r"\s+" + r"\s+".join(re.escape(word) for word in sentence.split()), "", text)
-        if n != 1 or {**rule, "description": ""} != {**yaml.safe_load(text), "description": ""}:
-            sys.exit(f"{rule['title']}: the sentence was not taken out cleanly")
+        if n != 1 or rest != [{**rule, "description": ""} for rule in yaml.safe_load_all(text)]:
+            sys.exit(f"{rules[0]['title']}: the sentence was not taken out cleanly")
     return text
 
 
@@ -71,12 +85,11 @@ def main() -> None:
 
     settings = yaml.safe_load((labs / "collection/public/settings.yaml").read_text())
     copy = Copy(labs, settings)
-    rules = {name: text for name, text in copy.files.items() if re.fullmatch(r"rules/.+\.yml", name)}
+    rules = {name: text for name, text in copy.files.items() if re.fullmatch(r"rules/.+\.yml", name) and name.removeprefix("rules/") not in OTHERS}
     problems, used = [], set()
     for name in rules:
-        short = name.removeprefix("rules/")
         rules[name] = without_gaps(rules[name], used)
-        if short not in COVERED and re.search(r"sigma\s*hq", rules[name], re.I):
+        if unread(name, rules[name]):
             problems.append(f"{name}: names SigmaHQ, and nobody read that statement yet")
 
     problems += [f"{gone}: no rule has this sentence any more, so read what took its place" for gone in sorted(GAPS - used)]

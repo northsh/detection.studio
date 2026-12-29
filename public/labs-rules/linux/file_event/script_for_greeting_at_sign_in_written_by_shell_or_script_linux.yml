@@ -1,0 +1,60 @@
+title: Script for Greeting at Sign-In Written by Shell or Script - Linux
+id: 6285073d-5e37-43c7-afb8-ff488222af67
+status: experimental
+description: Detects a shell, script or download program writing a file among the scripts that make the message of the
+  day. They run as root whenever somebody signs in, so one more script there is a quiet way back in with full rights.
+references:
+- https://www.rapid7.com/db/modules/exploit/linux/persistence/motd/
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/linux/persistence_message_of_the_day_creation
+- https://attack.mitre.org/techniques/T1037/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1037
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|startswith:
+    - /etc/update-motd.d/
+    - /usr/lib/update-notifier/
+    - /etc/profile.d/motd
+  selection_writer:
+  - Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+    - /sed # sed -i writes sedAbC123 next to the file, then renames it
+  - Image|re: /(python|perl|ruby|php|lua)[\d.]*$
+  - Image|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+  - Image|endswith:
+    - /cp
+    - /mv
+    - /install
+  filter_main_rpm: # rpm and dnf (a Python program) write a file under a temporary name first
+    TargetFilename|re: ;[0-9a-f]{8}$
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrators and image builders who set their own greeting
+- Configuration management that writes through Python
+level: medium

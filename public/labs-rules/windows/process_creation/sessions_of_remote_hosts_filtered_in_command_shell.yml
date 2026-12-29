@@ -6,7 +6,7 @@ description: Detects a command shell that queries the logon sessions of another 
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1033/T1033.md
 - https://attack.mitre.org/techniques/T1033/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.discovery

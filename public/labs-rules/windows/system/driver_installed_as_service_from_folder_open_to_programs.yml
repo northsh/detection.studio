@@ -1,0 +1,48 @@
+title: Driver Installed as Service From Folder Open to Programs
+id: 54b5839e-8dbc-42be-9d60-372a9c5837c7
+status: experimental
+description: Detects a new kernel driver service whose file lies in a user profile, in ProgramData, in a temporary folder
+  or directly on the drive. Drivers belong in the folders of Windows or of their product. Programs that end security software
+  bring a signed driver with a known weakness and install it from such a place. The system log records this without any
+  setting.
+references:
+- https://www.huntress.com/blog/encase-byovd-edr-killer
+- https://attack.mitre.org/techniques/T1543/003/
+- https://attack.mitre.org/techniques/T1068/
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.defense-impairment
+- attack.t1543.003
+- attack.t1068
+- attack.t1685
+logsource:
+  product: windows
+  service: system
+detection:
+  selection_event:
+    Provider_Name: Service Control Manager
+    EventID: 7045
+  selection_driver:
+  - ServiceType: kernel mode driver
+  - ImagePath|re: (?i)\.sys"?\s*$
+  selection_folder:
+  - ImagePath|contains:
+    - \ProgramData\
+    - \Users\
+    - \Windows\Temp\
+    - \PerfLogs\
+    - \Windows\Tasks\
+    - \$Recycle.Bin\
+  - ImagePath|re: (?i)^"?(\\\?\?\\)?[a-z]:\\(te?mp\\.*|[^\\]+)$
+  filter_main_defender:
+    ImagePath|contains: \ProgramData\Microsoft\Windows Defender\
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Hardware tools that unpack their driver to the temporary folder, such as programs that show temperatures or processor
+  data
+- Virus scanners of other vendors that keep drivers with their signatures in ProgramData
+level: high

@@ -1,0 +1,41 @@
+title: Scheduled Task Runs Program From Network Share
+id: a5fc084e-44cb-451b-bfec-54a9ce513064
+status: experimental
+description: 'Detects a scheduled task that is created or changed to start a program directly from a share of the network.
+  Ransomware is spread like this: one computer offers the program, and a task on every other computer starts it from there.
+  Needs auditing of other object access events.'
+references:
+- https://research.checkpoint.com/2026/dfir-report-the-gentlemen/
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4698
+- https://attack.mitre.org/techniques/T1053/005/
+- https://attack.mitre.org/techniques/T1021/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.execution
+- attack.persistence
+- attack.lateral-movement
+- attack.t1053.005
+- attack.t1021.002
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_new:
+    EventID: 4698
+    TaskContent|re: (?is)<Command>\s*"?\\\\(\?\\UNC\\)?[^\\<?.][^\\<]*\\[^<]+</Command>
+  selection_changed:
+    EventID: 4702
+    TaskContentNew|re: (?is)<Command>\s*"?\\\\(\?\\UNC\\)?[^\\<?.][^\\<]*\\[^<]+</Command>
+  filter_main_domain_new:
+    TaskContent|contains:
+    - \SYSVOL\
+    - \NETLOGON\
+  filter_main_domain_changed:
+    TaskContentNew|contains:
+    - \SYSVOL\
+    - \NETLOGON\
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrators who start inventory or maintenance programs from a file server
+level: medium

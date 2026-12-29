@@ -1,0 +1,27 @@
+title: Traffic Blocked by IPsec Policy Using Netsh
+id: 40f0bb9e-c367-4fa6-9e24-ab1433f3a961
+status: experimental
+description: Detects netsh creating an IPsec filter action that blocks traffic. The old IPsec policies work next
+  to the Windows firewall and rarely appear in reviews of firewall rules, so malware uses them to lock out rivals
+  or to cut off security services.
+references:
+- https://www.rapid7.com/blog/post/2023/07/13/old-blackmoon-trojan-new-monetization-approach/
+- https://attack.mitre.org/techniques/T1686/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1686
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \netsh.exe
+  - OriginalFileName: netsh.exe
+  selection_cli:
+    CommandLine|re: (?i)ipsec\s+(static|dynamic)\s+(add|set)\s+.*action(inbound|outbound)?\s*=\s*["\']?block
+  condition: all of selection_*
+falsepositives:
+- Administrators of old servers who still use IPsec policies
+level: high

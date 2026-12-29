@@ -6,7 +6,7 @@ references:
 - https://itm4n.github.io/printnightmare-not-over/
 - https://attack.mitre.org/techniques/T1112/
 - https://attack.mitre.org/techniques/T1210/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

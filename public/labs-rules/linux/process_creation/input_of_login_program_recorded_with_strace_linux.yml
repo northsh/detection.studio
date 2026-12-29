@@ -1,0 +1,33 @@
+title: Input of Login Program Recorded With Strace - Linux
+id: 5746545e-b3b9-49c5-b45e-bb1be9097967
+status: experimental
+description: Detects strace writing down what a running process reads and writes, or wrapped around a program that
+  asks for a password. Intruders with root rights attach it to the SSH server, or put it before ssh, su or sudo
+  through an alias, and find the typed passwords in its output.
+references:
+- https://raw.githubusercontent.com/braindead-sec/ssh-grabber/master/README.md
+- https://raw.githubusercontent.com/blendin/3snake/master/README.md
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/linux/credential_access_ssh_password_grabbing_via_strace
+- https://attack.mitre.org/techniques/T1056/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.collection
+- attack.t1056
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith: /strace
+  selection_calls:
+    CommandLine|re: '\s(-[A-Za-z]*e\s*|--(trace|expr|read|write)[=\s])\S*(read|write|recv|send)'
+  target_attached:
+    CommandLine|re: '\s(-[A-Za-z]*p\s*|--attach[=\s])\d+'
+  target_started:
+    CommandLine|re: '\s(\S*/)?(ssh|scp|sftp|su|sudo|doas|login|passwd|kinit|mysql|psql)(\s|$)'
+  condition: all of selection_* and 1 of target_*
+falsepositives:
+- Engineers tracing the input and output of a program that misbehaves
+level: medium

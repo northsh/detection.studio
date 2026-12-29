@@ -6,7 +6,7 @@ description: Detects a script that reads event 1149 of the remote desktop servic
 references:
 - https://www.huntress.com/blog/looking-at-qilin-ransomware-attack
 - https://attack.mitre.org/techniques/T1654/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.discovery

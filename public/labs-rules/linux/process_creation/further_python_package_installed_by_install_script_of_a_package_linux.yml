@@ -1,0 +1,32 @@
+title: Further Python Package Installed by Install Script of a Package - Linux
+id: f4aa1b6b-3e7f-4a2e-a797-bfcffebd5fdf
+status: experimental
+description: Detects the install script of a Python package calling pip itself to fetch another package. Honest packages
+  name what they need in their metadata. Malicious ones fetch the second package from code, so that the tie between the
+  two is not visible on the package site.
+references:
+- https://research.checkpoint.com/2022/check-point-cloudguard-spectral-exposes-new-obfuscation-techniques-for-malicious-packages-on-pypi/
+- https://attack.mitre.org/techniques/T1195/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.initial-access
+- attack.execution
+- attack.t1195.001
+- attack.t1059.006
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_parent:
+    ParentCommandLine|re: setup\.py["']?\s+(-\S+\s+)*(install|develop|egg_info|bdist_wheel|build|sdist)|pip-setuptools-caller|[/\\](pip-install|pip-req-build)-[^/\\]+[/\\]|_in_process\.py|build_meta
+  selection_child:
+    CommandLine|re: (^|[\s;|&"\x27(/\\])pip[\d.]*(\.exe)?["\x27]?\s+(-\S+\s+)*install\s
+  filter_main_build_environment:
+    CommandLine|contains:
+    - pip-build-env-
+    - --ignore-installed --no-user
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Older or home-made packages that install what they need from setup.py
+level: medium

@@ -1,0 +1,35 @@
+title: Setup Script of Package Gives Account Administrator Rights - Linux
+id: 2fa13cb3-30f4-4590-8b89-d1ce0638cbff
+status: experimental
+description: Detects the setup script of a system package adding an account to the group for administrators, or making an
+  account with the user number of root. Packages may create accounts for their services, but these never need such rights.
+  An intruder who may install packages with sudo gets a root account this way.
+references:
+- https://raw.githubusercontent.com/initstring/dirty_sock/master/README.md
+- https://raw.githubusercontent.com/GTFOBins/GTFOBins.github.io/master/_gtfobins/dpkg
+- https://raw.githubusercontent.com/GTFOBins/GTFOBins.github.io/master/_gtfobins/snap
+- https://attack.mitre.org/techniques/T1136/001/
+- https://attack.mitre.org/techniques/T1098/
+- https://attack.mitre.org/techniques/T1546/016/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1136.001
+- attack.t1098
+- attack.t1546.016
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_parent:
+    ParentCommandLine|re: '(/var/lib/dpkg/(info/\S+|tmp\.ci/)\.?(pre|post)(inst|rm)|/var/tmp/rpm-tmp\.|/tmp/alpm_\w+/\.INSTALL|lib/apk/exec/\S+\.(pre|post)-(install|upgrade|deinstall))|/snap/[^/]+/[^/]+/meta/hooks/'
+  selection_group:
+    CommandLine|re: '\b(useradd|usermod)\s(.*\s)?(-[a-zA-Z]*G|--groups)[\s=]*(\S+,)?(sudo|wheel|root|admin)(,|\s|$)|\bgpasswd\s+(-a|--add)\s+\S+\s+(sudo|wheel|root|admin)(\s|$)|\badduser\s+(-\S+\s+)*[\w.-]+\s+(sudo|wheel|root|admin)(\s|$)'
+  selection_uid:
+    CommandLine|re: '\b(useradd|usermod)\s(.*\s)?(-[a-zA-Z]*u|--uid)[\s=]*0(\s|$)'
+  condition: selection_parent and (selection_group or selection_uid)
+falsepositives:
+- Packages made inside a company to roll out the accounts of its administrators
+level: high

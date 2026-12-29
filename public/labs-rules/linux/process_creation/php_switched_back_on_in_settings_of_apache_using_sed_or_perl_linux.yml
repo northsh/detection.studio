@@ -1,0 +1,25 @@
+title: PHP Switched Back On in Settings of Apache Using sed or perl - Linux
+id: a02975d0-7224-4446-b459-979807d4f36b
+status: experimental
+description: Detects a line that keeps PHP switched off being turned round, commented out or deleted in the Apache
+  settings with sed or perl. Appliances ship with PHP off in some folders, and intruders change that so that their
+  web shell runs.
+references:
+- https://unit42.paloaltonetworks.com/netscaler-zero-days-exploited
+- https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
+- https://attack.mitre.org/techniques/T1505/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (^|[\s;|&"'(/])(sed|perl)\s.*(php_(admin_)?(flag|value).{1,6}engine.{1,6}(off|0)\b.{0,6}[/|,@#].{0,12}(php_(admin_)?(flag|value).{1,6}engine.{1,6}(on|1)\b|#)|php_(admin_)?(flag|value).{1,6}engine.{1,6}(off|0)\b.{0,4}/d\b)
+  condition: selection
+falsepositives:
+- Administrators who allow PHP in a folder
+level: high

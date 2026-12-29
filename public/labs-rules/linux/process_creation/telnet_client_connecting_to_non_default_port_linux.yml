@@ -6,7 +6,7 @@ description: Detects the telnet client being pointed at a port other than 23. Te
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1571/T1571.md
 - https://attack.mitre.org/techniques/T1571/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.command-and-control

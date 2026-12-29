@@ -7,7 +7,7 @@ references:
 - https://attack.mitre.org/techniques/T1555/
 - https://attack.mitre.org/techniques/T1552/002/
 - https://github.com/AlessandroZ/LaZagne
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.credential-access

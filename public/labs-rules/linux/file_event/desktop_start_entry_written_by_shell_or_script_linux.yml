@@ -10,7 +10,7 @@ references:
 - https://welivesecurity.com/en/eset-research/pernicious-potpourri-python-packages-pypi
 - https://www.bleepingcomputer.com/news/security/new-stealthy-quasar-linux-malware-targets-software-developers/amp/
 - https://attack.mitre.org/techniques/T1547/013/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

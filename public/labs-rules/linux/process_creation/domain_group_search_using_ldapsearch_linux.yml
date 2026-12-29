@@ -6,7 +6,7 @@ description: Detects ldapsearch asking a directory for group objects or group me
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1069.002/T1069.002.md
 - https://attack.mitre.org/techniques/T1069/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.discovery

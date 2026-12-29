@@ -8,7 +8,7 @@ references:
 - https://www.hexacorn.com/blog/2020/05/23/lolbin-wow-ltd/
 - https://www.hexacorn.com/blog/2025/10/04/using-lnk-files-as-lolbins/
 - https://attack.mitre.org/techniques/T1574/007/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

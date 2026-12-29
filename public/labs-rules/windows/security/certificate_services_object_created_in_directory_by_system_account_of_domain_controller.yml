@@ -1,0 +1,28 @@
+title: Certificate Services Object Created in Directory by System Account of Domain Controller
+id: c72f0fe5-7826-45f9-8fb5-03b289a20ead
+status: experimental
+description: Detects the system account of a domain controller creating an object below the public key services container of the forest. Intruders who rule only a child domain use this account, which may write to the configuration shared by the whole forest, to plant a certificate template and take over the root domain.
+references:
+  - https://specterops.io/blog/2023/05/16/from-da-to-ea-with-esc5/
+  - https://raw.githubusercontent.com/ShutdownRepo/The-Hacker-Recipes/main/docs/src/ad/movement/adcs/access-controls.md
+  - https://attack.mitre.org/techniques/T1649/
+  - https://attack.mitre.org/techniques/T1484/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.credential-access
+  - attack.privilege-escalation
+  - attack.t1649
+  - attack.t1484
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5137
+    SubjectUserSid: S-1-5-18
+    ObjectDN|contains: CN=Public Key Services,CN=Services,CN=Configuration,
+  condition: selection
+falsepositives:
+  - A certificate authority installed on the domain controller itself
+level: medium

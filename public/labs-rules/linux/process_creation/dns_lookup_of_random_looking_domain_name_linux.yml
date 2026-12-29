@@ -7,7 +7,7 @@ description: Detects a DNS lookup tool asking for a domain whose registered name
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1568.002/T1568.002.md
 - https://attack.mitre.org/techniques/T1568/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.command-and-control

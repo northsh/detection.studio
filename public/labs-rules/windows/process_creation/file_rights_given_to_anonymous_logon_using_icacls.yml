@@ -6,7 +6,7 @@ description: Detects rights on a folder given to visitors who did not sign in. E
 references:
 - https://research.checkpoint.com/2026/dfir-report-the-gentlemen/
 - https://attack.mitre.org/techniques/T1222/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.defense-impairment

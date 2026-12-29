@@ -6,7 +6,7 @@ description: Detects Busybox called with a command name in capital letters or wi
 references:
 - https://unit42.paloaltonetworks.com/unit42-iot-malware-evolves-harvest-bots-exploiting-zero-day-home-router-vulnerability/
 - https://attack.mitre.org/techniques/T1059/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.execution

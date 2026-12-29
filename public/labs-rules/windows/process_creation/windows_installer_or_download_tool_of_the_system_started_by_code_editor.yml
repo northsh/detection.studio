@@ -1,0 +1,41 @@
+title: Windows Installer or Download Tool of the System Started by Code Editor
+id: 23ca630b-ac5f-4d73-9b82-e58c24ef6beb
+status: experimental
+description: Detects a code editor of the VS Code family starting Windows Installer, mshta, or the download and decoding functions of certutil, bitsadmin or cmstp. Few extensions need these; malicious extensions use them to fetch and start malware or a remote-control program.
+references:
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/windows/initial_access_suspicious_execution_from_vscode_extension
+- https://www.bleepingcomputer.com/news/security/malicious-vscode-extensions-on-microsofts-registry-drop-infostealers/
+- https://attack.mitre.org/techniques/T1218/
+- https://attack.mitre.org/techniques/T1105/
+- https://attack.mitre.org/techniques/T1176/002/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.stealth
+- attack.t1218
+- attack.t1105
+- attack.t1176.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+    - \Code.exe
+    - \Code - Insiders.exe
+    - \VSCodium.exe
+    - \Cursor.exe
+    - \Windsurf.exe
+    - \Windsurf - Next.exe
+    - \Positron.exe
+    - \Antigravity.exe
+    - \Trae.exe
+    - \Kiro.exe
+  selection_cli:
+    CommandLine|re: (?i)\bmsiexec(\.exe)?\b.*(\s[/-](i|package|q[nb]?)\b|https?:)|\bmshta(\.exe)?["\s]|\bcertutil(\.exe)?\b.*(urlcache|verifyctl|decode)|\bbitsadmin(\.exe)?\b.*[/-](transfer|addfile)|\bcmstp(\.exe)?\b.*\.inf
+  condition: all of selection_*
+falsepositives:
+- Extensions that install a tool they need, such as a command-line client of a cloud service
+- Tasks of developers who build and try an installer package
+level: medium

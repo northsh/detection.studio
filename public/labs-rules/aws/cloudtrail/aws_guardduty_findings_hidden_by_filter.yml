@@ -1,0 +1,36 @@
+title: AWS GuardDuty Findings Hidden by Filter
+id: 710697c5-f59d-4b7b-a2dc-6221925abf00
+status: experimental
+description: Detects a GuardDuty filter that puts matching findings straight into the archive, or a list of trusted addresses being switched on or changed. Intruders use both so that their own activity raises no warning.
+references:
+- https://raw.githubusercontent.com/Hacking-the-Cloud/hackingthe.cloud/main/content/aws/avoiding-detection/modify-guardduty-config.md
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/defense_evasion_guardduty_finding_suppression
+- https://docs.aws.amazon.com/guardduty/latest/ug/findings_suppression-rule.html
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_filter:
+    eventSource: guardduty.amazonaws.com
+    eventName:
+    - CreateFilter
+    - UpdateFilter
+    requestParameters.action: ARCHIVE
+  selection_trusted:
+    eventSource: guardduty.amazonaws.com
+    eventName: UpdateIPSet
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Security teams silencing findings that they know to be harmless
+level: medium

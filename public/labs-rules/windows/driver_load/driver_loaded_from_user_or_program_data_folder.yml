@@ -1,0 +1,43 @@
+title: Driver Loaded From User or Program Data Folder
+id: 04031283-99c1-4b30-8d6c-bb65c6064da2
+status: experimental
+description: Detects a kernel driver loaded from a folder that belongs to users or to program data. Drivers belong
+  in the Windows or the program folder, while tools that stop security programs unpack their signed but vulnerable
+  driver next to themselves.
+references:
+- https://www.huntress.com/blog/encase-byovd-edr-killer
+- https://attack.mitre.org/techniques/T1685/
+- https://attack.mitre.org/techniques/T1068/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.privilege-escalation
+- attack.t1685
+- attack.t1068
+logsource:
+  product: windows
+  category: driver_load
+detection:
+  selection:
+    ImageLoaded|contains:
+    - :\Users\
+    - :\ProgramData\
+    - :\PerfLogs\
+    - :\$Recycle.Bin\
+    - :\Windows\Tasks\
+    - :\Windows\Debug\
+  filter_main_defender:
+    ImageLoaded|contains: :\ProgramData\Microsoft\Windows Defender\
+  filter_main_temp:
+    ImageLoaded|contains: \Temp\
+  filter_optional_security_products:
+    ImageLoaded|contains:
+    - :\ProgramData\Symantec\
+    - :\ProgramData\Norton\
+    - :\ProgramData\Kaspersky Lab\
+  condition: selection and not 1 of filter_main_* and not 1 of filter_optional_*
+falsepositives:
+- Portable hardware monitors and system tools started from a user folder
+- Other security products that keep changing drivers in the program data folder
+level: medium
