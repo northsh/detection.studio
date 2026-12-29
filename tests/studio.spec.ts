@@ -13,7 +13,7 @@ test.describe("Studio", () => {
     await newRule(page, /Process Creation/);
     await expectOutput(page, "suspicious_command");
 
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByText("Upload Sample Data").click()]);
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Upload events to match" }).click()]);
     await chooser.setFiles(EVENTS);
     for (const name of ["Fields", "Raw", "Events"]) {
       const tab = page.getByRole("tab", { name: new RegExp(name) });
