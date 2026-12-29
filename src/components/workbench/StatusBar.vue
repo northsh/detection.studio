@@ -6,6 +6,7 @@ import { PhCloudCheck, PhCloudSlash, PhDatabase, PhWarning, PhWarningCircle } fr
 import { LoaderCircle } from "lucide-vue-next";
 import { injectProblems } from "@/composables/useProblems";
 import { setPane, togglePane, workbench } from "@/composables/useWorkbench";
+import { findCommand } from "@/lib/commands";
 import { offlineOn, storedTargets, studioStored } from "@/lib/offline";
 import { evaluatorReady } from "@/lib/sigmaEngine";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
@@ -58,6 +59,10 @@ const ITEM = "flex h-full items-center gap-1.5 px-2 hover:bg-foreground/8 focus-
       <span v-if="sigma.is_searching || !evaluatorReady">Evaluating</span>
       <span v-else-if="sigma.search_error" class="text-destructive">Not evaluated</span>
       <span v-else-if="stats" class="tabular-nums">{{ stats.totalMatches.toLocaleString("en") }} of {{ count(stats.totalRecords, "event") }} matched</span>
+      <span v-else>Events loaded</span>
+    </button>
+    <button v-else type="button" :class="ITEM" class="font-medium text-primary" data-test-id="match-events" @click="findCommand('data.recording')?.run()">
+      <PhDatabase weight="fill" class="size-3.5" />Match events
     </button>
     <div class="ml-auto flex h-full items-center">
       <span class="flex items-center gap-1.5 px-2" :class="sigma.siem_conversion_error && 'text-destructive'" data-test-id="converter-state">

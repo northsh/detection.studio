@@ -1,4 +1,5 @@
 /** The rule browser's tree: rules in groups, groups in groups, and only the open ones as rows */
+import { readsOneOf } from "@/lib/insights/logsIn";
 import { logName, sentenceCase } from "@/lib/labs";
 import { LEVELS } from "@/lib/ruleLevels";
 import { publisher, purpose } from "@/lib/ruleSources";
@@ -197,8 +198,10 @@ export interface RuleFilters {
   tested: boolean;
   /** Only rules that an attack recorded in Labs set off */
   recorded: boolean;
+  /** Only rules that read one of these logs, such as "windows/process_creation" */
+  log: string[];
 }
-export const noFilters = (): RuleFilters => ({ source: [], purpose: [], level: [], status: [], tested: false, recorded: false });
+export const noFilters = (): RuleFilters => ({ source: [], purpose: [], level: [], status: [], tested: false, recorded: false, log: [] });
 
 const passes = (rule: SigmaRule, f: RuleFilters) =>
   (!f.source.length || f.source.includes(publisher(rule))) &&
@@ -206,7 +209,8 @@ const passes = (rule: SigmaRule, f: RuleFilters) =>
   (!f.level.length || f.level.includes(rule.level)) &&
   (!f.status.length || f.status.includes(rule.status)) &&
   (!f.tested || !!rule.regression_tests_path) &&
-  (!f.recorded || !!rule.labs?.length);
+  (!f.recorded || !!rule.labs?.length) &&
+  (!f.log.length || readsOneOf(rule.logsource ?? {}, f.log));
 export const filterRules = (rules: SigmaRule[], f: RuleFilters) => rules.filter((r) => passes(r, f));
 
 /** How many rules each choice would show, with the other filters as they are */

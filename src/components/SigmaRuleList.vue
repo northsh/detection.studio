@@ -100,6 +100,7 @@ const active = computed(() => {
     ...f.level.map((v) => ({ key: v, label: v, off: () => toggle("level", v) })),
     ...f.status.map((v) => ({ key: v, label: v, off: () => toggle("status", v) })),
     ...(f.tested ? [{ key: "tested", label: "With test events", off: () => (f.tested = false) }] : []),
+    ...(f.log.length ? [{ key: "log", label: `Logs in your data (${f.log.length})`, off: () => (f.log = []) }] : []),
     ...(f.recorded ? [{ key: "recorded", label: "With a recording", off: () => (f.recorded = false) }] : []),
   ];
 });
@@ -225,6 +226,8 @@ function show(rule: SigmaRule) {
 const byId = (id: string) => store.rules.find((r) => r.id === id || r.path === id);
 onMounted(async () => {
   query.value = store.searchQuery;
+  const { log } = route.query;
+  if (typeof log === "string") filters.value.log = log.split(",").filter((key) => /^[a-z]+\/[\w-]+$/.test(key));
   await store.fetchRules();
   const wanted = props.initialRuleId || route.query.ruleId;
   const rule = typeof wanted === "string" ? byId(wanted) : undefined;
