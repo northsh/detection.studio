@@ -166,7 +166,7 @@ filter:
 
 ### S4U2Proxy service tickets
 
-The ticket request is the step every RBCD and constrained delegation attack shares, however the attribute got written. In event 4769, `TransmittedServices` holds the account that passed the ticket on, and it stays empty for ordinary requests. Your web front ends that delegate to SQL produce the same event, so list them by name.
+The ticket request is the step every RBCD and constrained delegation attack shares, however the attribute got written. In event 4769, `TransmittedServices` holds the account that passed the ticket on, and it stays empty for ordinary requests. Microsoft's reference calls the field a list of SPNs, so check one of your own delegated tickets for the `@` the rule matches. Your web front ends that delegate to SQL produce the same event, so list them by name.
 
 ```sigma live focus="7-13"
 title: S4U2Proxy ticket issued
@@ -208,7 +208,7 @@ filter:
 ## Hunting tips
 
 - Join the three events. A 4741 by a user, a 5136 naming the new account's SID within the hour, and a 4769 with that account in `TransmittedServices` is the full chain, and each one alone is a weaker alert.
-- Read `TargetUserName` on S4U2Proxy tickets. Delegation to a workstation as `Administrator` or a Tier 0 account is rare in most domains, and you can put those accounts in "Protected Users", though KrbRelayUp's README says its S4U2Self path bypasses that for local escalation.
+- Read `TargetUserName` on S4U2Proxy tickets, once a planned one in your log shows that it names the impersonated user. Microsoft's reference describes it as the requesting account. Delegation to a workstation as `Administrator` or a Tier 0 account is rare in most domains, and you can put those accounts in "Protected Users", though KrbRelayUp's README says its S4U2Self path bypasses that for local escalation.
 - On the target host, look for a loopback Kerberos network logon (4624 from `127.0.0.1` or `::1`) followed by a 4697 service install in the same logon session. Elastic ships that pairing as a rule for KrbRelayUp's last step.
 - List RBCD links and review each one:
   ```powershell

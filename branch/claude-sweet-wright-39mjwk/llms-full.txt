@@ -11743,7 +11743,7 @@ Someone weakening an Entra control leaves an audit row with the `OperationName` 
 | No unexpected federated domains, the path to [Golden SAML](https://detection.studio/docs/deeper/golden-saml) | `Set domain authentication`, `Set federation settings on domain` |
 | Application credentials limited and short-lived (MS.AAD.5.5v1 to 5.7v1) | `Add service principal credentials`, `Update application - Certificates and secrets management` |
 
-`Update authorization policy` covers several SCuBA controls at once. Read `TargetResources.modifiedProperties` to see which setting moved. A change to `PermissionGrantPolicyIdsAssignedToDefaultUserRole` reopens user consent, the setting behind [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent).
+`Update authorization policy` covers several SCuBA controls at once. Read `TargetResources.modifiedProperties` to see which setting moved. A change to the property Graph calls `permissionGrantPolicyIdsAssignedToDefaultUserRole` can reopen user consent, the setting behind [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent).
 
 Emergency access accounts are the ones an attacker most wants. They're excluded from Conditional Access policies that block sign-in. Microsoft tells you to alert on every sign-in by them. Its guidance asks for two or more cloud-only accounts on `*.onmicrosoft.com`, protected with a FIDO2 key instead of those policies.
 
@@ -12075,7 +12075,7 @@ Your collector has to flatten Workspace event parameters. Sigma can't match a va
 | `id.applicationName` | `data_stream.dataset` (`google_workspace.admin`) | Which Reports API application wrote it |
 | `actor.email` | `source.user.email` | The admin or user who did it |
 | `ipAddress` | `source.ip` | Where the request came from |
-| Parameter `ROLE_NAME` | `google_workspace.admin.role.name` | The role granted. `_SEED_ADMIN_ROLE` is super admin |
+| Parameter `ROLE_NAME` | `google_workspace.admin.role.name` | The role granted. `_SEED_ADMIN_ROLE` is super admin, a name to confirm in your own log |
 | Parameters `NEW_VALUE`, `OLD_VALUE` | `google_workspace.admin.new_value`, `.old_value` | The setting before and after |
 | Parameter `SETTING_NAME` | `google_workspace.admin.setting.name` | Which setting changed |
 
@@ -12447,7 +12447,7 @@ Before reading on, try to make the second and third events alert. Removing the s
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Add the account-level put and both delete calls, and drop failed calls, which carry an `errorCode`. The fixed rule catches every change, including the public website bucket your Terraform role opens on purpose. Exclude that role in a [filter file](https://detection.studio/docs/filtering) by its role ARN and the buckets it's allowed to open, so a person using the same role on any other bucket still alerts.
+> Add the account-level put and both delete calls, and drop failed calls, which carry an `errorCode`. Change the setting once on a test account and check that the account-level put nests its four settings under the same path as the bucket call. The fixed rule catches every change, including the public website bucket your Terraform role opens on purpose. Exclude that role in a [filter file](https://detection.studio/docs/filtering) by its role ARN and the buckets it's allowed to open, so a person using the same role on any other bucket still alerts.
 
 ```sigma live focus="7-24"
 title: AWS S3 Block Public Access weakened or removed
@@ -19717,7 +19717,7 @@ The rule catches Certipy, misses Certify and the relay, and pages you for the we
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Watch the logon instead. Event 4887 can't show a CSR extension SAN. Certipy, Certify and the relay all lead to a certificate that gets traded for a ticket. The domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only. You'll want users too, as ESC1 targets `administrator`.
+> Watch the logon instead. Some CAs leave a CSR extension SAN out of event 4887, and others write it to a `SubjectAlternativeName` field, so look for that field in your own 4887 events. Certipy, Certify and the relay all lead to a certificate that gets traded for a ticket. The domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only. You'll want users too, as ESC1 targets `administrator`.
 
 ```sigma live focus="7-13"
 title: Kerberos TGT requested with a certificate
@@ -21612,7 +21612,7 @@ A fork beats the name match by changing one string constant in EDRSilencer's sou
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Match what the filter does instead of what it's called. EDRSilencer and its forks need an added filter (`%%16384`), a block action (`%%16389`), the ALE Connect layer and an application ID condition, whose GUID `d78e1e87-8644-4ea5-9437-d809ecefc971` appears in plain text at the start of `Conditions`. The rule also accepts the rendered strings `Add` and `Block`, which some collectors write in place of the message codes.
+> Match what the filter does instead of what it's called. EDRSilencer and its forks need an added filter (`%%16384`), a block action (`%%16389`), the ALE Connect layer and an application ID condition, whose GUID `d78e1e87-8644-4ea5-9437-d809ecefc971` appears in plain text at the start of `Conditions`. The rule also accepts the rendered strings `Add` and `Block`, which some collectors write in place of the message codes. Published samples show the v4 layer name, so check a v6 filter in your own 5447 events.
 
 ```sigma live focus="7-17"
 title: Outbound block filter added for one application
@@ -28154,7 +28154,7 @@ filter:
 
 ### S4U2Proxy service tickets
 
-The ticket request is the step every RBCD and constrained delegation attack shares, however the attribute got written. In event 4769, `TransmittedServices` holds the account that passed the ticket on, and it stays empty for ordinary requests. Your web front ends that delegate to SQL produce the same event, so list them by name.
+The ticket request is the step every RBCD and constrained delegation attack shares, however the attribute got written. In event 4769, `TransmittedServices` holds the account that passed the ticket on, and it stays empty for ordinary requests. Microsoft's reference calls the field a list of SPNs, so check one of your own delegated tickets for the `@` the rule matches. Your web front ends that delegate to SQL produce the same event, so list them by name.
 
 ```sigma live focus="7-13"
 title: S4U2Proxy ticket issued
@@ -28196,7 +28196,7 @@ filter:
 ## Hunting tips
 
 - Join the three events. A 4741 by a user, a 5136 naming the new account's SID within the hour, and a 4769 with that account in `TransmittedServices` is the full chain, and each one alone is a weaker alert.
-- Read `TargetUserName` on S4U2Proxy tickets. Delegation to a workstation as `Administrator` or a Tier 0 account is rare in most domains, and you can put those accounts in "Protected Users", though KrbRelayUp's README says its S4U2Self path bypasses that for local escalation.
+- Read `TargetUserName` on S4U2Proxy tickets, once a planned one in your log shows that it names the impersonated user. Microsoft's reference describes it as the requesting account. Delegation to a workstation as `Administrator` or a Tier 0 account is rare in most domains, and you can put those accounts in "Protected Users", though KrbRelayUp's README says its S4U2Self path bypasses that for local escalation.
 - On the target host, look for a loopback Kerberos network logon (4624 from `127.0.0.1` or `::1`) followed by a 4697 service install in the same logon session. Elastic ships that pairing as a rule for KrbRelayUp's last step.
 - List RBCD links and review each one:
   ```powershell
