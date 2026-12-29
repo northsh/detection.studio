@@ -126,7 +126,7 @@ Medium is the right level. Enrolment and disk encryption scripts ask for the pas
 
 ## Stealers that skip the check
 
-The MacSync samples that Datadog analysed take whatever was typed, without a `dscl` call. The [ClickFix rule for piped shells](/docs/deeper/clickfix#macos-terminal-pastes) sees its `curl` and bare `osascript`.
+The MacSync samples that Datadog analysed take whatever was typed, without a `dscl` call. [Huntress](https://www.huntress.com/blog/macsync-stealer-rat-reverse-engineering) describes a MacSync build that does run `dscl . authonly`, so expect both. The [ClickFix rule for piped shells](/docs/deeper/clickfix#macos-terminal-pastes) sees its `curl` and bare `osascript`.
 
 A stealer can also keep the check out of the `dscl` command line. `dscl` accepts its commands on stdin, `sudo -S` tests a password that arrives through a pipe, and compiled malware can call Apple's Open Directory framework without starting a process. A dialog in a compiled app is no guarantee of that: Microsoft tells defenders to search for `dscl -authonly` from the fake `systemupdate.app` that [Sapphire Sleet](https://www.microsoft.com/en-us/security/blog/2026/04/16/dissecting-sapphire-sleets-macos-intrusion-from-lure-to-compromise/) used. When the check stays hidden, look for the persistence that follows.
 
@@ -165,6 +165,7 @@ osascript -e 'display dialog "Detection test" default answer "" with hidden answ
 
 ## References
 
+- [Huntress: Analysis of the MacSync stealer and RAT](https://www.huntress.com/blog/macsync-stealer-rat-reverse-engineering)
 - [Datadog Security Labs: Tech impersonators, ClickFix and macOS infostealers](https://securitylabs.datadoghq.com/articles/tech-impersonators-clickfix-and-macos-infostealers/)
 - [Microsoft: ClickFix campaign uses fake macOS utilities lures to deliver infostealers](https://www.microsoft.com/en-us/security/blog/2026/05/06/clickfix-campaign-uses-fake-macos-utilities-lures-deliver-infostealers/)
 - [Microsoft: Dissecting Sapphire Sleet's macOS intrusion](https://www.microsoft.com/en-us/security/blog/2026/04/16/dissecting-sapphire-sleets-macos-intrusion-from-lure-to-compromise/)

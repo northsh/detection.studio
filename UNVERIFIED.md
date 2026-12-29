@@ -465,8 +465,7 @@ Files: rsigma.md, sources/linux-macos.md
 Files: deeper/macos-password-prompts.md, deeper/launch-agents.md, deeper/install-scripts.md, sources/linux-macos.md
 
 - No rule was run on a real Mac or an EDR. Only the process chain of an npm install script was run, on Linux.
-- Compiled malware checking a password through Open Directory with no process, and Homebrew's Ruby writing its launch agents, rest on memory.
+- Compiled malware checking a password through Open Directory with no process rests on memory.
 - Which Endpoint Security file events a vendor turns into "file created" differs by product and was not checked per vendor.
-- Microsoft's hunting advice on `dscl -authonly` for Sapphire Sleet was read in a page summary and by a second reader, not in the page's own words here.
 - From memory: `dscl` reading commands on stdin, `do shell script` going through `sh -c` and `defaults write` going through `cfprefsd`.
-- Huntress reports MacSync samples that do call `dscl`, according to a reviewer. The site is blocked here.
+- The Huntress page on MacSync (`dscl . authonly`) and Microsoft's hunting advice on `dscl -authonly` for Sapphire Sleet were read in the originals by a second session on 2026-12-29, not from this one, where Huntress is blocked.
