@@ -6,7 +6,7 @@ references:
 - https://www.sophos.com/en-us/blog/game-of-clones-sophos-and-the-mitre-attck-enterprise-2025-evaluations
 - https://attack.mitre.org/techniques/T1560/001/
 - https://attack.mitre.org/techniques/T1039/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.collection

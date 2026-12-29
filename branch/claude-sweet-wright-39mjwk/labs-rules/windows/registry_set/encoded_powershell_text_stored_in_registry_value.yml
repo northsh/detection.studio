@@ -1,0 +1,27 @@
+title: Encoded PowerShell Text Stored in Registry Value
+id: 437233f6-e234-5193-a56c-0ffa1e4d68cd
+status: experimental
+description: 'Detects a registry value that holds text in the form that PowerShell takes for encoded commands: UTF-16, then Base64. Attackers keep their script there instead of in a file, and a short command reads and runs it later. The pattern fits the alternating zero bytes of such text, not Base64 in general.'
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1027.011/T1027.011.md
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1027/T1027.md
+- https://attack.mitre.org/techniques/T1027/011/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.stealth
+- attack.defense-impairment
+- attack.t1027.011
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    Details|re: (?:[A-Za-z0-9+/][AQgw][AB][A-Za-z0-9+/]A[A-H][AEIMQUYcgkosw048]A){4}
+  filter_main_update_service: # keeps the names of files it guards in this form
+    TargetObject|contains: \SYSTEM\WaaS\WaaSMedic\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Management software that stores a scheduled PowerShell command
+level: high

@@ -1,0 +1,30 @@
+title: Python Given Its Program by Another Python Through Standard Input - Linux
+id: 41c14db5-b068-4fc5-8059-0c832a225333
+status: experimental
+description: Detects Python that starts a second Python and hands it the program through standard input, which the single
+  dash as script name shows. Tampered packages run decrypted code this way, so that it never lies on the disk and is not
+  on the command line either.
+references:
+- https://socket.dev/blog/telnyx-python-sdk-compromised
+- https://www.stepsecurity.io/blog/teampcp-plants-wav-steganography-credential-stealer-in-telnyx-pypi-package
+- https://attack.mitre.org/techniques/T1059/006/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.stealth
+- attack.t1059.006
+- attack.t1620
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|re: /python[\d.]*$
+  selection_child:
+    Image|re: /python[\d.]*$
+    CommandLine|re: python[\d.]*["\x27]?\s+(-[A-Za-z]+\s+)*-$
+  condition: all of selection_*
+falsepositives:
+- Test runners, notebook tools and deployment tools written in Python that pass short programs to another interpreter
+level: medium

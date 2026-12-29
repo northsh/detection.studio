@@ -1,0 +1,28 @@
+title: Store of Windows Hello Keys Copied From Command Line
+id: c7dd14a9-04ce-4ee7-8c79-eb7926f06476
+status: experimental
+description: Detects a program for copying or packing given the folder in which Windows Hello keeps its keys. Together with
+  other files of the system an intruder can try out the PIN elsewhere and then sign in as the user, also at Entra ID.
+references:
+- https://trustedsec.com/blog/hello-and-goodbye-extracting-whfb-keys-and-pins
+- https://attack.mitre.org/techniques/T1555/
+- https://attack.mitre.org/techniques/T1552/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.t1555
+- attack.t1552.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_path:
+    CommandLine|re: (?i)\\Microsoft\\Ngc\b
+  selection_copy:
+    CommandLine|re: (?i)\b(?:robocopy|xcopy|copy|copy-item|cpi|esentutl|tar|7z[ar]?|rar|makecab|compress-archive|rclone|diskshadow|vssadmin|mklink)(?:\.exe)?\b
+  condition: all of selection_*
+falsepositives:
+- Forensic collection
+- Repair of a broken PIN when the folder is first copied away
+level: high

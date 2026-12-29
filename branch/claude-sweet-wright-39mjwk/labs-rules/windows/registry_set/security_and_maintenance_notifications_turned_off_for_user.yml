@@ -6,7 +6,7 @@ references:
 - https://research.checkpoint.com/2023/dotrunpex-demystifying-new-virtualized-net-injector-used-in-the-wild/
 - https://attack.mitre.org/techniques/T1685/
 - https://attack.mitre.org/techniques/T1112/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

@@ -7,7 +7,7 @@ references:
 - https://www.welivesecurity.com/2017/10/30/windigo-ebury-update-2/
 - https://www.welivesecurity.com/2014/02/21/an-in-depth-analysis-of-linuxebury/
 - https://attack.mitre.org/techniques/T1574/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

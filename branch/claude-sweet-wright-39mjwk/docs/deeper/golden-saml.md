@@ -174,8 +174,8 @@ Test the federation rule in a spare tenant. Changing a live domain locks its use
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [ADFS token signing and encryption certificates theft - Remote](https://detection.studio/labs/replay?test=T1552.004-10) | 5, up to high |
-| [CertUtil ExportPFX](https://detection.studio/labs/replay?test=T1552.004-11) | 9, up to critical |
+| [ADFS token signing and encryption certificates theft - Remote](https://detection.studio/labs/replay?test=T1552.004-10) | 4, up to medium |
+| [CertUtil ExportPFX](https://detection.studio/labs/replay?test=T1552.004-11) | 7, up to high |
 
 ## Sigma rules on GitHub
 
@@ -199,3 +199,5 @@ Test the federation rule in a spare tenant. Changing a live domain locks its use
 - [Microsoft: AD FS troubleshooting, events and logging](https://learn.microsoft.com/en-us/windows-server/identity/ad-fs/troubleshooting/ad-fs-tshoot-logging)
 - [ASD: Detecting and mitigating Active Directory compromises](https://www.cyber.gov.au/business-government/detecting-responding-to-threats/detecting-and-mitigating-active-directory-compromises)
 - [ATT&CK T1606.002: SAML Tokens](https://attack.mitre.org/techniques/T1606/002/)
+- [Mandiant: Recovering Active ADFS Signing Keys via Machine DPAPI](https://cloud.google.com/blog/topics/threat-intelligence/recovering-active-adfs-signing-keys-machine-dpapi/)
+- [Splunk: Golden SAML, SolarWinds Continued](https://www.splunk.com/en_us/blog/security/a-golden-saml-journey-solarwinds-continued.html)

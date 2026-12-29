@@ -1,0 +1,32 @@
+title: Hidden Share for Administrators Opened From Linux Host - Linux
+id: 1b168820-d5c6-42e9-94bd-4786eb14d4ca
+status: experimental
+description: Detects a Linux command that opens a hidden share for administrators of a Windows computer, such as
+  C$ or ADMIN$, or that signs in with a password hash. After taking a Linux server intruders use its SMB client
+  to get to the Windows machines.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/kerberos-tickets-on-linux-red-teams
+- https://raw.githubusercontent.com/GTFOBins/GTFOBins.github.io/master/_gtfobins/smbclient
+- https://www.microsoft.com/en-us/security/blog/2026/05/22/from-edge-appliance-to-enterprise-compromise-multi-stage-linux-intrusion-via-f5-and-confluence/
+- https://attack.mitre.org/techniques/T1021/002/
+- https://attack.mitre.org/techniques/T1550/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.lateral-movement
+- attack.t1021.002
+- attack.t1550.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_tool:
+    CommandLine|re: '(^|[\s;|&"''(/])(smbclient(-ng)?|smbget|rpcclient|winexe|pth-\w+|mount(\.cifs|\.smb3)?|net)\s'
+  target_share:
+    CommandLine|re: '(?i)(smb:)?[/\\]{2,4}[^/\\\s"'']+[/\\]{1,2}(admin|[c-z])\\?\$(["''/\\\s]|$)'
+  target_hash:
+    CommandLine|re: '\s--pw-nt-hash(\s|$)'
+  condition: selection_tool and 1 of target_*
+falsepositives:
+- Administrators and backup scripts that collect files from Windows servers
+level: medium

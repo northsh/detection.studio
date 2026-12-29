@@ -87,7 +87,7 @@
 - [Sysmon setup](https://detection.studio/docs/sources/windows-endpoint.md): Choose a Sysmon configuration, roll it out, find what it excludes and check that its events reach your SIEM beside or instead of an endpoint sensor.
 - [Other Windows channels](https://detection.studio/docs/sources/windows-channels.md): Exact triggers, settings and gaps for the System, PowerShell, Defender, Windows Firewall, BITS and LDAP client events that Sigma rules read.
 - [Linux and macOS logs](https://detection.studio/docs/sources/linux-macos.md): The syscalls, daemon messages and sensor hooks behind Linux and macOS events, and the activity that leaves no event at all.
-- [Server and network logs](https://detection.studio/docs/sources/servers.md): The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, vCenter events and Zeek DCE-RPC records.
+- [Server and network logs](https://detection.studio/docs/sources/servers.md): The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, Snowflake logins, vCenter events and Zeek DCE-RPC records.
 - [Okta](https://detection.studio/docs/sources/okta.md): Collect the Okta System Log without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your tenant.
 - [Microsoft Entra ID](https://detection.studio/docs/sources/entra-id.md): Route every Entra ID sign-in and audit log to your SIEM, map the Sentinel and Elastic field names for Sigma, and alert when someone weakens Conditional Access, PIM or consent settings.
 - [Microsoft 365](https://detection.studio/docs/sources/microsoft-365.md): The user and admin actions that Microsoft 365 writes to the unified audit log, the Exchange mailbox events inside it, and the settings and delays that leave gaps.
@@ -166,9 +166,10 @@
 ## Identity and SaaS
 
 - [IAM user backdoors](https://detection.studio/docs/deeper/iam-persistence.md): Catch access keys and console passwords created for someone else, and AdministratorAccess attached to an IAM user, with field references in Sigma.
-- [MFA push fatigue](https://detection.studio/docs/deeper/mfa-fatigue.md): Count Okta Verify pushes per user to catch push bombing, then follow it with the factor reset an attacker uses to keep the account.
+- [MFA push fatigue](https://detection.studio/docs/deeper/mfa-fatigue.md): Count Okta Verify pushes per user to catch push bombing, then follow a help desk factor reset to the admin role or identity provider that comes next.
 - [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting.md): Convert SigmaHQ's Okta rules for Splunk, Elastic and Loki, and run the identity hunts that find token theft and new admins.
 - [Illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent.md): Catch a user granting a phishing app mail and file access in Entra ID, from the Consent to application audit event.
+- [Stolen Snowflake credentials](https://detection.studio/docs/deeper/snowflake-logins.md): Catch a stolen password, token or private key signing in to Snowflake, by checking each service account's login against the network it belongs to.
 - [Device code phishing](https://detection.studio/docs/deeper/device-code-phishing.md): Catch Entra ID sign-ins that use the device code flow, the device registration that follows, and block the flow with Conditional Access.
 - [Malicious inbox rules](https://detection.studio/docs/deeper/inbox-rules.md): Catch Microsoft 365 inbox rules and mailbox forwarding that hide or copy mail after a business email compromise, from the unified audit log.
 - [Golden SAML](https://detection.studio/docs/deeper/golden-saml.md): Catch theft of the AD FS token-signing key and the trust changes and sign-ins that follow it.

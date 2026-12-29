@@ -1,0 +1,23 @@
+title: Packet Capture of Windows Attached to Network Cards
+id: 92af139d-4826-5e1f-8e14-091ae3a92bda
+status: experimental
+description: Detects the capture driver of Windows, NdisCap, being attached to network cards. That happens when somebody records traffic with netsh trace or a similar tool, for which no extra program is needed.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1040/T1040.md
+- https://attack.mitre.org/techniques/T1040/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.credential-access
+- attack.discovery
+- attack.t1040
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: \Services\NdisCap\Parameters\NdisAdapters\
+  condition: selection
+falsepositives:
+- Support staff who record a network problem
+level: medium

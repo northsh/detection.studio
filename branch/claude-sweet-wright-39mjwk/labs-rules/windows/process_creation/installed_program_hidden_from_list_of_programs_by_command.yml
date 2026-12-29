@@ -1,0 +1,30 @@
+title: Installed Program Hidden From List of Programs by Command
+id: 5d0e1fb4-07df-5ceb-ae97-5c5bf729986c
+status: experimental
+description: Detects reg.exe marking an installed program as part of the system, so that it no longer shows in the list of installed programs. Attackers hide remote access tools this way. Needs only process creation with command lines, not Sysmon.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1564/T1564.md
+- https://attack.mitre.org/techniques/T1564/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.stealth
+- attack.t1564
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_program:
+    Image|endswith: \reg.exe
+  selection_action:
+    CommandLine|contains: ' add '
+  selection_place:
+    CommandLine|contains|all:
+    - \CurrentVersion\Uninstall\
+    - SystemComponent
+  selection_on:
+    CommandLine|re: (?i)/d\s+"?(?:0x)?0*1"?(?:\s|$)
+  condition: all of selection_*
+falsepositives:
+- Companies that hide their management software from users
+level: medium

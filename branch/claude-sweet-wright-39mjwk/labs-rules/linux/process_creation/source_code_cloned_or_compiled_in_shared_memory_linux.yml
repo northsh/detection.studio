@@ -7,7 +7,7 @@ description: Detects Git, a compiler or Make working in the shared memory folder
 references:
 - https://www.elastic.co/security-labs/threat-command/linux-rootkits-2-caught-in-the-act
 - https://attack.mitre.org/techniques/T1027/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

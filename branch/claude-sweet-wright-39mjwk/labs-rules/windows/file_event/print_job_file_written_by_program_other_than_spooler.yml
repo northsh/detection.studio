@@ -5,7 +5,7 @@ description: 'Detects a program other than the print spooler writing a job file 
 references:
 - https://attack.mitre.org/techniques/T1068/
 - https://attack.mitre.org/techniques/T1547/012/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.privilege-escalation

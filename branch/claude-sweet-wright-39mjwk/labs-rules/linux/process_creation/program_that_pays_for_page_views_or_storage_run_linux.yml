@@ -7,7 +7,7 @@ references:
 - https://www.darktrace.com/blog/containerised-clicks-malicious-use-of-9hits-on-vulnerable-docker-hosts
 - https://www.sysdig.com/blog/cloud-threats-deploying-crypto-cdn
 - https://attack.mitre.org/techniques/T1496/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.impact

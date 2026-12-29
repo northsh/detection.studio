@@ -1,0 +1,29 @@
+title: Extension Entered in Registry for Chromium Browser by PowerShell Script
+id: e1535424-fe7c-5978-a734-ccf95f28a5a5
+status: experimental
+description: 'Detects a PowerShell script that enters an extension in the registry, from where Chrome, Edge or Brave install it at the next start. Works without Sysmon: other rules look for this in its registry events.'
+references:
+- https://attack.mitre.org/techniques/T1176/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1176.001
+- attack.t1133
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_key:
+    ScriptBlockText|re: (?i)\\(?:Google\\Chrome|Microsoft\\Edge|BraveSoftware\\Brave(?:-Browser)?)\\(?:Extensions\\|ExtensionInstallForcelist)
+  selection_source:
+    ScriptBlockText|contains:
+    - update_url
+    - ExtensionInstallForcelist
+  selection_write:
+    ScriptBlockText|re: (?i)(?:\b(?:Set|New)-Item(?:Property)?\b|\b[sn]p\s|SetValue\(|\breg(?:\.exe)?["']?\s+add\b)
+  condition: all of selection_*
+falsepositives:
+- Administrators who roll out an extension by script
+level: medium

@@ -1,0 +1,50 @@
+title: Settings of SSH Server Changed by Shell or Script - Linux
+id: 4025281a-1d6c-5df0-9ed6-0a235edc03c0
+status: experimental
+description: Detects a file below /etc/ssh being changed by a shell or simple command, also when the file existed before. One line lets the attacker's keys in or allows root to sign in with a password.
+references:
+- https://attack.mitre.org/techniques/T1098/004/
+- https://attack.mitre.org/techniques/T1556/
+- https://man7.org/linux/man-pages/man8/auditctl.8.html
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.credential-access
+- attack.t1098.004
+- attack.t1556
+logsource:
+  product: linux
+  service: auditd
+  definition: Needs audit rules with the key named below, for example -w /etc/ssh -p wa -k sshd
+detection:
+  selection:
+    type: SYSCALL
+    success: 'yes'
+    key: sshd
+    exe|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /sed
+    - /cp
+    - /mv
+    - /dd
+    - /truncate
+    - /touch
+    - /install
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+  condition: selection
+falsepositives:
+- Hardening scripts and configuration management
+level: medium

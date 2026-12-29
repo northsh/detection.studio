@@ -6,7 +6,7 @@ description: Detects the lock tool starting a program from a temporary folder, o
 references:
 - https://research.checkpoint.com/2022/apt35-exploits-log4j-vulnerability-to-distribute-new-modular-powershell-toolkit/
 - https://attack.mitre.org/techniques/T1053/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

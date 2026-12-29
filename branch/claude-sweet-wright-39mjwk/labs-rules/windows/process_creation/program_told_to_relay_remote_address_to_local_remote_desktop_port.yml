@@ -6,7 +6,7 @@ references:
 - https://asec.ahnlab.com/en/94552/
 - https://attack.mitre.org/techniques/T1090/
 - https://attack.mitre.org/techniques/T1572/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.command-and-control

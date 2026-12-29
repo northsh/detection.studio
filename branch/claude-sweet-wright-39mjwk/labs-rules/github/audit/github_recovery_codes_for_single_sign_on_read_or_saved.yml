@@ -1,0 +1,27 @@
+title: GitHub Recovery Codes for Single Sign-On Read or Saved
+id: 51e8380d-0f53-489e-8467-44a5d99a828d
+status: experimental
+description: Detects an owner viewing, printing, downloading or newly creating the recovery codes with which an organization or enterprise can be entered without its single sign-on. With these codes an intruder gets back in after passwords and sessions are reset.
+references:
+- https://www.elastic.co/guide/en/security/8.19/github-sso-recovery-codes-activity.html
+- https://raw.githubusercontent.com/github/docs/main/src/audit-logs/data/ghec/organization.json
+- https://raw.githubusercontent.com/github/docs/main/src/audit-logs/data/ghec/enterprise.json
+- https://attack.mitre.org/techniques/T1556/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.credential-access
+- attack.t1556
+- attack.t1552
+logsource:
+  product: github
+  service: audit
+  definition: 'Requirements: The audit log streaming feature must be enabled to be able to receive such logs. You can enable following the documentation here: https://docs.github.com/en/enterprise-cloud@latest/admin/monitoring-activity-in-your-enterprise/reviewing-audit-logs-for-your-enterprise/streaming-the-audit-log-for-your-enterprise#setting-up-audit-log-streaming'
+detection:
+  selection:
+    action|re: ^(org|business)\.recovery_codes_(viewed|printed|downloaded|generated)$
+  condition: selection
+falsepositives:
+- Owners who store the codes when single sign-on is set up
+level: medium

@@ -10,7 +10,7 @@ references:
 - https://www.okta.com/blog/threat-intelligence/the-s1ngularity-attack--when-attackers-prompt-your-ai-agents-to/
 - https://snyk.io/blog/weaponizing-ai-coding-agents-for-malware-in-the-nx-malicious-package
 - https://attack.mitre.org/techniques/T1059/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.execution

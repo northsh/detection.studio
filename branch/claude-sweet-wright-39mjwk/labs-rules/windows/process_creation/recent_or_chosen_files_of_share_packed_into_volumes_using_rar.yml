@@ -7,7 +7,7 @@ references:
 - https://arcticwolf.com/resources/blog/smash-and-grab-aggressive-akira-campaign-targets-sonicwall-vpns/
 - https://www.huntress.com/blog/exposing-data-exfiltration-lolbin-ttp-binaries
 - https://attack.mitre.org/techniques/T1560/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.collection

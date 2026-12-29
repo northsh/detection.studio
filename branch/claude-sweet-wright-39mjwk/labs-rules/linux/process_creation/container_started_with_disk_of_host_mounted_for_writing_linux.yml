@@ -8,7 +8,7 @@ references:
 - https://github.com/GTFOBins/GTFOBins.github.io
 - https://securitylabs.datadoghq.com/articles/attackers-deploying-new-tactics-in-campaign-targeting-exposed-docker-apis/
 - https://attack.mitre.org/techniques/T1611/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.privilege-escalation

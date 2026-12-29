@@ -155,9 +155,9 @@ Invoke-AtomicTest T1548.002 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Bypass UAC using Fodhelper](https://detection.studio/labs/replay?test=T1548.002-3), 0:09 video | 4, up to high |
-| [Bypass UAC using Event Viewer (cmd)](https://detection.studio/labs/replay?test=T1548.002-1), 0:47 video | None |
-| [Bypass UAC using Fodhelper - PowerShell](https://detection.studio/labs/replay?test=T1548.002-4) | 3, up to high |
+| [Bypass UAC using Fodhelper](https://detection.studio/labs/replay?test=T1548.002-3), 0:09 video | 5, up to high |
+| [Bypass UAC using Event Viewer (cmd)](https://detection.studio/labs/replay?test=T1548.002-1), 0:47 video | 1, up to high |
+| [Bypass UAC using Fodhelper - PowerShell](https://detection.studio/labs/replay?test=T1548.002-4) | 4, up to high |
 
 ## Sigma rules on GitHub
 

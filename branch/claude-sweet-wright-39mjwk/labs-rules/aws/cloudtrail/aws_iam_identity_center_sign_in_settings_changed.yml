@@ -5,7 +5,7 @@ description: Detects a change to the sign-in settings of IAM Identity Center, wh
 references:
 - https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/
 - https://attack.mitre.org/techniques/T1556/006/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.credential-access

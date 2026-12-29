@@ -1,0 +1,27 @@
+title: Old Script Control Used by PowerShell Script
+id: 5f155aef-53fc-4fe4-bcfb-3a4763926ac7
+status: experimental
+description: Detects a script that creates the script control of Windows, which runs VBScript or JScript from a
+  piece of text. Intruders use it to run the answer of their server in memory without starting a script host.
+references:
+- https://blog.talosintelligence.com/gamaredon-apt-targets-ukrainian-agencies/
+- https://learn.microsoft.com/en-us/archive/msdn-magazine/2000/june/visual-programmer-add-scripting-to-your-apps-with-microsoft-scriptcontrol
+- https://attack.mitre.org/techniques/T1059/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.execution
+- attack.t1059.005
+- attack.t1559.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains:
+    - MSScriptControl.ScriptControl
+    - ScriptControl.ScriptControl
+  condition: selection
+falsepositives:
+- Very old in-house scripts that evaluate formulas
+level: high

@@ -8,7 +8,7 @@ references:
 - https://securelist.com/octlurk-silklurk-backdoors-central-asia/120840/
 - https://securelist.com/eagerbee-phantomnet-2026-backdoors-hellonet/122145/
 - https://attack.mitre.org/techniques/T1543/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

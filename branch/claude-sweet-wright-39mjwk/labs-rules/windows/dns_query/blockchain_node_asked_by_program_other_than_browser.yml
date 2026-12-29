@@ -1,0 +1,68 @@
+title: Blockchain Node Asked by Program Other Than Browser
+id: 50cfac7f-266c-4f7c-a7db-91ac1fcbc62e
+status: experimental
+description: Detects a program in a user or data folder, a script host or a Windows program that looks up a public node of Ethereum, BNB Chain or Polygon. Malware reads the address of its server or its orders from a smart contract there, which nobody can take down.
+references:
+- https://unit42.paloaltonetworks.com/aeternum-blockchain-c2-analysis/
+- https://attack.mitre.org/techniques/T1102/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.t1102.001
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  selection_domain:
+    - QueryName|contains:
+      - bsc-dataseed
+      - data-seed-prebsc
+      - bsc-testnet
+      - bsc-mainnet
+      - polygon-rpc
+      - polygon-mainnet
+      - polygon-mumbai
+      - polygon-amoy
+      - polygon.rpc
+      - eth-mainnet
+      - eth-sepolia
+    - QueryName|endswith:
+      - .publicnode.com
+      - .llamarpc.com
+      - .drpc.org
+      - rpc.ankr.com
+      - .noderpc.xyz
+      - .omniatech.io
+      - gateway.tenderly.co
+      - cloudflare-eth.com
+      - 1rpc.io
+  selection_host:
+    Image|startswith: C:\Windows\
+  selection_folder:
+    Image|contains:
+    - ':\Users\Public\'
+    - ':\Perflogs\'
+    - ':\ProgramData\'
+    - ':\Windows\Temp\'
+    - \AppData\Local\Temp\
+    - \AppData\LocalLow\
+    - \AppData\Roaming\
+    - \Desktop\
+    - \Downloads\
+    - \Documents\
+  filter_main_browser:   # browsers and wallets in web pages ask the same nodes
+    Image|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \brave.exe
+    - \opera.exe
+    - \vivaldi.exe
+    - \firefox.exe
+    - \chromium.exe
+    - \msedgewebview2.exe
+  condition: selection_domain and (selection_host or selection_folder) and not 1 of filter_main_*
+falsepositives:
+- Wallets and trading programs in a user folder
+- Developers of smart contracts
+level: medium

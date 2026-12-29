@@ -1,0 +1,30 @@
+title: Hidden File Placed Among System Libraries or Programs - Linux
+id: 1942af58-d0b7-538f-9b67-26a2661d400d
+status: experimental
+description: Detects a shell, copy or download tool making a hidden file or a file in a hidden folder below /usr or /boot. These folders belong to the package manager, and hidden files are rare there. Needs a log of new files, such as Sysmon for Linux.
+references:
+- https://attack.mitre.org/techniques/T1564/001/
+- https://github.com/microsoft/SysmonForLinux
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.stealth
+- attack.t1564.001
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|re: ^/(?:usr|lib|lib64|boot|bin|sbin)/(?:[^/]+/)*\.[^/]+(?:/[^/]+)*$
+  selection_writer:
+    Image|re: /(?:sh|bash|dash|zsh|busybox|tee|curl|wget|cp|perl|php|python[0-9.]*)$
+  filter_main_known:
+    TargetFilename|contains:
+    - /node_modules/
+    - /.build-id/
+    - /.git
+    - /usr/src/
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Programs installed by a script instead of a package
+level: high

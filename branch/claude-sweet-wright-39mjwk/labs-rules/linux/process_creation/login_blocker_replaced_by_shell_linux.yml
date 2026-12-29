@@ -7,7 +7,7 @@ description: Detects a shell being copied, moved or linked over nologin or false
 references:
 - https://securitylabs.datadoghq.com/articles/analysis-of-teamtnt-doppelganger/
 - https://attack.mitre.org/techniques/T1098/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

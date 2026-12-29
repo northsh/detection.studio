@@ -5,7 +5,7 @@ description: Detects the libraries of the Windows Update services being deleted 
 references:
 - https://www.fortinet.com/blog/threat-research/mostererat-deployed-anydesk-tightvnc-for-covert-full-access
 - https://attack.mitre.org/techniques/T1685/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

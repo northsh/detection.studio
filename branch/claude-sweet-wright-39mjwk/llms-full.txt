@@ -218,7 +218,11 @@ A rule that finds something new can show no match in the recordings, which hold 
 
 ## Sample data and evaluation
 
-Load events into the sample data panel to see which ones a rule matches. It takes JSON, NDJSON, JSONL and CSV. The format is detected from the content. Files with a UTF-16 byte order mark, which Windows PowerShell 5 writes with `Out-File`, are decoded correctly. EVTX files are refused with a message: convert them to JSON first with a tool such as EvtxECmd.
+Load events into the sample data panel to see which ones a rule matches. It takes EVTX, JSON, NDJSON, JSONL and CSV, and detects the format from the content. Files with a UTF-16 byte order mark, which Windows PowerShell 5 writes with `Out-File`, are decoded correctly.
+
+Fields under `Event.System` and `Event.EventData` in a Windows event log move to the top level, where Sigma rules read them. JSON written by `evtx_dump` is flattened the same way. A `4688` event keeps `NewProcessName`, so a rule that reads `Image` needs a [pipeline](https://detection.studio/docs/pipelines) that maps the two.
+
+Without a file of your own, pick a recording from [Labs](https://detection.studio/labs). The empty panel runs the rule on the recorded events of its log source and lists the attacks it matches first, then the other recordings in that log.
 
 Evaluation runs in the browser on [RSigma](https://detection.studio/docs/rsigma), compiled to WebAssembly, and shows records, matches and the match rate. A regex box filters the raw lines. Check two limits before you trust a result.
 
@@ -960,7 +964,7 @@ Invoke-AtomicTest T1027 -TestGuids $guid -InputArgs $url
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [PowerShell Command Execution](https://detection.studio/labs/replay?test=T1059.001-17) | 5, up to high |
-| [ATHPowerShellCommandLineParameter -EncodedCommand parameter variations](https://detection.studio/labs/replay?test=T1059.001-15) | 22, up to high |
+| [ATHPowerShellCommandLineParameter -EncodedCommand parameter variations](https://detection.studio/labs/replay?test=T1059.001-15) | 7, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -989,6 +993,7 @@ Invoke-AtomicTest T1027 -TestGuids $guid -InputArgs $url
 - [PowerShell: about_Logging_Windows](https://github.com/MicrosoftDocs/PowerShell-Docs/blob/main/reference/7.5/Microsoft.PowerShell.Core/About/about_Logging_Windows.md)
 - [ATT&CK T1027: Obfuscated Files or Information](https://attack.mitre.org/techniques/T1027/)
 - [ATT&CK T1059.001: PowerShell](https://attack.mitre.org/techniques/T1059/001/)
+- [Unit 42: Pulling Back the Curtains on EncodedCommand PowerShell Attacks](https://unit42.paloaltonetworks.com/unit42-pulling-back-the-curtains-on-encodedcommand-powershell-attacks/)
 
 
 # Command-line matching
@@ -11224,7 +11229,7 @@ Rules that read it: [ClickFix and fake CAPTCHAs](https://detection.studio/docs/d
 
 # Server and network logs
 
-> The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, vCenter events and Zeek DCE-RPC records.
+> The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, Snowflake logins, vCenter events and Zeek DCE-RPC records.
 
 Source: https://detection.studio/docs/sources/servers
 
@@ -11278,6 +11283,19 @@ A failed query is logged with its SQL text. `log_min_error_statement` defaults t
 
 Rules that read it: [Hallucination tells](https://detection.studio/docs/deeper/hallucinations).
 
+## Snowflake login history
+
+| Property | Detail |
+| --- | --- |
+| Written when | A user, integration or service account tries to authenticate to the Snowflake account, whether or not it succeeds |
+| Written on | The `LOGIN_HISTORY` view in `SNOWFLAKE.ACCOUNT_USAGE`, which keeps a year |
+| Setting | On by default. The reader needs the `SNOWFLAKE.SECURITY_VIEWER` role, and each poll uses warehouse credits |
+| Volume | Low. One row per login, up to 2 hours late |
+
+`SECOND_AUTHENTICATION_FACTOR` is null for single sign-on, tokens and key pairs as well as for a bare password, so a rule on that column alone matches your integrations too, and `USER_NAME` is null when Snowflake can't match a failed attempt to a user.
+
+Rules that read it: [Stolen Snowflake credentials](https://detection.studio/docs/deeper/snowflake-logins).
+
 ## ESXi shell log
 
 | Property | Detail |
@@ -11330,6 +11348,7 @@ Rules that read it: [Service creation over ntsvcs](https://detection.studio/docs
 - [nginx: ngx_http_log_module](https://nginx.org/en/docs/http/ngx_http_log_module.html)
 - [Apache: mod_log_config](https://httpd.apache.org/docs/2.4/mod/mod_log_config.html)
 - [PostgreSQL: Error reporting and logging](https://www.postgresql.org/docs/current/runtime-config-logging.html)
+- [Snowflake: LOGIN_HISTORY view](https://docs.snowflake.com/en/sql-reference/account-usage/login_history)
 - [Google Threat Intelligence Group: Defending vSphere from UNC3944](https://cloud.google.com/blog/topics/threat-intelligence/defending-vsphere-from-unc3944)
 - [VMware: vSphere 8 security configuration guide](https://github.com/vmware/vcf-security-and-compliance-guidelines/tree/main/security-configuration-hardening-guide/vsphere/8.0)
 - [Zeek: DCE-RPC script source](https://github.com/zeek/zeek/blob/master/scripts/base/protocols/dce-rpc/main.zeek)
@@ -13016,6 +13035,7 @@ Invoke-AtomicTest T1204.002 -TestGuids $guid -Cleanup
 - [ATT&CK T1566.001: Spearphishing Attachment](https://attack.mitre.org/techniques/T1566/001/)
 - [Proofpoint: How threat actors are adapting to a post-macro world](https://www.proofpoint.com/us/blog/threat-insight/how-threat-actors-are-adapting-post-macro-world)
 - [SigmaHQ: Network Connection Initiated By Eqnedt32.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_eqnedt.yml)
+- [CrowdStrike: OneNote to Rule them All, eCrime Adversaries Adopt OneNote for Distribution](https://www.crowdstrike.com/en-us/blog/qakbot-ecrime-campaign-leverages-microsoft-onenote-for-distribution/)
 
 
 # ISO and LNK delivery
@@ -13202,6 +13222,8 @@ Images rarely arrive as plain attachments, so hunt for browser processes writing
 
 Shortcut metadata can tie campaigns together, so keep those fields and pivot on them if your mail gateway or sandbox parses them. Mandiant found that APT29's 2022 LNK files shared an icon location, machine ID and MAC address with some from its 2021 campaigns. Mandiant also notes that Explorer hides the `.lnk` extension even with "show file extensions" turned on, so a shortcut with a PDF icon fools users who check extensions.
 
+Collect `Microsoft-Windows-VHDMP-Operational` from workstations to get the time of the mount. The DFIR Report used event 12 in that channel to confirm that a user had mounted the IcedID image behind a [Quantum ransomware case](https://thedfirreport.com/2022/04/25/quantum-ransomware/).
+
 ## Testing with Atomic Red Team
 
 The [atomic test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) mounts an ISO and opens the shortcut inside, which runs `cmd.exe /c start rundll32 AllTheThingsx64.dll,#2` from the mounted drive. The mounted-drive rule should alert.
@@ -13244,6 +13266,8 @@ The image-open rule stays quiet, because the test mounts the image from PowerShe
 - [Mandiant: Tracking APT29 phishing campaigns](https://cloud.google.com/blog/topics/threat-intelligence/tracking-apt29-phishing-campaigns/)
 - [Microsoft: Breaking down NOBELIUM's latest early-stage toolset](https://www.microsoft.com/en-us/security/blog/2021/05/28/breaking-down-nobeliums-latest-early-stage-toolset/)
 - [Microsoft: Raspberry Robin worm and pre-ransomware activity](https://www.microsoft.com/en-us/security/blog/2022/10/27/raspberry-robin-worm-part-of-larger-ecosystem-facilitating-pre-ransomware-activity/)
+- [The DFIR Report: Quantum Ransomware](https://thedfirreport.com/2022/04/25/quantum-ransomware/)
+- [Red Canary: Mark-of-the-Web Bypass](https://redcanary.com/threat-detection-report/techniques/mark-of-the-web-bypass/)
 
 
 # ClickFix and fake CAPTCHAs
@@ -13973,6 +13997,7 @@ cmd.exe /c 'c^ertu^til -?'
 - [Red Canary: Obfuscated Files or Information](https://redcanary.com/threat-detection-report/techniques/obfuscated-files-information/)
 - [DEVCORE: WorstFit, hidden transformers in Windows ANSI](https://devco.re/blog/2025/01/09/worstfit-unveiling-hidden-transformers-in-windows-ansi/)
 - [ATT&CK T1027.010: Command Obfuscation](https://attack.mitre.org/techniques/T1027/010/)
+- [Google Cloud: Obfuscated Command Line Detection Using Machine Learning](https://cloud.google.com/blog/topics/threat-intelligence/obfuscated-command-line-detection-using-machine-learning)
 
 
 # Renamed binaries
@@ -14438,8 +14463,8 @@ Invoke-AtomicTest T1036.005 -TestGuids $guid -Cleanup
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Masquerade as a built-in system executable](https://detection.studio/labs/replay?test=T1036.005-2) | 13, up to high |
-| [Masquerading cmd.exe as VEDetector.exe](https://detection.studio/labs/replay?test=T1036.005-3) | 8, up to high |
-| [Execute a process from a directory masquerading as the current parent directory](https://detection.studio/labs/replay?test=T1036.005-1) | 2, up to high |
+| [Masquerading cmd.exe as VEDetector.exe](https://detection.studio/labs/replay?test=T1036.005-3) | 9, up to high |
+| [Execute a process from a directory masquerading as the current parent directory](https://detection.studio/labs/replay?test=T1036.005-1) | 3, up to high |
 
 ## Sigma rules on GitHub
 
@@ -14684,6 +14709,7 @@ The rule should alert on `/usr/bin/whoami` under a parent whose command line con
 - [ATT&CK T1059.004: Unix Shell](https://attack.mitre.org/techniques/T1059/004/)
 - [Microsoft: Web shell attacks continue to rise](https://www.microsoft.com/en-us/security/blog/2021/02/11/web-shell-attacks-continue-to-rise/)
 - [NSA and ASD: Mitigating web shells](https://github.com/nsacyber/Mitigating-Web-Shells)
+- [Elastic Security Labs: Living off the coding agent, two tales of tunnels and LaunchAgents](https://www.elastic.co/security-labs/coding-agent-launchagent-tunnel-detection)
 
 
 # DLL sideloading
@@ -14850,7 +14876,7 @@ The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the c
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [DLL Side-Loading using the Notepad++ GUP.exe binary](https://detection.studio/labs/replay?test=T1574.001-4) | 5, up to high |
-| [DLL Search Order Hijacking - amsi.dll](https://detection.studio/labs/replay?test=T1574.001-1) | 11, up to high |
+| [DLL Search Order Hijacking - amsi.dll](https://detection.studio/labs/replay?test=T1574.001-1) | 12, up to high |
 | [DLL Search Order Hijacking,DLL Sideloading Of KeyScramblerIE.DLL Via KeyScrambler.EXE](https://detection.studio/labs/replay?test=T1574.001-6) | 8, up to high |
 
 ## Sigma rules on GitHub
@@ -14873,6 +14899,7 @@ The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the c
 - [Microsoft: Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon)
 - [Microsoft: DeviceFileCertificateInfo table](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicefilecertificateinfo-table)
 - [ATT&CK T1574.001: DLL](https://attack.mitre.org/techniques/T1574/001/)
+- [Elastic Security Labs: Hunting for Suspicious Windows Libraries for Execution and Defense Evasion](https://www.elastic.co/security-labs/blog/Hunting-for-Suspicious-Windows-Libraries-for-Execution-and-Evasion)
 
 
 # Run keys
@@ -15053,7 +15080,7 @@ Invoke-AtomicTest T1547.001 -TestGuids $guid -Cleanup
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Reg Key Run](https://detection.studio/labs/replay?test=T1547.001-1) | 7, up to medium |
-| [Reg Key RunOnce](https://detection.studio/labs/replay?test=T1547.001-2) | 7, up to medium |
+| [Reg Key RunOnce](https://detection.studio/labs/replay?test=T1547.001-2) | 8, up to medium |
 | [PowerShell Registry RunOnce](https://detection.studio/labs/replay?test=T1547.001-3) | 7, up to high |
 
 ## Sigma rules on GitHub
@@ -16203,6 +16230,8 @@ Don't key your rule on the output file name. A modified wmiexec can write its ou
 
 The attack surface reduction (ASR) rule "Block process creations originating from PSExec and WMI commands" stops these launches. Microsoft advised turning it on after Prestige. Each launch it blocks writes Defender event 1121. SigmaHQ's rule in the table below alerts when its process is `WmiPrvSE.exe`. Hosts without process telemetry still show the call on the wire. Zeek's DCE-RPC log records `IWbemServices` and `ExecMethod`, which SigmaHQ's network rule matches.
 
+Sweep `C:\Windows` for leftover `__<timestamp>` files on hosts that had no process logging. Stock wmiexec deletes its output file after each command, so one that remains means the operator pressed Ctrl+C or the run failed, as [CrowdStrike](https://www.crowdstrike.com/en-us/blog/how-to-detect-and-prevent-impackets-wmiexec/) explains. The name gives you the time of execution.
+
 ## Testing the rule
 
 You can test the target half of the rule on one host. It needs no second machine and no remote credentials. A local call through WMI makes `WmiPrvSE.exe` start `cmd.exe`, the same parent and child a remote call leaves on its target. The rule should alert on the command below.
@@ -16243,6 +16272,7 @@ Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments $command
 - [ATT&CK T1047: Windows Management Instrumentation](https://attack.mitre.org/techniques/T1047/)
 - [Microsoft: New Prestige ransomware impacts organizations in Ukraine and Poland](https://www.microsoft.com/en-us/security/blog/2022/10/14/new-prestige-ransomware-impacts-organizations-in-ukraine-and-poland/)
 - [Mandiant: UNC3524, Eye Spy on Your Email](https://cloud.google.com/blog/topics/threat-intelligence/unc3524-eye-spy-email)
+- [CrowdStrike: How to detect and prevent Impacket's wmiexec](https://www.crowdstrike.com/en-us/blog/how-to-detect-and-prevent-impackets-wmiexec/)
 
 
 # Pass the hash
@@ -16402,7 +16432,7 @@ runas /netonly /user:EXAMPLE\nobody cmd.exe
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Mimikatz Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-1) | 6, up to high |
-| [Invoke-WMIExec Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-3) | 9, up to high |
+| [Invoke-WMIExec Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-3) | 8, up to high |
 
 ## Sigma rules on GitHub
 
@@ -16605,7 +16635,7 @@ ssh.exe -N -R 13389:127.0.0.1:3389 nobody@192.0.2.10
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [run ngrok](https://detection.studio/labs/replay?test=T1572-4) | 8, up to high |
-| [RDP to Remote Host](https://detection.studio/labs/replay?test=T1021.001-1), 0:15 video | 7, up to medium |
+| [RDP to Remote Host](https://detection.studio/labs/replay?test=T1021.001-1), 0:15 video | 8, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -16983,9 +17013,9 @@ Invoke-AtomicTest T1548.002 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Bypass UAC using Fodhelper](https://detection.studio/labs/replay?test=T1548.002-3), 0:09 video | 4, up to high |
-| [Bypass UAC using Event Viewer (cmd)](https://detection.studio/labs/replay?test=T1548.002-1), 0:47 video | None |
-| [Bypass UAC using Fodhelper - PowerShell](https://detection.studio/labs/replay?test=T1548.002-4) | 3, up to high |
+| [Bypass UAC using Fodhelper](https://detection.studio/labs/replay?test=T1548.002-3), 0:09 video | 5, up to high |
+| [Bypass UAC using Event Viewer (cmd)](https://detection.studio/labs/replay?test=T1548.002-1), 0:47 video | 1, up to high |
+| [Bypass UAC using Fodhelper - PowerShell](https://detection.studio/labs/replay?test=T1548.002-4) | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -17190,7 +17220,7 @@ Invoke-AtomicTest T1546.008 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Attaches Command Prompt as a Debugger to a List of Target Processes](https://detection.studio/labs/replay?test=T1546.008-1) | 7, up to critical |
+| [Attaches Command Prompt as a Debugger to a List of Target Processes](https://detection.studio/labs/replay?test=T1546.008-1) | 8, up to critical |
 | [Replace binary of sticky keys](https://detection.studio/labs/replay?test=T1546.008-2) | 7, up to critical |
 | [Replace utilman.exe (Ease of Access Binary) with cmd.exe](https://detection.studio/labs/replay?test=T1546.008-6) | 7, up to critical |
 
@@ -17582,6 +17612,7 @@ To test the rule, fail twelve logons from one machine with account names that do
 - [Microsoft: Entra smart lockout](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/authentication/howto-password-smart-lockout.md)
 - [OpenSSH: PerSourcePenalties in sshd_config](https://github.com/openssh/openssh-portable/blob/master/sshd_config.5)
 - [OpenSSH: account names in audit records](https://github.com/openssh/openssh-portable/blob/master/audit.c)
+- [Proofpoint: TeamFiltration account takeover campaign (UNK_SneakyStrike)](https://www.proofpoint.com/us/blog/threat-insight/attackers-unleash-teamfiltration-account-takeover-campaign)
 
 
 # Kerberoasting
@@ -17728,7 +17759,7 @@ Invoke-AtomicTest T1558.003 -TestGuids 902f4ed2-1aba-4133-90f2-cff6d299d6da
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Rubeus kerberoast](https://detection.studio/labs/replay?test=T1558.003-2) | 3, up to medium |
-| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.003-7) | 9, up to high |
+| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.003-7) | 7, up to high |
 
 ## Sigma rules on GitHub
 
@@ -17908,7 +17939,7 @@ Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $false
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Rubeus asreproast](https://detection.studio/labs/replay?test=T1558.004-1) | 2, up to medium |
-| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.004-3) | 9, up to high |
+| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.004-3) | 7, up to high |
 
 ## Sigma rules on GitHub
 
@@ -18047,6 +18078,8 @@ Your allow list trusts the sync account. The server it runs on is a domain contr
 
 A network sensor still sees DCSync after someone removes the SACL that the 4662 rule depends on. DCSync calls `IDL_DRSGetNCChanges` on the MS-DRSR interface `e3514235-4b06-11d1-ab04-00c04fc2dcd2`. The [MSRPC-to-ATT&CK notes](https://github.com/jsecurity101/MSRPC-to-ATTACK/blob/main/documents/MS-DRSR.md) on that interface treat domain controller to domain controller as the normal path for it. If Zeek watches your domain controller segment, a `DRSGetNCChanges` operation in `dce_rpc.log` from any address outside your domain controller subnets is the same finding, with the source IP included.
 
+Suricata needs two rules for the same traffic, because the DRSUAPI bind and the `DsGetNCChanges` request travel in separate packets of one TCP stream. NVISO's [DCSync rules](https://blog.nviso.eu/2021/11/15/detecting-dcsync-and-dcshadow-network-traffic/) set a flowbit on the bind with `noalert`, then alert on the request when the flowbit is set.
+
 ## Prevention and testing
 
 DCSync needs replication rights on the domain root. The prevention is a short list of who holds them. This lists every holder. Remove any that isn't a domain controller group, a built-in administrators group or your sync account.
@@ -18090,6 +18123,7 @@ Invoke-AtomicTest T1003.006 -TestGuids 129efd28-8497-4c87-a1b0-73b9a870ca3e
 - [Microsoft: Storm-0501's evolving techniques lead to cloud-based ransomware](https://www.microsoft.com/en-us/security/blog/2025/08/27/storm-0501s-evolving-techniques-lead-to-cloud-based-ransomware/)
 - [jsecurity101: MS-DRSR in MSRPC-to-ATT&CK](https://github.com/jsecurity101/MSRPC-to-ATTACK/blob/main/documents/MS-DRSR.md)
 - [ATT&CK T1003.006: DCSync](https://attack.mitre.org/techniques/T1003/006/)
+- [NVISO: Detecting DCSync and DCShadow Network Traffic](https://blog.nviso.eu/2021/11/15/detecting-dcsync-and-dcshadow-network-traffic/)
 
 
 # Registry hive dumps
@@ -19087,6 +19121,8 @@ level: high
 
 A hit in the web log tells you someone tried, and you need other logs to see whether it worked. The process side shows that only if the app shelled out, and the cloud side shows it once the keys are used elsewhere. The encodings come from Elastic's [web server SSRF rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml), which lists more, including octal and IPv4-mapped IPv6.
 
+Don't limit the web log rule to status 200. Mandiant reproduced the Adminer SSRF (CVE-2021-21311) that UNC2903 used, and the [access log](https://cloud.google.com/blog/topics/threat-intelligence/cloud-metadata-abuse-unc2903) recorded a 302 redirect or a 403 although the attack had worked.
+
 IMDSv2 blocks the classic SSRF, because the token needs a `PUT` and IMDSv2 rejects token requests carrying `X-Forwarded-For`, as [Hacking the Cloud](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md) explains. Its default hop limit of 1 also keeps containers on bridge networking away from the service, though Amazon Linux 2023 images raise the limit to 2. It does nothing against an attacker who already runs code on the instance, so keep the process rule above.
 
 An attacker often spends stolen instance credentials on something that lasts longer than the session token.
@@ -19137,6 +19173,8 @@ Both public rules for this technique read CloudTrail.
 - [Datadog Security Labs: From detection to enforcement, migrating from IMDSv1 to IMDSv2](https://securitylabs.datadoghq.com/articles/from_detection_to_enforcement_migrating_from_imdsv1_to_imdsv2/)
 - [Hacking the Cloud: Bypass credential exfiltration detection](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/avoiding-detection/steal-keys-undetected.md)
 - [Hacking the Cloud: Introduction to the instance metadata service](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md)
+- [Mandiant: Old Services, New Tricks, Cloud Metadata Abuse by UNC2903](https://cloud.google.com/blog/topics/threat-intelligence/cloud-metadata-abuse-unc2903)
+- [Wiz: IMDS Abused, Hunting Rare Behaviors to Uncover Exploits](https://www.wiz.io/blog/imds-anomaly-hunting-zero-day)
 
 
 # LDAP reconnaissance
@@ -19527,6 +19565,7 @@ The fixed rule should alert on `certtest`. Revoke the certificate afterwards.
 - [Microsoft: KB5005413, mitigating NTLM relay attacks on AD CS](https://support.microsoft.com/help/5005413)
 - [Microsoft: KB5014754, certificate-based authentication changes on domain controllers](https://support.microsoft.com/help/5014754)
 - [ATT&CK T1649: Steal or Forge Authentication Certificates](https://attack.mitre.org/techniques/T1649/)
+- [Black Hills Information Security: Detecting ADCS Privilege Escalation](https://www.blackhillsinfosec.com/detecting-adcs-privilege-escalation/)
 
 
 # Shadow credentials
@@ -20333,7 +20372,7 @@ The same `rm` tests the macOS rule. Test event 1102 only on a disposable machine
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Delete System Logs Using Clear-EventLog](https://detection.studio/labs/replay?test=T1685.005-2) | 1, up to medium |
-| [Kill Event Log Service Threads](https://detection.studio/labs/replay?test=T1685.001-3) | 9, up to high |
+| [Kill Event Log Service Threads](https://detection.studio/labs/replay?test=T1685.001-3) | 5, up to medium |
 | [Disable auditd using auditctl](https://detection.studio/labs/replay?test=T1685.004-2) | 1, up to high |
 
 ## Sigma rules on GitHub
@@ -22139,7 +22178,7 @@ Invoke-AtomicTest T1490 -TestGuids $vssadmin, $wmi
 | --- | --- |
 | [Windows - Delete Volume Shadow Copies via WMI with PowerShell](https://detection.studio/labs/replay?test=T1490-5) | 5, up to high |
 | [Windows - wbadmin Delete Windows Backup Catalog](https://detection.studio/labs/replay?test=T1490-3) | 5, up to high |
-| [Windows - Disable Windows Recovery Console Repair](https://detection.studio/labs/replay?test=T1490-4) | 5, up to high |
+| [Windows - Disable Windows Recovery Console Repair](https://detection.studio/labs/replay?test=T1490-4) | 6, up to high |
 
 ## Sigma rules on GitHub
 
@@ -22378,7 +22417,7 @@ The alert should name a public GitHub address. If your endpoints reach the inter
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Rundll32 execute JavaScript Remote Payload With GetObject](https://detection.studio/labs/replay?test=T1218.011-1) | 7, up to high |
+| [Rundll32 execute JavaScript Remote Payload With GetObject](https://detection.studio/labs/replay?test=T1218.011-1) | 8, up to high |
 
 ## Sigma rules on GitHub
 
@@ -22588,7 +22627,7 @@ Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 | --- | --- |
 | [DNS Long Domain Query](https://detection.studio/labs/replay?test=T1071.004-3) | 5, up to medium |
 | [DNS Large Query Volume](https://detection.studio/labs/replay?test=T1071.004-1) | 5, up to medium |
-| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 14, up to high |
+| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 12, up to high |
 
 ## Sigma rules on GitHub
 
@@ -22612,6 +22651,8 @@ Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
 - [ATT&CK T1071.004: DNS](https://attack.mitre.org/techniques/T1071/004/)
 - [ATT&CK T1048.003: Exfiltration Over Unencrypted Non-C2 Protocol](https://attack.mitre.org/techniques/T1048/003/)
+- [Unit 42: Understanding DNS Tunneling Traffic in the Wild](https://unit42.paloaltonetworks.com/dns-tunneling-in-the-wild/)
+- [Unit 42: Uncovering New Campaigns from Daily Tunneling Detection](https://unit42.paloaltonetworks.com/detecting-dns-tunneling-campaigns/)
 
 
 # Group by identity
@@ -22848,6 +22889,8 @@ Read the alert's access key prefix first. AWS documents `AKIA` as the prefix of 
 
 Attackers without agent tooling spread one key across addresses too. In Datadog's [attacker doth persist too much](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/) case, a leaked `AKIA` key in an organization management account was used from five distinct IP addresses within 150 minutes, and the attacker then built persistence in Identity Center and Lambda. A per-identity count of distinct `sourceIPAddress` values over that window groups those five addresses under one ARN, where a per-IP count splits them into five sources.
 
+Anonymous S3 reads carry no ARN to group on. Each session in Datadog's [ARTEX sightings](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/) opened with unauthenticated `GetObject` and `ListObjects` calls, which CloudTrail records with a `userIdentity.type` of `AWSAccount` and an `accountId` of `anonymous`. Group those by bucket and source address, and turn on S3 data events for the buckets, or CloudTrail won't record them.
+
 ## Testing the rule
 
 Run the ten read-only calls below within five minutes, from a role that isn't in your filter file. Each has a different `eventName`.
@@ -22888,6 +22931,7 @@ The public rules below match single events. None of them counts enumeration per 
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
 - [Datadog Security Labs: The attacker doth persist too much, methinks](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/)
 - [AWS: IAM unique ID prefixes](https://github.com/awsdocs/iam-user-guide/blob/main/doc_source/reference_identifiers.md)
+- [Datadog Security Labs: On the hunt for ARTEX, understanding agentic attacks in AWS environments](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/)
 
 
 # CloudTrail and GuardDuty tampering
@@ -23325,6 +23369,7 @@ Invoke-AtomicTest T1609 -TestGuids $guid -Cleanup
 - [Microsoft MSRC: Azure Kubernetes Service threat hunting](https://www.microsoft.com/en-us/msrc/blog/2023/03/azure-kubernetes-service-aks-threat-hunting)
 - [Elastic: Kubernetes API Server Proxying Request to Kubelet rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/kubernetes/privilege_escalation_api_proxy_to_node.toml)
 - [Graham Helton: nodes/proxy GET to remote code execution](https://grahamhelton.com/blog/nodes-proxy-rce)
+- [Unit 42: Understanding Current Threats to Kubernetes Environments](https://unit42.paloaltonetworks.com/modern-kubernetes-threats/)
 
 
 # IAM user backdoors
@@ -23541,13 +23586,13 @@ Invoke-AtomicTest T1098.001 -TestGuids $guid -Cleanup
 
 # MFA push fatigue
 
-> Count Okta Verify pushes per user to catch push bombing, then follow it with the factor reset an attacker uses to keep the account.
+> Count Okta Verify pushes per user to catch push bombing, then follow a help desk factor reset to the admin role or identity provider that comes next.
 
 Source: https://detection.studio/docs/deeper/mfa-fatigue
 
 > [!TIP] Page summary
 > - Count `system.push.send_factor_verify_push` events per user with a Sigma correlation rule, and alert at 5 pushes in 10 minutes.
-> - Alert on any `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` or new factor enrolment that follows a burst of pushes.
+> - Page someone when an account whose factors were reset grants an admin role or adds an identity provider within a day. Join on the reset's `target`, as its `actor` is the help desk.
 > - Turn on number matching in Okta Verify. It turns a blind approval into a code the attacker has to relay, which is far harder.
 
 An attacker who already has a valid password signs in as the victim over and over. Each attempt sends an Okta Verify push to the victim's phone. Sooner or later the victim taps Approve to make it stop, often at night or after a call from a fake help desk. Lapsus$ and Scattered Spider both used push bombing against Okta and Microsoft tenants in 2022, and it still works anywhere that pushes carry no number challenge. ATT&CK files it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
@@ -23696,9 +23741,167 @@ filter:
 
 Keep the excluded range tight. An attacker on the service desk's network is who you want this rule to see. Tuning the threshold up for the desk's users beats excluding a whole office.
 
-## The factor reset that follows
+## Takeover after a help desk reset
 
-After one approval, the attacker's next move is to enrol their own phone or ask the help desk to reset the victim's factors. That turns a single approved push into lasting access. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting#resetting-a-users-mfa) runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same user in the previous hour. When the service desk resets the factors, `actor.alternateId` holds the service desk account and the victim is in `target`, so join the push event's `actor` to the reset's `target` in a scheduled search or in your SIEM's [risk scoring](https://detection.studio/docs/baselining#scoring-anomalies-in-python).
+A phone call to the help desk gets an attacker past MFA with no push at all. [Okta described the sequence](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection) in 2023: the service desk resets every factor of a highly privileged user, the attacker signs in with the password they already hold, and the account then grants admin roles or adds a second identity provider. CISA's [Scattered Spider advisory](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a) reports the same calls in its 2025 update.
+
+| Step | Okta `eventType` | Entra ID `OperationName` |
+| --- | --- | --- |
+| Reset | `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` | `Admin deleted security info` |
+| New factor | `user.mfa.factor.activate` | `User registered security info` |
+| Admin role | `user.account.privilege.grant`, `group.privilege.grant` | `Add member to role`, or `Add member to role completed (PIM activation)` |
+| Federation | `system.idp.lifecycle.create` | `Set federation settings on domain`, `Set domain authentication` |
+
+Each step alone is routine admin work, so the rule has to tie the reset to what the account did next. Grouping both events by `actor.alternateId` looks like the way to do it.
+
+```sigma live exercise focus="32-33"
+title: Okta factors reset
+name: okta_factors_reset
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: user.mfa.factor.reset_all
+    outcome.result: SUCCESS
+  condition: selection
+level: low
+---
+title: Okta admin role granted or identity provider added
+name: okta_admin_change
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType:
+      - user.account.privilege.grant
+      - system.idp.lifecycle.create
+    outcome.result: SUCCESS
+  condition: selection
+level: medium
+---
+title: Okta admin change by an account whose factors were reset
+correlation:
+  type: temporal_ordered
+  rules:
+    - okta_factors_reset
+    - okta_admin_change
+  group-by:
+    - actor.alternateId
+  timespan: 1d
+level: critical
+```
+```json events
+[
+  {"_expect": true, "_note": "The help desk resets Carol's factors after a phone call", "eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com", "type": "User"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+  {"_expect": true, "_note": "Carol's account makes another user a super administrator", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com", "type": "User"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "debugContext": {"debugData": {"privilegeGranted": "Super administrator"}}, "outcome": {"result": "SUCCESS"}},
+  {"_expect": false, "_note": "An admin's role grant is refused", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com", "type": "User"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "FAILURE"}}
+]
+```
+```json replay
+[
+  {"note": "Carol's factors are reset, then her account creates a super administrator", "alert": true, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Bob's factors are reset, and Dave adds an administrator the same morning", "alert": false, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "bob@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]}
+]
+```
+
+Carol's takeover raises nothing. Before reading on, compare who the `actor` is in each of her two events, then change the correlation so they share a key.
+
+### Joining target to actor
+
+> [!SUCCESS]- Show the answer
+> The help desk is the `actor` of the reset and Carol is in its `target` array. In the role grant Carol is the `actor`, and `target` holds the account she promoted. Sigma's `aliases` gives the two fields one name, `account`, and the correlation groups by that.
+
+```sigma live focus="33-38"
+title: Okta factors reset
+name: okta_factors_reset
+id: 7c1e5a92-3d48-4f6b-8a07-b2f94e6d1c35
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: user.mfa.factor.reset_all
+    outcome.result: SUCCESS
+  condition: selection
+level: low
+---
+title: Okta admin role granted or identity provider added
+name: okta_admin_change
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType:
+      - user.account.privilege.grant
+      - system.idp.lifecycle.create
+    outcome.result: SUCCESS
+  condition: selection
+level: medium
+---
+title: Okta admin change by an account whose factors were reset
+correlation:
+  type: temporal_ordered
+  rules:
+    - okta_factors_reset
+    - okta_admin_change
+  aliases:
+    account:
+      okta_factors_reset: target.alternateId
+      okta_admin_change: actor.alternateId
+  group-by:
+    - account
+  timespan: 1d
+level: critical
+```
+```json events
+[
+  {"_expect": true, "_note": "The help desk resets Carol's factors after a phone call", "eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com", "type": "User"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+  {"_expect": true, "_note": "Carol's account makes another user a super administrator", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com", "type": "User"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "debugContext": {"debugData": {"privilegeGranted": "Super administrator"}}, "outcome": {"result": "SUCCESS"}},
+  {"_expect": false, "_note": "An admin's role grant is refused", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com", "type": "User"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "FAILURE"}}
+]
+```
+```json replay
+[
+  {"note": "Carol's factors are reset, then her account creates a super administrator", "alert": true, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Bob's factors are reset, and Dave adds an administrator the same morning", "alert": false, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "bob@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]}
+]
+```
+
+`target` is an array. Splunk extracts it as `target{}.alternateId`, so map the field in a [pipeline](https://detection.studio/docs/data-quality/field-mapping) and replay a real reset before you trust the rule.
+
+An administrator with a new phone sets this off: the help desk resets their factors and they carry on granting roles the same day. If you rehearse resets with a test account, exclude that account and leave the help desk in.
+
+```yaml [filters/reset-drills.yml]
+title: Contoso factor reset drills
+logsource:
+  product: okta
+  service: okta
+filter:
+  rules:
+    - 7c1e5a92-3d48-4f6b-8a07-b2f94e6d1c35 # Okta factors reset
+  selection:
+    target.alternateId: 'reset-drill@example.com'
+  condition: not selection
+```
+
+The first check is a call to the account's owner on a number from your HR system, asking whether they requested the reset. While you wait, compare `client.ipAddress` on the role grant with the owner's earlier sign-ins. If the owner denies it, revoke the new role and delete the identity provider before you reset the account again, as both keep working without it.
+
+An attacker who waits two days gets past the window. So does one who promotes a second account and works from there. Keep a separate alert on `system.idp.lifecycle.create`, which few tenants see more than once a year, and require a second person to approve factor resets for administrators.
 
 ## Severity and blind spots
 
@@ -23718,6 +23921,8 @@ Five denied pushes to one test user should raise a single alert from the correla
 
 With number matching on, a second run should give the same push count, while the denials move to the fields described above.
 
+For the takeover rule, reset the factors of a test administrator, sign in as them, and grant a read-only admin role to a second test user.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
@@ -23732,6 +23937,9 @@ With number matching on, a second run should give the same push count, while the
 - [SigmaHQ: Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml)
 - [Splunk: Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml)
 - [Splunk: Okta Mismatch Between Source and Response for Verify Push Request](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml)
+- [Okta Security: Cross-tenant impersonation](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection)
+- [CISA: Scattered Spider](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a)
+- [Microsoft: Entra audit log activities](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities)
 - [Okta: Event types](https://developer.okta.com/docs/reference/api/event-types/)
 - [Sigma: Correlation rules](https://sigmahq.io/docs/meta/correlations.html)
 - [ATT&CK T1621: Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/)
@@ -24040,6 +24248,178 @@ Accept the prompt and the rule should alert. If the user sees "Need admin approv
 - [NVISO: Detecting ConsentFix OAuth2 authorization code phishing](https://blog.nviso.eu/2026/01/29/consentfix-a-k-a-authcodefix-detecting-oauth2-authorization-code-phishing/)
 - [Push Security: ConsentFix debrief](https://pushsecurity.com/blog/consentfix-debrief)
 - [ATT&CK T1528: Steal Application Access Token](https://attack.mitre.org/techniques/T1528/)
+
+
+# Stolen Snowflake credentials
+
+> Catch a stolen password, token or private key signing in to Snowflake, by checking each service account's login against the network it belongs to.
+
+Source: https://detection.studio/docs/deeper/snowflake-logins
+
+> [!TIP] Page summary
+> - Alert on successful logins with a credential that works without a prompt: a password without a second factor, an OAuth token, a programmatic access token or a key pair.
+> - Tie each service account to its own source range in a filter file. One shared allowlist lets any stolen token work from any vendor's network.
+> - Put the same ranges in a Snowflake network policy. The login view arrives up to two hours late, which is long enough to copy a table.
+
+Snowflake accounts are robbed with valid credentials, so the login record is your first evidence. In 2024 UNC5537 signed in to customer accounts with passwords taken by infostealers, some of them unchanged for four years. [Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion) and Snowflake notified about 165 organisations. In April 2026 the stolen credential was a token: attackers used ones reportedly taken from the analytics vendor Anodot to enter [its customers' Snowflake accounts](https://www.techradar.com/pro/security/snowflake-customers-suffer-data-theft-attacks-after-third-party-issue-company-confirms-unusual-activity).
+
+Snowflake is ending password-only logins. Its [rollout plan](https://docs.snowflake.com/en/user-guide/security-mfa-rollout) set the last phase for August to October 2026, account by account, with extensions possible. Tokens and keys are what remains to steal.
+
+## Logs to collect
+
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Snowflake login history](https://detection.studio/docs/sources/servers#snowflake-login-history) | A user, integration or service account tries to authenticate to the Snowflake account, whether or not it succeeds | A connector that polls `ACCOUNT_USAGE.LOGIN_HISTORY`, with the `SNOWFLAKE.SECURITY_VIEWER` role |
+
+Snowflake keeps logins in its own view, `SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY`. Search them there or in your SIEM.
+
+| Where | How a rule runs there | Delay |
+| --- | --- | --- |
+| Your SIEM | A connector polls the view with SQL, then the converted rules below run as usual. [Elastic](https://www.elastic.co/docs/reference/integrations/snowflake) (in preview) and [Sentinel](https://github.com/Azure/Azure-Sentinel/tree/master/Solutions/Snowflake) have one | The view's, up to 2 hours, plus the polling interval |
+| Snowflake | A scheduled SQL query that you write by hand, as pySigma has no Snowflake backend | Up to 2 hours |
+
+Set the rule's look-back past that delay, or the search misses late rows. The rules below use Snowflake's own column names, which a [pipeline](https://detection.studio/docs/data-quality/field-mapping) maps to your connector's. In Elastic, the first factor is `snowflake.login_history.first_authentication_factor`.
+
+## Common rule failures
+
+Matching a password without a second factor covers the 2024 intrusions, so it is the obvious rule to start with.
+
+```sigma live exercise focus="6-10"
+title: Snowflake login without MFA
+logsource:
+  product: snowflake
+  service: login_history
+detection:
+  selection:
+    EVENT_TYPE: LOGIN
+    IS_SUCCESS: 'YES'
+    FIRST_AUTHENTICATION_FACTOR: PASSWORD
+    SECOND_AUTHENTICATION_FACTOR: null
+  condition: selection
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "A password from an infostealer log signs in as an analyst with no MFA", "EVENT_ID": "393754014361001", "EVENT_TYPE": "LOGIN", "USER_NAME": "AMIRA.HADDAD", "CLIENT_IP": "203.0.113.45", "REPORTED_CLIENT_TYPE": "SNOWSQL_CLI", "FIRST_AUTHENTICATION_FACTOR": "PASSWORD", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": true, "_note": "A token stolen from a cost-monitoring vendor is used from the thief's server", "EVENT_ID": "393754014361002", "EVENT_TYPE": "LOGIN", "USER_NAME": "SVC_COSTMON", "CLIENT_IP": "203.0.113.77", "REPORTED_CLIENT_TYPE": "PYTHON_DRIVER", "FIRST_AUTHENTICATION_FACTOR": "OAUTH_ACCESS_TOKEN", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": true, "_note": "A copied private key signs in as the load job", "EVENT_ID": "393754014361003", "EVENT_TYPE": "LOGIN", "USER_NAME": "SVC_LOADER", "CLIENT_IP": "203.0.113.45", "REPORTED_CLIENT_TYPE": "GO_DRIVER", "FIRST_AUTHENTICATION_FACTOR": "RSA_KEYPAIR", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": false, "_note": "The vendor's own servers use the same token", "EVENT_ID": "393754014361004", "EVENT_TYPE": "LOGIN", "USER_NAME": "SVC_COSTMON", "CLIENT_IP": "198.51.100.20", "REPORTED_CLIENT_TYPE": "PYTHON_DRIVER", "FIRST_AUTHENTICATION_FACTOR": "OAUTH_ACCESS_TOKEN", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": false, "_note": "An engineer passes Duo", "EVENT_ID": "393754014361005", "EVENT_TYPE": "LOGIN", "USER_NAME": "BOB.LARSEN", "CLIENT_IP": "192.0.2.10", "REPORTED_CLIENT_TYPE": "SNOWFLAKE_UI", "FIRST_AUTHENTICATION_FACTOR": "PASSWORD", "SECOND_AUTHENTICATION_FACTOR": "MFA_TOKEN", "IS_SUCCESS": "YES"},
+  {"_expect": false, "_note": "A stolen password is refused", "EVENT_ID": "393754014361006", "EVENT_TYPE": "LOGIN", "USER_NAME": "AMIRA.HADDAD", "CLIENT_IP": "203.0.113.45", "REPORTED_CLIENT_TYPE": "SNOWSQL_CLI", "FIRST_AUTHENTICATION_FACTOR": "PASSWORD", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "NO", "ERROR_MESSAGE": "INCORRECT_USERNAME_PASSWORD"}
+]
+```
+
+The stolen vendor token and the copied private key both get in unseen. Once your account reaches the last rollout phase, this rule stops matching anything, and a quiet rule looks like good news. Before reading on, try to cover the other credentials. Then look at what the vendor's own login does to your rule.
+
+## How to fix it
+
+> [!SUCCESS]- Show the answer
+> List the factors that need nothing typed or tapped: `OAUTH_ACCESS_TOKEN`, `PROGRAMMATIC_ACCESS_TOKEN` and `RSA_KEYPAIR`, next to the password without a second factor. Every integration now matches on every login, so the rule needs a filter that knows where each one lives. A stolen token is identical to the original. The address it arrives from is the difference you can log.
+
+```sigma live focus="7-19" open="filter"
+title: Snowflake login with a replayable credential
+id: 3f8d2b67-9a14-4c5e-b7d3-60e1c8a94f52
+logsource:
+  product: snowflake
+  service: login_history
+detection:
+  selection:
+    EVENT_TYPE: LOGIN
+    IS_SUCCESS: 'YES'
+  password_only:
+    FIRST_AUTHENTICATION_FACTOR: PASSWORD
+    SECOND_AUTHENTICATION_FACTOR: null
+  token_or_key:
+    FIRST_AUTHENTICATION_FACTOR:
+      - OAUTH_ACCESS_TOKEN
+      - PROGRAMMATIC_ACCESS_TOKEN
+      - RSA_KEYPAIR
+  condition: selection and (password_only or token_or_key)
+level: high
+```
+```yaml filter [filters/snowflake-service-accounts.yml] focus="8-14"
+title: Contoso Snowflake service accounts at home
+logsource:
+  product: snowflake
+  service: login_history
+filter:
+  rules:
+    - 3f8d2b67-9a14-4c5e-b7d3-60e1c8a94f52 # Snowflake login with a replayable credential
+  costmon:
+    USER_NAME: SVC_COSTMON
+    CLIENT_IP|cidr: 198.51.100.0/26 # The vendor's published egress range
+  loader:
+    USER_NAME: SVC_LOADER
+    CLIENT_IP|cidr: 192.0.2.64/28 # Our own NAT gateways
+  condition: not (costmon or loader)
+```
+```json events
+[
+  {"_expect": true, "_note": "A password from an infostealer log signs in as an analyst with no MFA", "EVENT_ID": "393754014361001", "EVENT_TYPE": "LOGIN", "USER_NAME": "AMIRA.HADDAD", "CLIENT_IP": "203.0.113.45", "REPORTED_CLIENT_TYPE": "SNOWSQL_CLI", "FIRST_AUTHENTICATION_FACTOR": "PASSWORD", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": true, "_note": "A token stolen from a cost-monitoring vendor is used from the thief's server", "EVENT_ID": "393754014361002", "EVENT_TYPE": "LOGIN", "USER_NAME": "SVC_COSTMON", "CLIENT_IP": "203.0.113.77", "REPORTED_CLIENT_TYPE": "PYTHON_DRIVER", "FIRST_AUTHENTICATION_FACTOR": "OAUTH_ACCESS_TOKEN", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": true, "_note": "A copied private key signs in as the load job", "EVENT_ID": "393754014361003", "EVENT_TYPE": "LOGIN", "USER_NAME": "SVC_LOADER", "CLIENT_IP": "203.0.113.45", "REPORTED_CLIENT_TYPE": "GO_DRIVER", "FIRST_AUTHENTICATION_FACTOR": "RSA_KEYPAIR", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": false, "_note": "The vendor's own servers use the same token", "EVENT_ID": "393754014361004", "EVENT_TYPE": "LOGIN", "USER_NAME": "SVC_COSTMON", "CLIENT_IP": "198.51.100.20", "REPORTED_CLIENT_TYPE": "PYTHON_DRIVER", "FIRST_AUTHENTICATION_FACTOR": "OAUTH_ACCESS_TOKEN", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "YES"},
+  {"_expect": false, "_note": "An engineer passes Duo", "EVENT_ID": "393754014361005", "EVENT_TYPE": "LOGIN", "USER_NAME": "BOB.LARSEN", "CLIENT_IP": "192.0.2.10", "REPORTED_CLIENT_TYPE": "SNOWFLAKE_UI", "FIRST_AUTHENTICATION_FACTOR": "PASSWORD", "SECOND_AUTHENTICATION_FACTOR": "MFA_TOKEN", "IS_SUCCESS": "YES"},
+  {"_expect": false, "_note": "A stolen password is refused", "EVENT_ID": "393754014361006", "EVENT_TYPE": "LOGIN", "USER_NAME": "AMIRA.HADDAD", "CLIENT_IP": "203.0.113.45", "REPORTED_CLIENT_TYPE": "SNOWSQL_CLI", "FIRST_AUTHENTICATION_FACTOR": "PASSWORD", "SECOND_AUTHENTICATION_FACTOR": null, "IS_SUCCESS": "NO", "ERROR_MESSAGE": "INCORRECT_USERNAME_PASSWORD"}
+]
+```
+
+Each filter entry pairs a user with a range. A flat list of trusted addresses would let `SVC_LOADER`'s key pass from the monitoring vendor's network, and vendor ranges on a public cloud are shared with whoever rents a server there.
+
+People can hold OAuth tokens too. A BI tool that signs in on behalf of its users produces `OAUTH_ACCESS_TOKEN` under each person's name, so give the tool an entry with its range and client type, and no user. Don't filter on `REPORTED_CLIENT_TYPE` alone: the client sends that value itself, and [Snowflake says](https://docs.snowflake.com/en/sql-reference/account-usage/login_history) it isn't authenticated.
+
+## Triage
+
+Read what the session did before you ask who it was. `QUERY_HISTORY` carries the login's `EVENT_ID` in `AUTHN_EVENT_ID` and arrives sooner, within 45 minutes.
+
+```sql
+SELECT start_time, query_type, query_text,
+       rows_written_to_result, outbound_data_transfer_bytes
+FROM snowflake.account_usage.query_history
+WHERE authn_event_id = 393754014361002
+ORDER BY start_time;
+```
+
+`SHOW TABLES`, then `CREATE TEMP STAGE`, `COPY INTO` that stage and `GET` is the order UNC5537 worked in. If you see it, disable the user first. A vendor that moved to new addresses is the usual false positive, and its queries look like last week's.
+
+## Blind spots
+
+A thief who works from inside the vendor's network passes the filter, as the address is right. For your few accounts that read customer tables, baseline the volume in `QUERY_HISTORY` as well.
+
+Single sign-on logins don't match either. Snowflake sees the identity provider's assertion, so a hijacked Okta or Entra session belongs to the rules on [Okta](https://detection.studio/docs/sources/okta) and [Entra ID](https://detection.studio/docs/sources/entra-id) logs.
+
+## Network policies
+
+A network policy refuses the login that this rule can only report. Check that yours covers a stolen token, as the credential type changes which policy applies.
+
+| Credential or policy | Behaviour |
+| --- | --- |
+| Snowflake OAuth token | The user's own policy is ignored for token requests. Put the vendor's range on the security integration or the account |
+| Programmatic access token | Needs a network policy by default. An authentication policy with `NETWORK_POLICY_EVALUATION` at `ENFORCED_NOT_REQUIRED` or `NOT_ENFORCED` removes that protection |
+| Policy on a user | Replaces the account's policy, so a wide one here undoes a strict one there |
+
+## Hunting tips
+
+Refused logins from anonymous VPNs show you which credentials to rotate. Snowflake's [Malicious IP Protection](https://docs.snowflake.com/en/user-guide/malicious-ip-protection) blocks VPN, proxy and Tor addresses by default. UNC5537 came mainly through the Mullvad and Private Internet Access VPNs. A blocked attempt has `IS_SUCCESS` `NO` and a `malicious_ip_protection_info` entry in `LOGIN_DETAILS`. A service account in that list has no reason to be on a VPN.
+
+A token used from two networks on the same day may have been copied, even when both ranges are in your filter. `FIRST_AUTHENTICATION_FACTOR_ID` identifies the credential, so count distinct `CLIENT_IP` values per ID.
+
+## Testing the rule
+
+Give a test service user a programmatic access token and a network policy that allows your lab's address, then leave the user out of the filter file. Sign in once with the token through SnowSQL or the Python connector, and the alert should arrive within two hours plus your polling interval. Add the user and its range to the filter, sign in again, and it should stay quiet.
+
+## References
+
+- [Mandiant: UNC5537 targets Snowflake customer instances](https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion)
+- [Snowflake: LOGIN_HISTORY view](https://docs.snowflake.com/en/sql-reference/account-usage/login_history)
+- [Snowflake: QUERY_HISTORY view](https://docs.snowflake.com/en/sql-reference/account-usage/query_history)
+- [Snowflake: Network policies](https://docs.snowflake.com/en/user-guide/network-policies)
+- [Snowflake: Programmatic access tokens](https://docs.snowflake.com/en/user-guide/programmatic-access-tokens)
+- [Snowflake: Malicious IP Protection](https://docs.snowflake.com/en/user-guide/malicious-ip-protection)
+- [Snowflake: Planning for the deprecation of single-factor passwords](https://docs.snowflake.com/en/user-guide/security-mfa-rollout)
+- [Datadog: Threat hunting and monitoring in Snowflake](https://securitylabs.datadoghq.com/articles/a-guide-to-threat-hunting-and-monitoring-in-snowflake/)
+- [Panther: Snowflake login without MFA](https://github.com/panther-labs/panther-analysis/blob/develop/rules/snowflake_rules/snowflake_stream_login_without_mfa.yml)
+- [TechRadar: Anodot breach hits Snowflake customers](https://www.techradar.com/pro/security/snowflake-customers-suffer-data-theft-attacks-after-third-party-issue-company-confirms-unusual-activity)
 
 
 # Device code phishing
@@ -24597,8 +24977,8 @@ Test the federation rule in a spare tenant. Changing a live domain locks its use
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [ADFS token signing and encryption certificates theft - Remote](https://detection.studio/labs/replay?test=T1552.004-10) | 5, up to high |
-| [CertUtil ExportPFX](https://detection.studio/labs/replay?test=T1552.004-11) | 9, up to critical |
+| [ADFS token signing and encryption certificates theft - Remote](https://detection.studio/labs/replay?test=T1552.004-10) | 4, up to medium |
+| [CertUtil ExportPFX](https://detection.studio/labs/replay?test=T1552.004-11) | 7, up to high |
 
 ## Sigma rules on GitHub
 
@@ -24622,6 +25002,8 @@ Test the federation rule in a spare tenant. Changing a live domain locks its use
 - [Microsoft: AD FS troubleshooting, events and logging](https://learn.microsoft.com/en-us/windows-server/identity/ad-fs/troubleshooting/ad-fs-tshoot-logging)
 - [ASD: Detecting and mitigating Active Directory compromises](https://www.cyber.gov.au/business-government/detecting-responding-to-threats/detecting-and-mitigating-active-directory-compromises)
 - [ATT&CK T1606.002: SAML Tokens](https://attack.mitre.org/techniques/T1606/002/)
+- [Mandiant: Recovering Active ADFS Signing Keys via Machine DPAPI](https://cloud.google.com/blog/topics/threat-intelligence/recovering-active-adfs-signing-keys-machine-dpapi/)
+- [Splunk: Golden SAML, SolarWinds Continued](https://www.splunk.com/en_us/blog/security/a-golden-saml-journey-solarwinds-continued.html)
 
 
 # Cron and systemd timers
@@ -25306,6 +25688,7 @@ The process rule should alert on the `/dev/tcp/` command line. The network rule 
 - [ATT&CK T1059.004: Unix Shell](https://attack.mitre.org/techniques/T1059/004/)
 - [Microsoft: How threat actors are weaponizing GSocket for stealthy C2](https://www.microsoft.com/en-us/security/blog/2026/11/11/global-socket-how-threat-actors-weaponizing-gsocket-stealthy-c2/)
 - [InternalAllTheThings: Reverse shell cheat sheet](https://github.com/swisskyrepo/InternalAllTheThings/blob/main/docs/cheatsheets/shell-reverse-cheatsheet.md)
+- [Sysdig: Hunting reverse shells, how the Sysdig Threat Research Team builds smarter detection rules](https://www.sysdig.com/blog/hunting-reverse-shells-how-the-sysdig-threat-research-team-builds-smarter-detection-rules)
 
 
 # LD_PRELOAD rootkits
@@ -25491,7 +25874,7 @@ If the first line created the file, remove it afterwards. The Atomic Red Team te
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Shared Library Injection via /etc/ld.so.preload](https://detection.studio/labs/replay?test=T1574.006-1) | 3, up to high |
+| [Shared Library Injection via /etc/ld.so.preload](https://detection.studio/labs/replay?test=T1574.006-1) | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -25514,6 +25897,7 @@ If the first line created the file, remove it afterwards. The Atomic Red Team te
 - [Elastic: Unusual Preload Environment Variable Process Execution](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_unusual_preload_env_vars.toml)
 - [Intezer: OrBit, a new undetected Linux threat](https://www.intezer.com/blog/incident-response/orbit-new-undetected-linux-threat/)
 - [BlackBerry: Symbiote, a new nearly impossible to detect Linux threat](https://blogs.blackberry.com/en/2022/06/symbiote-a-new-nearly-impossible-to-detect-linux-threat)
+- [Wiz: Linux rootkits explained, Part 1: Dynamic linker hijacking](https://www.wiz.io/blog/linux-rootkits-explained-part-1-dynamic-linker-hijacking)
 
 
 # Container escapes
@@ -25718,6 +26102,7 @@ SigmaHQ has no host-side rule for the flags on this page. Its two escape rules r
 - [GitHub advisory: runc container breakout through process.cwd and leaked fds](https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/01/GHSA-xr7r-f8xq-vfvv/GHSA-xr7r-f8xq-vfvv.json)
 - [CVE Program: CVE-2022-0492, cgroup v1 release_agent](https://github.com/CVEProject/cvelistV5/blob/main/cves/2022/0xxx/CVE-2022-0492.json)
 - [ATT&CK T1611: Escape to Host](https://attack.mitre.org/techniques/T1611/)
+- [Datadog Security Labs: Escaping containers using the Dirty Pipe vulnerability](https://securitylabs.datadoghq.com/articles/dirty-pipe-container-escape-poc/)
 
 
 # Machine-speed sessions
@@ -26154,6 +26539,8 @@ When the banner rule fires, pull authentication failures from the same host and 
 
 Cloud keys on the banner host need the per-identity count from [group by identity](https://detection.studio/docs/deeper/identity-grouping). Google's [GTIG AI Threat Tracker](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold) from November 2026 lists one credential reused from many IP addresses that share a user agent as an LLMJacking sign. It also says these frameworks trade stealth for velocity and rely on recognizable identifiers, and names CyberStrikeAI, HexStrike AI and PentAGI among them.
 
+Some agents name themselves in CloudTrail. Datadog found Cognito `SignUp` calls with the user agent `Mozilla/5.0 ARTeX` in its [ARTEX hunt](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/), mixed with calls from the same activity that used `curl` or a browser string. Treat the user agent as a first pivot to the source address.
+
 ## Testing the rule
 
 Print five banners from separate shells. That reaches the correlation's threshold on one host.
@@ -26182,6 +26569,7 @@ Public Sigma rules cover the commands an agent sends inside its banners, and the
 - [ATT&CK T1059.004: Unix Shell](https://attack.mitre.org/techniques/T1059/004/)
 - [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage)
 - [Google Threat Intelligence: Agentic threat activity crosses a significant threshold](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold)
+- [Datadog Security Labs: On the hunt for ARTEX, understanding agentic attacks in AWS environments](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/)
 
 
 # Hallucination tells
@@ -26359,6 +26747,8 @@ Malware that asks a model for its next command produces different command lines 
 
 A file write rule on `%TEMP%\thinking_robot_log.txt` is a cheap way to catch PROMPTFLUX, which logs model responses there according to the same report. Later samples can change the name.
 
+Guessed AWS account IDs show up in CloudTrail. In an intrusion that [Sysdig](https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes) attributes to an LLM-assisted attacker, the `AssumeRole` calls included the accounts `123456789012` and `210987654321`, which were outside the victim's organization. Hunt for failed `AssumeRole` calls from your principals to account IDs you don't own.
+
 ## Testing the rules
 
 Try to log on with a made-up name, and give the domain controller's IP address instead of its name. The address makes Windows use NTLM and write event 4776.
@@ -26392,6 +26782,7 @@ Public rules for this tell are rare. The closest ones look for unknown account n
 - [PostgreSQL: jsonlog.c field names](https://github.com/postgres/postgres/blob/master/src/backend/utils/error/jsonlog.c)
 - [Debian sources: bash_command_not_found](https://sources.debian.org/src/command-not-found/23.04.0-3/bash_command_not_found)
 - [Google Threat Intelligence Group: Advances in threat actor usage of AI tools](https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools)
+- [Sysdig: AI-assisted cloud intrusion achieves admin access in 8 minutes](https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes)
 
 
 # Volt Typhoon living off the land
@@ -26969,6 +27360,7 @@ In step 4, `<EXO>` is Exchange Online's app ID `00000002-0000-0ff1-ce00-00000000
 - [Splunk: O365 FullAccessAsApp Permission Assigned](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_fullaccessasapp_permission_assigned.yml)
 - [Splunk: O365 Multiple Mailboxes Accessed via API](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_multiple_mailboxes_accessed_via_api.yml)
 - [ATT&CK T1098.003: Additional Cloud Roles](https://attack.mitre.org/techniques/T1098/003/)
+- [Wiz: Midnight Blizzard breach, analysis and best practices](https://www.wiz.io/blog/midnight-blizzard-microsoft-breach-analysis-and-best-practices)
 
 
 # Kerberos delegation abuse
@@ -27231,6 +27623,7 @@ filter:
 - [Netwrix: Resource-based constrained delegation abuse](https://netwrix.com/en/resources/blog/resource-based-constrained-delegation-abuse/)
 - [Elastic: Service Creation via Local Kerberos Authentication](https://github.com/elastic/detection-rules/blob/main/rules/windows/privilege_escalation_krbrelayup_service_creation.toml)
 - [ATT&CK T1558: Steal or Forge Kerberos Tickets](https://attack.mitre.org/techniques/T1558/)
+- [TrustedSec: A Hitch-hacker's Guide to DACL-Based Detections, Part 1A](https://trustedsec.com/blog/a-hitchhackers-guide-to-dacl-based-detections-part-1-a)
 
 
 # Configuration Manager abuse
@@ -27470,6 +27863,7 @@ SharpSCCM and SharpDPAPI are compiled tools and leave no script block. Treat thi
 - [Chris Thompson: Coercing NTLM authentication from SCCM servers](https://posts.specterops.io/coercing-ntlm-authentication-from-sccm-e6e23ea8260a)
 - [Adam Chester: Unobfuscating network access accounts](https://blog.xpnsec.com/unobfuscating-network-access-accounts/)
 - [ATT&CK T1072: Software Deployment Tools](https://attack.mitre.org/techniques/T1072/)
+- [SpecterOps: Lateral Movement without Lateral Movement, CMPivot through ConfigMgr](https://specterops.io/blog/2023/11/07/lateral-movement-without-lateral-movement-brought-to-you-by-configmgr/)
 
 
 # ESXi ransomware
@@ -27752,6 +28146,7 @@ Copy the detection logic of the ESXCLI rules below onto your `esxi_shell` logsou
 - [Broadcom: Auditing ESXi Shell logins and commands](https://knowledge.broadcom.com/external/article/321910/auditing-esxi-shell-logins-and-commands.html)
 - [Broadcom: Location and contents of ESXi log files](https://knowledge.broadcom.com/external/article/306962)
 - [ATT&CK T1486: Data Encrypted for Impact](https://attack.mitre.org/techniques/T1486/)
+- [TrustedSec: ESXiArgs, the code behind the ransomware](https://trustedsec.com/blog/esxiargs-the-code-behind-the-ransomware)
 
 
 # Service creation over ntsvcs

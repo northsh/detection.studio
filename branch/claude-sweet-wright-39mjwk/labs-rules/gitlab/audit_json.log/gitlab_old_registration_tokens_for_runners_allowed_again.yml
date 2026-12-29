@@ -1,0 +1,32 @@
+title: GitLab Old Registration Tokens for Runners Allowed Again
+id: 176a62c9-ef48-416b-a76d-db094a8c7f07
+status: experimental
+description: Detects GitLab being set to accept shared registration tokens for new runners again. Anyone who has such a token can add an own build machine and receive the jobs and secrets of the projects.
+references:
+- https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Threat%20Detections/runner_registration_token_reenabled.md
+- https://docs.gitlab.com/user/compliance/audit_event_types/
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.credential-access
+- attack.t1685
+- attack.t1552
+logsource:
+  product: gitlab
+  service: audit_json.log
+detection:
+  selection_event:
+    event_name:
+    - allow_runner_registration_token_updated
+    - runner_registration_enabled_updated
+    to: 'true'
+  selection_setting:
+    event_name: application_setting_updated
+    change: allow_runner_registration_token
+    to: 'true'
+  condition: 1 of selection_*
+falsepositives:
+- Administrators who still have automation built on the old tokens
+level: medium

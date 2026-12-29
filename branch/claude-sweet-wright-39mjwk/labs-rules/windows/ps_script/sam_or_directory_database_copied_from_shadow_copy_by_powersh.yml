@@ -7,7 +7,7 @@ description: Detects PowerShell script text that addresses a registry hive or th
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.002/T1003.002.md
 - https://attack.mitre.org/techniques/T1003/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.credential-access

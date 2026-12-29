@@ -1,0 +1,32 @@
+title: Install State File Written in User or Temporary Folder
+id: 68368c47-d2b5-5b39-8383-a40dabd59779
+status: experimental
+description: Detects the file in which the .NET installer tool, InstallUtil, notes what it installed, in a folder of a user or for temporary files. Attackers let that signed tool run the code in their library, and the file stays behind. Real services are installed from a program folder.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1218.004/T1218.004.md
+- https://attack.mitre.org/techniques/T1218/004/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.stealth
+- attack.t1218.004
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|endswith: .InstallState
+    TargetFilename|contains:
+    - \Users\
+    - \Windows\Temp\
+    - \ProgramData\
+    - \Temp\
+    - \PerfLogs\
+  filter_main_build:
+    TargetFilename|contains:
+    - \bin\Debug\
+    - \bin\Release\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Developers who install their own service for a test
+level: medium

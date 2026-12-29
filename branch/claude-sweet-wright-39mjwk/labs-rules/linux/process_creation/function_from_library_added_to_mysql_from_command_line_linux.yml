@@ -1,0 +1,27 @@
+title: Function From Library Added to MySQL From Command Line - Linux
+id: 7b5eed47-3fcb-4a98-b64d-affaebb804fa
+status: experimental
+description: Detects SQL on the command line that adds a function from a library file to a MySQL or MariaDB server. Intruders
+  place a library whose function runs system commands, because MySQL has no such command of its own.
+references:
+  - https://asec.ahnlab.com/en/58878/
+  - https://attack.mitre.org/techniques/T1505/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.execution
+  - attack.t1505.001
+  - attack.t1059
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)create\s+(or\s+replace\s+)?(aggregate\s+)?function\s+(if\s+not\s+exists\s+)?\S+\s+returns\s+(string|integer|int|real|decimal)\s+soname\b
+  filter_main_known:
+    CommandLine|re: (?i)soname\s+["\x27\\]*(libfnv1a_udf|libfnv_udf|libmurmur_udf|ha_\w+|semisync\w*|version_token|locking_service|keyring_udf|lib_mysqludf_(json|preg)|raster|libjemalloc)
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Installation of extensions by database administrators
+level: high

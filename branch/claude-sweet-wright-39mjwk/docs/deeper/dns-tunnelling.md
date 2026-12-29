@@ -175,7 +175,7 @@ Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 | --- | --- |
 | [DNS Long Domain Query](https://detection.studio/labs/replay?test=T1071.004-3) | 5, up to medium |
 | [DNS Large Query Volume](https://detection.studio/labs/replay?test=T1071.004-1) | 5, up to medium |
-| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 14, up to high |
+| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 12, up to high |
 
 ## Sigma rules on GitHub
 
@@ -199,3 +199,5 @@ Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
 - [ATT&CK T1071.004: DNS](https://attack.mitre.org/techniques/T1071/004/)
 - [ATT&CK T1048.003: Exfiltration Over Unencrypted Non-C2 Protocol](https://attack.mitre.org/techniques/T1048/003/)
+- [Unit 42: Understanding DNS Tunneling Traffic in the Wild](https://unit42.paloaltonetworks.com/dns-tunneling-in-the-wild/)
+- [Unit 42: Uncovering New Campaigns from Daily Tunneling Detection](https://unit42.paloaltonetworks.com/detecting-dns-tunneling-campaigns/)

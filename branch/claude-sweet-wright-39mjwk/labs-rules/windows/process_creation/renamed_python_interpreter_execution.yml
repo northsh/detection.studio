@@ -1,0 +1,35 @@
+title: Renamed Python Interpreter Execution
+id: 6886547f-8e89-479f-bd41-dba93f853b33
+status: experimental
+description: Detects the Python interpreter running under another file name. Attackers send it with a manipulated
+  library folder and call it Setup.exe or similar, so that a signed program runs their code when the victim opens
+  it.
+references:
+- https://www.bitdefender.com/en-us/blog/labs/microsofts-mshta-legacy-malware-windows
+- https://asec.ahnlab.com/en/92142/
+- https://attack.mitre.org/techniques/T1036/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.t1036.003
+- attack.execution
+- attack.t1059.006
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    OriginalFileName:
+    - python.exe
+    - pythonw.exe
+  filter_main_own_name:
+    Image|re: (?i)\\pythonw?[\d.]*t?(_d)?\.exe$
+  filter_main_installed:
+    Image|startswith:
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Products that ship their own copy of Python under another name outside the program folders
+level: medium

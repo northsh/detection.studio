@@ -5,7 +5,7 @@ description: Detects cacls being run with the answer to its question piped in fr
 references:
 - https://blog.talosintelligence.com/panda-evolution/
 - https://attack.mitre.org/techniques/T1222/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

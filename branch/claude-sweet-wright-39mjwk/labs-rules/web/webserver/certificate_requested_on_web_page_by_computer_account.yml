@@ -1,0 +1,29 @@
+title: Certificate Requested on Web Page by Computer Account
+id: d94a888c-c0c3-4b4d-8792-fb3ffbe629c8
+status: experimental
+description: Detects a computer account, whose name ends with a dollar sign, that submits a certificate request on the enrolment web pages of a Windows certificate authority. Computers do not use these pages; attackers do so with the forwarded sign-in of a domain controller and then take over the domain.
+references:
+- https://raw.githubusercontent.com/fortra/impacket/master/impacket/examples/ntlmrelayx/attacks/httpattacks/adcsattack.py
+- https://raw.githubusercontent.com/ly4k/Certipy/main/certipy/commands/relay.py
+- https://attack.mitre.org/techniques/T1557/001/
+- https://attack.mitre.org/techniques/T1649/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.lateral-movement
+- attack.t1557.001
+- attack.t1649
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|endswith:
+    - /certsrv/certfnsh.asp
+    - /certsrv/certrqxt.asp
+    - /certsrv/certnew.cer
+    cs-username|endswith: $
+  condition: selection
+falsepositives:
+- Scripts that request certificates on these pages as the system account
+level: high

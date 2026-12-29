@@ -7,7 +7,7 @@ references:
 - https://www.group-ib.com/blog/bablock-ransomware/
 - https://research.checkpoint.com/2026/dfir-report-the-gentlemen/
 - https://attack.mitre.org/techniques/T1484/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.privilege-escalation

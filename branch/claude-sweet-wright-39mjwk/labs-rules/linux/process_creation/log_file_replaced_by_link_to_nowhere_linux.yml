@@ -6,7 +6,7 @@ description: Detects a log, login record or shell history being replaced by a li
 references:
 - https://www.volexity.com/blog/2026/07/17/proxying-to-compromise-sonicwall-secure-mobile-access-0-day-exploitation/
 - https://attack.mitre.org/techniques/T1070/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.stealth

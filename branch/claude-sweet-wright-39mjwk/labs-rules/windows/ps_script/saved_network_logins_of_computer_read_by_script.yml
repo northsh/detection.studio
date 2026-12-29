@@ -7,7 +7,7 @@ references:
 - https://itm4n.github.io/peap-credentials-wired-connections/
 - https://www.synacktiv.com/en/publications/windows-secrets-extraction-a-summary.html
 - https://attack.mitre.org/techniques/T1552/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.credential-access

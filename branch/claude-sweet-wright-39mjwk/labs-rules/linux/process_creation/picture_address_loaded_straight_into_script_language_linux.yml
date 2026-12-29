@@ -9,7 +9,7 @@ references:
 - https://www.trendmicro.com/en_us/research/19/b/linux-coin-miner-copied-scripts-from-korkerds-removes-all-other-malware-and-miners.html
 - https://asec.ahnlab.com/en/49769/
 - https://attack.mitre.org/techniques/T1105/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.command-and-control

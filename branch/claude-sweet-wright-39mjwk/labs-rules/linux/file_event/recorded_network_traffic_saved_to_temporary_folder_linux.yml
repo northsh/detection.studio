@@ -1,0 +1,30 @@
+title: Recorded Network Traffic Saved to Temporary Folder - Linux
+id: 86c806c5-b4db-5c1e-8269-3840e913544a
+status: experimental
+description: Detects a file with recorded network traffic in a folder for temporary files. Attackers read passwords and sessions out of it. Needs a log of new files, such as Sysmon for Linux.
+references:
+- https://attack.mitre.org/techniques/T1040/
+- https://github.com/microsoft/SysmonForLinux
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.credential-access
+- attack.discovery
+- attack.t1040
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+    TargetFilename|endswith:
+    - .pcap
+    - .pcapng
+    - .cap
+  condition: selection
+falsepositives:
+- Administrators who look for a network fault
+level: medium

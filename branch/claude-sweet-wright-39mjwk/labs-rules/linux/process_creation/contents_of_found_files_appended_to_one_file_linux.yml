@@ -7,7 +7,7 @@ description: Detects find starting a shell for every hit that prints the file an
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1552.001/T1552.001.md
 - https://attack.mitre.org/techniques/T1552/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.credential-access

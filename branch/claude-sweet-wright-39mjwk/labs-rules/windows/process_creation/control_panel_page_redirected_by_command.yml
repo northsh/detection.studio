@@ -1,0 +1,29 @@
+title: Control Panel Page Redirected by Command
+id: b278224f-9871-5fe1-b8d8-97f7e0559874
+status: experimental
+description: Detects reg.exe changing which program opens for an old page of the Control Panel, such as the power options. Needs only process creation with command lines, not Sysmon.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1546/T1546.md
+- https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_program:
+    Image|endswith: \reg.exe
+  selection_action:
+    CommandLine|contains: ' add '
+  selection_place:
+    CommandLine|contains|all:
+    - \Control Panel\Legacy CPL Map\
+    - ShellExecute
+  condition: all of selection_*
+falsepositives:
+- Unknown
+level: high

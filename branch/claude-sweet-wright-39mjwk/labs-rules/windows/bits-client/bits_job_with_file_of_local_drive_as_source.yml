@@ -4,7 +4,7 @@ status: experimental
 description: 'Detects a background transfer whose source is a file on a local drive. Such a job downloads nothing. Attackers use it to copy a file or to have a command started when the job ends.'
 references:
 - https://attack.mitre.org/techniques/T1197/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.persistence

@@ -6,7 +6,7 @@ description: Detects a command line tool that sets a debugger for a program, whi
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1546.012/T1546.012.md
 - https://attack.mitre.org/techniques/T1546/012/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1546.012

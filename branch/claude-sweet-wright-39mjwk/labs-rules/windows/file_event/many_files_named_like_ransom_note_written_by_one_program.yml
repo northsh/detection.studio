@@ -1,0 +1,77 @@
+title: File Named Like Ransom Note Written
+id: 0c1d9a52-6e0b-4d0e-9c0a-5a4f6b1f7c31
+name: file_named_like_ransom_note_written
+status: experimental
+description: Detects a text, web page or PDF file whose name speaks of recovering, decrypting or reading instructions. One such file means little; the correlation below counts them.
+references:
+- https://attack.mitre.org/techniques/T1486/
+- https://zenodo.org/records/14564541
+- https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-319a
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.impact
+- attack.t1486
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: (?i)\\[^\\]*(read[ _.-]?(me|it|this|now)|recover|restor|decrypt|decipher|unlock|instruction|ransom|how[ _.-]?(to|2)|help[ _.-]|[ _.-]help|your[ _.-]?(files|data)|my[ _.-]?files|(files|data)[ _.-]?back|warning|attention|important|breach|compromised|stolen|leaked|hacked)[^\\]*\.(txt|html?|hta|rtf|pdf)$
+  filter_main_unpacking:  # programs that unpack or fetch whole folders of others, in which plain names are common
+    TargetFilename|re: (?i)\\(read[ _.-]?me|help|instructions?|how[ _.-]?to[^\\]*)\.(txt|html?|rtf)$
+    Image|endswith:
+    - \7z.exe
+    - \7zFM.exe
+    - \7zG.exe
+    - \WinRAR.exe
+    - \UnRAR.exe
+    - \tar.exe
+    - \git.exe
+    - \node.exe
+    - \msiexec.exe
+    - \TiWorker.exe
+    - \explorer.exe
+    - \robocopy.exe
+    - \xcopy.exe
+  filter_main_languages:  # one readme file per language, as office programs and GnuPG bring them
+    TargetFilename|re: (?i)\\readme[._-][a-z]{2,3}([_-][a-z]{2,4})?\.(txt|html?)$
+  filter_main_powershell_help:  # help texts that come with a module
+    TargetFilename|re: (?i)\\about_[^\\]*\.help\.txt$
+  filter_main_installer:
+    TargetFilename|contains: \Program Files
+    Image|endswith:
+    - \msiexec.exe
+    - \TiWorker.exe
+    - \OfficeClickToRun.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Installers and programs that unpack many folders with a readme file
+level: informational
+---
+title: Many Files Named Like Ransom Note Written by One Program
+id: 8f3e7b64-2a55-4c7e-8d0f-9b1c6f0a2e17
+status: experimental
+description: Detects one program that writes ten or more files named like a ransom note to different places within five minutes. Ransomware leaves its note in every folder that it encrypts.
+references:
+- https://attack.mitre.org/techniques/T1486/
+- https://zenodo.org/records/14564541
+- https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-319a
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.impact
+- attack.t1486
+correlation:
+  type: value_count
+  rules:
+  - file_named_like_ransom_note_written
+  group-by:
+  - ProcessGuid
+  timespan: 5m
+  condition:
+    field: TargetFilename
+    gte: 10
+falsepositives:
+- Installers and programs that unpack many folders with a readme file. Seen with the installer of OpenOffice
+level: medium

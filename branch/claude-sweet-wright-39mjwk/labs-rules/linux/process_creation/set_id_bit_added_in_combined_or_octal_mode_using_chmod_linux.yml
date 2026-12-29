@@ -7,8 +7,9 @@ description: Detects chmod giving a file the setuid or setgid bit with g+s, toge
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1548.001/T1548.001.md
 - https://attack.mitre.org/techniques/T1548/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
+modified: '2026-12-28'
 tags:
 - attack.privilege-escalation
 - attack.defense-evasion
@@ -24,7 +25,9 @@ detection:
   - CommandLine|re: \s[ugoa]*[+=]s[rwxXst]+[\s,]
   - CommandLine|re: \s([gao]|ug|gu)?\+s\s
   - CommandLine|re: chmod\s+(-\S+\s+)*0?[2467][0-7]{3}\s
-  condition: all of selection_*
+  filter_main_package_scripts:  # they run while a package is installed
+    ParentCommandLine|contains: '/var/lib/dpkg/info/'
+  condition: all of selection_* and not 1 of filter_main_*
 falsepositives:
 - Installation of software that needs the bit
 - Shared directories that pass on their group

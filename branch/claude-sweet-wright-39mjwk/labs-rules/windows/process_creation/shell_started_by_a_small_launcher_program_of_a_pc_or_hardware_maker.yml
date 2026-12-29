@@ -1,0 +1,44 @@
+title: Shell Started by a Small Launcher Program of a PC or Hardware Maker
+id: 24916f20-cb28-4f51-97e6-1340307cc89d
+status: experimental
+description: Detects a shell or script host started by a helper of HP, ASRock, Intel or Microsoft whose only job
+  is to start other programs. The helpers are trusted and start anything they are told to, which breaks the link
+  to the intruder.
+references:
+- https://www.hexacorn.com/blog/2017/10/22/running-programs-via-proxy-jumping-on-a-edr-bypass-trampoline-part-3/
+- https://www.hexacorn.com/blog/2019/08/20/sitting-on-the-lolbins-2/
+- https://www.hexacorn.com/blog/2019/08/22/sitting-on-the-lolbins-3/
+- https://www.hexacorn.com/blog/2024/12/06/execcmd64-lolbin/
+- https://lolbas-project.github.io/lolbas/OtherMSBinaries/AppLauncher/
+- https://attack.mitre.org/techniques/T1218/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+    - \stubapp.exe
+    - \ExecCmd64.exe
+    - \LaunchDelay.exe
+    - \iAutorun.exe
+    - \Microsoft User Experience Virtualization\Management\AppLauncher.exe
+  selection_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  condition: all of selection_*
+falsepositives:
+- Driver packages that run a script during their setup
+level: medium

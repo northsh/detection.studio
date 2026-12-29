@@ -6,7 +6,7 @@ references:
 - https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-141a
 - https://attack.mitre.org/techniques/T1187/
 - https://attack.mitre.org/techniques/T1557/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.credential-access

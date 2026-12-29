@@ -4,7 +4,7 @@ status: experimental
 description: Detects an application asking a user for access that stays valid after the user signs out, in the log of the web server in front of the sign-in service.
 references:
 - https://www.keycloak.org/docs/latest/server_admin/#auditing-admin-events
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.credential-access

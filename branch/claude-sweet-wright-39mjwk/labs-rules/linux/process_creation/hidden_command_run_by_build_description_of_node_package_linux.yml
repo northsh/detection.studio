@@ -1,0 +1,38 @@
+title: Hidden Command Run by Build Description of Node Package - Linux
+id: 1bcf81a7-b819-458a-ae49-5f08f7f25c32
+status: experimental
+description: Detects the build description of a Node package (binding.gyp) running a script whose output is thrown away, a download or a detached program
+  while the build is only being prepared. npm reads this file even when the package has no install script, so worms hide their start command there.
+references:
+- https://snyk.io/blog/node-gyp-supply-chain-compromise-self-propagating-npm-worm-binding-gyp
+- https://www.reversinglabs.com/blog/npm-bindinggyp-cicd-secrets
+- https://attack.mitre.org/techniques/T1195/002/
+- https://attack.mitre.org/techniques/T1059/007/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.initial-access
+- attack.execution
+- attack.t1195.002
+- attack.t1059.007
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_parent:
+    ParentCommandLine|contains:
+    - gyp_main.py
+    - /gyp/gyp
+  selection_img:
+    Image|endswith:
+    - /sh
+    - /dash
+    - /bash
+    - /ash
+    - /busybox
+  selection_cli:
+    CommandLine|re: (\b(node|nodejs|bun|deno|python[0-9.]*|perl|ruby|sh|bash)\s+(run\s+)?[^\s;&|<>]+\.(js|cjs|mjs|ts|py|pl|rb|sh|bin|dat|txt)((\s+(2>\S+|[^\s;&|<>]+))*\s+)?(1|&)?>>?\s*["']?(/dev/null|nul)\b|\b(curl|wget|nohup|setsid)\s|\bbase64\s+(-d|--decode|-D)\b)
+  condition: all of selection_*
+falsepositives:
+- Native packages whose build description downloads a library or silences a helper script
+level: high

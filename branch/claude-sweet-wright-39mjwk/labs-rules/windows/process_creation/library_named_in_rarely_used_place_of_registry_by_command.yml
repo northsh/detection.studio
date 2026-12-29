@@ -1,0 +1,35 @@
+title: Library Named in Rarely Used Place of Registry by Command
+id: 52aace29-c08d-527e-a414-885f7f42114e
+status: experimental
+description: 'Detects a command that names a library in one of twelve rarely used registry places, from which Windows or a program of Microsoft loads it. The library then runs inside that program, often after every start. Works without Sysmon: other rules look for this in its registry events.'
+references:
+- https://attack.mitre.org/techniques/T1546/
+- https://attack.mitre.org/techniques/T1547/008/
+- https://www.hexacorn.com/blog/2025/12/31/beyond-good-ol-run-key-part-152/
+- https://www.hexacorn.com/blog/2018/09/08/beyond-good-ol-run-key-part-88/
+- https://www.hexacorn.com/blog/2020/10/17/beyond-good-ol-run-key-part-129/
+- https://www.hexacorn.com/blog/2019/07/11/beyond-good-ol-run-key-part-108-2/
+- https://www.hexacorn.com/blog/2016/09/29/beyond-good-ol-run-key-part-47/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546
+- attack.t1547.008
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_write:
+    CommandLine|re: (?i)\breg(?:\.exe)?["']?\s+add\b
+  selection_place:
+    CommandLine|re: (?i)\\(?:MSDTC\\XADLL|BidInterface\\Loader|RuntimeExceptionHelperModules|Microsoft\\Wow64\\x86|Terminal Server Client\b[^\r\n;]*ClxDllPath|Terminal Server\\AddIns\\|Terminal Server Client\\Default\\Addins\\|IdentityStore\\Providers\\[^\r\n;]*ApPluginDLLPath|WinSock2\\Parameters\b[^\r\n;]*AutodialDLL|Control\\Lsa\b[^\r\n;]*Authentication Packages|Session Manager\\AppCertDlls|Services\\NTDS\b[^\r\n;]*LsaDbExtPt)
+  selection_library:
+    CommandLine|contains: .dll
+  filter_main_own:
+    CommandLine|re: (?i)[\\\s\"']rasadhlp\.dll
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Installers of terminal server add-ins or of sign-in software
+level: high

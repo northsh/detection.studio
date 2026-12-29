@@ -7,7 +7,7 @@ description: Detects a shell or script host started by the help window of Window
 references:
 - https://github.com/vxunderground/VXUG-Papers/tree/main/Stealthily%20Creating%20Processes
 - https://attack.mitre.org/techniques/T1559/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.execution

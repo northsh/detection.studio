@@ -1,0 +1,33 @@
+title: Mail Folder Opened to Everyone in Exchange Online
+id: b09a1cb6-0103-4fd3-96f7-de8df5c06ff3
+status: experimental
+description: Detects a mail folder being shared with the built-in user Default or Anonymous, that is, with every colleague or anyone. APT29 changed the rights of Default on mailboxes, so that any account it held could go on reading the mail.
+references:
+- https://www.splunk.com/en_us/blog/security/hunting-m365-invaders-dissecting-email-collection-techniques.html
+- https://cloud.google.com/blog/topics/threat-intelligence/apt29-continues-targeting-microsoft/
+- https://attack.mitre.org/techniques/T1098/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.collection
+- attack.t1098.002
+logsource:
+  product: m365
+  service: audit
+detection:
+  selection_op:
+    Operation:
+    - Add-MailboxFolderPermission
+    - Set-MailboxFolderPermission
+  selection_user:
+    Parameters|re: (?i)"User"\W{1,12}Value\W{1,12}(Default|Anonymous)\b
+  selection_right:
+    Parameters|re: (?i)"AccessRights"\W{1,12}Value\W{1,12}[^"]*(Author|Editor|Owner|ReadItems|Reviewer)
+  filter_main_calendar:
+    Parameters|re: (?i):\\{1,4}(Calendar|Contacts|Kalender|Kontakte|Calendrier|Calendario|Contactos|Contatti|Agenda)
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Team mailboxes opened to all staff on purpose
+- Calendars named in a language that the rule does not know
+level: medium

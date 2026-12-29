@@ -1,0 +1,30 @@
+title: Windows Update Orchestrator or Machine Learning Program Run From a Fake Windows Folder
+id: 828f4de0-1df0-4c40-9349-d8b4944391cf
+status: experimental
+description: Detects a program in an update folder named uus that lies outside of the Windows folder. Small Windows
+  programs start their real part from there and trust the SystemRoot variable, so an intruder can point them to
+  a planted program.
+references:
+- https://www.hexacorn.com/blog/2026/09/26/1-little-known-secret-of-uieorchestratorstub-exe/
+- https://www.hexacorn.com/blog/2024/12/27/mlenginestub-exe-lolbin/
+- https://attack.mitre.org/techniques/T1574/007/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1574.007
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|re: (?i)\\uus\\(?:amd64|arm64|x86|wow64)\\(?:UIEOrchestrator|MLEngine|MoUsoCoreWorker|wuaucltcore)\.exe$
+  filter_main_windows:
+    Image|re: (?i)^[a-z]:\\(?:Windows|\$WINDOWS\.~BT\\NewOS\\Windows|Windows\.old\\Windows)\\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Unknown
+level: high

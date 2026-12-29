@@ -7,7 +7,7 @@ references:
 - https://www.sysdig.com/blog/labrat-cryptojacking-proxyjacking-campaign
 - https://cloud.google.com/blog/topics/threat-intelligence/shutting-the-door-on-the-xcpe-botnet
 - https://attack.mitre.org/techniques/T1496/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.impact

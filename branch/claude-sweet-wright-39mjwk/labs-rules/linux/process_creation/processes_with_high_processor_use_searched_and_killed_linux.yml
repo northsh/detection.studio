@@ -6,7 +6,7 @@ description: Detects a command that lists processes by their use of the processo
 references:
 - https://www.wiz.io/blog/exposed-jdwp-exploited-in-the-wild
 - https://attack.mitre.org/techniques/T1489/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.impact

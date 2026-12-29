@@ -1,0 +1,32 @@
+title: AWS Running Database Opened to Internet
+id: bfe631f1-b217-4906-9437-dff89b3bc7f8
+status: experimental
+description: Detects an existing managed database being switched to be reachable from the internet. Intruders with rights in the account do this, often along with a new master password, to log in and copy the data from outside.
+references:
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/persistence_rds_instance_made_public
+- https://unit42.paloaltonetworks.com/sugarcrm-cloud-incident-black-hat/
+- https://attack.mitre.org/techniques/T1686/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.exfiltration
+- attack.defense-impairment
+- attack.t1686
+- attack.t1530
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: rds.amazonaws.com
+    eventName: ModifyDBInstance
+    requestParameters.publiclyAccessible: true
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Developers opening a test database to work from home
+level: medium

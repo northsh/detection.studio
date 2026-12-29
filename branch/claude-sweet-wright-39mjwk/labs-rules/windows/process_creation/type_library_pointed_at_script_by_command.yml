@@ -1,0 +1,27 @@
+title: Type Library Pointed at Script by Command
+id: 3d24731d-f606-59ce-9d33-1fcd3bdfa7f8
+status: experimental
+description: Detects a command that registers a script as a library of types. Programs that load the library, such as Explorer, then run the script.
+references:
+- https://www.darktrace.com/blog/chinese-apt-campaign-targets-entities-with-updated-fdmtp-backdoor
+- https://attack.mitre.org/techniques/T1546/015/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.015
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_write:
+    CommandLine|re: (?i)\breg(?:\.exe)?["']?\s+add\b
+  selection_key:
+    CommandLine|re: (?i)\\TypeLib\\
+  selection_script:
+    CommandLine|re: '(?i)[\"''\s]script:'
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: high

@@ -4,7 +4,7 @@ status: experimental
 description: 'Detects a program outside the Windows and program folders loading the remote desktop client control. Attack tools use the control to open a hidden remote desktop session and type commands into it.'
 references:
 - https://attack.mitre.org/techniques/T1021/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.lateral-movement

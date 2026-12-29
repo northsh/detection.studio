@@ -1,0 +1,22 @@
+title: Message for Logon Screen Set by PowerShell Script
+id: b487027d-0c29-5d79-80ad-d495fe9bdd4e
+status: experimental
+description: 'Detects a PowerShell script that sets the text shown before anyone signs in. Ransomware such as PYSA puts its note there. Works without Sysmon: other rules look for this in its registry events.'
+references:
+- https://attack.mitre.org/techniques/T1491/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.t1491.001
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_value:
+    ScriptBlockText|re: (?i)(?:\b(?:Set|New)-Item(?:Property)?\b|\b[sn]p\s|SetValue\(|\breg(?:\.exe)?["']?\s+add\b)[^\r\n;]{0,250}\bLegalNotice(?:Text|Caption)\b
+  condition: selection_value
+falsepositives:
+- Administrators who set the legal notice of their company by script
+level: medium

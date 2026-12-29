@@ -9,7 +9,7 @@ references:
 - https://unit42.paloaltonetworks.com/pgminer-postgresql-cryptocurrency-mining-botnet/
 - https://www.trendmicro.com/vinfo/us/threat-encyclopedia/malware/trojan.sh.hadglider.c
 - https://attack.mitre.org/techniques/T1685/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.defense-impairment

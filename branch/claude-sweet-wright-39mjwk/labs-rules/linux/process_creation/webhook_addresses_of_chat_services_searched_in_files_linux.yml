@@ -1,0 +1,38 @@
+title: Webhook Addresses of Chat Services Searched in Files - Linux
+id: ba77432d-f4f1-4da5-9b95-f0d5bbb5d909
+status: experimental
+description: Detects a search through files for the webhook addresses of Slack, Discord or Teams. Stealers on build machines collect these addresses, because
+  anyone who knows one can post to the channel and pass for a trusted sender.
+references:
+  - https://www.sysdig.com/blog/teampcp-expands-supply-chain-compromise-spreads-from-trivy-to-checkmarx-github-actions
+  - https://www.microsoft.com/en-us/security/blog/2026/03/24/detecting-investigating-defending-against-trivy-supply-chain-compromise/
+  - https://attack.mitre.org/techniques/T1552/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.credential-access
+  - attack.t1552.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+      - /grep
+      - /egrep
+      - /rg
+      - /ag
+      - /find
+      - /sh
+      - /bash
+      - /dash
+      - /zsh
+      - /xargs
+  selection_search:
+    CommandLine|re: (^|[\s/;|&"\'(])(grep|egrep|rg|ag)\s
+  selection_text:
+    CommandLine|re: (hooks\\*\.slack\\*\.com|discord(app)?\\*\.com/api/webhooks|webhook\\*\.office\\*\.com|T\[A-Z0-9)
+  condition: all of selection_*
+falsepositives:
+  - Developers and security teams that look for leaked addresses in their own code
+level: medium

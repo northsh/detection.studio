@@ -7,7 +7,7 @@ description: Detects the setup or client program of a remote desktop product (Te
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1219/T1219.md
 - https://attack.mitre.org/techniques/T1219/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.command-and-control
@@ -31,7 +31,16 @@ detection:
     - RemotePC
   selection_rustdesk:
     Image|contains: \rustdesk
-  condition: selection_parent and (selection_product or selection_rustdesk) and not 1 of filter_main_*
+  # Windows' own log has no product name, only the program
+  selection_name:
+    Image|endswith:
+    - \TeamViewer.exe
+    - \strwinclt.exe
+    - \SRServer.exe
+    - \GoToAssist.exe
+    - \RemotePCDesktop.exe
+    - \RemotePCLauncher.exe
+  condition: selection_parent and (selection_product or selection_rustdesk or selection_name) and not 1 of filter_main_*
   filter_main_uninstaller:
     Image|endswith:
     - \uninst.exe

@@ -1,0 +1,53 @@
+title: Hook That Runs by Itself Added by Shell or Script - Linux
+id: 3e723713-617c-5d97-a14b-a615bcec7164
+status: experimental
+description: 'Detects a rule of udev, a hook of apt, a module to load or a script of the greeting being written by a shell or simple command. Each of them runs as root on an ordinary event: a device appears, a package is installed, somebody signs in.'
+references:
+- https://attack.mitre.org/techniques/T1546/
+- https://attack.mitre.org/techniques/T1547/006/
+- https://man7.org/linux/man-pages/man8/auditctl.8.html
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546
+- attack.t1547.006
+logsource:
+  product: linux
+  service: auditd
+  definition: Needs audit rules with the key named below, for example -w /etc/udev/rules.d -p wa -k udev
+detection:
+  selection:
+    type: SYSCALL
+    success: 'yes'
+    key:
+    - udev
+    - package_manager
+    - module_settings
+    - motd
+    exe|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /sed
+    - /cp
+    - /mv
+    - /dd
+    - /truncate
+    - /touch
+    - /install
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+  condition: selection
+falsepositives:
+- Set-up scripts for hardware or automatic updates
+level: medium

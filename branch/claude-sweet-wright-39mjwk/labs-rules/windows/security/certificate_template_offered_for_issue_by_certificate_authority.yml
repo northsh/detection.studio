@@ -5,7 +5,7 @@ description: Detects a certificate template being added to the list that a certi
 references:
 - https://specterops.io/blog/2025/08/11/certify-2-0/
 - https://attack.mitre.org/techniques/T1649/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.credential-access

@@ -6,7 +6,7 @@ description: Detects curl or wget calling a web service that returns the public 
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1614/T1614.md
 - https://attack.mitre.org/techniques/T1614/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.discovery

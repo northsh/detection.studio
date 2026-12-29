@@ -1,0 +1,30 @@
+title: Code Sent to Script Page of Build or Package Server
+id: 5c61e2fe-f675-437d-90fa-eca283df05ed
+status: experimental
+description: Detects a request that runs Groovy code through the script console of Jenkins, the script
+  interface of Nexus or a plug-in of Artifactory. These pages run any command with the rights of the server.
+  Intruders use them to start miners and to take the stored passwords.
+references:
+- https://www.wiz.io/blog/artifactory-under-attack-in-the-wild-exploitation-of-cve-2026-42016-cve-2026-4201
+- https://raw.githubusercontent.com/gquere/pwn_jenkins/master/README.md
+- https://attack.mitre.org/techniques/T1059/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.persistence
+- attack.t1059
+- attack.t1505
+logsource:
+  category: webserver
+detection:
+  selection_post:
+    cs-method: POST
+    cs-uri-stem|re: (/scriptText/?$|/computer/[^/]+/script/?$|^(/jenkins)?(/manage)?/script/?$|/service/rest/(v1|beta)/script/[^/]+/run$)
+  selection_plugin:
+    cs-uri-stem|contains: /api/plugins/execute/
+  condition: 1 of selection_*
+falsepositives:
+- Administrators who use the script console
+- Automation that manages Jenkins, Nexus or Artifactory through scripts; exclude its address
+level: medium

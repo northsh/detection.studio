@@ -6,7 +6,7 @@ description: Detects PowerShell code that moves the system clock relative to the
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1070.006/T1070.006.md
 - https://attack.mitre.org/techniques/T1070/006/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1070.006

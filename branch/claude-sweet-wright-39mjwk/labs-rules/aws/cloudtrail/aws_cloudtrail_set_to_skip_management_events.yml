@@ -1,0 +1,32 @@
+title: AWS CloudTrail Set to Skip Management Events
+id: ba18d79d-a380-4cd3-8f5f-e98a85828154
+status: experimental
+description: Detects a CloudTrail trail being told to leave out management events or to keep only reading calls. The trail still counts as running, but changes made in the account are no longer written to it.
+references:
+- https://raw.githubusercontent.com/DataDog/stratus-red-team/main/docs/attack-techniques/AWS/aws.defense-evasion.cloudtrail-event-selectors.md
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/defense_evasion_cloudtrail_management_events_disabled_via_eventselectors
+- https://attack.mitre.org/techniques/T1685/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685.002
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_event:
+    eventSource: cloudtrail.amazonaws.com
+    eventName: PutEventSelectors
+  selection_weakened:
+  - requestParameters.eventSelectors.includeManagementEvents: false
+  - requestParameters.eventSelectors.readWriteType: ReadOnly
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Extra trails that record only access to data and leave the rest to another trail
+level: medium

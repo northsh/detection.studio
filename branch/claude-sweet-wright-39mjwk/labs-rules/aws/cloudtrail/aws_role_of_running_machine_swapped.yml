@@ -1,0 +1,33 @@
+title: AWS Role of Running Machine Swapped
+id: 313a4495-954c-46cd-8136-9825ebf811b6
+status: experimental
+description: Detects the role of a running EC2 machine being replaced by another one. Whoever controls the machine gets the rights of the new role, so intruders swap in a stronger one.
+references:
+- https://raw.githubusercontent.com/Hacking-the-Cloud/hackingthe.cloud/main/content/aws/exploitation/iam_privilege_escalation.md
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/privilege_escalation_ec2_instance_profile_associated_with_running_instance
+- https://attack.mitre.org/techniques/T1098/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.t1098.003
+- attack.t1578
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: ec2.amazonaws.com
+    eventName: ReplaceIamInstanceProfileAssociation
+  filter_main_service:  # Systems Manager gives machines the role that it needs
+    userAgent|contains: ssm.amazonaws.com
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators giving a server the rights that a new program needs
+level: medium

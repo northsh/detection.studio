@@ -7,7 +7,7 @@ description: Detects a table or database being created or filled from the comman
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1485/T1485.md
 - https://attack.mitre.org/techniques/T1485/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.impact

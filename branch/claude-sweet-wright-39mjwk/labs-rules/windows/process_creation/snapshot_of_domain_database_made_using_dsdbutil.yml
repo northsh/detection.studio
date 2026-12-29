@@ -6,7 +6,7 @@ description: Detects Dsdbutil making, mounting or deleting a snapshot of the dir
 references:
 - https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OtherMSBinaries/Dsdbutil.yml
 - https://attack.mitre.org/techniques/T1003/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.credential-access

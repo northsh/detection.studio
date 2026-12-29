@@ -5,7 +5,7 @@ description: Detects iptables deleting a rule, or flushing a whole table or a bu
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1686/T1686.md
 - https://attack.mitre.org/techniques/T1686/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 modified: '2026-12-24'
 tags:

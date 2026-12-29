@@ -5,7 +5,7 @@ description: Detects the type or folder of memory dumps being set for the transa
 references:
 - https://itm4n.github.io/ghost-in-the-ppl-part-3/
 - https://attack.mitre.org/techniques/T1003/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.credential-access

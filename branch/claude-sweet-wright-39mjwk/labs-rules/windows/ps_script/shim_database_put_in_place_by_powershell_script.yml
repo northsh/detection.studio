@@ -1,0 +1,25 @@
+title: Shim Database Put in Place by PowerShell Script
+id: 5bc01bbc-0d9e-5fac-9703-0588db2cd681
+status: experimental
+description: Detects a PowerShell script that copies a shim database to the folder of Windows or enters one in the registry, without the tool sdbinst. A shim database can load a library into any program that it names.
+references:
+- https://attack.mitre.org/techniques/T1546/011/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.011
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_file:
+    ScriptBlockText|re: (?i)\b(?:Copy|Move)-Item\b[^\r\n;]{0,300}\\apppatch\\Custom\b
+  selection_key:
+    ScriptBlockText|re: (?i)(?:\b(?:Set|New)-Item(?:Property)?\b|\b[sn]p\s|SetValue\(|\breg(?:\.exe)?["']?\s+add\b)[^\r\n;]{0,200}\\AppCompatFlags\\(?:Custom|InstalledSDB)\b
+  condition: 1 of selection_*
+falsepositives:
+- Companies that roll out compatibility fixes by script
+level: high

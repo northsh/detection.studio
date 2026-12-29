@@ -6,7 +6,7 @@ description: Detects the Net program giving an account a logon script. The scrip
 references:
 - https://www.hexacorn.com/blog/2016/05/27/beyond-good-ol-run-key-part-38/
 - https://attack.mitre.org/techniques/T1037/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

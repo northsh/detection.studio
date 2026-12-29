@@ -8,7 +8,7 @@ references:
 - https://www.synacktiv.com/en/publications/ounedpy-exploiting-hidden-organizational-units-acl-attack-vectors-in-active-directory.html
 - https://www.synacktiv.com/en/publications/site-unseen-enumerating-and-attacking-active-directory-sites.html
 - https://attack.mitre.org/techniques/T1484/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.privilege-escalation

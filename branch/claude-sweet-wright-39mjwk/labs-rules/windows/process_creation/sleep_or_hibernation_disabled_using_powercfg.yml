@@ -5,7 +5,7 @@ description: Detects powercfg turning off sleep or hibernation, which keeps a co
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1653/T1653.md
 - https://attack.mitre.org/techniques/T1653/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 modified: '2026-12-23'
 tags:

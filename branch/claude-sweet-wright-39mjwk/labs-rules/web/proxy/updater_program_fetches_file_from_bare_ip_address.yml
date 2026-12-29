@@ -1,0 +1,31 @@
+title: Updater Program Fetches File From Bare IP Address
+id: f3348366-f4f3-4dbe-adb5-4620693acf05
+status: experimental
+description: Detects the update component of a desktop program or an installer fetching something from a numeric public address.
+  Vendors serve updates under a name. Attackers who take over an update channel, or repack an installer, often point it straight
+  to the address of a rented server.
+references:
+  - https://raw.githubusercontent.com/notepad-plus-plus/wingup/master/src/winmain.cpp
+  - https://raw.githubusercontent.com/vslavik/winsparkle/master/src/download.cpp
+  - https://www.rapid7.com/blog/post/tr-chrysalis-notepad-supply-chain-risk-next-steps/
+  - https://attack.mitre.org/techniques/T1195/002/
+  - https://attack.mitre.org/techniques/T1105/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.initial-access
+  - attack.command-and-control
+  - attack.t1195.002
+  - attack.t1105
+logsource:
+  category: proxy
+detection:
+  selection:
+    c-useragent|re: (?i)(wingup/|winsparkle/|netsparkle|squirrel|electron-builder|nsis_inetc|nsisdl|inno setup|innodownloadplugin|advancedinstaller)
+    cs-host|re: ^\d{1,3}(\.\d{1,3}){3}(:\d+)?$
+  filter_main_private:
+    cs-host|re: ^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Small vendors that serve updates from an address without a name
+level: medium

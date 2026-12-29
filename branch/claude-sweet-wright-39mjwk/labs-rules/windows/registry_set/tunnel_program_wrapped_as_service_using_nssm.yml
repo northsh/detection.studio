@@ -1,0 +1,31 @@
+title: Tunnel Program Wrapped as Service Using NSSM
+id: 0538c0f5-f048-4a01-ade9-f6f68039e50f
+status: experimental
+description: Detects a tunnel program, or options of one, being entered as the program that the service helper NSSM keeps running. Programs such as Tor or SSH cannot run as a service themselves; intruders wrap them this way to have them start with the machine.
+references:
+- https://www.sophos.com/en-us/blog/ransomware-groups-use-tor-based-backdoor-for-persistent-access
+- https://attack.mitre.org/techniques/T1543/003/
+- https://attack.mitre.org/techniques/T1572/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.command-and-control
+- attack.t1543.003
+- attack.t1572
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_program:
+    TargetObject|contains: \Services\
+    TargetObject|endswith: \Parameters\Application
+    Details|re: (?i)\\(tor|ssh|plink|frpc|cloudflared|chisel|gost|ngrok|npc|wstunnel|code-tunnel|sing-box|xray)([-_][^\\]*)?\.exe
+  selection_options:
+    TargetObject|contains: \Services\
+    TargetObject|endswith: \Parameters\AppParameters
+    Details|re: (?i)(\btunnel\s+(run|--)|\s?-R\s*\S*:\S+:\d+|socks5?://|\bR:\S*(socks|:\d+)|-connect\s+\S+:\d+|torrc|-s\s+rssocks)
+  condition: 1 of selection_*
+falsepositives:
+- Administrators who keep a tunnel of the company running with NSSM
+level: medium
