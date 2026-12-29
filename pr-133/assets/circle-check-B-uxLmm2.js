@@ -1,0 +1,2 @@
+import{hn as e}from"./app-BfA_M6PT.js";var t=e(`circle-check`,[[`circle`,{cx:`12`,cy:`12`,r:`10`,key:`1mglay`}],[`path`,{d:`m9 12 2 2 4-4`,key:`dzmm74`}]]);export{t};
+//# sourceMappingURL=circle-check-B-uxLmm2.js.map
