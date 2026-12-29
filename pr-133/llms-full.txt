@@ -975,8 +975,8 @@ Invoke-AtomicTest T1027 -TestGuids $guid -InputArgs $url
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [PowerShell Command Execution](https://detection.studio/labs/replay?test=T1059.001-17) | 5, up to high |
-| [ATHPowerShellCommandLineParameter -EncodedCommand parameter variations](https://detection.studio/labs/replay?test=T1059.001-15) | 7, up to medium |
+| [PowerShell Command Execution](https://detection.studio/labs/replay?test=T1059.001-17) | 4, up to high |
+| [ATHPowerShellCommandLineParameter -EncodedCommand parameter variations](https://detection.studio/labs/replay?test=T1059.001-15) | 4, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -11319,7 +11319,7 @@ Rules that read it: [Hallucination tells](https://detection.studio/docs/deeper/h
 | Setting | On by default. The reader needs the `SNOWFLAKE.SECURITY_VIEWER` role, and each poll uses warehouse credits |
 | Volume | Low. One row per login, up to 2 hours late |
 
-`SECOND_AUTHENTICATION_FACTOR` is null for single sign-on, tokens and key pairs as well as for a bare password, so a rule on that column alone matches your integrations too, and `USER_NAME` is null when Snowflake can't match a failed attempt to a user.
+`SECOND_AUTHENTICATION_FACTOR` is null for any login without MFA, tokens and key pairs included, so a rule on that column alone matches your integrations too, and `USER_NAME` is null when Snowflake can't match a failed attempt to a user.
 
 Rules that read it: [Stolen Snowflake credentials](https://detection.studio/docs/deeper/snowflake-logins).
 
@@ -11755,7 +11755,7 @@ Someone weakening an Entra control leaves an audit row with the `OperationName` 
 | No unexpected federated domains, the path to [Golden SAML](https://detection.studio/docs/deeper/golden-saml) | `Set domain authentication`, `Set federation settings on domain` |
 | Application credentials limited and short-lived (MS.AAD.5.5v1 to 5.7v1) | `Add service principal credentials`, `Update application - Certificates and secrets management` |
 
-`Update authorization policy` covers several SCuBA controls at once. Read `TargetResources.modifiedProperties` to see which setting moved. A change to `PermissionGrantPolicyIdsAssignedToDefaultUserRole` reopens user consent, the setting behind [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent).
+`Update authorization policy` covers several SCuBA controls at once. Read `TargetResources.modifiedProperties` to see which setting moved. A change to the property Graph calls `permissionGrantPolicyIdsAssignedToDefaultUserRole` can reopen user consent, the setting behind [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent).
 
 Emergency access accounts are the ones an attacker most wants. They're excluded from Conditional Access policies that block sign-in. Microsoft tells you to alert on every sign-in by them. Its guidance asks for two or more cloud-only accounts on `*.onmicrosoft.com`, protected with a FIDO2 key instead of those policies.
 
@@ -12087,7 +12087,7 @@ Your collector has to flatten Workspace event parameters. Sigma can't match a va
 | `id.applicationName` | `data_stream.dataset` (`google_workspace.admin`) | Which Reports API application wrote it |
 | `actor.email` | `source.user.email` | The admin or user who did it |
 | `ipAddress` | `source.ip` | Where the request came from |
-| Parameter `ROLE_NAME` | `google_workspace.admin.role.name` | The role granted. `_SEED_ADMIN_ROLE` is super admin |
+| Parameter `ROLE_NAME` | `google_workspace.admin.role.name` | The role granted. `_SEED_ADMIN_ROLE` is super admin, a name to confirm in your own log |
 | Parameters `NEW_VALUE`, `OLD_VALUE` | `google_workspace.admin.new_value`, `.old_value` | The setting before and after |
 | Parameter `SETTING_NAME` | `google_workspace.admin.setting.name` | Which setting changed |
 
@@ -12459,7 +12459,7 @@ Before reading on, try to make the second and third events alert. Removing the s
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Add the account-level put and both delete calls, and drop failed calls, which carry an `errorCode`. The fixed rule catches every change, including the public website bucket your Terraform role opens on purpose. Exclude that role in a [filter file](https://detection.studio/docs/filtering) by its role ARN and the buckets it's allowed to open, so a person using the same role on any other bucket still alerts.
+> Add the account-level put and both delete calls, and drop failed calls, which carry an `errorCode`. Change the setting once on a test account and check that the account-level put nests its four settings under the same path as the bucket call. The fixed rule catches every change, including the public website bucket your Terraform role opens on purpose. Exclude that role in a [filter file](https://detection.studio/docs/filtering) by its role ARN and the buckets it's allowed to open, so a person using the same role on any other bucket still alerts.
 
 ```sigma live focus="7-24"
 title: AWS S3 Block Public Access weakened or removed
@@ -13268,8 +13268,8 @@ The image-open rule stays quiet, because the test mounts the image from PowerShe
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Mount an ISO image and run executable from the ISO](https://detection.studio/labs/replay?test=T1553.005-2), 0:19 video | 7, up to medium |
-| [Execute LNK file from ISO](https://detection.studio/labs/replay?test=T1553.005-4) | 6, up to medium |
+| [Mount an ISO image and run executable from the ISO](https://detection.studio/labs/replay?test=T1553.005-2), 0:19 video | 4, up to medium |
+| [Execute LNK file from ISO](https://detection.studio/labs/replay?test=T1553.005-4) | 2, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -13559,9 +13559,9 @@ mshta http://localhost/test.hta
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Paste and run technique](https://detection.studio/labs/replay?test=T1566.002-1), 0:18 video | 8, up to high |
-| [Simulate Click-Fix via Downloaded BAT File](https://detection.studio/labs/replay?test=T1204.002-13), 0:16 video | 10, up to high |
-| [ClickFix Campaign - Abuse RunMRU to Launch mshta via PowerShell](https://detection.studio/labs/replay?test=T1204.002-12) | 5, up to high |
+| [Paste and run technique](https://detection.studio/labs/replay?test=T1566.002-1), 0:18 video | 4, up to high |
+| [Simulate Click-Fix via Downloaded BAT File](https://detection.studio/labs/replay?test=T1204.002-13), 0:16 video | 7, up to high |
+| [ClickFix Campaign - Abuse RunMRU to Launch mshta via PowerShell](https://detection.studio/labs/replay?test=T1204.002-12) | 1, up to high |
 
 ## Sigma rules on GitHub
 
@@ -14083,9 +14083,9 @@ Invoke-AtomicTest T1105 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [certutil download (urlcache)](https://detection.studio/labs/replay?test=T1105-7) | 8, up to high |
-| [Curl Download File](https://detection.studio/labs/replay?test=T1105-18) | 5, up to high |
-| [Windows - BITSAdmin BITS Download](https://detection.studio/labs/replay?test=T1105-9) | 9, up to high |
+| [certutil download (urlcache)](https://detection.studio/labs/replay?test=T1105-7) | 4, up to high |
+| [Curl Download File](https://detection.studio/labs/replay?test=T1105-18) | 4, up to high |
+| [Windows - BITSAdmin BITS Download](https://detection.studio/labs/replay?test=T1105-9) | 6, up to high |
 
 ## Sigma rules on GitHub
 
@@ -14446,9 +14446,9 @@ Invoke-AtomicTest T1036.003 -TestGuids $wscript
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Masquerading as Windows LSASS process](https://detection.studio/labs/replay?test=T1036.003-1) | 8, up to high |
-| [Masquerading - wscript.exe running as svchost.exe](https://detection.studio/labs/replay?test=T1036.003-4) | 13, up to high |
-| [Masquerading - windows exe running as different windows exe](https://detection.studio/labs/replay?test=T1036.003-7) | 14, up to high |
+| [Masquerading as Windows LSASS process](https://detection.studio/labs/replay?test=T1036.003-1) | 5, up to high |
+| [Masquerading - wscript.exe running as svchost.exe](https://detection.studio/labs/replay?test=T1036.003-4) | 9, up to high |
+| [Masquerading - windows exe running as different windows exe](https://detection.studio/labs/replay?test=T1036.003-7) | 11, up to high |
 
 ## Sigma rules on GitHub
 
@@ -14726,8 +14726,8 @@ Invoke-AtomicTest T1036.005 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Masquerade as a built-in system executable](https://detection.studio/labs/replay?test=T1036.005-2) | 13, up to high |
-| [Masquerading cmd.exe as VEDetector.exe](https://detection.studio/labs/replay?test=T1036.005-3) | 9, up to high |
+| [Masquerade as a built-in system executable](https://detection.studio/labs/replay?test=T1036.005-2) | 10, up to high |
+| [Masquerading cmd.exe as VEDetector.exe](https://detection.studio/labs/replay?test=T1036.005-3) | 6, up to high |
 | [Execute a process from a directory masquerading as the current parent directory](https://detection.studio/labs/replay?test=T1036.005-1) | 3, up to high |
 
 ## Sigma rules on GitHub
@@ -14949,7 +14949,7 @@ The rule should alert on `/usr/bin/whoami` under a parent whose command line con
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Web Shell Written to Disk](https://detection.studio/labs/replay?test=T1505.003-1) | 5, up to medium |
+| [Web Shell Written to Disk](https://detection.studio/labs/replay?test=T1505.003-1) | 1, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -15139,9 +15139,9 @@ The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the c
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [DLL Side-Loading using the Notepad++ GUP.exe binary](https://detection.studio/labs/replay?test=T1574.001-4) | 5, up to high |
-| [DLL Search Order Hijacking - amsi.dll](https://detection.studio/labs/replay?test=T1574.001-1) | 12, up to high |
-| [DLL Search Order Hijacking,DLL Sideloading Of KeyScramblerIE.DLL Via KeyScrambler.EXE](https://detection.studio/labs/replay?test=T1574.001-6) | 8, up to high |
+| [DLL Side-Loading using the Notepad++ GUP.exe binary](https://detection.studio/labs/replay?test=T1574.001-4) | 1, up to high |
+| [DLL Search Order Hijacking - amsi.dll](https://detection.studio/labs/replay?test=T1574.001-1) | 9, up to high |
+| [DLL Search Order Hijacking,DLL Sideloading Of KeyScramblerIE.DLL Via KeyScrambler.EXE](https://detection.studio/labs/replay?test=T1574.001-6) | 5, up to high |
 
 ## Sigma rules on GitHub
 
@@ -15343,9 +15343,9 @@ Invoke-AtomicTest T1547.001 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Reg Key Run](https://detection.studio/labs/replay?test=T1547.001-1) | 7, up to medium |
-| [Reg Key RunOnce](https://detection.studio/labs/replay?test=T1547.001-2) | 8, up to medium |
-| [PowerShell Registry RunOnce](https://detection.studio/labs/replay?test=T1547.001-3) | 7, up to high |
+| [Reg Key Run](https://detection.studio/labs/replay?test=T1547.001-1) | 3, up to medium |
+| [Reg Key RunOnce](https://detection.studio/labs/replay?test=T1547.001-2) | 4, up to medium |
+| [PowerShell Registry RunOnce](https://detection.studio/labs/replay?test=T1547.001-3) | 3, up to high |
 
 ## Sigma rules on GitHub
 
@@ -15545,9 +15545,9 @@ Invoke-AtomicTest T1546.015 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [COM Hijacking - InprocServer32](https://detection.studio/labs/replay?test=T1546.015-1) | 8, up to high |
-| [COM Hijacking with RunDLL32 (Local Server Switch)](https://detection.studio/labs/replay?test=T1546.015-3) | 7, up to high |
-| [COM hijacking via TreatAs](https://detection.studio/labs/replay?test=T1546.015-4) | 11, up to medium |
+| [COM Hijacking - InprocServer32](https://detection.studio/labs/replay?test=T1546.015-1) | 4, up to high |
+| [COM Hijacking with RunDLL32 (Local Server Switch)](https://detection.studio/labs/replay?test=T1546.015-3) | 3, up to high |
+| [COM hijacking via TreatAs](https://detection.studio/labs/replay?test=T1546.015-4) | 7, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -15750,9 +15750,9 @@ Invoke-AtomicTest T1053.005 -TestGuids $encoded, $calc -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Scheduled Task Executing Base64 Encoded Commands From Registry](https://detection.studio/labs/replay?test=T1053.005-7) | 8, up to high |
-| [Powershell Cmdlet Scheduled Task](https://detection.studio/labs/replay?test=T1053.005-4) | 5, up to medium |
-| [Scheduled Task ("Ghost Task") via Registry Key Manipulation](https://detection.studio/labs/replay?test=T1053.005-10) | 9, up to high |
+| [Scheduled Task Executing Base64 Encoded Commands From Registry](https://detection.studio/labs/replay?test=T1053.005-7) | 4, up to high |
+| [Powershell Cmdlet Scheduled Task](https://detection.studio/labs/replay?test=T1053.005-4) | 1, up to medium |
+| [Scheduled Task ("Ghost Task") via Registry Key Manipulation](https://detection.studio/labs/replay?test=T1053.005-10) | 8, up to high |
 
 ## Sigma rules on GitHub
 
@@ -15958,7 +15958,7 @@ Invoke-AtomicTest T1197 -TestGuids 62a06ec5-5754-47d2-bcfc-123d8314c6ae
 | --- | --- |
 | [Persist, Download, & Execute](https://detection.studio/labs/replay?test=T1197-3) | 1, up to medium |
 | [Bitsadmin Download (PowerShell)](https://detection.studio/labs/replay?test=T1197-2) | 1, up to low |
-| [Windows - BITSAdmin BITS Download](https://detection.studio/labs/replay?test=T1105-9) | 9, up to high |
+| [Windows - BITSAdmin BITS Download](https://detection.studio/labs/replay?test=T1105-9) | 6, up to high |
 
 ## Sigma rules on GitHub
 
@@ -16321,9 +16321,9 @@ Invoke-AtomicTest T1569.002 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Execute a Command as a Service](https://detection.studio/labs/replay?test=T1569.002-1) | 11, up to high |
-| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 12, up to high |
-| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 6, up to high |
+| [Execute a Command as a Service](https://detection.studio/labs/replay?test=T1569.002-1) | 7, up to high |
+| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 8, up to high |
+| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 2, up to high |
 
 ## Sigma rules on GitHub
 
@@ -16511,9 +16511,9 @@ Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments $command
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [WMI Execute Remote Process](https://detection.studio/labs/replay?test=T1047-6) | 5, up to medium |
-| [Create a Process using WMI Query and an Encoded Command](https://detection.studio/labs/replay?test=T1047-7) | 9, up to high |
-| [Impacket wmiexec.py](https://detection.studio/labs/replay?test=T1047-11) | 3, up to medium |
+| [WMI Execute Remote Process](https://detection.studio/labs/replay?test=T1047-6) | 1, up to medium |
+| [Create a Process using WMI Query and an Encoded Command](https://detection.studio/labs/replay?test=T1047-7) | 8, up to high |
+| [Impacket wmiexec.py](https://detection.studio/labs/replay?test=T1047-11) | 1, up to low |
 
 ## Sigma rules on GitHub
 
@@ -16695,8 +16695,8 @@ runas /netonly /user:EXAMPLE\nobody cmd.exe
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Mimikatz Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-1) | 6, up to high |
-| [Invoke-WMIExec Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-3) | 8, up to high |
+| [Mimikatz Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-1) | 3, up to high |
+| [Invoke-WMIExec Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-3) | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -16898,8 +16898,8 @@ ssh.exe -N -R 13389:127.0.0.1:3389 nobody@192.0.2.10
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [run ngrok](https://detection.studio/labs/replay?test=T1572-4) | 8, up to high |
-| [RDP to Remote Host](https://detection.studio/labs/replay?test=T1021.001-1), 0:15 video | 8, up to medium |
+| [run ngrok](https://detection.studio/labs/replay?test=T1572-4) | 6, up to high |
+| [RDP to Remote Host](https://detection.studio/labs/replay?test=T1021.001-1), 0:15 video | 4, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -17093,9 +17093,9 @@ Invoke-AtomicTest T1559 -TestGuids $guid
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Cobalt Strike Artifact Kit pipe](https://detection.studio/labs/replay?test=T1559-1) | 5, up to critical |
-| [Cobalt Strike Lateral Movement (psexec_psh) pipe](https://detection.studio/labs/replay?test=T1559-2) | 5, up to critical |
-| [Cobalt Strike post-exploitation pipe (4.2 and later)](https://detection.studio/labs/replay?test=T1559-4) | 5, up to critical |
+| [Cobalt Strike Artifact Kit pipe](https://detection.studio/labs/replay?test=T1559-1) | 1, up to critical |
+| [Cobalt Strike Lateral Movement (psexec_psh) pipe](https://detection.studio/labs/replay?test=T1559-2) | 1, up to critical |
+| [Cobalt Strike post-exploitation pipe (4.2 and later)](https://detection.studio/labs/replay?test=T1559-4) | 1, up to critical |
 
 ## Sigma rules on GitHub
 
@@ -17484,9 +17484,9 @@ Invoke-AtomicTest T1546.008 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Attaches Command Prompt as a Debugger to a List of Target Processes](https://detection.studio/labs/replay?test=T1546.008-1) | 8, up to critical |
-| [Replace binary of sticky keys](https://detection.studio/labs/replay?test=T1546.008-2) | 7, up to critical |
-| [Replace utilman.exe (Ease of Access Binary) with cmd.exe](https://detection.studio/labs/replay?test=T1546.008-6) | 7, up to critical |
+| [Attaches Command Prompt as a Debugger to a List of Target Processes](https://detection.studio/labs/replay?test=T1546.008-1) | 4, up to critical |
+| [Replace binary of sticky keys](https://detection.studio/labs/replay?test=T1546.008-2) | 3, up to critical |
+| [Replace utilman.exe (Ease of Access Binary) with cmd.exe](https://detection.studio/labs/replay?test=T1546.008-6) | 3, up to critical |
 
 ## Sigma rules on GitHub
 
@@ -18023,7 +18023,7 @@ Invoke-AtomicTest T1558.003 -TestGuids 902f4ed2-1aba-4133-90f2-cff6d299d6da
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Rubeus kerberoast](https://detection.studio/labs/replay?test=T1558.003-2) | 3, up to medium |
-| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.003-7) | 7, up to high |
+| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.003-7) | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -18203,7 +18203,7 @@ Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $false
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Rubeus asreproast](https://detection.studio/labs/replay?test=T1558.004-1) | 2, up to medium |
-| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.004-3) | 7, up to high |
+| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.004-3) | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -19626,8 +19626,8 @@ Invoke-AtomicTest T1087.002 -TestGuids $guid
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Adfind - Enumerate Active Directory Admins](https://detection.studio/labs/replay?test=T1087.002-6) | 1, up to high |
-| [Adfind - Enumerate Active Directory Trusts](https://detection.studio/labs/replay?test=T1482-5) | 7, up to high |
-| [Adfind - Query Active Directory Groups](https://detection.studio/labs/replay?test=T1069.002-8) | 6, up to high |
+| [Adfind - Enumerate Active Directory Trusts](https://detection.studio/labs/replay?test=T1482-5) | 4, up to high |
+| [Adfind - Query Active Directory Groups](https://detection.studio/labs/replay?test=T1069.002-8) | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -19729,7 +19729,7 @@ The rule catches Certipy, misses Certify and the relay, and pages you for the we
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Watch the logon instead. Event 4887 can't show a CSR extension SAN. Certipy, Certify and the relay all lead to a certificate that gets traded for a ticket. The domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only. You'll want users too, as ESC1 targets `administrator`.
+> Watch the logon instead. Some CAs leave a CSR extension SAN out of event 4887, and others write it to a `SubjectAlternativeName` field, so look for that field in your own 4887 events. Certipy, Certify and the relay all lead to a certificate that gets traded for a ticket. The domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only. You'll want users too, as ESC1 targets `administrator`.
 
 ```sigma live focus="7-13"
 title: Kerberos TGT requested with a certificate
@@ -20178,7 +20178,7 @@ The PetitPotam test in Atomic Red Team won't alert on a patched domain controlle
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [PetitPotam](https://detection.studio/labs/replay?test=T1187-1) | 6, up to critical |
+| [PetitPotam](https://detection.studio/labs/replay?test=T1187-1) | 3, up to critical |
 
 ## Sigma rules on GitHub
 
@@ -20636,7 +20636,7 @@ The same `rm` tests the macOS rule. Test event 1102 only on a disposable machine
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Delete System Logs Using Clear-EventLog](https://detection.studio/labs/replay?test=T1685.005-2) | 1, up to medium |
-| [Kill Event Log Service Threads](https://detection.studio/labs/replay?test=T1685.001-3) | 5, up to medium |
+| [Kill Event Log Service Threads](https://detection.studio/labs/replay?test=T1685.001-3) | 1, up to medium |
 | [Disable auditd using auditctl](https://detection.studio/labs/replay?test=T1685.004-2) | 1, up to high |
 
 ## Sigma rules on GitHub
@@ -21174,8 +21174,8 @@ Invoke-AtomicTest T1547.003 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Create a new time provider](https://detection.studio/labs/replay?test=T1547.003-1) | 12, up to high |
-| [Edit an existing time provider](https://detection.studio/labs/replay?test=T1547.003-2) | 12, up to high |
+| [Create a new time provider](https://detection.studio/labs/replay?test=T1547.003-1) | 8, up to high |
+| [Edit an existing time provider](https://detection.studio/labs/replay?test=T1547.003-2) | 8, up to high |
 
 ## Sigma rules on GitHub
 
@@ -21624,7 +21624,7 @@ A fork beats the name match by changing one string constant in EDRSilencer's sou
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Match what the filter does instead of what it's called. EDRSilencer and its forks need an added filter (`%%16384`), a block action (`%%16389`), the ALE Connect layer and an application ID condition, whose GUID `d78e1e87-8644-4ea5-9437-d809ecefc971` appears in plain text at the start of `Conditions`. The rule also accepts the rendered strings `Add` and `Block`, which some collectors write in place of the message codes.
+> Match what the filter does instead of what it's called. EDRSilencer and its forks need an added filter (`%%16384`), a block action (`%%16389`), the ALE Connect layer and an application ID condition, whose GUID `d78e1e87-8644-4ea5-9437-d809ecefc971` appears in plain text at the start of `Conditions`. The rule also accepts the rendered strings `Add` and `Block`, which some collectors write in place of the message codes. Published samples show the v4 layer name, so check a v6 filter in your own 5447 events.
 
 ```sigma live focus="7-17"
 title: Outbound block filter added for one application
@@ -22013,9 +22013,9 @@ Invoke-AtomicTest T1685 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Tamper with Windows Defender ATP PowerShell](https://detection.studio/labs/replay?test=T1685-19) | 5, up to high |
-| [Tamper with Windows Defender Command Prompt](https://detection.studio/labs/replay?test=T1685-20) | 9, up to high |
-| [Tamper with Windows Defender Registry](https://detection.studio/labs/replay?test=T1685-21) | 3, up to high |
+| [Tamper with Windows Defender ATP PowerShell](https://detection.studio/labs/replay?test=T1685-19) | 1, up to high |
+| [Tamper with Windows Defender Command Prompt](https://detection.studio/labs/replay?test=T1685-20) | 5, up to high |
+| [Tamper with Windows Defender Registry](https://detection.studio/labs/replay?test=T1685-21) | 1, up to high |
 | [Tamper with Defender ATP on Linux/MacOS](https://detection.studio/labs/replay?test=T1685-50) | 1, up to high |
 
 ## Sigma rules on GitHub
@@ -22227,7 +22227,7 @@ The driver rule needs a real load. Atomic Red Team's [T1068 test](https://github
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Turla Snake Malware Privilege Escalation Through VM Driver](https://detection.studio/labs/replay?test=T1068-2) | 9, up to high |
+| [Turla Snake Malware Privilege Escalation Through VM Driver](https://detection.studio/labs/replay?test=T1068-2) | 5, up to high |
 
 ## Sigma rules on GitHub
 
@@ -22440,9 +22440,9 @@ Invoke-AtomicTest T1490 -TestGuids $vssadmin, $wmi
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Windows - Delete Volume Shadow Copies via WMI with PowerShell](https://detection.studio/labs/replay?test=T1490-5) | 5, up to high |
-| [Windows - wbadmin Delete Windows Backup Catalog](https://detection.studio/labs/replay?test=T1490-3) | 5, up to high |
-| [Windows - Disable Windows Recovery Console Repair](https://detection.studio/labs/replay?test=T1490-4) | 6, up to high |
+| [Windows - Delete Volume Shadow Copies via WMI with PowerShell](https://detection.studio/labs/replay?test=T1490-5) | 1, up to high |
+| [Windows - wbadmin Delete Windows Backup Catalog](https://detection.studio/labs/replay?test=T1490-3) | 1, up to high |
+| [Windows - Disable Windows Recovery Console Repair](https://detection.studio/labs/replay?test=T1490-4) | 2, up to high |
 
 ## Sigma rules on GitHub
 
@@ -22681,7 +22681,7 @@ The alert should name a public GitHub address. If your endpoints reach the inter
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Rundll32 execute JavaScript Remote Payload With GetObject](https://detection.studio/labs/replay?test=T1218.011-1) | 8, up to high |
+| [Rundll32 execute JavaScript Remote Payload With GetObject](https://detection.studio/labs/replay?test=T1218.011-1) | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -22889,9 +22889,9 @@ Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [DNS Long Domain Query](https://detection.studio/labs/replay?test=T1071.004-3) | 5, up to medium |
-| [DNS Large Query Volume](https://detection.studio/labs/replay?test=T1071.004-1) | 5, up to medium |
-| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 12, up to high |
+| [DNS Long Domain Query](https://detection.studio/labs/replay?test=T1071.004-3) | 1, up to medium |
+| [DNS Large Query Volume](https://detection.studio/labs/replay?test=T1071.004-1) | 1, up to medium |
+| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 8, up to high |
 
 ## Sigma rules on GitHub
 
@@ -24165,7 +24165,7 @@ filter:
 
 The first check is a call to the account's owner on a number from your HR system, asking whether they requested the reset. While you wait, compare `client.ipAddress` on the role grant with the owner's earlier sign-ins. If the owner denies it, revoke the new role and delete the identity provider before you reset the account again, as both keep working without it.
 
-An attacker who waits two days gets past the window. So does one who promotes a second account and works from there. Keep a separate alert on `system.idp.lifecycle.create`, which few tenants see more than once a year, and require a second person to approve factor resets for administrators.
+An attacker who waits two days gets past the window. So does one who promotes a second account and works from there. Keep a separate alert on `system.idp.lifecycle.create`, whoever the actor is, and require a second person to approve factor resets for administrators.
 
 ## Severity and blind spots
 
@@ -24630,7 +24630,7 @@ filter:
 
 Each filter entry pairs a user with a range. A flat list of trusted addresses would let `SVC_LOADER`'s key pass from the monitoring vendor's network, and vendor ranges on a public cloud are shared with whoever rents a server there.
 
-People can hold OAuth tokens too. A BI tool that signs in on behalf of its users can produce `OAUTH_ACCESS_TOKEN` under each person's name. If yours does, give the tool an entry with its range and client type, and no user. Don't filter on `REPORTED_CLIENT_TYPE` alone: the client sends that value itself, and [Snowflake says](https://docs.snowflake.com/en/sql-reference/account-usage/login_history) it isn't authenticated.
+People can hold OAuth tokens too. Tableau, Looker and other [BI tools](https://docs.snowflake.com/en/user-guide/oauth-partner) send each user through Snowflake's OAuth sign-in. If you use one, give the tool an entry with its range and client type, and no user. Don't filter on `REPORTED_CLIENT_TYPE` alone: the client sends that value itself, and [Snowflake says](https://docs.snowflake.com/en/sql-reference/account-usage/login_history) it isn't authenticated.
 
 ## Triage
 
@@ -24650,7 +24650,7 @@ ORDER BY start_time;
 
 A thief who works from inside the vendor's network passes the filter, as the address is right. For your few accounts that read customer tables, baseline the volume in `QUERY_HISTORY` as well.
 
-Single sign-on logins don't match either. Snowflake sees the identity provider's assertion, so a hijacked Okta or Entra session belongs to the rules on [Okta](https://detection.studio/docs/sources/okta) and [Entra ID](https://detection.studio/docs/sources/entra-id) logs.
+Single sign-on logins aren't in the rule's list of factors. Snowflake sees the identity provider's assertion, so a hijacked Okta or Entra session belongs to the rules on [Okta](https://detection.studio/docs/sources/okta) and [Entra ID](https://detection.studio/docs/sources/entra-id) logs.
 
 ## Network policies
 
@@ -25240,8 +25240,8 @@ Test the federation rule in a spare tenant. Changing a live domain locks its use
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [ADFS token signing and encryption certificates theft - Remote](https://detection.studio/labs/replay?test=T1552.004-10) | 4, up to medium |
-| [CertUtil ExportPFX](https://detection.studio/labs/replay?test=T1552.004-11) | 7, up to high |
+| [ADFS token signing and encryption certificates theft - Remote](https://detection.studio/labs/replay?test=T1552.004-10) |  |
+| [CertUtil ExportPFX](https://detection.studio/labs/replay?test=T1552.004-11) | 3, up to high |
 
 ## Sigma rules on GitHub
 
@@ -28166,7 +28166,7 @@ filter:
 
 ### S4U2Proxy service tickets
 
-The ticket request is the step every RBCD and constrained delegation attack shares, however the attribute got written. In event 4769, `TransmittedServices` holds the account that passed the ticket on, and it stays empty for ordinary requests. Your web front ends that delegate to SQL produce the same event, so list them by name.
+The ticket request is the step every RBCD and constrained delegation attack shares, however the attribute got written. In event 4769, `TransmittedServices` holds the account that passed the ticket on, and it stays empty for ordinary requests. Microsoft's reference calls the field a list of SPNs, so check one of your own delegated tickets for the `@` the rule matches. Your web front ends that delegate to SQL produce the same event, so list them by name.
 
 ```sigma live focus="7-13"
 title: S4U2Proxy ticket issued
@@ -28208,7 +28208,7 @@ filter:
 ## Hunting tips
 
 - Join the three events. A 4741 by a user, a 5136 naming the new account's SID within the hour, and a 4769 with that account in `TransmittedServices` is the full chain, and each one alone is a weaker alert.
-- Read `TargetUserName` on S4U2Proxy tickets. Delegation to a workstation as `Administrator` or a Tier 0 account is rare in most domains, and you can put those accounts in "Protected Users", though KrbRelayUp's README says its S4U2Self path bypasses that for local escalation.
+- Read `TargetUserName` on S4U2Proxy tickets, once a planned one in your log shows that it names the impersonated user. Microsoft's reference describes it as the requesting account. Delegation to a workstation as `Administrator` or a Tier 0 account is rare in most domains, and you can put those accounts in "Protected Users", though KrbRelayUp's README says its S4U2Self path bypasses that for local escalation.
 - On the target host, look for a loopback Kerberos network logon (4624 from `127.0.0.1` or `::1`) followed by a 4697 service install in the same logon session. Elastic ships that pairing as a rule for KrbRelayUp's last step.
 - List RBCD links and review each one:
   ```powershell
@@ -29015,8 +29015,8 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 12, up to high |
-| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 6, up to high |
+| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 8, up to high |
+| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 2, up to high |
 
 ## Sigma rules on GitHub
 

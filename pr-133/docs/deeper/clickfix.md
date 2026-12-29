@@ -260,9 +260,9 @@ mshta http://localhost/test.hta
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Paste and run technique](https://detection.studio/labs/replay?test=T1566.002-1), 0:18 video | 8, up to high |
-| [Simulate Click-Fix via Downloaded BAT File](https://detection.studio/labs/replay?test=T1204.002-13), 0:16 video | 10, up to high |
-| [ClickFix Campaign - Abuse RunMRU to Launch mshta via PowerShell](https://detection.studio/labs/replay?test=T1204.002-12) | 5, up to high |
+| [Paste and run technique](https://detection.studio/labs/replay?test=T1566.002-1), 0:18 video | 4, up to high |
+| [Simulate Click-Fix via Downloaded BAT File](https://detection.studio/labs/replay?test=T1204.002-13), 0:16 video | 7, up to high |
+| [ClickFix Campaign - Abuse RunMRU to Launch mshta via PowerShell](https://detection.studio/labs/replay?test=T1204.002-12) | 1, up to high |
 
 ## Sigma rules on GitHub
 

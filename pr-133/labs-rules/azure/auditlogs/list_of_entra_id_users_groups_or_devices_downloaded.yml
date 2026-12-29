@@ -1,0 +1,35 @@
+title: List of Entra ID Users, Groups or Devices Downloaded
+id: ec67510f-c9fc-4696-a433-62b3f882ed06
+status: experimental
+description: Detects a list of users, groups, devices, role assignments or service principals being downloaded from the Microsoft Entra admin center. Intruders with a stolen account download these lists at the start, to choose the next victims. Not tested on real events; the names come from the documentation of the vendor.
+references:
+- https://www.microsoft.com/en-us/security/blog/2023/10/25/octo-tempest-crosses-boundaries-to-facilitate-extortion-encryption-and-destruction/
+- https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities
+- https://learn.microsoft.com/en-us/entra/identity/users/users-bulk-download
+- https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs
+- https://attack.mitre.org/techniques/T1087/004/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+- attack.discovery
+- attack.t1087.004
+- attack.t1069.003
+logsource:
+  product: azure
+  service: auditlogs
+  definition: 'Requirements: The AuditLogs category of the Microsoft Entra diagnostic settings has to be collected (Azure Monitor table AuditLogs)'
+detection:
+  selection:
+    ActivityDisplayName:
+    - Download users - finished (bulk)
+    - Download groups - finished (bulk)
+    - Download devices - finished (bulk)
+    - Download role assignments - finished (bulk)
+    - Download service principals - finished (bulk)
+    - Download group members - finished (bulk)
+    - Download user registration details - finished (bulk)
+    Result: success
+  condition: selection
+falsepositives:
+- Administrators, auditors and licence managers who export such lists
+level: low

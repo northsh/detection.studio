@@ -166,9 +166,9 @@ Invoke-AtomicTest T1559 -TestGuids $guid
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Cobalt Strike Artifact Kit pipe](https://detection.studio/labs/replay?test=T1559-1) | 5, up to critical |
-| [Cobalt Strike Lateral Movement (psexec_psh) pipe](https://detection.studio/labs/replay?test=T1559-2) | 5, up to critical |
-| [Cobalt Strike post-exploitation pipe (4.2 and later)](https://detection.studio/labs/replay?test=T1559-4) | 5, up to critical |
+| [Cobalt Strike Artifact Kit pipe](https://detection.studio/labs/replay?test=T1559-1) | 1, up to critical |
+| [Cobalt Strike Lateral Movement (psexec_psh) pipe](https://detection.studio/labs/replay?test=T1559-2) | 1, up to critical |
+| [Cobalt Strike post-exploitation pipe (4.2 and later)](https://detection.studio/labs/replay?test=T1559-4) | 1, up to critical |
 
 ## Sigma rules on GitHub
 

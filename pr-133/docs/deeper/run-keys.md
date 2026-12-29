@@ -175,9 +175,9 @@ Invoke-AtomicTest T1547.001 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Reg Key Run](https://detection.studio/labs/replay?test=T1547.001-1) | 7, up to medium |
-| [Reg Key RunOnce](https://detection.studio/labs/replay?test=T1547.001-2) | 8, up to medium |
-| [PowerShell Registry RunOnce](https://detection.studio/labs/replay?test=T1547.001-3) | 7, up to high |
+| [Reg Key Run](https://detection.studio/labs/replay?test=T1547.001-1) | 3, up to medium |
+| [Reg Key RunOnce](https://detection.studio/labs/replay?test=T1547.001-2) | 4, up to medium |
+| [PowerShell Registry RunOnce](https://detection.studio/labs/replay?test=T1547.001-3) | 3, up to high |
 
 ## Sigma rules on GitHub
 

@@ -180,9 +180,9 @@ Invoke-AtomicTest T1036.003 -TestGuids $wscript
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Masquerading as Windows LSASS process](https://detection.studio/labs/replay?test=T1036.003-1) | 8, up to high |
-| [Masquerading - wscript.exe running as svchost.exe](https://detection.studio/labs/replay?test=T1036.003-4) | 13, up to high |
-| [Masquerading - windows exe running as different windows exe](https://detection.studio/labs/replay?test=T1036.003-7) | 14, up to high |
+| [Masquerading as Windows LSASS process](https://detection.studio/labs/replay?test=T1036.003-1) | 5, up to high |
+| [Masquerading - wscript.exe running as svchost.exe](https://detection.studio/labs/replay?test=T1036.003-4) | 9, up to high |
+| [Masquerading - windows exe running as different windows exe](https://detection.studio/labs/replay?test=T1036.003-7) | 11, up to high |
 
 ## Sigma rules on GitHub
 
