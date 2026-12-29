@@ -82,7 +82,7 @@ export const NAV: NavGroup[] = [
     flat: true,
     icon: "test",
     accent: "#e11d48",
-    pages: ["behaviour", "thresholds", "baselining", "correlation", "enrichment", "time", "resilience"],
+    pages: ["behaviour", "thresholds", "baselining", "correlation", "enrichment", "sign-in-locations", "time", "resilience"],
   },
   {
     section: "Detection engineering",
