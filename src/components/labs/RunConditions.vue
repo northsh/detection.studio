@@ -56,7 +56,7 @@ const short = (name: string) => name.replace("Windows Server", "Server").replace
                     <Check class="size-3.5 shrink-0 text-muted-foreground max-sm:hidden" />
                     <span class="leading-tight sm:whitespace-nowrap">
                       <span class="block tabular-nums"
-                        >{{ r.events.toLocaleString("en-GB") }}<span class="max-sm:sr-only"> {{ r.events === 1 ? "event" : "events" }}</span></span
+                        >{{ r.events.toLocaleString("en-GB") }}<span class="max-sm:sr-only">{{ r.events === 1 ? " event" : " events" }}</span></span
                       >
                       <span v-if="r.rules.length" class="block text-xs text-muted-foreground">{{ some(r.rules.length, "Labs rule") }}</span>
                     </span>
