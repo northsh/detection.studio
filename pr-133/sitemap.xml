@@ -49,15 +49,18 @@
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/iam-persistence</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/identity-grouping</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/inbox-rules</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/install-scripts</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/iso-lnk-delivery</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/kerberoasting</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/kubernetes-exec</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/launch-agents</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/ld-preload</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/ldap-recon</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/lineage</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/log-tampering</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/lolbin-downloads</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/machine-speed</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/macos-password-prompts</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/masquerading</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/metadata-credentials</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/deeper/mfa-fatigue</loc></url>

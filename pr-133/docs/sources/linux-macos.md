@@ -20,9 +20,9 @@ A [`/dev/tcp` redirection](https://detection.studio/docs/deeper/reverse-shells) 
 A rule on `ParentImage` needs more than auditd. Its records carry a parent process ID with no parent path or command line. Use a sensor or collector that looks the parent up.
 
 <details>
-<summary>14 technique pages with rules that read it</summary>
+<summary>15 technique pages with rules that read it</summary>
 
-[Agent output banners](https://detection.studio/docs/deeper/agent-banners), [Base64 offsets](https://detection.studio/docs/deeper/encoded), [Container escapes](https://detection.studio/docs/deeper/container-escape), [ESXi ransomware](https://detection.studio/docs/advanced/esxi-ransomware), [Fake system processes](https://detection.studio/docs/deeper/masquerading), [Instance metadata credentials](https://detection.studio/docs/deeper/metadata-credentials), [LD_PRELOAD rootkits](https://detection.studio/docs/deeper/ld-preload), [Log tampering](https://detection.studio/docs/deeper/log-tampering), [LOLBin downloads](https://detection.studio/docs/deeper/lolbin-downloads), [Machine-speed sessions](https://detection.studio/docs/deeper/machine-speed), [Reverse shells](https://detection.studio/docs/deeper/reverse-shells), [Silent hosts](https://detection.studio/docs/deeper/silent-hosts), [Suspicious process lineage](https://detection.studio/docs/deeper/lineage), [Defender tampering](https://detection.studio/docs/deeper/defender-tampering).
+[Agent output banners](https://detection.studio/docs/deeper/agent-banners), [Base64 offsets](https://detection.studio/docs/deeper/encoded), [Container escapes](https://detection.studio/docs/deeper/container-escape), [ESXi ransomware](https://detection.studio/docs/advanced/esxi-ransomware), [Fake system processes](https://detection.studio/docs/deeper/masquerading), [Instance metadata credentials](https://detection.studio/docs/deeper/metadata-credentials), [LD_PRELOAD rootkits](https://detection.studio/docs/deeper/ld-preload), [Log tampering](https://detection.studio/docs/deeper/log-tampering), [LOLBin downloads](https://detection.studio/docs/deeper/lolbin-downloads), [Machine-speed sessions](https://detection.studio/docs/deeper/machine-speed), [Reverse shells](https://detection.studio/docs/deeper/reverse-shells), [Silent hosts](https://detection.studio/docs/deeper/silent-hosts), [Suspicious process lineage](https://detection.studio/docs/deeper/lineage), [Defender tampering](https://detection.studio/docs/deeper/defender-tampering), [Package install scripts](https://detection.studio/docs/deeper/install-scripts).
 
 </details>
 
@@ -133,7 +133,21 @@ On macOS, `Image` and `CommandLine` should come from `event.exec.target`, the pr
 
 The `script` field is filled for `./install.sh` and empty for `bash install.sh`. Sensors can spot dropped events from gaps in `seq_num`. Apple's `eslogger` command prints the raw events on a test Mac.
 
-Rules that read it: [ClickFix and fake CAPTCHAs](https://detection.studio/docs/deeper/clickfix), [Log tampering](https://detection.studio/docs/deeper/log-tampering), [LOLBin downloads](https://detection.studio/docs/deeper/lolbin-downloads).
+Rules that read it: [ClickFix and fake CAPTCHAs](https://detection.studio/docs/deeper/clickfix), [Fake macOS password prompts](https://detection.studio/docs/deeper/macos-password-prompts), [Log tampering](https://detection.studio/docs/deeper/log-tampering), [LOLBin downloads](https://detection.studio/docs/deeper/lolbin-downloads).
+
+## macOS file creation
+
+| Property | Detail |
+| --- | --- |
+| Written when | A program creates a file, renames one into place or closes one that it changed, depending on which Endpoint Security events the sensor subscribes to |
+| Not written when | The path is outside the folders that the sensor watches |
+| Setting | An EDR sensor that records file events, with the launch folders in its policy |
+
+Endpoint Security has separate events for a create, a rename and a close with changes, and vendors choose which of them become a "file created" record. Copy a property list into `~/Library/LaunchAgents`, move another one in and edit a third, then check which of the three reach your SIEM. A [launch agent](https://detection.studio/docs/deeper/launch-agents) rule needs all of them.
+
+`Image` is the program that made the call. After `cp` or `tee` in a script, that is `/bin/cp` or `/usr/bin/tee`, and the script itself appears only in process events.
+
+Rules that read it: [Launch agents and daemons](https://detection.studio/docs/deeper/launch-agents).
 
 ## References
 
@@ -145,4 +159,5 @@ Rules that read it: [ClickFix and fake CAPTCHAs](https://detection.studio/docs/d
 - [Sysmon for Linux: TCP and UDP tracking](https://github.com/microsoft/SysmonForLinux/blob/main/networkTracker.cpp)
 - [OpenSSH: login messages in auth.c](https://github.com/openssh/openssh-portable/blob/master/auth.c)
 - [systemd: journald.conf](https://github.com/systemd/systemd/blob/main/man/journald.conf.xml)
+- [Apple: es_event_close_t](https://developer.apple.com/documentation/endpointsecurity/es_event_close_t)
 - [Apple: es_event_exec_t](https://developer.apple.com/documentation/endpointsecurity/es_event_exec_t)
