@@ -1,6 +1,6 @@
 /**
  * The Labs section: recordings of Atomic Red Team tests, with the Sigma rules each one set off.
- * scripts/import-labs.py writes the data (public/labs) from the private northsh/labs repository.
+ * scripts/import-labs.py writes the data (public/labs) from the private northsh/labs-private repository.
  */
 import { versioned } from "@/lib/versioned";
 import type { ExampleSeed } from "@/lib/docsExamples";
