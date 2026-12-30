@@ -57,6 +57,42 @@ A source missing from the first search takes its techniques out of the [coverage
 <Card href="/docs/deeper/silent-hosts#hosts-that-stopped-sending" title="Hosts that stopped sending">A query per SIEM for single silent hosts.</Card>
 </Cards>
 
+## Hosts missing from the SIEM
+
+A laptop that joined the domain without Sysmon leaves the searches above unchanged, as it has no baseline to fall below. Anton Chuvakin puts such [unmanaged systems](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) ahead of attacker skill among the reasons detection fails. Your domain controllers already know the machine, because its computer account asks for a Kerberos ticket and they log event 4768.
+
+These hand-written searches list computer accounts that got a ticket in the last week and sent no Sysmon events.
+
+```spl [Hand-written: Splunk]
+index=windows earliest=-7d
+    ((source="XmlWinEventLog:Security" EventCode=4768 Status=0x0 TargetUserName="*$")
+    OR source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational")
+| eval name=if(EventCode=4768, rtrim(TargetUserName, "$"), mvindex(split(host, "."), 0))
+| eval machine=upper(substr(name, 1, 15))
+| stats count(eval(EventCode!=4768)) AS sysmon_events max(_time) AS last_ticket
+    values(IpAddress) AS addresses by machine
+| where sysmon_events=0
+```
+
+```esql [Hand-written: ES|QL]
+FROM logs-system.security-*, logs-windows.sysmon_operational-*
+| WHERE @timestamp >= NOW() - 7 days
+    AND (data_stream.dataset == "windows.sysmon_operational"
+      OR (event.code == "4768" AND winlog.event_data.Status == "0x0"
+        AND ENDS_WITH(winlog.event_data.TargetUserName, "$")))
+| EVAL name = CASE(event.code == "4768",
+    REPLACE(winlog.event_data.TargetUserName, "[$]", ""),
+    MV_FIRST(SPLIT(host.name, ".")))
+| EVAL machine = TO_UPPER(SUBSTRING(name, 1, 15))
+| STATS sysmon_events = COUNT(*) WHERE data_stream.dataset == "windows.sysmon_operational",
+    last_ticket = MAX(@timestamp), addresses = VALUES(winlog.event_data.IpAddress) BY machine
+| WHERE sysmon_events == 0
+```
+
+The cut at 15 characters matches the usual length of a computer account name. Both searches need 4768 from every domain controller. Clusters and storage appliances have computer accounts too, so expect a few rows that can't run Sysmon, and keep them in a reviewed list.
+
+Printers, personal laptops and most Linux servers have no computer account. Compare DHCP leases and cloud instance lists with your log sources to find those.
+
 ## Schema drift
 
 An agent, integration or firmware upgrade can rename or drop a field with no error. Rerun the [field export](/docs/data-quality/field-mapping#mappings-from-your-field-list) after each upgrade. Diff it against the committed copy and run the [missing-fields script](/docs/data-quality/field-mapping#one-rule-three-schemas) in CI. For syslog appliances, [parser drift](/docs/coverage/telemetry#syslog-and-appliances) shows up as a parsed field going empty while the source still sends at its usual rate, which the empty-share search catches even though the events-per-hour search reports nothing wrong.
@@ -71,5 +107,6 @@ Event baselines don't show that a rule fires and the alert reaches someone. A ca
 
 ## References
 
+- [Anton Chuvakin: Why is Threat Detection Hard? (2020)](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f)
 - [Elastic Common Schema: user fields](https://www.elastic.co/guide/en/ecs/current/ecs-user.html)
 - [Sysmon: event ID 1, process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation)

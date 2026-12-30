@@ -31,6 +31,12 @@ Rules on behaviour last longer than rules on hashes or tool names, at the cost o
 
 <PyramidExplorer />
 
+## Activity and intent
+
+An event records what an account did and leaves out why. A penetration tester and an intruder who both run [DCSync](/docs/deeper/dcsync) write the same event 4662, with the same replication rights in `Properties`. Chuvakin's essay on [why detection is hard](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) gives this as one of the reasons.
+
+Let the rule match both. Whether the activity was agreed is a fact from outside the log, so put the test's account and dates in a [filter that expires](/docs/filtering#silence-a-rule-until-a-date), or have the analyst check the test plan. A rule that skips accounts named like testers also skips an intruder who picks such a name.
+
 ## Automated attackers and generated rules
 
 An alert that waits for an analyst can arrive after the attack ends. Intrusion reports now include large language model agents that run commands [seconds apart](/docs/deeper/machine-speed). Models write detection logic too. They produce valid SPL and KQL in seconds and invent field names, so a generated rule can run without an error and match nothing. Plausible logic costs almost nothing to produce. Showing that it works against the telemetry in one particular estate remains an engineering problem, and it is the subject of this handbook.
@@ -47,6 +53,7 @@ Record what each test proved and when. A claim such as "we detect T1003.001" sho
 
 ## References
 
+- [Anton Chuvakin: Why is Threat Detection Hard? (2020)](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f)
 - [David Bianco: The Pyramid of Pain (2013)](https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html)
 - [ASD's ACSC and partners: Best practices for event logging and threat detection (2024)](https://cisa.gov/resources-tools/resources/best-practices-event-logging-and-threat-detection)
 - [MITRE ATT&CK](https://attack.mitre.org/)
