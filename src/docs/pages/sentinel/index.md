@@ -36,6 +36,10 @@ Before you drop an event ID with an ingestion-time [filter transformation](https
 sigma convert -t kusto -p azure_monitor rules/ | grep -oE 'EventID (==|in~?) \(?[0-9", ]+' | sort | uniq -c
 ```
 
+<Cards>
+<Card href="/docs/coverage/log-costs">Billed size per event ID, and what each tier takes away from a rule.</Card>
+</Cards>
+
 > [!TIP] Port queries between the two stores
 > Write two pipelines for Entra fields. The same sign-in reads differently in Sentinel and Advanced Hunting. Matt Zorich's [Sentinel vs Advanced Hunting table](https://github.com/reprise99/Sentinel-Queries/blob/main/Sentinel%20vs%20Advanced%20Hunting/README.md) shows Sentinel splitting interactive and non-interactive sign-ins across `SigninLogs` and `AADNonInteractiveUserSignInLogs`, while Advanced Hunting keeps both in one table and tells them apart by `LogonType`. That table is now [`EntraIdSignInEvents`](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-entraidsigninevents-table), which replaced `AADSignInEventsBeta` in October 2026. `UserPrincipalName` becomes `AccountUpn`, `ResultType` becomes `ErrorCode`, and `ConditionalAccessStatus` turns from `"success"` into `"0"`.
 

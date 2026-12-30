@@ -93,6 +93,7 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
   coverage: all("Coverage of techniques, logs and rules, whatever the platform"),
   "coverage/scoping": all("Scoping ATT&CK to your estate, before any platform choice"),
   "coverage/telemetry": mapped("Collecting Windows, syslog, API and cloud logs, which an EDR vendor's sensor does for you on its own platform"),
+  "coverage/log-costs": mapped("Choosing what to index and filter in a SIEM you pay for, where an EDR vendor decides what its sensor keeps"),
   "coverage/effectiveness": all("Evidence states for a detection on any platform"),
   "data-quality/field-mapping": mapped(
     "Mapping fields to a schema you control. Defender, CrowdStrike and SentinelOne fix theirs, and their built-in pipelines map to it",
