@@ -31,7 +31,7 @@ Rules on behaviour last longer than rules on hashes or tool names, at the cost o
 
 ## Activity and intent
 
-An event records what an account did and leaves out why. Event 4662 looks the same when a penetration tester, an intruder or an approved directory sync account [replicates password data](https://detection.studio/docs/deeper/dcsync). Chuvakin counts this gap between activity and intent among the reasons [detection is hard](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f).
+An event records what an account did and leaves out why. Event 4662 looks the same when a penetration tester, an intruder or an approved directory sync account [replicates password data](https://detection.studio/docs/deeper/dcsync). Anton Chuvakin gives the [need to detect intent](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) as one reason detection is hard.
 
 The answer sits outside the log. Keep a list of the accounts approved to replicate, a calendar of agreed tests and a ticket for each change, and have the analyst check all of them before closing the alert. The approved accounts can go in a [filter](https://detection.studio/docs/filtering), and a test in a [filter that expires](https://detection.studio/docs/filtering#silence-a-rule-until-a-date).
 

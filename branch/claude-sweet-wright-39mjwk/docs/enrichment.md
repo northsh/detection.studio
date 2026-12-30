@@ -143,7 +143,7 @@ Put the answers to the analyst's first questions in the alert. For the credentia
 | Which key now exists? | `responseElements.accessKey.accessKeyId` | The event |
 | What else did the session do? | A saved search on `userIdentity.accessKeyId` | Link in the alert |
 
-Closed alerts show which field to add next. When you close one, record what you had to look up outside the SIEM, such as the role's owner or a change ticket. Count those notes per rule each month, and add the most frequent answer to the alert. Anton Chuvakin points out that missing context [makes triage harder](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) and loads the people doing it. The count shows how often.
+Closed alerts show which field to add next. When you close one, record what you had to look up outside the SIEM, such as the role's owner or a change ticket. Count those notes per rule each month, and add the most frequent answer to the alert. Anton Chuvakin writes that missing context [makes triage harder](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) and adds to the load on people. The count shows how often.
 
 ## Checking the lookup
 

@@ -57,7 +57,7 @@ A source missing from the first search takes its techniques out of the [coverage
 
 ## Hosts missing from the SIEM
 
-A machine that has sent nothing leaves the searches above unchanged, as it has no baseline to fall below. Anton Chuvakin's essay on why detection is hard ranks [unmanaged systems](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) and other untidy IT above the attacker's skill. A joined computer without the sensor needs a different search from a machine the domain has no record of. The searches below are hand-written and haven't been run on a live SIEM.
+A machine that has sent nothing leaves the searches above unchanged, as it has no baseline to fall below. Anton Chuvakin gives messy IT, [unmanaged systems](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) included, as his top reason that detection is hard. A joined computer without the sensor needs a different search from a machine the domain has no record of. The searches below are hand-written and haven't been run on a live SIEM.
 
 ### Domain computers without the sensor
 
@@ -89,24 +89,25 @@ FROM logs-system.security-*, logs-windows.sysmon_operational-*
 | WHERE sysmon_events == 0
 ```
 
-The cut at 15 characters matches the usual length of a computer account name. Both searches need 4768 from every domain controller. Clusters and storage appliances have computer accounts too, so expect a few rows that can't run Sysmon, and keep them in a reviewed list.
+Windows cuts a computer account name at 15 characters, so the searches cut the Sysmon host name too. Long names that share their first 15 characters merge into one row, and a silent machine can hide behind the other. Both searches need 4768 from every domain controller. Clusters and storage appliances have computer accounts too, so expect a few rows that can't run Sysmon, and keep them in a reviewed list.
 
 ### Machines outside the domain
 
-A contractor's laptop or a forgotten Linux server has no computer account, so the ticket search misses it. The network still sees it. This Splunk search lists names in the DHCP log that sent nothing to any other index.
+A contractor's laptop or a forgotten Linux server has no computer account, so the ticket search misses it. The network still sees it. This Splunk search lists names in the DHCP log that sent nothing to any other index. `dest_nt_host` and `dest_ip` are the names in Splunk's [Network Sessions data model](https://github.com/splunk/pytest-splunk-addon/blob/main/pytest_splunk_addon/data_models/Network_Sessions.json), and an add-on that doesn't follow it uses others.
 
 ```spl [Hand-written: Splunk]
-| tstats count where index=* NOT index=dhcp earliest=-7d by host
-| eval machine=upper(substr(mvindex(split(host, "."), 0), 1, 15)), sends_logs=1
-| append [ search index=dhcp earliest=-7d
-    | eval machine=upper(substr(mvindex(split(hostname, "."), 0), 1, 15))
-    | stats max(_time) AS last_lease values(ip) AS addresses by machine ]
+index=dhcp earliest=-7d dest_nt_host=*
+| eval machine=upper(mvindex(split(dest_nt_host, "."), 0))
+| stats max(_time) AS last_lease values(dest_ip) AS addresses by machine
+| append [ | tstats count where index=* NOT index=dhcp earliest=-7d by host
+    | eval machine=if(match(host, "^[0-9.]+$"), host, upper(mvindex(split(host, "."), 0)))
+    | eval sends_logs=1 ]
 | stats max(sends_logs) AS sends_logs max(last_lease) AS last_lease
     values(addresses) AS addresses by machine
 | where isnull(sends_logs) AND isnotnull(last_lease)
 ```
 
-Phones and printers fill the first run, so leave out their VLANs and guest Wi-Fi. The client picks the name in a lease and may send none, and a server with a fixed address doesn't ask for one.
+Phones and printers fill the first run, so leave out their VLANs and guest Wi-Fi. A syslog source that Splunk records by address can't match a name, so its machine is listed although it sends logs. The client picks the name in a lease and may send none, and a server with a fixed address doesn't ask for one.
 
 For those, compare `IpAddress` in successful user logons (4624) and tickets (4768) with the addresses of hosts that send logs. Expect more noise from that comparison. Leases move an address to another machine within the week, and a NAT gateway or VPN pool puts many machines behind one address.
 
