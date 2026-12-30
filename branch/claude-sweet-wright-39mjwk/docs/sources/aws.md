@@ -63,7 +63,7 @@ GuardDuty findings arrive through EventBridge or Security Hub, so collect them s
 | Not written when | The call is a data event, such as S3 `GetObject` or Lambda `Invoke`, and no event selector covers it |
 | Written on | The Region of the call. IAM, CloudFront and global-endpoint STS calls go to `us-east-1`, and regional STS calls stay in their Region |
 | Setting | A multi-Region trail for management events. Add event selectors for data events |
-| Volume | High for KMS, where `Encrypt`, `Decrypt` and `GenerateDataKey` are over 99% of KMS events |
+| Volume | High for KMS, where `Encrypt`, `Decrypt` and `GenerateDataKey` are over 99% of KMS events. [Drop them by name](https://detection.studio/docs/coverage/log-costs#dropping-by-name) |
 
 CloudTrail delivers an event about 5 minutes after the call on average, with no guarantee. A single-Region trail outside `us-east-1` misses new IAM users and access keys.
 

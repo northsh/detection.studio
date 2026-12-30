@@ -261,6 +261,8 @@ aws s3api put-object-lock-configuration --bucket security-log-archive \
 
 Keep the bucket in a separate logging account that your workload accounts can write to but not delete from.
 
+- [Log cost and detection value](https://detection.studio/docs/coverage/log-costs): Which logs can live in the bucket alone, and what that costs a detection.
+
 ### Re-ingesting a gap
 
 A broken input, an expired credential or a full queue stops ingestion while files keep arriving in the bucket. Alert on silence for each source, then re-ingest the gap.

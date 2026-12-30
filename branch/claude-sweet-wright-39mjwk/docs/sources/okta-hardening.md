@@ -13,7 +13,7 @@ Source: https://detection.studio/docs/sources/okta-hardening
 An Okta super admin can add an identity provider and sign in to your apps as another user, as [attackers did in 2023](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection/). The settings below make that account harder to steal and less useful once stolen. Each comes with the event it writes, so you can check that it works from the [System Log](https://detection.studio/docs/sources/okta).
 
 > [!NOTE] Test in your own tenant
-> The settings and events come from Okta's documentation for Identity Engine, read in December 2026. The API values, event targets and results in the tables were then read in one Identity Engine test tenant, so yours can differ. That check was read-only. Trigger each event once before you rely on a rule that reads it.
+> The settings and events come from Okta's documentation for Identity Engine, read in December 2026. One read-only check in an Identity Engine test tenant added API values and event targets, so yours can differ. Several events on this page did not occur there. Trigger each event once before you rely on a rule that reads it.
 
 ## Order of work
 
@@ -33,8 +33,8 @@ The order is this page's advice. Okta's [HealthInsight list](https://help.okta.c
 | --- | --- | --- |
 | Admin Console sign-in | `GET /api/v1/policies/{policyId}/rules` | `phishingResistant` is `REQUIRED`, and `PT0S` in `reauthenticateIn` means every time. The system catch-all rule stays below yours and allows two factors, so check that your rule covers every admin |
 | Okta account management policy | `GET /api/v1/policies?type=ACCESS_POLICY` | Find it by its name |
-| Email about protected actions | `GET /api/v1/roles/SUPER_ADMIN/subscriptions` | `PROTECTED_ACTIONS_NOTIFICATION` is `subscribed` |
-| Token network | `GET /api/v1/api-tokens` | `network.connection` is `ZONE`. It can be missing, which this page reads as no limit |
+| Email about protected actions | `GET /api/v1/roles/SUPER_ADMIN/subscriptions` | `PROTECTED_ACTIONS_NOTIFICATION` is in the list. Okta documents `subscribed` as the status of a mail that is on |
+| Token network | `GET /api/v1/api-tokens` | `network.connection` isn't `ANYWHERE`. It can be missing, which this page reads as no limit |
 | Support access | `GET /api/v1/org/privacy/oktaSupport` | `DISABLED`, or `NOT_REQUESTED` on a tenant that has yet to grant it |
 | Identity Threat Protection | `GET /api/v1/policies?type=` with `POST_AUTH_SESSION`, `ENTITY_RISK` or `SESSION_VIOLATION_DETECTION` | Error 400 with `E0000002` means the tenant doesn't have the product |
 
@@ -50,7 +50,7 @@ Enrolment needs the same strength. A rule in the [Okta account management policy
 | --- | --- |
 | `user.authentication.auth_via_mfa` with reason `FastPass declined phishing attempt` | FastPass [refused a fake site](https://sec.okta.com/articles/fastpassphishingdetection/), and other users probably got the same link |
 | `user.mfa.factor.activate` | An authenticator was added. The targets are `User` and `AuthenticatorEnrollment` |
-| `user.mfa.factor.deactivate` | An authenticator was removed. The only target is `User` |
+| `user.mfa.factor.deactivate` | An authenticator was removed. The only target seen was `User`, so look for the factor elsewhere in the event |
 | `user.mfa.factor.reset_all` | All of a user's authenticators were removed |
 | `security.authenticator.lifecycle.deactivate` | An authenticator was turned off for the whole org |
 
@@ -68,7 +68,7 @@ A session cookie taken after sign-in skips the policy above, so limit what it ca
 | `security.session.detect_client_roaming` | Either binding refused a session. An admin who switches on a VPN causes it too, so compare the second network with your own before you page someone |
 | `security.protected_action.attempt` | An admin tried a protected action, named in words such as "Create API Token" in the `displayName` of the `Protected Action` target. The result is `CHALLENGE` or `ALLOW`, and normal admin work causes both |
 
-The [sign-in locations page](https://detection.studio/docs/sign-in-locations) does the same check for users outside the Admin Console.
+The [sign-in locations page](https://detection.studio/docs/sign-in-locations) compares networks for users outside the Admin Console.
 
 ## Admin roles, apps and API tokens
 
