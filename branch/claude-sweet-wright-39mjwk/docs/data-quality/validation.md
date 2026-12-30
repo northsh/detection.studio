@@ -57,7 +57,7 @@ A source missing from the first search takes its techniques out of the [coverage
 
 ## Hosts missing from the SIEM
 
-A machine that has sent nothing leaves the searches above unchanged, as it has no baseline to fall below. Anton Chuvakin gives messy IT, [unmanaged systems](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) included, as his top reason that detection is hard. A joined computer without the sensor needs a different search from a machine the domain has no record of. The searches below are hand-written and haven't been run on a live SIEM.
+A machine that has sent nothing leaves the searches above unchanged, as it has no baseline to fall below. Anton Chuvakin gives messy IT, [unmanaged systems](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) included, as the top reason that detection is hard. A joined computer without the sensor needs a different search from a machine the domain has no record of. The searches below are hand-written and haven't been run on a live SIEM.
 
 ### Domain computers without the sensor
 
