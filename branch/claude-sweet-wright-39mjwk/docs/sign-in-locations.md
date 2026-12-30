@@ -23,7 +23,7 @@ Check what the log already carries before you add a lookup. Okta and Entra ID re
 | --- | --- | --- | --- | --- |
 | [Okta System Log](https://detection.studio/docs/sources/okta) | `client.ipAddress` | `securityContext.asNumber` | `client.geographicalContext.geolocation` | `authenticationContext.externalSessionId` |
 | [Entra ID](https://detection.studio/docs/sources/entra-id) `SigninLogs` | `IPAddress` | `AutonomousSystemNumber` | In `LocationDetails` | `SessionId` |
-| [GitHub audit log](https://detection.studio/docs/sources/github) | `actor_ip` | None | Country in `actor_location.country_code` | `hashed_token` |
+| [GitHub audit log](https://detection.studio/docs/sources/github) | `actor_ip`, once IP disclosure is on | None | Country in `actor_location.country_code` | `hashed_token` |
 | [AWS CloudTrail](https://detection.studio/docs/sources/aws) | `sourceIPAddress` | None | None | `userIdentity.accessKeyId` |
 
 An identity provider sees its own session. A cookie stolen from Slack or GitHub shows up in that app's log, so collect those logs too.
