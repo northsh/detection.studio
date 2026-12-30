@@ -13,7 +13,7 @@ Source: https://detection.studio/docs/sources/okta-hardening
 An Okta super admin can add an identity provider and sign in to your apps as another user, as [attackers did in 2023](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection/). The settings below make that account harder to steal and less useful once stolen. Each comes with the event it writes, so you can check that it works from the [System Log](https://detection.studio/docs/sources/okta).
 
 > [!NOTE] Test in your own tenant
-> The settings and events come from Okta's documentation for Identity Engine, read in December 2026. They haven't been tried in a tenant for this page. Trigger each event once before you rely on a rule that reads it.
+> The settings and events come from Okta's documentation for Identity Engine, read in December 2026. One read-only check in an Identity Engine test tenant added API values and event targets, so yours can differ. Several events on this page did not occur there. Trigger each event once before you rely on a rule that reads it.
 
 ## Order of work
 
@@ -29,6 +29,15 @@ An Okta super admin can add an identity provider and sign in to your apps as ano
 
 The order is this page's advice. Okta's [HealthInsight list](https://help.okta.com/oie/en-us/content/topics/security/healthinsight/healthinsight-security-task-recomendations.htm) rates ThreatInsight and few super admins as critical.
 
+| Setting to check | API call | Value |
+| --- | --- | --- |
+| Admin Console sign-in | `GET /api/v1/policies/{policyId}/rules` | `phishingResistant` is `REQUIRED`, and `PT0S` in `reauthenticateIn` means every time. The system catch-all rule stays below yours and allows two factors, so check that your rule covers every admin |
+| Okta account management policy | `GET /api/v1/policies?type=ACCESS_POLICY` | Find it by its name |
+| Email about protected actions | `GET /api/v1/roles/SUPER_ADMIN/subscriptions` | `PROTECTED_ACTIONS_NOTIFICATION` is in the list. Okta documents `subscribed` as the status of a mail that is on |
+| Token network | `GET /api/v1/api-tokens` | `network.connection` isn't `ANYWHERE`. It can be missing, which this page reads as no limit |
+| Support access | `GET /api/v1/org/privacy/oktaSupport` | `DISABLED`, or `NOT_REQUESTED` on a tenant that has yet to grant it |
+| Identity Threat Protection | `GET /api/v1/policies?type=` with `POST_AUTH_SESSION`, `ENTITY_RISK` or `SESSION_VIOLATION_DETECTION` | Error 400 with `E0000002` means the tenant doesn't have the product |
+
 ## Admin sign-in
 
 Okta counts passkeys, smart cards and FastPass over local loopback as [phishing-resistant](https://help.okta.com/oie/en-us/content/topics/identity-engine/authenticators/phishing-resistant-auth.htm). FastPass drops to a weaker method when the network blocks loopback, so require the phishing-resistant constraint in the policy as well as the authenticator. Remove SMS, email and voice from the admin policy.
@@ -40,7 +49,9 @@ Enrolment needs the same strength. A rule in the [Okta account management policy
 | Event | What it tells you |
 | --- | --- |
 | `user.authentication.auth_via_mfa` with reason `FastPass declined phishing attempt` | FastPass [refused a fake site](https://sec.okta.com/articles/fastpassphishingdetection/), and other users probably got the same link |
-| `user.mfa.factor.activate`, `user.mfa.factor.reset_all` | An authenticator was added, or all of them were removed |
+| `user.mfa.factor.activate` | An authenticator was added. The targets are `User` and `AuthenticatorEnrollment` |
+| `user.mfa.factor.deactivate` | An authenticator was removed. The only target seen was `User`, so look for the factor elsewhere in the event |
+| `user.mfa.factor.reset_all` | All of a user's authenticators were removed |
 | `security.authenticator.lifecycle.deactivate` | An authenticator was turned off for the whole org |
 
 ## Admin sessions
@@ -52,7 +63,12 @@ A session cookie taken after sign-in skips the policy above, so limit what it ca
 - Keep `DefaultExemptIpZone` short, as addresses in it [bypass both bindings](https://help.okta.com/oie/en-us/content/topics/security/network/about-ip-exempt-zone.htm).
 - Turn on the admin email for protected actions under Settings > Account, so a second admin hears about a new super admin.
 
-`security.session.detect_client_roaming` records a session refused by either binding. An admin who switches on a VPN causes it too, so compare the second network with your own before you page someone. The [sign-in locations page](https://detection.studio/docs/sign-in-locations) does the same check for users outside the Admin Console.
+| Event | What it tells you |
+| --- | --- |
+| `security.session.detect_client_roaming` | Either binding refused a session. An admin who switches on a VPN causes it too, so compare the second network with your own before you page someone |
+| `security.protected_action.attempt` | An admin tried a protected action, named in words such as "Create API Token" in the `displayName` of the `Protected Action` target. The result is `CHALLENGE` or `ALLOW`, and normal admin work causes both |
+
+The [sign-in locations page](https://detection.studio/docs/sign-in-locations) compares networks for users outside the Admin Console.
 
 ## Admin roles, apps and API tokens
 
@@ -61,11 +77,11 @@ Rights spread through groups, apps and tokens as well as named admins. Review th
 | What to limit | Setting | Event to watch |
 | --- | --- | --- |
 | People | Custom admin roles for the help desk, out of reach of super admins | `user.account.privilege.grant`, `group.privilege.grant`, `iam.resourceset.bindings.add` |
-| Service apps | The smallest role and scopes, with "Public client app admins" off | `app.oauth2.client.privilege.grant` |
+| Service apps | The smallest role and scopes, with "Public client app admins" off | `app.oauth2.client.privilege.grant`, and `app.oauth2.admin.consent.grant` where `actor.type` isn't `SystemPrincipal`. Whether the API scopes tab writes the second is unconfirmed |
 | API service integrations | Revoke the unused ones | `integration.api_service.lifecycle.authorize` |
-| API tokens | "Token can be used from" a named zone | `system.api_token.request_outside_allowed_range` |
+| API tokens | "Token can be used from" a named zone | `system.api_token.request_outside_allowed_range`, and `system.api_token.create`, where only some events carry `debugData.networkConnection` |
 
-An API token has the rights of the person who made it. It lasts 30 days and [renews with every use](https://help.okta.com/oie/en-us/content/topics/security/api.htm), so a token in regular use doesn't expire. A token set to "Any IP" has no range to be outside of, and you shouldn't expect the last event in the table from it.
+An API token has the rights of the person who made it. It lasts 30 days and [renews with every use](https://help.okta.com/oie/en-us/content/topics/security/api.htm), so a token in regular use doesn't expire. A token set to "Any IP" has no range to be outside of, and you shouldn't expect the out-of-range event from it.
 
 Keep one emergency super admin account and page on any use of it. Okta requires at least one super admin who has the role [assigned directly](https://help.okta.com/oie/en-us/content/topics/security/administrators-super-admin.htm), not through a group.
 
@@ -189,8 +205,8 @@ level: high
 ```json events
 [
   {"_expect": true, "_note": "An attacker turns off a protected action", "eventType": "security.protected_action.settings.update", "actor": {"alternateId": "it-admin@example.com"}, "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "SUCCESS"}},
-  {"_expect": true, "_note": "An attacker excludes an address range from ThreatInsight", "eventType": "security.threat.configuration.update", "actor": {"alternateId": "it-admin@example.com"}, "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "SUCCESS"}},
-  {"_expect": false, "_note": "An admin confirms a protected action", "eventType": "security.protected_action.attempt", "actor": {"alternateId": "jane.doe@example.com"}, "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "SUCCESS"}}
+  {"_expect": true, "_note": "An attacker changes the ThreatInsight configuration", "eventType": "security.threat.configuration.update", "actor": {"alternateId": "it-admin@example.com"}, "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "SUCCESS"}},
+  {"_expect": false, "_note": "An admin confirms a protected action", "eventType": "security.protected_action.attempt", "actor": {"alternateId": "jane.doe@example.com"}, "client": {"ipAddress": "203.0.113.24"}, "outcome": {"result": "ALLOW"}}
 ]
 ```
 ```yaml pipeline target="esql"
@@ -214,6 +230,7 @@ Policies, zones and the log stream have more event types. Password protection ha
 | Control | Event types that show it weakened |
 | --- | --- |
 | Sign-in and session policies | `policy.lifecycle.update`, `.deactivate`, `.delete`, and the same three for `policy.rule` |
+| ThreatInsight | `security.threat.configuration.update`, seen without a target or change details. Read the setting after an alert |
 | Network zones | `zone.update`, `zone.deactivate`, `zone.delete` |
 | Identity providers | `system.idp.lifecycle.update`, `system.idp.key.update` |
 | Log export | `system.log_stream.lifecycle.deactivate`, `.delete`, `event_hook.deactivated`, `event_hook.deleted` |
