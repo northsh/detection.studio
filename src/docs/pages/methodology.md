@@ -33,9 +33,9 @@ Rules on behaviour last longer than rules on hashes or tool names, at the cost o
 
 ## Activity and intent
 
-An event records what an account did and leaves out why. A penetration tester and an intruder who both run [DCSync](/docs/deeper/dcsync) write the same event 4662, with the same replication rights in `Properties`. Chuvakin's essay on [why detection is hard](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) gives this as one of the reasons.
+An event records what an account did and leaves out why. Event 4662 looks the same when a penetration tester, an intruder or an approved directory sync account [replicates password data](/docs/deeper/dcsync). Chuvakin counts this gap between activity and intent among the reasons [detection is hard](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f).
 
-Let the rule match both. Whether the activity was agreed is a fact from outside the log, so put the test's account and dates in a [filter that expires](/docs/filtering#silence-a-rule-until-a-date), or have the analyst check the test plan. A rule that skips accounts named like testers also skips an intruder who picks such a name.
+The answer sits outside the log. Keep a list of the accounts approved to replicate, a calendar of agreed tests and a ticket for each change, and have the analyst check all of them before closing the alert. The approved accounts can go in a [filter](/docs/filtering), and a test in a [filter that expires](/docs/filtering#silence-a-rule-until-a-date).
 
 ## Automated attackers and generated rules
 

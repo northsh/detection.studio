@@ -59,9 +59,11 @@ A source missing from the first search takes its techniques out of the [coverage
 
 ## Hosts missing from the SIEM
 
-A laptop that joined the domain without Sysmon leaves the searches above unchanged, as it has no baseline to fall below. Anton Chuvakin puts such [unmanaged systems](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) ahead of attacker skill among the reasons detection fails. Your domain controllers already know the machine, because its computer account asks for a Kerberos ticket and they log event 4768.
+A machine that has sent nothing leaves the searches above unchanged, as it has no baseline to fall below. Anton Chuvakin's essay on why detection is hard ranks [unmanaged systems](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) and other untidy IT above the attacker's skill. A joined computer without the sensor needs a different search from a machine the domain has no record of. The searches below are hand-written and haven't been run on a live SIEM.
 
-These hand-written searches list computer accounts that got a ticket in the last week and sent no Sysmon events.
+### Domain computers without the sensor
+
+Your domain controllers know every joined machine that signs in, because its computer account asks for a Kerberos ticket and they log event 4768. These searches list computer accounts that got a ticket in the last week and sent no Sysmon events.
 
 ```spl [Hand-written: Splunk]
 index=windows earliest=-7d
@@ -91,7 +93,24 @@ FROM logs-system.security-*, logs-windows.sysmon_operational-*
 
 The cut at 15 characters matches the usual length of a computer account name. Both searches need 4768 from every domain controller. Clusters and storage appliances have computer accounts too, so expect a few rows that can't run Sysmon, and keep them in a reviewed list.
 
-Printers, personal laptops and most Linux servers have no computer account. Compare DHCP leases and cloud instance lists with your log sources to find those.
+### Machines outside the domain
+
+A contractor's laptop or a forgotten Linux server has no computer account, so the ticket search misses it. The network still sees it. This Splunk search lists names in the DHCP log that sent nothing to any other index.
+
+```spl [Hand-written: Splunk]
+| tstats count where index=* NOT index=dhcp earliest=-7d by host
+| eval machine=upper(substr(mvindex(split(host, "."), 0), 1, 15)), sends_logs=1
+| append [ search index=dhcp earliest=-7d
+    | eval machine=upper(substr(mvindex(split(hostname, "."), 0), 1, 15))
+    | stats max(_time) AS last_lease values(ip) AS addresses by machine ]
+| stats max(sends_logs) AS sends_logs max(last_lease) AS last_lease
+    values(addresses) AS addresses by machine
+| where isnull(sends_logs) AND isnotnull(last_lease)
+```
+
+Phones and printers fill the first run, so leave out their VLANs and guest Wi-Fi. The client picks the name in a lease and may send none, and a server with a fixed address doesn't ask for one.
+
+For those, compare `IpAddress` in successful user logons (4624) and tickets (4768) with the addresses of hosts that send logs. Expect more noise from that comparison. Leases move an address to another machine within the week, and a NAT gateway or VPN pool puts many machines behind one address.
 
 ## Schema drift
 
