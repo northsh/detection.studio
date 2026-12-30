@@ -143,6 +143,8 @@ Put the answers to the analyst's first questions in the alert. For the credentia
 | Which key now exists? | `responseElements.accessKey.accessKeyId` | The event |
 | What else did the session do? | A saved search on `userIdentity.accessKeyId` | Link in the alert |
 
+Closed alerts show which field to add next. When you close one, record what you had to look up outside the SIEM, such as the role's owner or a change ticket. Count those notes per rule each month, and add the most frequent answer to the alert. Anton Chuvakin writes that missing context [makes triage harder](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) and adds to the load on people. The count shows how often.
+
 ## Checking the lookup
 
 An export that writes an empty file leaves the query valid, and each entity becomes `unlisted`. Schedule a check on the row count and the age of the newest row, next to the other [health checks](https://detection.studio/docs/health).
@@ -158,6 +160,7 @@ Set the 200 a little below your own role count. Anyone who can edit the lookup c
 
 ## References
 
+- [Anton Chuvakin: Why is Threat Detection Hard? (2020)](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f)
 - [AWS: CloudTrail userIdentity element](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-user-identity.html)
 - [Elastic: ES|QL LOOKUP JOIN](https://www.elastic.co/docs/reference/query-languages/esql/commands/lookup-join)
 - [Microsoft: lookup operator](https://learn.microsoft.com/en-us/kusto/query/lookup-operator)
