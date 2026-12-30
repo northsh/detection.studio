@@ -45,6 +45,8 @@ import StatusBar from "@/components/workbench/StatusBar.vue";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { PhMagnifyingGlassPlus, PhMonitorPlay, PhUploadSimple } from "@phosphor-icons/vue";
 import { provideProblems } from "@/composables/useProblems";
+import { useFileHistory } from "@/composables/useFileHistory";
+import DeletedFilesDialog from "@/components/DeletedFilesDialog.vue";
 import { layoutVersion, moveLayout, restoreWorkbench, setPane, togglePane, workbench, type PaneId } from "@/composables/useWorkbench";
 import { useStudioCommands } from "@/composables/useStudioCommands";
 import { converterReady, getConverter } from "@/lib/sigmaEngine";
@@ -250,6 +252,7 @@ watch(
 
 // ── Panes ───────────────────────────────────────────────────────
 provideProblems();
+useFileHistory();
 onMounted(restoreWorkbench);
 const Inspector = defineAsyncComponent(() => import("@/components/workbench/Inspector.vue"));
 // Beside three other panes the Inspector needs a wide window. In a narrower one it slides over them
@@ -631,6 +634,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
     </Dialog>
     <BulkConvertDialog v-model:open="bulkConvertOpen" :dir="bulkDir" />
     <FolderDialogs />
+    <DeletedFilesDialog />
   </div>
 </template>
 

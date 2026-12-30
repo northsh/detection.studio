@@ -54,6 +54,9 @@ The user reads on a phone, between other things. The same rules hold in detectio
   - The page shell passes `flex-1`, which cancels a height class. Both pages use `[contain:size]` instead, or a long list stretches the page past the window.
   - `MenuBar.vue` lists command ids from `src/lib/commands.ts`. A new command needs a place there.
   - `useTargetQueries.ts` converts for several targets, with one converter per pySigma stack.
+- **File history** (`src/lib/history/`, `useFileHistory.ts`, `FileHistory.vue`): one watcher on the open workspace's files turns changes into versions, so a new feature that edits a file needs no code for it. Deletions are heard through `deleteFile`, so delete files with it.
+  - `versions.ts` is pure: which texts become a version, which are thinned out, and the line difference. `db.ts` is an IndexedDB database of its own, apart from the folder handles.
+  - A folder's files are known by path, others by id. Call `rekey` when that changes.
 - **Phones:** `usePhone()` is true below 640 px wide, and for a touch screen under 500 px high. The Studio then shows the rule above its query (beside it when the phone is on its side), or one other pane, chosen in `PhoneTabs.vue`. Keep the rule and the query together: the user asked for it (2026-12-27: "Only thing is to show the query and the rule together, rest is fine"). `PhoneTabs.vue` also says what the status bar says elsewhere. A new pane needs an entry there and in `PHONE_PANES` (`Studio.vue`).
   - The Studio and the rule browser are `app-screen`s: 100dvh, and the page itself does not scroll. Touch screens get no pinch zoom and no scroll bars site-wide, the handbook included (the user's request, 2026-12-27: "Make phones nicer, avoid being able to pinch and zoom, avoid scroll bar").
   - Sizes for fingers go in `@media (pointer: coarse)` or `pointer-coarse:`, not in a width breakpoint.

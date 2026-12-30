@@ -8,6 +8,7 @@ import {
   Download,
   FilePlus,
   Files,
+  History,
   FolderInput,
   Import,
   LayoutDashboard,
@@ -19,6 +20,7 @@ import {
   Save,
   Share,
   Trash,
+  ArchiveRestore,
   Undo2,
   X,
 } from "lucide-vue-next";
@@ -26,6 +28,7 @@ import { toast } from "vue-sonner";
 import { useNewFile } from "@/composables/useNewFile";
 import { useCommands, type Command } from "@/lib/commands";
 import { maximise, resetLayout, setOutput, togglePane, workbench } from "@/composables/useWorkbench";
+import { fileHistory, showHistory } from "@/composables/useFileHistory";
 import { isUnsaved } from "@/lib/folder/files";
 import { askToMove, deleteRequest, refreshFolder, revertFile, saveAll, saveFile, unsavedFiles } from "@/lib/folder/session";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
@@ -115,6 +118,24 @@ export function useStudioCommands(actions: StudioActions) {
         if (file.value!.path) deleteRequest.value = { workspace: workspace.value, path: file.value!.path };
         else fs.value.deleteFile(file.value!.id);
       },
+    },
+    {
+      id: "file.history",
+      title: "History of the file",
+      group: "File",
+      keywords: "versions earlier restore undo diff changes timeline",
+      icon: History,
+      checked: () => fileHistory.open,
+      disabled: noFile,
+      run: () => showHistory(!fileHistory.open),
+    },
+    {
+      id: "file.deleted",
+      title: "Deleted files…",
+      group: "File",
+      keywords: "restore undelete bin trash history",
+      icon: ArchiveRestore,
+      run: () => (fileHistory.deleted = true),
     },
     {
       id: "folder.refresh",

@@ -44,6 +44,18 @@ A workspace is a named set of files, a selected target, pipelines, output format
 
 In Chrome and Edge, "Open a folder" in the workspace menu works on a rule repository in place. The files stay on your disk, edits are written back when you save, and a file that changed on disk in the meantime is asked about first. Filters in the folder apply from the start, and pipelines once you turn them on.
 
+## File history
+
+The Studio keeps earlier versions of your files as you edit. The clock button in the editor's title bar opens them, and so does **File, History of the file**, both in a workspace and in a folder on your disk.
+
+- **Since this version** shows what you would undo by restoring it. **In this version** shows only its own change.
+- **Restore** puts the text back in the editor, and the text it replaces becomes a version too.
+- **Name** marks one worth finding again, such as the rule before a tuning session. Named versions are kept for good.
+
+**File, Deleted files** brings back a file with its history.
+
+Two minutes of typing count as one version. After a day the Studio keeps one version an hour, after a week one a day, and it drops unnamed versions after 90 days. They stay in this browser and are not part of a share link, so keep a team's history in Git. [Settings](/settings) can switch it off or delete them all.
+
 ## Problems in rules and folders
 
 The status bar counts the errors and warnings in every file of the workspace. In a folder workspace it covers the whole folder, with your unsaved edits. Click the count to open the Problems pane, and a problem to go to its line.
@@ -168,7 +180,7 @@ The Studio keeps itself in the browser after the first visit, about 26 MB with o
 
 ## Privacy and network calls
 
-Conversion and evaluation run on your machine. Workspaces, files, sample data and settings are stored in the browser's local storage and are not uploaded. The Studio does make these network requests:
+Conversion and evaluation run on your machine. Workspaces, files, sample data, settings and [file history](#file-history) are stored in the browser and are not uploaded. The Studio does make these network requests:
 
 | Request | Host | Sends |
 | --- | --- | --- |
