@@ -91,7 +91,7 @@ export const NAV: NavGroup[] = [
     page: "coverage",
     icon: "target",
     accent: "#0d9488",
-    pages: ["coverage/scoping", "coverage/telemetry", "coverage/effectiveness"],
+    pages: ["coverage/scoping", "coverage/telemetry", "coverage/log-costs", "coverage/effectiveness"],
   },
   {
     title: "Data quality",
