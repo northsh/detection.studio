@@ -6,8 +6,8 @@
  *
  * Usage: FILMS_PASSWORD=... node scripts/films-upload.mjs <folder with films> <storage zone> [--only <film>]
  *
- * FILMS_PASSWORD is the zone's own password. The workflow `films` in the private
- * Labs repository holds it and runs this script.
+ * FILMS_PASSWORD is the zone's own password. Run by hand, after
+ * `python -m collection.film_store pack` in the private Labs repository.
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
