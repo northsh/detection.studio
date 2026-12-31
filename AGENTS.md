@@ -258,6 +258,12 @@ Keep this list current. When something ships, take it out of here and say so in 
 
 ### Open
 
+- **Left open when the sessions were closed (2026-12-31).** The user: "can you please close out all sessions and commit / merge all work?" The Mac follows later ("Do the Mac in a second"). What a new session has to know:
+  - Mac: the user's MacBook holds `~/labs-mac-iso` with the runner that gives each test its own VM copy, `HANDOFF.md`, and the log of an OpenCode run that was cut off. OpenCode drives it, not the manager. When it works, its scripts go to Labs by pull request.
+  - Test framework in Labs: Okta tests don't run unattended yet, as `collection/okta.py` needs the test files from the "Rules: SaaS, identity, cloud" session or new ones. Tests chosen by a model need a working key for the model service. 33 tests were never recorded alone.
+  - Drafts in Labs that wait for a trial: the WordPress rule, 40 macOS rules, the first rules that join events, and 591 more of those without a recording.
+  - Films: the 528 prepared copies were in the closed Studio session, so prepare them again before the upload.
+  - Two values on the Okta page come from Okta's documentation and not from a tenant: `ZONE` for a limited API token, and `subscribed` for the email about protected actions.
 - **Fewer sessions, one publishable thing each (2026-12-29).** The user: "Start to consolidate a lot of these sessions into something more publishable." Proposed: Lab (recordings), Rules (all platforms), Website (this app and the Labs homepage), Handbook, and macOS until a Mac has recorded.
 - **Labs is the source, this repository keeps no copy (2026-12-29).** The user: "A lot of the lab's rules are currently committed to Detection Studio. And I don't think that's what we want long term. I think Labs should be the source of where the information sits." `public/labs` and `public/labs-rules` go once the build can fetch them at a fixed commit, as `sigmaIndex.ts` does for other publishers. Labs is private, so the fetch needs its cleaned public copy (`labs public build` there). The committed copies stay until that works.
 - **A private repository for unfinished work, Labs public later (2026-12-29).** The user: "maybe we can have a separate remote in another GitHub repository that's private and keep labs private, but we want to eventually put it public." Labs' history holds private material, so it can't be switched to public as it is.
