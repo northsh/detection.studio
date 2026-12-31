@@ -10,6 +10,7 @@
  */
 import { headingText, parseInfo, slugify } from "../docs/syntax.ts";
 import { parseReplay } from "./docsReplay.ts";
+import type { RunLog } from "./runLog.ts";
 
 /** The targets of a block whose fence names none, where the page's own (src/docs/liveTargets.ts) aren't at hand */
 export const DEFAULT_TARGETS = ["splunk", "esql", "kusto@microsoft_xdr"];
@@ -282,6 +283,8 @@ export interface ExampleSeed {
   files: { name: string; content: string; type: "sigma" | "pipeline" | "filter" }[];
   /** NDJSON for the data view, or null */
   events: string | null;
+  /** The Labs log that the events are from. The workspace keeps this instead of the events */
+  log?: RunLog;
   /** What the page expects of each event, aligned with the NDJSON lines */
   expectations?: Expectation[];
   /** The output format for the target, when the fence picks one */
@@ -324,6 +327,7 @@ export interface SeedState {
   pipelines: string[];
   files: { name: string; content: string; type: string }[];
   events: string | null;
+  log?: RunLog;
   format?: string;
 }
 
@@ -333,7 +337,13 @@ export interface SeedState {
  * nothing in it has changed.
  */
 export function seedFingerprint(state: SeedState): string {
-  const text = JSON.stringify([state.siem, state.pipelines, state.files.map((f) => [f.name, f.content, f.type]), state.events ?? "", state.format ?? ""]);
+  const text = JSON.stringify([
+    state.siem,
+    state.pipelines,
+    state.files.map((f) => [f.name, f.content, f.type]),
+    state.log ? JSON.stringify(state.log) : (state.events ?? ""),
+    state.format ?? "",
+  ]);
   // FNV-1a, 32-bit, plus the length: enough to notice an edit
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {

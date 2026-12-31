@@ -289,7 +289,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         return match ? match[1].trim() : null;
       }
 
-      const holdsOtherData = () => !!ownDataStore.current_data_frame && !ownDataStore.validation_metadata;
+      const holdsOtherData = () => (!!ownDataStore.current_data_frame || !!ownDataStore.log) && !ownDataStore.validation_metadata;
 
       async function fetchValidationData(ruleYaml: string) {
         const regressionPath = extractRegressionTestsPath(ruleYaml);

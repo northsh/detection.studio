@@ -226,9 +226,14 @@ export const useWorkspaceStore = defineStore(
       to.compare_targets = plain(sigma.compare_targets);
       to.compare_pipelines = plain(sigma.compare_pipelines);
       if (data.current_data_frame)
-        copy
-          .dataStore()
-          .$patch(plain({ current_data_frame: data.current_data_frame, validation_metadata: data.validation_metadata, expectations: data.expectations }));
+        copy.dataStore().$patch(
+          plain({
+            current_data_frame: data.current_data_frame,
+            log: data.log,
+            validation_metadata: data.validation_metadata,
+            expectations: data.expectations,
+          }),
+        );
       return copy;
     }
 
@@ -255,6 +260,7 @@ export const useWorkspaceStore = defineStore(
         pipelines: [...sigma.selected_pipelines],
         files: workspace.fileStore().files.map((f) => ({ name: f.name, content: f.content, type: f.type })),
         events: workspace.dataStore().current_data_frame ?? null,
+        log: workspace.dataStore().log ?? undefined,
         format: sigma.output_formats?.[sigma.selected_siem] || undefined,
       };
     }
@@ -273,7 +279,8 @@ export const useWorkspaceStore = defineStore(
       const { [seed.siem]: _previous, ...formats } = sigma.output_formats ?? {};
       sigma.output_formats = seed.format ? { ...formats, [seed.siem]: seed.format } : formats;
       const data = workspace.dataStore();
-      if (seed.events) data.setExampleData(seed.events, seed.expectations ?? null);
+      if (seed.events && seed.log) data.setLog(seed.events, seed.log);
+      else if (seed.events) data.setExampleData(seed.events, seed.expectations ?? null);
       else data.clearCurrentDataFrame();
       workspace.origin = seed.origin;
       workspace.seed = seedFingerprint(seedState(workspace));

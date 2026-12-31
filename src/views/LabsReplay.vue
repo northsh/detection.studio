@@ -363,6 +363,8 @@ watch(id, () => route.path === "/labs/replay" && load());
                       :key="`${id}-${h.id}`"
                       :open="openRule === h.id"
                       :test="id"
+                      :detail="test"
+                      :picked="picked"
                       :hit="h"
                       :rule="technique.rules[h.id]"
                       :event="technique.events[h.event]"
@@ -391,6 +393,8 @@ watch(id, () => route.path === "/labs/replay" && load());
                       quiet
                       :open="openRule === h.id"
                       :test="id"
+                      :detail="test"
+                      :picked="picked"
                       :hit="h"
                       :rule="technique.rules[h.id]"
                       :event="technique.events[h.event]"

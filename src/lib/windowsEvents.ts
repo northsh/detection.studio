@@ -28,7 +28,13 @@ export function flattenWindowsEvent(event: unknown): unknown {
   if (!isObject(system) && !isObject(data)) return event;
 
   const flat: Fields = {};
-  if (isObject(data)) for (const [key, value] of Object.entries(data)) if (key !== "#attributes") flat[key] = textOf(value);
+  if (isObject(data))
+    for (const [key, value] of Object.entries(data)) {
+      // `<Data Name="Image">` as a list, the way Sysmon for Linux writes it
+      const named = key === "Data" && Array.isArray(value) && value.every((v) => attribute(v, "Name"));
+      if (named) for (const v of value) flat[String(attribute(v, "Name"))] = isObject(v) && !("#text" in v) ? "" : textOf(v);
+      else if (key !== "#attributes") flat[key] = textOf(value);
+    }
   // Some logs (1102, WMI activity) wrap their fields in an element of their own
   if (isObject(user))
     for (const [key, value] of Object.entries(user))

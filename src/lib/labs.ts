@@ -5,6 +5,7 @@
 import { LEVELS } from "@/lib/ruleLevels";
 import { versioned } from "@/lib/versioned";
 import type { ExampleSeed } from "@/lib/docsExamples";
+import type { RunLog } from "@/lib/runLog";
 import type { EventPart } from "@/lib/insights/datasets";
 import type { Part } from "@/lib/insights/logSource";
 
@@ -306,6 +307,14 @@ export function mainRun(test: LabsDetail): LabsRun | undefined {
   return test.runs.find((r) => r.system === test.system && r.logging === test.logging) ?? [...test.runs].sort((a, b) => b.events - a.events)[0];
 }
 
+/** Where a match opens: the run the reader chose, or else one that logged the rule's match and has its log public */
+export function logRun(test: LabsDetail, rule: string, picked?: LabsRun): LabsRun | undefined {
+  if (picked) return picked.log && picked;
+  const main = mainRun(test);
+  const logged = test.runs.filter((r) => r.log).sort((a, b) => Number(b === main) - Number(a === main));
+  return logged.find((r) => r.rules.includes(rule)) ?? logged[0];
+}
+
 /** The run's own film, or else another of the test. The logging setups of a system share one, as films show the screen alone */
 export function filmOf(test: LabsDetail, run: LabsRun | undefined): LabsClip | undefined {
   return test.clips?.find((c) => c.system === run?.system) ?? test.clips?.[0];
@@ -588,7 +597,7 @@ export function eventSummary(event: LabsEvent): string {
   return text.replace(/\s+/g, " ").trim();
 }
 /** The whole log of a run, one raw event per line, gzipped */
-export const runLogUrl = (test: string, run: LabsRun) => run.log && `${LOGS}${test}-${run.system}-${run.logging}-${run.log.hash}.jsonl.gz`;
+export const runLogUrl = (test: string, run: LabsRun | undefined) => run?.log && `${LOGS}${test}-${run.system}-${run.logging}-${run.log.hash}.jsonl.gz`;
 export const fileSize = (bytes: number) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(1)} MB`);
 /** The published events of a technique's tests */
 export const rawEventsUrl = (technique: string) => `https://github.com/northsh/detection.studio/raw/main/public/labs/techniques/${technique}.json`;
@@ -602,8 +611,8 @@ export function invokeAtomic(technique: string, guid: string, known?: { needs: s
 export const ruleUrl = (rule: LabsRule, sigma: string) => (rule.source === "sigmahq" ? `https://github.com/SigmaHQ/sigma/blob/${sigma}/${rule.path}` : null);
 export const rawUrl = (rule: LabsRule, sigma: string) => `https://raw.githubusercontent.com/SigmaHQ/sigma/${sigma}/${rule.path}`;
 
-/** A Studio workspace with the rule and the event it matched */
-export function labsSeed(test: string, rule: LabsRule, yaml: string, event: LabsEvent, siem: string): ExampleSeed {
+/** A Studio workspace with the rule and the whole log of a run, or the event it matched where the log is not public */
+export function labsSeed(test: string, rule: LabsRule, yaml: string, events: string, siem: string, log?: RunLog): ExampleSeed {
   const file = rule.path
     .split("/")
     .pop()!
@@ -613,7 +622,8 @@ export function labsSeed(test: string, rule: LabsRule, yaml: string, event: Labs
     siem,
     pipelines: [],
     files: [{ name: file, content: yaml, type: "sigma" }],
-    events: JSON.stringify(event),
+    events,
+    ...(log && { log }),
     origin: `labs/${test}/${file}`,
   };
 }

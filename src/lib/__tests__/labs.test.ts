@@ -215,7 +215,7 @@ describe("labs events", () => {
 
   it("makes a Studio workspace from a rule and its event", () => {
     const rule = { title: "A rule", level: "high", source: "labs", path: "rules/windows/a_rule.yml", log: "process_creation" } as const;
-    const seed = labsSeed("T1010-1", rule, "title: A rule", { EventID: 1 }, "esql");
+    const seed = labsSeed("T1010-1", rule, "title: A rule", '{"EventID":1}', "esql");
     expect(seed).toMatchObject({ name: "A rule", siem: "esql", events: '{"EventID":1}', origin: "labs/T1010-1/a_rule" });
     expect(seed.files).toEqual([{ name: "a_rule", content: "title: A rule", type: "sigma" }]);
   });

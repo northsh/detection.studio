@@ -8,13 +8,31 @@ import { Button } from "@/components/ui/button";
 import LevelMark from "@/components/workbench/LevelMark.vue";
 import MatchTimeline from "./MatchTimeline.vue";
 import SystemIcon from "./SystemIcon.vue";
-import { eventFields, labsSeed, logName, platformName, rawUrl, ruleUrl, type LabsEvent, type LabsRule, type RuleHit } from "@/lib/labs";
+import {
+  eventFields,
+  labsSeed,
+  logName,
+  logRun,
+  platformName,
+  rawUrl,
+  ruleUrl,
+  runLogUrl,
+  type LabsDetail,
+  type LabsEvent,
+  type LabsRule,
+  type LabsRun,
+  type RuleHit,
+} from "@/lib/labs";
+import { loadRunLog } from "@/lib/runLog";
 import { fetchRule } from "@/lib/githubRule";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
 
 const props = defineProps<{
   test: string;
+  detail: LabsDetail;
+  /** The run the reader chose, if any */
+  picked?: LabsRun;
   hit: RuleHit;
   rule: LabsRule;
   event: LabsEvent;
@@ -46,7 +64,12 @@ async function openInStudio() {
   opening.value = true;
   try {
     const yaml = props.rule.yaml ?? (await fetchRule(rawUrl(props.rule, props.sigma)));
-    workspaces.workspaceFromExample(labsSeed(props.test, props.rule, yaml, props.event, settings.defaultSIEM));
+    const event = JSON.stringify(props.event);
+    const url = runLogUrl(props.test, logRun(props.detail, props.hit.id, props.picked));
+    // In a run the reader chose, only what that machine logged
+    const log = url ? { url, ...(!props.picked && { first: event }) } : undefined;
+    const events = log ? await loadRunLog(log) : event;
+    workspaces.workspaceFromExample(labsSeed(props.test, props.rule, yaml, events, settings.defaultSIEM, log));
     await router.push("/");
   } catch (e) {
     toast.error(e instanceof Error ? e.message : "The rule did not load.");
