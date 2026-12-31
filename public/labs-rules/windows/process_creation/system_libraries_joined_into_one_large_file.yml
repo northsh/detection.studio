@@ -1,8 +1,8 @@
-title: System Libraries Joined Into One Large File
+title: System Libraries Joined Into One Large File With Copy Command
 id: 986c6b0f-34d3-586f-9a17-502dc7b5e50a
 status: experimental
-description: Detects the copy command joining a file with many system libraries into one. The result is so large
-  that scanners skip it.
+description: Detects the copy command of the command prompt joining a file with many system libraries into one. The
+  result is so large that scanners skip it. A script that joins the files by itself is not seen.
 references:
 - https://www.sophos.com/en-us/blog/operation-crimson-palace-a-technical-deep-dive
 - https://attack.mitre.org/techniques/T1027/001/

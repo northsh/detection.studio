@@ -1,0 +1,86 @@
+title: Program for a Person Run by Service That Nobody Signed In To - Linux
+id: 5df5cb8e-1e90-482a-8caa-4bb1fefd3a71
+status: experimental
+description: >-
+  Detects an account other than root asking who it is, listing the rights it has, opening a bare shell, watching another program, or compiling in a temporary folder, while
+  no person is signed in behind it. Services, web applications and databases run like that, and they have no use for these programs.
+  It names no account, so it also holds for applications that nobody listed and for containers, whose accounts show up on the host as
+  a number or under the name of somebody else. Jobs of cron are left out by themselves: cron signs their account in.
+references:
+- https://attack.mitre.org/techniques/T1190/
+- https://attack.mitre.org/techniques/T1059/004/
+- https://attack.mitre.org/techniques/T1033/
+- https://www.microsoft.com/en-us/security/blog/2025/12/15/defending-against-the-CVE-2025-55182-react2shell-vulnerability-in-react-server-components/
+- https://www.wiz.io/blog/postgresql-cryptomining
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+- attack.initial-access
+- attack.execution
+- attack.discovery
+- attack.t1190
+- attack.t1059.004
+- attack.t1033
+logsource:
+  product: linux
+  category: process_creation
+  definition: >-
+    Needs the user who signed in (auid of auditd) as LogonUser. Sensors without it, such as Sysmon for Linux, never match
+detection:
+  nobody_signed_in:
+    LogonUser:
+    - unset
+    - '4294967295'
+    - '-1'
+  who_am_i:
+    Image|endswith:
+    - /whoami
+    - /w
+    - /last
+    - /lscpu
+    - /ifconfig
+    - /arp
+  who_am_i_options:
+    CommandLine|re:
+    - ^(\S*/)?id\s*$
+    - ^(\S*/)?uname\s+(-\w*a\w*|--all)\s*$
+    - ^(\S*/)?sudo\s+(-\S+\s+)*(-\w*l\w*|--list)(\s|$)
+    - ^(\S*/)?find\s.*\s-perm\s
+    - ^(\S*/)?(cat|head|tail|less|more|grep|awk|strings)\s.*/etc/(passwd|shadow|sudoers)(\s|$)
+  bare_shell:
+    CommandLine|re:
+    - ^-?(\S*/)?(ba|da|a|k|z|c|tc|fi)?sh(\s+(-\w*[il]\w*|--login|--noprofile|--norc|-p))*\s*$
+    - ^(\S*/)?busybox\s+(ba|a)?sh(\s+-i)?\s*$
+    - ^(\S*/)?script\s+(-\S+\s+)*(/dev/null|-\w*c)(\s|$)
+    - pty\.spawn\(
+  trace:
+    Image|endswith:
+    - /gdb
+    - /strace
+    - /ltrace
+  build_in_shared_folder:
+    Image|re: /((\w+-)*(gcc|g\+\+|cc|c\+\+|clang|clang\+\+|tcc)(-[\d.]+)?)$
+    CommandLine|re: \s(/tmp|/var/tmp|/dev/shm)/\S+\.(c|cc|cpp|cxx|s|S)(\s|$)
+  filter_main_root:
+    User:
+    - root
+    - '0'
+  filter_main_build_job:  # the steps of Jenkins and TeamCity: people write them, and they do all of this
+    ParentCommandLine|re: /(jenkins\d+\.sh|durable-\w+/script\.sh(\.copy)?|custom_script\d+)(\s|$)
+  filter_main_build_tools:
+    ParentCommandLine|re: (^|/)(configure|config\.(guess|status)|libtool|node-gyp)(\s|$)
+  filter_main_build_programs:
+    ParentImage|re: ^(/usr(/local)?/s?bin|/opt/\S+)/(g?make|ninja|cmake|cargo)$
+  filter_main_build_probe:  # config.guess and pip compile in folders of their own
+    CommandLine|re: /tmp/(cg\w+|pip-\S+)/
+  filter_main_build_accounts:
+    User:
+    - gitlab-runner
+    - buildkite-agent
+    - _apt
+  condition: nobody_signed_in and (1 of who_am_i* or bare_shell or trace or build_in_shared_folder) and not 1 of filter_main_*
+falsepositives:
+- Build servers and their agents, beyond the steps left out above. Leave their machines or accounts out
+- An administrator who opens a shell in a container with docker exec: nobody is signed in there either
+- Monitoring agents with home-made checks
+level: medium

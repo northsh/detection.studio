@@ -1,0 +1,41 @@
+title: Program or Script Written Into Shared or Temporary Folder by Web or File Transfer Server
+id: bc100d44-079d-45c9-a97d-e31a0bf8aa0d
+status: experimental
+description: 'Detects the running service of a web, mail or file transfer server itself creating a program, library or
+  script in a temporary folder, a folder shared by all users or the Windows folder. Intruders who can write or run code
+  through a hole in the product put their next tool there, because its account may write there everywhere. First check:
+  which web request wrote the file, and whether something started or loaded it.'
+references:
+  - https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-074a
+  - https://www.huntress.com/blog/crushftp-cve-2025-31161-auth-bypass-and-post-exploitation
+  - https://unit42.paloaltonetworks.com/initial-access-broker-exploits-leaked-machine-keys/
+  - https://attack.mitre.org/techniques/T1190/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+  - attack.initial-access
+  - attack.t1190
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_server:
+    Image|re: (?i)\\(w3wp|wsusservice|umworkerprocess|httpd|nginx|php|php-cgi|java|javaw|tomcat\d*|coldfusion|crushftp[a-z]*|wftpserver|goanywhere[a-z]*|moveit[a-z]*|cftbackend|gladinetcloudmonitor|gladinetcloudbackupservice|mailservice|screenconnect\.service|serv-u|teamcityservice)\.exe$
+  selection_folder:
+    TargetFilename|re: (?i)^[a-z]:\\(windows\\(temp|appcompat|debug|tasks|help|fonts|media|tracing|ime)\\|users\\public\\|perflogs\\|temp\\|tmp\\|\$recycle\.bin\\|programdata\\[^\\]+$|windows\\[^\\]+$)
+  selection_file:
+    TargetFilename|re: (?i)\.(exe|dll|scr|com|cpl|sys|ps1|psm1|bat|cmd|vbs|vbe|jse|wsf|hta|msi|lnk)$
+  filter_main_policy_test:
+    TargetFilename|re: (?i)\\__PSScriptPolicyTest_[a-z0-9]{8}\.[a-z0-9]{3}\.psm?1$
+  filter_main_java_native:
+    Image|re: (?i)\\(java|javaw|tomcat\d*)\.exe$
+    TargetFilename|re: (?i)\\temp\\.*\.dll$
+  filter_optional_jenkins_agent:
+    Image|endswith: \java.exe
+    TargetFilename|re: (?i)\\temp\\(jenkins|hudson)[0-9]+\.(bat|ps1)$
+  condition: all of selection_* and not 1 of filter_*
+falsepositives:
+  - File transfer servers whose users are given a temporary or public folder as their home
+  - Web applications that build scripts or unpack installers in a temporary folder
+  - Updates that a server product downloads and starts by itself
+level: medium

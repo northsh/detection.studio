@@ -18,8 +18,9 @@ logsource:
 detection:
   selection:
     ActivityDisplayName: Update application
-    TargetResources.ModifiedProperties.DisplayName|contains: FederatedIdentityCredentials
+    TargetResources.modifiedProperties.displayName|contains: FederatedIdentityCredentials
   condition: selection
 falsepositives:
 - Teams connecting build pipelines such as GitHub Actions to Azure
-level: medium
+- Removal of an old outside login, which writes the same activity
+level: low

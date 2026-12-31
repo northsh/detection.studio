@@ -1,0 +1,41 @@
+title: Role or Certificate That May Sign In to OpenBao Added or Changed
+id: 14c00b4e-efde-456d-a673-346cae5dbf1a
+status: experimental
+description: 'Detects a role or a certificate written in an existing sign-in method. It says who may get in and with which rights, for example every program with a certain name in a cluster. New applications need the same, so it only gives an alert together with others. First check: who wrote it, and whom it lets in.'
+references:
+- https://openbao.org/docs/api/auth/jwt/
+- https://openbao.org/docs/api/auth/cert/
+- https://openbao.org/docs/api/auth/approle/
+- https://attack.mitre.org/techniques/1098/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.persistence
+- attack.t1098
+logsource:
+  product: openbao
+  service: audit
+  definition: An audit file is declared. Off by default. The lines of Vault have nearly the same form
+detection:
+  selection_change:
+    type: response
+    request.operation:
+    - create
+    - update
+    - patch
+    request.path|startswith: auth/
+    request.path|contains:
+    - /role/
+    - /certs/
+    - /cel/roles/
+  filter_main_proof:
+    request.path|endswith:
+    - /secret-id
+    - /custom-secret-id
+  filter_main_refused:
+    error|exists: true
+  condition: selection_change and not 1 of filter_main_*
+falsepositives:
+- New applications
+- Infrastructure as code
+level: low

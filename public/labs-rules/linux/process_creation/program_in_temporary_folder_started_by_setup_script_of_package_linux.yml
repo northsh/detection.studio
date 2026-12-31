@@ -1,9 +1,9 @@
-title: Program in Temporary Folder Started by Setup Script of Package - Linux
+title: Program or Script in Temporary Folder Started by Setup Script of Package - Linux
 id: 94d0d150-f327-4235-9a88-7be09542fcc5
 status: experimental
-description: Detects the setup script of a system package starting a program that lies in a temporary folder. Trojanised
-  packages unpack or download their payload there and start it with the root rights of the installation. Normal packages
-  keep their programs in the system folders.
+description: Detects the setup script of a system package starting a program or a script that lies in a temporary folder.
+  Trojanised packages unpack or download their payload there and start it with the root rights of the installation. Normal
+  packages keep their programs in the system folders.
 references:
 - https://www.malwarebytes.com/blog/news/2023/09/compromised-free-download-manager-website-was-delivering-malware-for-years
 - https://raw.githubusercontent.com/msys2/msys2-pacman/master/lib/libalpm/trans.c
@@ -23,12 +23,15 @@ detection:
   selection_parent:
     ParentCommandLine|re: '(/var/lib/dpkg/(info/\S+|tmp\.ci/)\.?(pre|post)(inst|rm)|/var/tmp/rpm-tmp\.|/tmp/alpm_\w+/\.INSTALL|lib/apk/exec/\S+\.(pre|post)-(install|upgrade|deinstall))'
   selection_program:
-    Image|startswith:
+  - Image|startswith:
     - /tmp/
     - /var/tmp/
     - /dev/shm/
     - /run/shm/
-  condition: all of selection_*
+  - CommandLine|re: ^(\S*/)?((ba|da|z|k|a)?sh|busybox\s+sh|python[\d.]*|perl[\d.]*|ruby[\d.]*|php[\d.]*|node|nohup|setsid|env)\s+(-\S+\s+)*(/tmp|/var/tmp|/dev/shm|/run/shm)/
+  filter_optional_apt_listchanges:
+    CommandLine|re: \s/tmp/tmp\.\w{10}\.aptlc/debconf-helper\.py\s
+  condition: all of selection_* and not 1 of filter_optional_*
 falsepositives:
 - Packages of vendors, such as management or security agents, that unpack a second installer into a temporary folder
 level: medium

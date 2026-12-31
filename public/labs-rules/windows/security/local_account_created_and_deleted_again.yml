@@ -1,0 +1,84 @@
+title: Windows Account Created
+id: f11e81dc-333a-5b24-bcc5-b7981d50c80a
+name: windows_account_created
+status: experimental
+description: 'Detects a new account. It happens in ordinary work and is only joined with other events.'
+references:
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4720
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4726
+- https://attack.mitre.org/techniques/T1136/001/
+- https://attack.mitre.org/techniques/T1070/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1136.001
+- attack.t1070
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4720
+  condition: selection
+falsepositives:
+- Ordinary work
+level: informational
+---
+title: Windows Account Deleted
+id: d9e0ec60-e616-5bee-ba6d-67476e2f48ba
+name: windows_account_deleted
+status: experimental
+description: 'Detects a deleted account. It happens in ordinary work and is only joined with other events.'
+references:
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4720
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4726
+- https://attack.mitre.org/techniques/T1136/001/
+- https://attack.mitre.org/techniques/T1070/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1136.001
+- attack.t1070
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4726
+  condition: selection
+falsepositives:
+- Ordinary work
+level: informational
+---
+title: Windows Account Created and Deleted Again Within Hours
+id: 82e26ebc-04c8-5e86-bfa6-cfce730c6ac2
+status: experimental
+description: 'Detects an account that exists for less than four hours. An intruder makes one for a single task and removes it to leave less behind. First check: sign-ins of the account and what it did, by its number (SID), because its name is gone.'
+references:
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4720
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4726
+- https://attack.mitre.org/techniques/T1136/001/
+- https://attack.mitre.org/techniques/T1070/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1136.001
+- attack.t1070
+correlation:
+  type: temporal_ordered
+  rules:
+  - windows_account_created
+  - windows_account_deleted
+  group-by:
+  - TargetSid
+  timespan: 4h
+falsepositives:
+- Installers and tests that need an account for a moment
+- An account made with a mistake in its name
+level: medium

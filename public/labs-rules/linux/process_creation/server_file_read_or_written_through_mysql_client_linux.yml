@@ -1,9 +1,9 @@
-title: Server File Read or Written Through MySQL Client - Linux
+title: MySQL Client Given SQL on Command Line That Reads or Writes Server File - Linux
 id: e173d404-99e4-4d55-8315-6f00c0fa1daa
 status: experimental
-description: Detects SQL given to a MySQL or MariaDB client that reads a file of the server with LOAD_FILE, writes one
-  with INTO DUMPFILE, or writes a script or job with INTO OUTFILE. Intruders who only have a database login reach the
-  file system this way.
+description: Detects a MySQL or MariaDB client whose command line holds SQL that reads a file of the server with
+  LOAD_FILE, writes one with INTO DUMPFILE, or writes a script or job with INTO OUTFILE. Intruders who only have a
+  database login reach the file system this way. SQL from standard input or from a file of statements is not seen.
 references:
 - https://www.sysdig.com/blog/jadepuffer-agentic-ransomware-for-automated-database-extortion
 - https://attack.mitre.org/techniques/T1005/

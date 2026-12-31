@@ -11,6 +11,7 @@ references:
 - https://attack.mitre.org/techniques/T1685/
 author: north.sh Labs
 date: '2026-12-27'
+modified: '2026-12-29'
 tags:
 - attack.defense-impairment
 - attack.t1686.003
@@ -26,7 +27,11 @@ detection:
     - 2097
     Action: 2
     ApplicationPath|re: (?i)\\(MsMpEng|MpDefenderCoreService|NisSrv|MsSense|SenseCncProxy|SenseIR|SenseNdr|SenseSampleUploader|Sentinel(Agent|AgentWorker|ServiceHost|StaticEngine|StaticEngineScanner|HelperService)|LogProcessorService|CSFalcon(Service|Container)|xagt|cyserver|CyveraService|cytray|elastic-(agent|endpoint)|winlogbeat|filebeat|Sysmon(64)?|Huntress(Agent|Rio|Updater)|wazuh-agent|ossec-agent|ekrn|EIConnector|EPSecurityService|EPProtectedService|bdservicehost|avp|klnagent|mfe\w+|masvc|McsAgent|McsClient|SophosHealth|SophosFileScanner|SophosNtpService|SSPService|SEDService|hmpalert|ccSvcHst|Ntrtscan|TmListen|TMBMSRV|TmCCSF|CylanceSvc|RepMgr|cb|CbDefense|WRSA|TaniumClient|TaniumDetectEngine|QualysAgent|velociraptor|fortiedr\w*|hurukai\w*|AmSvc|CrsSvc|MBAMService|splunkd|osqueryd)\.exe$
-  condition: selection
+  filter_main_defender_restricts_itself:
+    ModifyingApplication|re: (?i)^[a-z]:\\(Program Files\\Windows Defender|ProgramData\\Microsoft\\Windows Defender\\Platform\\[^\\]+)\\MsMpEng\.exe$
+    ApplicationPath|re: (?i)\\MsMpEng\.exe$
+    ServiceName: WinDefend
+  condition: selection and not 1 of filter_main_*
 falsepositives:
 - Isolation of a test computer by administrators
 - A security product that blocks an old part of its own

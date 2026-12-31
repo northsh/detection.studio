@@ -1,7 +1,9 @@
-title: Command Looked Up by Wildcard and Run in PowerShell Script
+title: Get-Command Given Wildcard and Its Result Run at Once in PowerShell Script
 id: 565c52c8-9e30-5d9b-86bb-8ee08ec82068
 status: experimental
-description: Detects a PowerShell script that looks up a command by a part of its name and runs the result at once. The name of the command never appears.
+description: Detects a PowerShell script that gives Get-Command, or its short form gcm, a part of a name and runs the
+  result at once. The name of the command never appears. The same lookup through the session object or the Alias drive
+  is not seen.
 references:
 - https://www.group-ib.com/blog/patchwork-exposed/
 - https://attack.mitre.org/techniques/T1027/010/
