@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /** The systems the test applies to against the logging they ran with: tested or not yet, and what the chosen run logged */
 import { computed, ref } from "vue";
-import { Check } from "lucide-vue-next";
+import { Check, TriangleAlert } from "lucide-vue-next";
 import ConfigurationDialog from "./ConfigurationDialog.vue";
 import SystemIcon from "./SystemIcon.vue";
-import { conditions, loggingName, platformName, runMatrix, type LabsDetail, type LabsRun, type LabsSetups } from "@/lib/labs";
+import { conditions, exitText, loggingName, platformName, runMatrix, type LabsDetail, type LabsRun, type LabsSetups } from "@/lib/labs";
 
 const props = defineProps<{ test: LabsDetail; setups: LabsSetups; run: LabsRun }>();
 const emit = defineEmits<{ pick: [run: LabsRun] }>();
@@ -84,11 +84,12 @@ const some = (n: number, one: string) => `${n.toLocaleString("en-GB")} ${n === 1
                   class="flex h-9 w-full items-center justify-center gap-1.5 rounded-md tabular-nums focus-visible:outline-2 focus-visible:outline-primary"
                   :class="r === run ? 'bg-primary/25 font-semibold ring-1 ring-primary ring-inset' : 'bg-muted hover:bg-primary/15'"
                   :aria-pressed="r === run"
-                  :aria-label="`${s.name}, ${loggingName(setup)}: tested, ${some(r.events, 'event')}`"
-                  :title="some(r.events, 'event')"
+                  :aria-label="`${s.name}, ${loggingName(setup)}: ${r.exit ? 'ended with an error' : 'tested'}, ${some(r.events, 'event')}`"
+                  :title="r.exit ? `${exitText(r.exit)}, ${some(r.events, 'event')}` : some(r.events, 'event')"
                   @click="emit('pick', r)"
                 >
-                  <Check class="size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />{{ r.events.toLocaleString("en-GB") }}
+                  <TriangleAlert v-if="r.exit" class="size-3.5 shrink-0 text-orange-700 dark:text-orange-400" />
+                  <Check v-else class="size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />{{ r.events.toLocaleString("en-GB") }}
                 </button>
                 <span v-else class="block h-9 rounded-md border border-dashed border-muted-foreground/35" title="Not tested yet"
                   ><span class="sr-only">Not tested yet</span></span
@@ -108,6 +109,9 @@ const some = (n: number, one: string) => `${n.toLocaleString("en-GB")} ${n === 1
       </table>
       <p class="flex flex-wrap gap-x-5 gap-y-1 px-3 pt-2 pb-1 text-xs text-muted-foreground" aria-hidden="true">
         <span class="flex items-center gap-1.5"><Check class="size-3.5 text-emerald-700 dark:text-emerald-400" />Tested, events logged</span>
+        <span v-if="test.runs.some((r) => r.exit)" class="flex items-center gap-1.5"
+          ><TriangleAlert class="size-3.5 text-orange-700 dark:text-orange-400" />Ended with an error</span
+        >
         <span v-if="gaps" class="flex items-center gap-1.5"
           ><span class="h-3 w-4.5 rounded-[3px] border border-dashed border-muted-foreground/60" />Not tested yet</span
         >
