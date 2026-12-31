@@ -36,7 +36,7 @@ The destination you choose for a diagnostic setting depends on your SIEM, and on
 
 | Path | Use it for | Limits |
 | --- | --- | --- |
-| Log Analytics workspace | Sentinel, and the KQL queries on this page | Ingestion is billed per GB, and non-interactive and Graph activity logs dwarf the rest |
+| Log Analytics workspace | Sentinel, and the KQL queries on this page | Ingestion is billed per GB, and non-interactive and Graph activity logs dwarf the rest. [Decide which ones rules read](https://detection.studio/docs/coverage/log-costs) before you send them |
 | Event Hubs | Splunk's Microsoft Cloud Services add-on (`azure:monitor:aad`), Elastic's Azure integration and other SIEMs | You run and size the hub, and lost consumer checkpoints mean lost or repeated events |
 | Storage account | Cheap long-term archive | Not searchable without another tool |
 | Microsoft Graph API (`/auditLogs/signIns`, `/auditLogs/directoryAudits`) | Small tenants and ad hoc pulls | Microsoft documents HTTP 429 throttling that returns empty results, and tells you to stream to Log Analytics instead |

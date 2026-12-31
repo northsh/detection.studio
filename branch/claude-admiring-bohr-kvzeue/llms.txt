@@ -35,6 +35,7 @@
 
 - [Scoping ATT&CK](https://detection.studio/docs/coverage/scoping.md): Scope ATT&CK to the systems you run, the threats against them and the trust boundaries between them, then count which techniques your rules and logs reach.
 - [Telemetry requirements](https://detection.studio/docs/coverage/telemetry.md): Decide which log each detection needs and which fields it reads, then collect Windows, syslog, API, SaaS, cloud and edge logs with those fields intact.
+- [Log cost and detection value](https://detection.studio/docs/coverage/log-costs.md): Measure what each log costs and which rules read it, then choose per event whether to index, filter, summarise, archive or drop it.
 - [Measuring effectiveness](https://detection.studio/docs/coverage/effectiveness.md): Record a detection's evidence state from Applicable to Monitored, and report a technique as covered only when its alert reached the SIEM this week.
 
 ## Data quality
