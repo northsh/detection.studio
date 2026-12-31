@@ -35,7 +35,9 @@ import {
   mainRun,
   matchTimeline,
   platformName,
+  fileSize,
   rawEventsUrl,
+  runLogUrl,
   replayLink,
   runMatrix,
   sentenceCase,
@@ -441,7 +443,12 @@ watch(id, () => route.path === "/labs/replay" && load());
                     <Button v-if="rows.length" size="sm" @click="downloadEvents"
                       ><Download />{{ rows.length === 1 ? "1 event" : `${rows.length} events` }}, JSON</Button
                     >
-                    <Button as-child size="sm" variant="ghost"
+                    <Button v-if="run?.log" as-child size="sm" variant="secondary"
+                      ><a :href="runLogUrl(id, run)" download
+                        ><Download />Full log, {{ run.log.events.toLocaleString("en-GB") }} events, {{ fileSize(run.log.bytes) }}</a
+                      ></Button
+                    >
+                    <Button v-else as-child size="sm" variant="ghost"
                       ><a :href="rawEventsUrl(technique.id)" target="_blank" rel="noopener">Raw on GitHub<ArrowUpRight /></a
                     ></Button>
                   </div>

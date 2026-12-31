@@ -96,6 +96,8 @@ export interface LabsRun {
   events: number;
   /** Labs' own rules that matched in it. SigmaHQ's are named for the whole test only */
   rules: string[];
+  /** Every event of the test on this system, to download. Missing when Labs held it back */
+  log?: { hash: string; events: number; bytes: number };
 }
 
 export type Sensor =
@@ -212,6 +214,7 @@ export function loadEventPart(part: Part): Promise<EventPart> {
 
 /** Where the films are. Their names hold a hash, so an address keeps its content */
 const FILMS = import.meta.env.VITE_FILMS ?? "https://films.north.sh/films/";
+const LOGS = FILMS.replace(/films\/$/, "logs/");
 export const filmUrl = (film: string) => `${FILMS}${film}.mp4`;
 export const posterUrl = (film: string, small = false) => `${FILMS}${film}${small ? "-small" : ""}.webp`;
 
@@ -584,6 +587,9 @@ export function eventSummary(event: LabsEvent): string {
       .join(" ");
   return text.replace(/\s+/g, " ").trim();
 }
+/** The whole log of a run, one raw event per line, gzipped */
+export const runLogUrl = (test: string, run: LabsRun) => run.log && `${LOGS}${test}-${run.system}-${run.logging}-${run.log.hash}.jsonl.gz`;
+export const fileSize = (bytes: number) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(1)} MB`);
 /** The published events of a technique's tests */
 export const rawEventsUrl = (technique: string) => `https://github.com/northsh/detection.studio/raw/main/public/labs/techniques/${technique}.json`;
 

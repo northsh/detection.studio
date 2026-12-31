@@ -1,7 +1,7 @@
 /** Which Labs films go to the store. */
 import { expect, it } from "bun:test";
 // @ts-expect-error a plain Node script, run without a build
-import { planFilms } from "../../../scripts/films-upload.mjs";
+import { LOG, planFilms } from "../../../scripts/films-upload.mjs";
 
 const files = (film: string, hash: string) => [`${film}.mp4`, `${film}.webp`, `${film}-small.webp`].map((name): [string, string] => [name, hash]);
 const [kept, fresh, other] = ["T1003-1-aaaaaaaa", "T1059.003-4-cccccccc", "T1105-7-dddddddd"];
@@ -26,4 +26,11 @@ it("takes the film of a run at a desktop, but no other name", () => {
     ["holiday.mp4", "cd"],
   ]);
   expect(planFilms(new Map(), local).upload).toEqual([run]);
+});
+
+it("sends whole logs apart from films", () => {
+  const log = "T1059.003-4-windows-server-2022-sysmon-full-0a1b2c3d.jsonl.gz";
+  const local = new Map([...files(fresh, "cd"), [log, "ab"] as const]);
+  expect(planFilms(new Map(), local, undefined, LOG).upload).toEqual([log]);
+  expect(planFilms(new Map(), local).upload).not.toContain(log);
 });
