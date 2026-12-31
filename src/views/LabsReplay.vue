@@ -24,6 +24,7 @@ import {
   eventCues,
   eventRows,
   exitText,
+  filmOf,
   filterTests,
   invokeAtomic,
   joinLines,
@@ -65,9 +66,14 @@ const player = useTemplateRef<InstanceType<typeof LabPlayer>>("player");
 const copied = ref(false);
 
 const test = computed(() => technique.value?.tests[id.value]);
-const clip = computed(() => test.value?.clip);
-const moment = computed(() => currentMoment(time.value, clip.value?.moments ?? []));
 const run = computed(() => picked.value ?? (test.value && mainRun(test.value)));
+const clip = computed(() => test.value && filmOf(test.value, run.value));
+const moment = computed(() => currentMoment(time.value, clip.value?.moments ?? []));
+/** Runs with other logging on the same system keep the film where it is */
+watch(
+  () => clip.value?.file,
+  () => (time.value = 0),
+);
 const severity = (h: RuleHit) => LEVELS.indexOf(technique.value!.rules[h.id].level);
 const caused = computed(() => (test.value?.rules.filter((h) => h.caused) ?? []).sort((a, b) => severity(b) - severity(a)));
 const beside = computed(() => test.value?.rules.filter((h) => !h.caused) ?? []);
@@ -304,9 +310,11 @@ watch(id, () => route.path === "/labs/replay" && load());
             <template v-if="clip">
               <Pane id="film" title="Replay" :icon="PhMonitorPlay">
                 <template #actions
-                  ><span class="pr-3 text-xs text-muted-foreground">Separate run, exit code {{ clip.exit }}</span></template
+                  ><span class="truncate pr-3 text-xs text-muted-foreground" data-test-id="lab-film-system"
+                    >Separate run on {{ setups.systems[clip.system]?.name ?? systemName(clip.system, test.platform) }}, exit code {{ clip.exit }}</span
+                  ></template
                 >
-                <LabPlayer ref="player" v-model:time="time" class="min-w-0" :test="id" :name="test.name" :clip="clip" />
+                <LabPlayer ref="player" :key="clip.file" v-model:time="time" class="min-w-0" :test="id" :name="test.name" :clip="clip" />
                 <ol v-if="clip.moments.length" class="border-t p-2 text-sm" data-pane="moments" aria-label="Moments">
                   <li v-for="(m, i) in clip.moments" :key="m.at">
                     <button

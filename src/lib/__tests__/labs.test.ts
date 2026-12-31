@@ -15,6 +15,7 @@ import {
   labsSeed,
   logName,
   mainRun,
+  filmOf,
   eventCues,
   eventRows,
   eventSummary,
@@ -263,6 +264,14 @@ describe("labs runs", () => {
     expect(mainRun({ ...test, runs: [] })).toBeUndefined();
   });
 
+  it("shows the film of the chosen run, or another one of the test", () => {
+    const film = (system: string) => ({ file: system, seconds: 5, system, command: "", exit: 0, idle: [] as [number, number][], moments: [] });
+    const filmed = { ...test, clips: [film("ubuntu-24.04"), film("macos-15")] };
+    expect(filmOf(filmed, { ...run, system: "macos-15" })?.system).toBe("macos-15");
+    expect(filmOf(filmed, { ...run, system: "debian-13" })?.system).toBe("ubuntu-24.04");
+    expect(filmOf(test, run)).toBeUndefined();
+  });
+
   it("says what was on, and names rare sensors only where they ran", () => {
     const on = (logging: string) => conditions({ ...run, system: "", logging }, known).map((c) => `${c.sensor} ${c.on}`);
     expect(on("stock").every((c) => c.endsWith("false"))).toBe(true);
@@ -337,10 +346,13 @@ describe("labs data", () => {
 
   it("names the file of every clip, with its moments inside it", () => {
     for (const t of index.tests.filter((t) => t.seconds)) {
-      const clip = pages.get(techniqueOf(t.id)!)!.tests[t.id].clip!;
-      expect(clip.file).toMatch(new RegExp(`^${t.id.replace(".", "\\.")}-[0-9a-f]{8}$`));
-      expect(t.film).toBe(clip.file);
-      expect(clip.moments.every((m) => m.at > 0 && m.at < clip.seconds && m.text)).toBe(true);
+      const clips = pages.get(techniqueOf(t.id)!)!.tests[t.id].clips!;
+      expect(t.film).toBe(clips[0].file);
+      expect(new Set(clips.map((c) => c.system)).size).toBe(clips.length);
+      for (const clip of clips) {
+        expect(clip.file).toMatch(new RegExp(`^${t.id.replace(".", "\\.")}-[0-9a-f]{8}$`));
+        expect(clip.moments.every((m) => m.at > 0 && m.at < clip.seconds && m.text)).toBe(true);
+      }
     }
   });
 

@@ -148,7 +148,8 @@ export interface LabsDetail {
   logging?: string;
   counts?: Record<string, number>;
   rules: RuleHit[];
-  clip?: LabsClip;
+  /** One film for each system it was filmed on. The first is the page's own */
+  clips?: LabsClip[];
 }
 
 export interface LabsTechnique {
@@ -300,6 +301,11 @@ export function runMatrix(
 /** The run that the page's events and counts come from, or else the one that logged most */
 export function mainRun(test: LabsDetail): LabsRun | undefined {
   return test.runs.find((r) => r.system === test.system && r.logging === test.logging) ?? [...test.runs].sort((a, b) => b.events - a.events)[0];
+}
+
+/** The run's own film, or else another of the test. The logging setups of a system share one, as films show the screen alone */
+export function filmOf(test: LabsDetail, run: LabsRun | undefined): LabsClip | undefined {
+  return test.clips?.find((c) => c.system === run?.system) ?? test.clips?.[0];
 }
 
 export interface Condition {

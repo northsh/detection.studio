@@ -2,6 +2,7 @@
 /** The systems the test applies to against the logging they ran with: tested or not yet, and what the chosen run logged */
 import { computed, ref } from "vue";
 import { Check, TriangleAlert } from "lucide-vue-next";
+import { PhFilmStrip } from "@phosphor-icons/vue";
 import ConfigurationDialog from "./ConfigurationDialog.vue";
 import SystemIcon from "./SystemIcon.vue";
 import { conditions, exitText, loggingName, platformName, runMatrix, type LabsDetail, type LabsRun, type LabsSetups } from "@/lib/labs";
@@ -35,6 +36,7 @@ const short = (name: string) =>
     .replace(/^Domain controller, .*/, "Domain controller")
     .replace(" in a domain", ", domain")
     .replace(" in domain", ", domain");
+const filmed = computed(() => new Set(props.test.clips?.map((c) => c.system)));
 const showing = ref(false);
 const some = (n: number, one: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : `${one}s`}`;
 </script>
@@ -65,6 +67,7 @@ const some = (n: number, one: string) => `${n.toLocaleString("en-GB")} ${n === 1
             >
               <SystemIcon :platform="s.platform" :kind="s.kind" class="mx-auto mb-1.5 size-5!" :class="s.id === run.system && 'text-primary'" />
               {{ short(s.name) }}
+              <PhFilmStrip v-if="filmed.has(s.id)" weight="duotone" class="mx-auto mt-1 size-4" aria-label="Filmed" />
             </th>
           </tr>
           <tr v-for="setup in p.setups" :key="setup">
@@ -112,6 +115,7 @@ const some = (n: number, one: string) => `${n.toLocaleString("en-GB")} ${n === 1
         <span v-if="test.runs.some((r) => r.exit)" class="flex items-center gap-1.5"
           ><TriangleAlert class="size-3.5 text-orange-700 dark:text-orange-400" />Ended with an error</span
         >
+        <span v-if="filmed.size" class="flex items-center gap-1.5"><PhFilmStrip weight="duotone" class="size-4" />Filmed</span>
         <span v-if="gaps" class="flex items-center gap-1.5"
           ><span class="h-3 w-4.5 rounded-[3px] border border-dashed border-muted-foreground/60" />Not tested yet</span
         >
