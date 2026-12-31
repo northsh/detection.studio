@@ -266,10 +266,11 @@ describe("labs runs", () => {
 
   it("shows the film of the chosen run, or another one of the test", () => {
     const film = (system: string) => ({ file: system, seconds: 5, system, command: "", exit: 0, idle: [] as [number, number][], moments: [] });
+    const on = (system: string) => ({ ...run, system, logging: "stock" });
     const filmed = { ...test, clips: [film("ubuntu-24.04"), film("macos-15")] };
-    expect(filmOf(filmed, { ...run, system: "macos-15" })?.system).toBe("macos-15");
-    expect(filmOf(filmed, { ...run, system: "debian-13" })?.system).toBe("ubuntu-24.04");
-    expect(filmOf(test, run)).toBeUndefined();
+    expect(filmOf(filmed, on("macos-15"))?.system).toBe("macos-15");
+    expect(filmOf(filmed, on("debian-13"))?.system).toBe("ubuntu-24.04");
+    expect(filmOf(test, on("macos-15"))).toBeUndefined();
   });
 
   it("says what was on, and names rare sensors only where they ran", () => {
