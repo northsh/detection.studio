@@ -1,0 +1,25 @@
+title: Script or Program Added to Reset Procedure of Windows
+id: 4949574a-8b3f-4daa-b5d0-50a54309acae
+status: experimental
+description: Detects a script, program or settings file being placed in the folder that Windows uses when the computer is reset. Whatever is registered there runs during "Reset this PC", so malware that adds itself survives what the owner believes to be a clean start.
+references:
+- https://blog.talosintelligence.com/uat-12643-suspected-north-korea-aligned-actor-blends-blockchain-resilience-with-targeted-infostealing/
+- https://attack.mitre.org/techniques/T1542/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1542
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: (?i)^[a-z]:\\Recovery\\OEM\\(.*\\)?[^\\]+\.(xml|bat|cmd|exe|ps1|vbs|js|dll|com|scr)$
+  filter_main_setup:
+    Image|re: (?i)^[a-z]:\\(Windows\\System32\\(Dism|oobe\\Setup|Sysprep\\sysprep)\.exe|Windows\\servicing\\TrustedInstaller\.exe|\$WINDOWS\.~BT\\.+\.exe)$
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Preparation of computers by the maker or the IT department before they are handed out
+level: medium

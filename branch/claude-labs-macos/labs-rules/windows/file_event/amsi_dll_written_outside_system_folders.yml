@@ -1,0 +1,34 @@
+title: AMSI DLL Written Outside System Folders
+id: 9f34598e-5117-5855-8901-5e3839350809
+status: experimental
+description: Detects a file named amsi.dll being created outside the Windows system directories. PowerShell and
+  other programs load this library by name from their own directory first, so a copy beside a program is used to
+  run code inside it or to switch off malware scanning of scripts.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1574.001/T1574.001.md
+- https://attack.mitre.org/techniques/T1574/001/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1574.001
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|endswith: \amsi.dll
+  filter_main_windows:
+    TargetFilename|contains:
+    - :\Windows\System32\
+    - :\Windows\SysWOW64\
+    - :\Windows\WinSxS\
+    - :\Windows\servicing\
+    - :\Windows\SoftwareDistribution\
+    - :\$WINDOWS.~BT\
+    - :\$WinREAgent\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Extraction of Windows images or updates to a working directory
+level: high

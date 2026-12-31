@@ -1,0 +1,39 @@
+title: AWS Container Task With Largest Processor Share and Outside Image
+id: b753c28a-dbc1-4228-9330-ba4b5346c336
+status: experimental
+description: Detects a Fargate container task that asks for the largest processor share and runs an image from outside AWS. Coin miners set up in stolen accounts look like this, because they want as much computing time as they can get.
+references:
+- https://aws.amazon.com/blogs/security/cryptomining-campaign-targeting-amazon-ec2-and-amazon-ecs
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/impact_ecs_cryptomining_task_definition_deployment
+- https://attack.mitre.org/techniques/T1496/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.execution
+- attack.t1496.001
+- attack.t1610
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: ecs.amazonaws.com
+    eventName: RegisterTaskDefinition
+    requestParameters.requiresCompatibilities|contains: FARGATE
+    requestParameters.cpu:
+    - '16384'
+    - 16 vCPU
+  filter_main_own_image:  # images from one's own store in AWS or from Amazon itself
+    requestParameters.containerDefinitions.image|contains:
+    - .dkr.ecr.
+    - public.ecr.aws/
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Heavy computing jobs that use a public image as it is
+level: medium

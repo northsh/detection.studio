@@ -1,0 +1,25 @@
+title: Files Chosen by Date or Kind Copied to Azure Storage Using AzCopy
+id: fa6def66-acf7-4488-9ecb-c714afb1c165
+status: experimental
+description: Detects the Azure copy tool sending chosen files, or files at a limited speed, to a storage account
+  with an access token in the address. Ransomware crews take data out this way because the traffic looks ordinary.
+references:
+- https://www.varonis.com/blog/azcopy-data-exfiltration
+- https://attack.mitre.org/techniques/T1567/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.exfiltration
+- attack.t1567.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_copy:
+    CommandLine|re: (?i)\s(copy|cp|c|sync)\s(.*\s)?["\x27]?([a-z]:|\\\\).*\.(blob|file|dfs)\.core\.(windows\.net|usgovcloudapi\.net|chinacloudapi\.cn)/\S*[?&](sv|se|sp|sig|st)=
+  selection_choice:
+    CommandLine|re: (?i)\s--(include-after|include-before|include-pattern|include-regex|cap-mbps|exclude-pattern)\b
+  condition: all of selection_*
+falsepositives:
+- Backup and migration jobs with AzCopy
+level: medium

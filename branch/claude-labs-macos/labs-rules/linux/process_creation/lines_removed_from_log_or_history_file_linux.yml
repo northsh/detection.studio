@@ -1,0 +1,25 @@
+title: Lines Removed From Log or History File - Linux
+id: 6aa59e72-7544-51d1-b8a3-0cdfcf7bae5c
+status: experimental
+description: Detects lines with a certain word being cut out of a log or of the list of typed commands. Intruders
+  remove only their own traces, so that the file still looks complete.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/china-nexus-espionage-targets-juniper-routers
+- https://cloud.google.com/blog/topics/threat-intelligence/ivanti-connect-secure-vpn-zero-day
+- https://attack.mitre.org/techniques/T1070/002/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.t1070.002
+- attack.t1070.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: \bsed\s+(-\w+\s+)*(-\w*i\S*|--in-place\S*)\s.*/d\b.*(/var/log/|audit\.log|auth\.log|secure\b|messages\b|syslog\b|wtmp|lastlog|access[_.]log|error[_.]log|_history|\.history|debuglog)
+  condition: selection
+falsepositives:
+- Scripts that remove personal data from logs
+level: high

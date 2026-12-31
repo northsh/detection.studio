@@ -1,0 +1,26 @@
+title: Unsigned Extension Forced Onto ESXi Host - Linux
+id: ebaa885e-99ef-5802-a7bd-67ee88abdd30
+status: experimental
+description: Detects an extension installed on an ESXi host with the signature check turned off. Attackers put a
+  back door into such a bundle, which stays on the host through restarts.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/esxi-hypervisors-malware-persistence
+- https://cloud.google.com/blog/topics/threat-intelligence/vmware-esxi-zero-day-bypass/
+- https://ctid.mitre.org/blog/2024/05/22/infiltrating-defenses-abusing-vmware-in-mitres-cyber-intrusion/
+- https://cybersecuritynews.com/vmware-esxi-and-vcenter-exploited/
+- https://attack.mitre.org/techniques/T1505/006/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.t1505.006
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: esxcli\s+(--\S+\s+)*software\s+(vib|profile|component)\s+(install|update|apply)\s.*(--force|--no-sig-check|\s-f(\s|$))
+  condition: selection
+falsepositives:
+- Drivers of small vendors without a signature
+level: high

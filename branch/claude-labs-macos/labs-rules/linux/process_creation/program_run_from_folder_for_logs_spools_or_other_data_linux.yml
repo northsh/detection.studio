@@ -1,0 +1,80 @@
+title: Program Run From Folder for Logs, Spools or Other Data - Linux
+id: 49737f60-4588-5578-98ce-f451844de4d3
+status: experimental
+description: Detects a program or script that is started from a folder meant for logs, spools, caches,
+  run-time state, databases, documentation, configuration or devices. Packages do not put programs there.
+  Intruders do, because services can write to these folders, nobody looks there for programs, and /tmp is
+  watched or mounted without the right to execute.
+references:
+- https://attack.mitre.org/techniques/T1036/005/
+- https://attack.mitre.org/techniques/T1059/004/
+- https://refspecs.linuxfoundation.org/FHS_3.0/fhs-3.0.html
+author: north.sh Labs
+date: '2026-12-25'
+modified: '2026-12-28'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1036.005
+- attack.t1059.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_program:
+    Image|startswith:
+    - /var/log/
+    - /var/spool/
+    - /var/cache/
+    - /var/mail/
+    - /var/crash/
+    - /var/backups/
+    - /var/lock/
+    - /var/run/
+    - /var/lib/mysql/
+    - /var/lib/postgresql/
+    - /var/lib/pgsql/
+    - /var/lib/redis/
+    - /var/lib/valkey/
+    - /var/lib/mongodb/
+    - /var/lib/mongo/
+    - /var/lib/elasticsearch/
+    - /var/lib/nginx/
+    - /var/lib/dbus/
+    - /var/lib/misc/
+    - /var/lib/systemd/
+    - /run/
+    - /dev/
+    - /sys/
+    - /etc/
+    - /usr/include/
+    - /usr/share/doc/
+    - /usr/share/man/
+    - /usr/share/fonts/
+    - /usr/share/icons/
+    - /usr/share/locale/
+    - /usr/share/info/
+    - /usr/share/zoneinfo/
+    - /usr/share/mime/
+  selection_script:  # an interpreter or the program loader, its options, then the file
+    CommandLine|re: ^(\S*/)?((ba|da|a|k|z|c|tc|fi)?sh|python[\d.]*|perl[\d.]*|ruby[\d.]*|php[\d.]*|node|lua[\d.]*|ld-\S+|ld\.so)\s+(-\S+\s+)*/(var/(log|spool|cache|mail|crash|backups|lock|run|lib/(mysql|postgresql|pgsql|redis|valkey|mongodb|mongo|elasticsearch|nginx|dbus|misc|systemd))|run|dev|proc/\d+/(cwd|root|fd)|sys|usr/(include|share/(doc|man|fonts|icons|locale|info|zoneinfo|mime)))/\S
+  filter_main_stdin:
+    CommandLine|re: ^\S+\s+(-\S+\s+)*/dev/(stdin|null|tty\S*|fd/\d+)(\s|$)
+  filter_main_system:
+    Image|startswith:
+    - /run/current-system/
+    - /run/wrappers/
+    - /run/initramfs/
+    - /run/host/
+    - /run/media/
+  filter_main_container_start:
+    Image: /run/podman-init
+  filter_main_debconf:  # questions of a package, asked before it is installed
+    CommandLine|contains: ' /var/cache/debconf/tmp.ci/'
+    ParentCommandLine|contains: /dpkg-preconfigure
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Software that unpacks helpers into its cache, such as agents of configuration management
+- Scripts an administrator keeps next to backups in /var/backups
+- Task runners that start scripts from /run/user
+level: high

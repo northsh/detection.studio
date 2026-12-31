@@ -1,0 +1,30 @@
+title: Installed Application Re-Signed Without Developer Identity - macOS
+id: 6014ab4e-1f47-4d1e-a675-7fad76d04505
+status: experimental
+description: Detects codesign putting a signature without any developer identity on a program in the Applications folder. Intruders do this after changing an installed program, such as a wallet, so that it still starts.
+references:
+- https://www.huntress.com/blog/macsync-stealer-rat-reverse-engineering
+- https://www.huntress.com/blog/amos-stealer-chatgpt-grok-ai-trust
+- https://attack.mitre.org/techniques/T1554/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1554
+- attack.t1553.002
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith: /codesign
+  selection_adhoc:
+    CommandLine|re: '(?i)\s(-[a-z]*s\s*|--sign[= ]\s*)["'']?-["'']?(\s|$)'
+  selection_app:
+    CommandLine|contains: /Applications/
+  condition: all of selection_*
+falsepositives:
+- Users who repair or change a program on purpose after an update breaks it
+- Package managers that sign programs again after installation
+level: medium

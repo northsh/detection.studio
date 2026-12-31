@@ -1,0 +1,28 @@
+title: FortiGate - Administrator Account Deleted
+id: 0d230cd1-8b19-426d-ba79-7cdfb77968ab
+status: experimental
+description: Detects an administrator account being deleted on a FortiGate. Intruders delete the account they came
+  in with or made themselves once they have another way in, to cover their tracks.
+references:
+- https://www.wiz.io/blog/agentless-threat-hunting-fortigate
+- https://unit42.paloaltonetworks.com/fortimanager-cve-2024-47575-peerstitch-malware
+- https://attack.mitre.org/techniques/T1070/009/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.t1070.009
+logsource:
+  product: fortigate
+  service: event
+detection:
+  selection:
+    action: Delete
+    cfgpath:
+    - system.admin
+    - system.sso-forticloud-admin
+    - system.sso-admin
+  condition: selection
+falsepositives:
+- Administrators who leave the company
+level: low

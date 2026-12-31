@@ -1,0 +1,27 @@
+title: Shortcut for Program Start at Sign-In Made Using Small Command Line Tool
+id: 57f5cd54-95ce-4796-921b-e9839731ab8b
+status: experimental
+description: Detects free tools such as Shortcut by OptimumX or NirCmd making a shortcut in the startup folder. Intruders bring them along instead of using PowerShell or a script, which are watched more closely.
+references:
+- https://blog.talosintelligence.com/palestine-delphi/
+- https://unit42.paloaltonetworks.com/unit42-targeted-attacks-middle-east-using-kasperagent-micropsia/
+- https://attack.mitre.org/techniques/T1547/001/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1547.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_optimumx:
+    CommandLine|re: (?i)/f:\s*"?[^"]*(\\Startup\\|%startup%)
+    CommandLine|contains: /a:c
+  selection_nircmd:
+    CommandLine|re: (?i)\sshortcut\s.*(~\$folder\.(common_)?startup\$|\\Startup["\\\s])
+  condition: 1 of selection_*
+falsepositives:
+- Installers and sign-in scripts of administrators that use the same tool
+level: medium

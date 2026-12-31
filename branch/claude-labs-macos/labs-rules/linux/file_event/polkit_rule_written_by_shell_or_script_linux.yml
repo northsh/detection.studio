@@ -1,0 +1,51 @@
+title: Polkit Rule Written by Shell or Script - Linux
+id: 7203c274-8964-5279-8611-552cec407bed
+status: experimental
+description: Detects a shell, download tool or script language writing a rule of polkit, the service that decides
+  who may act as administrator. One rule that answers yes for all gives an ordinary account root through pkexec
+  or systemd without a password.
+references:
+- https://www.elastic.co/security-labs/threat-command/the-grand-finale-on-linux-persistence
+- https://attack.mitre.org/techniques/T1548/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.t1548
+- attack.t1546
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|contains:
+    - /polkit-1/rules.d/
+    - /polkit-1/localauthority/
+    - /polkit-1/localauthority.conf.d/
+  selection_writer:
+  - Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+  - Image|re: /(python|perl|ruby|php|lua)[\d.]+$
+  - Image|endswith: /python
+  condition: all of selection_*
+falsepositives:
+- Setup scripts that write this file with a shell command instead of a package
+- Administrators who let a group manage services
+level: high

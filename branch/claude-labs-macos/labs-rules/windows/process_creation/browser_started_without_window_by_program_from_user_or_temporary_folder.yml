@@ -1,0 +1,57 @@
+title: Browser Started Without Window by Script or Program From User Folder
+id: 3486c895-cc27-4565-adf5-f4df1e480366
+status: experimental
+description: Detects a shell, a script host or a program in a profile, temporary or shared data folder starting Chrome or Edge with the option for no window at start. Thieves start the browser unseen like this and read the key of its saved logins from its memory.
+references:
+- https://www.elastic.co/security-labs/threat-command/malicious-browser-extension-kremlin-banking-malware
+- https://attack.mitre.org/techniques/T1555/003/
+- https://attack.mitre.org/techniques/T1539/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.credential-access
+- attack.t1555.003
+- attack.t1539
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \brave.exe
+  selection_cli:
+    CommandLine|contains: --no-startup-window
+  selection_parent:
+  - ParentImage|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \cmd.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  - ParentImage|contains:
+    - :\Users\
+    - :\ProgramData\
+    - :\Windows\Temp\
+    - :\Temp\
+    - :\PerfLogs\
+  filter_main_browser:
+    ParentImage|endswith:
+    - \chrome.exe
+    - \msedge.exe
+    - \brave.exe
+  filter_main_updater:
+    ParentImage|endswith:
+    - \GoogleUpdate.exe
+    - \updater.exe
+    - \setup.exe
+    - \MicrosoftEdgeUpdate.exe
+    - \BraveUpdate.exe
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Automation tools and scripts of developers
+level: medium

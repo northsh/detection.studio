@@ -1,0 +1,29 @@
+title: Okta Identity Provider Set to Link Accounts Automatically
+id: 6c26b467-063e-4ffc-86b0-9649f662cce0
+status: experimental
+description: Detects an existing identity provider in Okta being changed so that its sign-ins are linked to existing accounts without a check. Whoever controls that provider can then name any user and sign in as that person, which intruders have done with a provider of their own. A new provider that links accounts from the start is not detected, because the log does not show it.
+references:
+- https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection
+- https://developer.okta.com/docs/api/openapi/okta-management/management/tags/identityprovider/other/replaceidentityprovider
+- https://developer.okta.com/docs/reference/api/event-types/
+- https://attack.mitre.org/techniques/T1484/002/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.privilege-escalation
+- attack.defense-impairment
+- attack.t1484.002
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: system.idp.lifecycle.update
+    target.changeDetails.to.policyAccountLink.action: AUTO
+    outcome.result: SUCCESS
+  filter_main_already_automatic:
+    target.changeDetails.from.policyAccountLink.action: AUTO
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Setup of a federation with a partner or a company that was bought
+level: high

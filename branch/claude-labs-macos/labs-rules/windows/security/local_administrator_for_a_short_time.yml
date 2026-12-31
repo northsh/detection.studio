@@ -1,0 +1,81 @@
+title: Member Added to Local Administrators
+id: fd0beac4-477a-5879-9f7b-af8c0ce3a3a1
+name: member_added_to_local_administrators
+status: experimental
+description: 'Detects an account that joins the local group of administrators. It happens in ordinary work and is only joined with other events.'
+references:
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4732
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4733
+- https://attack.mitre.org/techniques/T1098/007/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098.007
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4732
+    TargetSid: S-1-5-32-544
+  condition: selection
+falsepositives:
+- Ordinary work
+level: informational
+---
+title: Member Removed From Local Administrators
+id: 6fd19207-42b7-59eb-a745-3c05e1b72a54
+name: member_removed_from_local_administrators
+status: experimental
+description: 'Detects an account that leaves the local group of administrators. It happens in ordinary work and is only joined with other events.'
+references:
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4732
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4733
+- https://attack.mitre.org/techniques/T1098/007/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098.007
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4733
+    TargetSid: S-1-5-32-544
+  condition: selection
+falsepositives:
+- Ordinary work
+level: informational
+---
+title: User Made Local Administrator for a Short Time
+id: 2bcfadca-b0c3-53a3-bcb7-99522d2852b2
+status: experimental
+description: 'Detects an account that joins the local group of administrators and leaves it again within two hours. An intruder takes the right away after using it, so that a later look at the group shows nothing. First check: who changed the group, and what the account did in between.'
+references:
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4732
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4733
+- https://attack.mitre.org/techniques/T1098/007/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098.007
+correlation:
+  type: temporal_ordered
+  rules:
+  - member_added_to_local_administrators
+  - member_removed_from_local_administrators
+  group-by:
+  - Computer
+  - MemberSid
+  timespan: 2h
+falsepositives:
+- Tools that grant the rights of an administrator for a limited time
+- Repairs by a help desk
+level: medium

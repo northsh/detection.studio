@@ -1,0 +1,27 @@
+title: Program Started by Runas With Lowered Trust Level
+id: 3fd8e644-ae17-5741-9651-60f52c237af8
+status: experimental
+description: Detects the tool for other users starting a program with a lowered trust level. No password is asked,
+  and the new program no longer has the malware as parent.
+references:
+- https://www.huntress.com/blog/cve-2026-84869-screenconnect-technician-exploitation
+- https://attack.mitre.org/techniques/T1134/002/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.privilege-escalation
+- attack.t1134.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \runas.exe
+  - OriginalFileName: runas.exe
+  selection_cli:
+    CommandLine|re: (?i)/trustlevel:\s*"?0x
+  condition: all of selection_*
+falsepositives:
+- Users who start a program without administrator rights
+level: medium

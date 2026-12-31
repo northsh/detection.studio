@@ -1,0 +1,31 @@
+title: Private Network Client Joined With Key or Own Server on Command Line
+id: 844e7581-9129-4f10-9b12-f3beb42cd1d2
+status: experimental
+description: Detects a client of a private network over the internet (Tailscale, NetBird, ZeroTier) being joined with a prepared key, network number or own control server on the command line, without the sign-in a user would see. Intruders make the machine a member of their network this way and reach it directly.
+references:
+- https://www.sophos.com/en-gb/blog/qemu-abused-to-evade-detection-and-enable-ransomware-delivery
+- https://specterops.io/blog/2026/03/12/leveraging-tailscale-keys/
+- https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a
+- https://attack.mitre.org/techniques/T1572/
+- https://attack.mitre.org/techniques/T1133/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.persistence
+- attack.t1572
+- attack.t1133
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_key:
+    CommandLine|re: (?i)(tailscale|netbird)[^\\/]*\s(.*\s)?(up|login|service\s+install)\s(.*\s)?(--?(auth-?key|setup-key(-file)?|login-server|management-url)|-k)[\s=]
+  selection_renamed:
+    CommandLine|re: (?i)\s(up|login)\s(.*\s)?--?(auth-?key|setup-key|login-server)[\s=]
+  selection_zerotier:
+    CommandLine|re: (?i)zerotier\S*\s(.*\s)?join\s+[0-9a-f]{16}\b
+  condition: 1 of selection_*
+falsepositives:
+- Administrators who enrol machines in the private network of the company
+level: medium

@@ -1,0 +1,42 @@
+title: Row Protection or All Triggers of PostgreSQL Switched Off
+id: 1ab16f92-cae8-4ce9-8df5-766b3da1dbe7
+status: experimental
+description: 'Detects the protection that limits who sees which rows being switched off or lifted for an account, a policy taken away, all triggers of a table switched off at once, an account or session that skips them, and an audit trigger switched off or deleted. Such triggers often write down who changed what, so changes afterwards leave no trace. One ordinary trigger that somebody pauses is left out. First check: which table, and changes to it afterwards.'
+references:
+- https://github.com/postgres/postgres/blob/REL_17_STABLE/doc/src/sgml/ddl.sgml
+- https://github.com/postgres/postgres/blob/REL_17_STABLE/doc/src/sgml/config.sgml
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: postgresql
+  service: server
+  definition: Needs log_statement = ddl. Written for the fields of log_destination = jsonlog, from PostgreSQL 15
+detection:
+  row_protection:
+    message|re: (?is)^(statement|execute\s[^:]*):\s(.*[;\s])?alter\s+table\s[^;]*\b(disable\s+row\s+level\s+security|no\s+force\s+row\s+level\s+security)\b
+  lifted_for_account:
+    message|re: (?is)^(statement|execute\s[^:]*):\s(.*[;\s])?(alter|create)\s+(role|user)\s[^;]*\sbypassrls\b
+  policy:   # changes made by an application write "if exists"
+    message|re: (?is)^(statement|execute\s[^:]*):\s(.*[;\s])?(drop\s+policy\s+"?[^\s;"]+"?\s+on\s|(create|alter)\s+policy\s[^;]*\busing\s*\(\s*true\s*\))
+  all_triggers_off:
+    message|re: (?is)^(statement|execute\s[^:]*):\s(.*[;\s])?alter\s+(table\s[^;]*\bdisable\s+trigger\s+(all|user)\b|event\s+trigger\s+\S+\s+disable\b)
+  audit_trigger_off:
+    message|re: (?is)^(statement|execute\s[^:]*):\s(.*[;\s])?alter\s+table\s[^;]*\bdisable\s+trigger\s+"?\w*(audit|log|histor|journal|track|protokoll)
+  audit_trigger_deleted:
+    message|re: (?is)^(statement|execute\s[^:]*):\s(.*[;\s])?drop\s+(event\s+)?trigger\s+(if\s+exists\s+)?"?\w*(audit|log|histor|journal|track|protokoll)
+  skipped:
+    message|re: (?is)^(statement|execute\s[^:]*):\s(.*[;\s])?(set|alter\s[^;]*\sset)\s+(session\s+|local\s+)?session_replication_role\s*(=|\sto\s)\s*'?(replica|local)
+  filter_main_restore:
+    message|re: (?is)\balter\s+role\s+\S+\s+with\s+(no)?superuser\s+(no)?inherit\s+(no)?createrole\s+(no)?createdb\s
+  filter_main_restore_program:
+    application_name: pg_restore
+  condition: (row_protection or lifted_for_account or policy or all_triggers_off or audit_trigger_off or audit_trigger_deleted or skipped) and not 1 of filter_main_*
+falsepositives:
+- Large amounts of data loaded with all triggers switched off
+- Accounts for backup that have to see all rows
+- Changes to an application that replace a policy
+level: medium

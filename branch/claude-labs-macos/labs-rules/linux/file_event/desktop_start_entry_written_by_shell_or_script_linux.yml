@@ -1,0 +1,53 @@
+title: Desktop Start Entry Written by Shell or Script - Linux
+id: c40abdf9-5018-58aa-b18c-309a4189ff74
+status: experimental
+description: Detects a shell, download tool or script language writing a start entry of the desktop. The named program
+  then runs at each sign-in to a graphical session. Implants for developers and Python packages with malware use
+  it. Desktop programs write their own entry themselves.
+references:
+- https://www.sysdig.com/blog/etherrat-dprk-uses-novel-ethereum-implant-in-react2shell-attacks
+- https://www.group-ib.com/blog/apt-lazarus-python-scripts/
+- https://welivesecurity.com/en/eset-research/pernicious-potpourri-python-packages-pypi
+- https://www.bleepingcomputer.com/news/security/new-stealthy-quasar-linux-malware-targets-software-developers/amp/
+- https://attack.mitre.org/techniques/T1547/013/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1547.013
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|contains:
+    - /.config/autostart/
+    - /etc/xdg/autostart/
+    TargetFilename|endswith: .desktop
+  selection_writer:
+  - Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+  - Image|re: /(python|perl|ruby|php|lua)[\d.]+$
+  - Image|endswith: /python
+  condition: all of selection_*
+falsepositives:
+- Setup scripts of desktop programs
+- Desktop programs written in Python
+level: medium

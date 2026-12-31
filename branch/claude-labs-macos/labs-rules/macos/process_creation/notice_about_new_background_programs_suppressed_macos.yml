@@ -1,0 +1,27 @@
+title: Notice About New Background Programs Suppressed - macOS
+id: cd1c26fc-2ecf-44f5-81bb-72a5f387cea1
+status: experimental
+description: Detects the helpers that show the message about a newly added background program being frozen, killed or looked up by name. Stealers stop them while they plant a start entry, so that the user sees no notice.
+references:
+- https://www.jamf.com/blog/pamstealer-wavel-macos-infostealer/
+- https://attack.mitre.org/techniques/T1685/
+- https://attack.mitre.org/techniques/T1543/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.defense-impairment
+- attack.t1685
+- attack.t1543.001
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_agent:
+    CommandLine|re: '\b(killall|pkill|pgrep)\s.*(BTMNotificationAgent|BackgroundTaskManagementAgent|backgroundtaskmanagementd)\b'
+  selection_center:
+    CommandLine|re: '\b(killall|pkill)\s.*-(s\s*)?(SIG)?(STOP|17)\b.*\b(NotificationCenter|usernoted)\b'
+  condition: 1 of selection_*
+falsepositives:
+- Support staff who restart the helper after repeated messages
+level: high

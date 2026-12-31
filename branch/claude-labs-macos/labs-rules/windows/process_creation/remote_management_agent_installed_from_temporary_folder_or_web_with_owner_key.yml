@@ -1,0 +1,31 @@
+title: Remote Management Agent Installed From Temporary Folder or Web With Owner Key
+id: a279fe92-6606-436b-8c76-86226e44f86d
+status: experimental
+description: Detects Windows Installer setting up an agent for remote management from a temporary, shared or download folder or from a web address, with the account or key of the owner given on the command line. The agent then obeys that account. Intruders install agents of their own accounts this way.
+references:
+- https://redcanary.com/blog/threat-intelligence/phishing-rmm-tools/
+- https://www.huntress.com/blog/uptick-bomgar-exploitation
+- https://attack.mitre.org/techniques/T1219/002/
+- https://attack.mitre.org/techniques/T1218/007/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.persistence
+- attack.t1219.002
+- attack.t1218.007
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \msiexec.exe
+  - OriginalFileName: msiexec.exe
+  selection_owner:
+    CommandLine|re: (?i)\s"?(INTEGRATORLOGIN|ACCOUNTID|TOKENID|LEVEL_API_KEY|CUSTOMCONFIGID|ASSIGNMENTID)=
+  selection_place:
+    CommandLine|re: (?i)(\\temp\\|\\users\\public\\|\\programdata\\|\\perflogs\\|\\downloads\\|\\appdata\\|%temp%|https?://)
+  condition: all of selection_*
+falsepositives:
+- Service providers and help desks that install their agent by script or by hand
+level: low

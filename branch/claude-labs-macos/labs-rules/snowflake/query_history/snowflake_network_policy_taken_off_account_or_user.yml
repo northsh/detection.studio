@@ -1,0 +1,31 @@
+title: Snowflake Network Policy Taken Off Account or User
+id: 289c7f05-a94c-46b5-b012-6569ee097510
+status: experimental
+description: Detects the network policy being removed from a Snowflake account or from a user. Without it, anyone with a stolen password or key can sign in from any address. Not tested on real events; the names come from the documentation of the vendor.
+references:
+- https://securitylabs.datadoghq.com/articles/a-guide-to-threat-hunting-and-monitoring-in-snowflake/
+- https://docs.snowflake.com/en/sql-reference/account-usage/query_history
+- https://docs.snowflake.com/en/sql-reference/sql/alter-account
+- https://docs.snowflake.com/en/sql-reference/sql/alter-user
+- https://docs.snowflake.com/en/sql-reference/identifiers-syntax
+- https://docs.snowflake.com/en/sql-reference/identifier-literal
+- https://attack.mitre.org/techniques/T1556/009/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+- attack.defense-impairment
+- attack.persistence
+- attack.t1556.009
+logsource:
+  product: snowflake
+  service: query_history
+  definition: 'Requirements: Rows of the view SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY, collected with their upper case column names, one event per row'
+detection:
+  selection:
+    EXECUTION_STATUS: success
+    QUERY_TEXT|re: (?is)^(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)*ALTER(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+(?:ACCOUNT|USER(?:(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+IF(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+EXISTS)?(?:(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+(?:"[^"]*"|IDENTIFIER(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)*\([^()]*\)|[\w$.])+)?)(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+UNSET(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)+(?:\w+(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)*,(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|(?:--|//)[^\n]*\n)*)*NETWORK_POLICY\b
+  condition: selection
+falsepositives:
+- Administrators who solve a lock-out or move to another policy
+- Infrastructure code, such as Terraform, that removes the setting
+level: medium

@@ -1,0 +1,24 @@
+title: Harmless File Type Mapped to PHP in Web Server Settings - Linux
+id: 5fa349ff-f972-5132-9702-9ca0f45978d0
+status: experimental
+description: Detects an inline command that tells the web server to treat a file type as PHP, or that switches on
+  a script to run before each page. A web shell can then carry the name of a picture or stay out of the web folder.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/defending-against-active-exploitation-of-citrix-netscaler-adc-and-gateway-appliances
+- https://unit42.paloaltonetworks.com/ai-campaign-targets-linux-infrastructure/
+- https://attack.mitre.org/techniques/T1505/003/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: ((AddHandler|AddType|SetHandler)\s.*(x-httpd-php|php\d*-script|proxy:(unix|fcgi))|auto_(prepend|append)_file\s*=\s*.?/?\w)
+  condition: selection
+falsepositives:
+- Setup scripts of web servers and hosting panels
+level: medium

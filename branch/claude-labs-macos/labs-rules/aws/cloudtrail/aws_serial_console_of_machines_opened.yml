@@ -1,0 +1,34 @@
+title: AWS Serial Console of Machines Opened
+id: 6cf03f4a-efae-4c95-b090-86bc4c34ed04
+status: experimental
+description: Detects the serial console for EC2 machines being switched on for an account, or a sign-in key being pushed to it. The console reaches a machine past every network rule, which is why intruders use it to get in.
+references:
+- https://raw.githubusercontent.com/DataDog/stratus-red-team/main/docs/attack-techniques/AWS/aws.lateral-movement.ec2-serial-console-send-ssh-public-key.md
+- https://unit42.paloaltonetworks.com/cloud-virtual-machine-attack-vectors/
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/defense_evasion_ec2_serial_console_access_enabled
+- https://attack.mitre.org/techniques/T1021/008/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.lateral-movement
+- attack.defense-impairment
+- attack.t1021.008
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_enable:
+    eventSource: ec2.amazonaws.com
+    eventName: EnableSerialConsoleAccess
+  selection_key:
+    eventSource: ec2-instance-connect.amazonaws.com
+    eventName: SendSerialConsoleSSHPublicKey
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrators repairing a machine that no longer starts or answers
+level: medium

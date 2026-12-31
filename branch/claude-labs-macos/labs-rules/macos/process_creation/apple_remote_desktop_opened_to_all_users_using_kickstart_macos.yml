@@ -1,0 +1,27 @@
+title: Apple Remote Desktop Opened to All Users Using Kickstart - macOS
+id: 79a813f9-cc1f-4c8f-b0fd-70e8597dd893
+status: experimental
+description: Detects the kickstart tool switching on remote management with rights for every account or with a plain VNC password. Intruders with an SSH session run it to get the screen of further Macs.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/leveraging-apple-remote-desktop-for-good-and-evil/
+- https://unit42.paloaltonetworks.com/unique-popular-techniques-lateral-movement-macos/
+- https://attack.mitre.org/techniques/T1021/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.lateral-movement
+- attack.t1021.005
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_tool:
+    CommandLine|contains: ARDAgent.app/Contents/Resources/kickstart
+  selection_on:
+    CommandLine|contains: ' -activate'
+  selection_wide:
+    CommandLine|re: '(?i)-allUsers|-privs\s+-all\b|-setvnclegacy\s+-vnclegacy\s+yes|-setvncpw'
+  condition: all of selection_*
+falsepositives:
+- Administrators and device management that prepare Macs for remote support
+level: medium

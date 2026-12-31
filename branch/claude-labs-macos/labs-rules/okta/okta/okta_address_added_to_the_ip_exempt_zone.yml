@@ -1,0 +1,28 @@
+title: Okta Address Added to the IP Exempt Zone
+id: b34bc664-af57-4d5a-84c9-180a1d7709b5
+status: experimental
+description: Detects the exempt zone of Okta being saved with at least one address in it. Addresses in this zone are let through even if ThreatInsight or a blocked zone would stop them, and sessions from them are not tied to one address. An intruder who adds an address there can work from a server with a bad reputation. The log holds only the new content, so removing one of several addresses matches too.
+references:
+- https://help.okta.com/oie/en-us/content/topics/security/network/about-ip-exempt-zone.htm
+- https://developer.okta.com/docs/reference/api/event-types/
+- https://attack.mitre.org/techniques/T1686/001/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.defense-impairment
+- attack.t1686.001
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: zone.update
+    target.displayName: DefaultExemptIpZone
+    debugContext.debugData.zoneData|contains:
+    - '"gateways":[{'
+    - '"proxies":[{'
+    outcome.result: SUCCESS
+  condition: selection
+falsepositives:
+- An office or partner address that Okta blocked by mistake and that is let through on purpose
+level: medium

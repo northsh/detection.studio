@@ -1,0 +1,26 @@
+title: Outside Login Trusted for Entra ID Application
+id: 27bb09f7-9b27-4d37-ad0c-bd316ea232ed
+status: experimental
+description: Detects a federated credential being added to or changed on an app registration, after which a token of an outside identity provider is enough to sign in as the application. Intruders point it at a provider of their own and keep the access without any password or certificate that a review would find.
+references:
+- https://www.elastic.co/guide/en/security/8.19/entra-id-federated-identity-credential-issuer-modified.html
+- https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities
+- https://attack.mitre.org/techniques/T1098/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098.001
+logsource:
+  product: azure
+  service: auditlogs
+detection:
+  selection:
+    ActivityDisplayName: Update application
+    TargetResources.modifiedProperties.displayName|contains: FederatedIdentityCredentials
+  condition: selection
+falsepositives:
+- Teams connecting build pipelines such as GitHub Actions to Azure
+- Removal of an old outside login, which writes the same activity
+level: low

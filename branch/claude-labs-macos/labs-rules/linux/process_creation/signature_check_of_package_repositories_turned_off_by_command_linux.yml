@@ -1,0 +1,49 @@
+title: Signature Check of Package Repositories Turned Off by Command - Linux
+id: b4bc0185-cd0d-4860-bccc-4e410d992a72
+status: experimental
+description: Detects a command that tells apt, dnf, zypper or flatpak to accept repositories or packages without a
+  valid signature, or that edits the repository settings to that effect. An intruder who controls a mirror, a repository
+  or the network path can then deliver own packages, which are installed as root.
+references:
+- https://0xv1n.github.io/WTFpkg/techniques/apt-malicious-repo-source
+- https://0xv1n.github.io/WTFpkg/techniques/apt-gpg-bypass
+- https://docs.datadoghq.com/security/default_rules/def-000-uul/
+- https://raw.githubusercontent.com/openSUSE/zypper/master/doc/zypper.8.txt
+- https://raw.githubusercontent.com/flatpak/flatpak/main/doc/flatpak-remote-add.xml
+- https://attack.mitre.org/techniques/T1553/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.defense-impairment
+- attack.t1553
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_apt:
+    CommandLine|re: '(?i)Acquire::Allow(DowngradeTo)?InsecureRepositories["'']?[\s=]+["'']?(1|true|yes)|APT::Get::AllowUnauthenticated["'']?[\s=]+["'']?(1|true|yes)|\s--allow-insecure-repositories(\s|["'';]|$)'
+  selection_apt_source:
+    CommandLine|re: '(?i)\bdeb(-src)?\s+\[[^\]]*trusted=yes'
+  selection_yum_file: # sed and the like on the settings of yum and dnf
+    CommandLine|re: '(?i)/etc/(yum|dnf)[^\s]*.*gpgcheck\s*=\s*(0|false|no)|gpgcheck\s*=\s*(0|false|no).*/etc/(yum|dnf)'
+  selection_yum_manager:
+    CommandLine|re: '(?i)config-manager\s.*gpgcheck\s*=\s*(0|false|no)'
+  selection_zypper:
+    CommandLine|re: '\bzypper\s(.*\s)?(ar|addrepo|mr|modifyrepo)\s(.*\s)?(-G|--no-gpgcheck|--gpgcheck-allow-unsigned\S*)(\s|["'';]|$)'
+  selection_flatpak:
+    CommandLine|re: '\bflatpak\s(.*\s)?remote-(add|modify)\s(.*\s)?--no-gpg-verify'
+  filter_main_read: # only looks at the settings
+    Image|endswith:
+    - /grep
+    - /egrep
+    - /rg
+    - /cat
+  filter_main_repair: # turns the check back on
+    CommandLine|re: '(?i)gpgcheck\s*=\s*(0|false|no)[^\s/|]*[/|,#]\s*gpgcheck\s*=\s*(1|true|yes)'
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Setup scripts for repositories inside a company that are not signed
+- Builds of container images and test machines
+- Setup guides of small vendors
+- Developers who add a flatpak repository on their own disk
+level: medium

@@ -1,0 +1,26 @@
+title: InstallUtil Installer Classes Called Inside PowerShell
+id: b8d7a736-b207-515e-82ec-d38ac1284e66
+status: experimental
+description: Detects a PowerShell script that calls the .NET classes behind InstallUtil.exe directly. Both calls
+  load an assembly and run the constructor of its installer class, so code can be run through a trusted component
+  without a start of InstallUtil.exe that process rules would see.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1218.004/T1218.004.md
+- https://attack.mitre.org/techniques/T1218/004/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.defense-evasion
+- attack.t1218.004
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains:
+    - ManagedInstallerClass]::InstallHelper
+    - AssemblyInstaller]::CheckIfInstallable
+  condition: selection
+falsepositives:
+- Deployment scripts that install a .NET service from PowerShell
+level: medium

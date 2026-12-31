@@ -1,0 +1,29 @@
+title: KeePass Configuration Read by PowerShell
+id: 924bffec-00f5-5345-a738-6312b707e3a0
+status: experimental
+description: Detects a script that reads the configuration of KeePass, which names the databases opened last.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1555.005/T1555.005.md
+- https://attack.mitre.org/techniques/T1555/005/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1555.005
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_file:
+    ScriptBlockText|contains:
+    - KeePass.config.xml
+  selection_read:
+    ScriptBlockText|contains:
+    - Get-Content
+    - Select-Xml
+    - ReadAllText
+    - 'gc '
+    - 'cat '
+  condition: all of selection_*
+falsepositives:
+- Software deployment scripts
+level: medium

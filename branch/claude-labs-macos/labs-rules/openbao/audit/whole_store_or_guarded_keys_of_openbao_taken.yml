@@ -1,0 +1,43 @@
+title: Whole Store or Guarded Keys of OpenBao Taken
+id: 5231449e-0529-4e52-b2a0-da9b7f9a3923
+status: experimental
+description: 'Detects a copy of the whole store, a direct look into it past all rights, or a key that OpenBao guards handed out in readable form or as a backup. Each gives in one request what would otherwise take many. Backup jobs make copies too: leave out their account and look at everybody else. First check: who asked, and from where.'
+references:
+- https://openbao.org/docs/api/system/storage/raft/
+- https://openbao.org/docs/api/system/raw/
+- https://openbao.org/docs/api/secret/transit/
+- https://attack.mitre.org/techniques/1555/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.credential-access
+- attack.t1555
+logsource:
+  product: openbao
+  service: audit
+  definition: An audit file is declared. Off by default. The lines of Vault have nearly the same form
+detection:
+  selection_type:
+    type: response
+  copy:
+    request.operation: read
+    request.path: sys/storage/raft/snapshot
+  raw:
+    request.operation:
+    - read
+    - list
+    request.path|startswith: sys/raw
+  keys:
+    request.operation: read
+    request.mount_type: transit
+    request.path|contains:
+    - /export/
+    - /byok-export/
+    - /backup/
+  filter_main_refused:
+    error|exists: true
+  condition: selection_type and (copy or raw or keys) and not 1 of filter_main_*
+falsepositives:
+- Backup jobs
+- Keys moved to another server by the administrators
+level: medium

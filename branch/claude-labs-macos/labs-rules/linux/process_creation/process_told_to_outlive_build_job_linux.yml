@@ -1,0 +1,30 @@
+title: Process Told to Outlive Build Job - Linux
+id: 49e70646-586d-41d7-96d8-eaed4d3e492c
+status: experimental
+description: Detects a command that changes the mark by which Jenkins or the GitHub runner finds the processes
+  of a job, so that they are not ended with it. Attackers who get code into a build keep a miner or remote shell
+  running on the build machine this way. Some teams start test servers in the same manner.
+references:
+- https://raw.githubusercontent.com/jenkins-infra/jenkins.io/master/content/doc/book/managing/spawning-processes.adoc
+- https://www.sysdig.com/blog/how-threat-actors-are-using-self-hosted-github-actions-runners-as-backdoors
+- https://attack.mitre.org/techniques/T1543/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1543
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_jenkins:
+    CommandLine|re: (?i)((BUILD_ID|JENKINS_NODE_COOKIE|JENKINS_SERVER_COOKIE|HUDSON_SERVER_COOKIE)=["\x27]?(dont_?Kill|do_?not_?kill)|(JENKINS_NODE_COOKIE|JENKINS_SERVER_COOKIE|HUDSON_SERVER_COOKIE)=(""|\x27\x27|\s|$))
+  selection_removed:
+    CommandLine|re: (unset\s+(-v\s+)?|env\s+(\S+\s+)*(-u\s*|--unset=))(RUNNER_TRACKING_ID|JENKINS_NODE_COOKIE|JENKINS_SERVER_COOKIE|BUILD_ID)
+  selection_switched_off:
+    CommandLine|contains: -Dhudson.util.ProcessTree.disable=true
+  condition: 1 of selection_*
+falsepositives:
+- Build jobs that start an application or test server and leave it running, a known habit with Jenkins
+level: low

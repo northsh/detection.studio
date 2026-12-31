@@ -1,0 +1,27 @@
+title: Package Manager Replaced by Script - Linux
+id: d4787703-eb7d-5aef-ac7b-7b86fe11302a
+status: experimental
+description: Detects a script running in the place of a package manager that is a compiled program. Such a script
+  can show an upgrade that never happens, so that the hole an intruder came through stays open, or hide a package
+  from the list.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/ivanti-connect-secure-vpn-zero-day/
+- https://attack.mitre.org/techniques/T1554/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.defense-impairment
+- attack.t1554
+- attack.t1685
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: ^(\S*/)?((ba|da|k|z)?sh|perl|python[\d.]*)\s+(-[^\sc]+\s+)*(/usr)?/s?bin/(apt|apt-get|apt-cache|dpkg|dpkg-query|rpm|zypper|pacman|apk)(\s|$)
+  condition: selection
+falsepositives:
+- Systems that are updated as a whole image and put a script in the place of rpm
+- Container images that wrap the package manager on purpose
+level: high

@@ -1,0 +1,32 @@
+title: Script Downloaded and Run by Python One-Liner - Linux
+id: 9fbfb8f4-9181-4ceb-b0b4-bc62d0a7c05c
+status: experimental
+description: Detects Python code on the command line that fetches something from the web and runs it, or stores it in a
+  temporary folder. Malware uses it on machines without curl and wget.
+references:
+- https://www.darktrace.com/blog/qubitstrike-an-emerging-malware-campaign-targeting-jupyter-notebooks
+- https://www.elastic.co/security-labs/threat-command/memfd-create-linux-fileless-execution
+- https://attack.mitre.org/techniques/T1105/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.command-and-control
+- attack.execution
+- attack.t1105
+- attack.t1059.006
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_inline:
+    CommandLine|re: (^|[\s;|&"\x27(/])python[\d.]*\s+(-\S+\s+)*-[a-zA-Z]*c[\s"\x27]
+  selection_fetch:
+    CommandLine|re: urlopen\s*\(|urlretrieve\s*\(|requests\.get\s*\(|http\.client\.HTTPS?Connection|URLopener
+  selection_use:
+    CommandLine|re: \bexec\s*\(|\beval\s*\(|os\.(system|popen|exec\w*|memfd_create)|subprocess|pty\.spawn|/tmp/|/var/tmp/|/dev/shm/
+  filter_main_local:
+    CommandLine|re: https?://(localhost|127\.0\.0\.1|\[::1\])[:/]
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Old install instructions of Python tools
+level: medium

@@ -1,0 +1,23 @@
+title: Remote Desktop Client Set to Ignore Failed Server Authentication
+id: f0799d30-9a2b-55db-ba51-8927f334f072
+status: experimental
+description: Detects the registry value that makes the Remote Desktop client connect without a warning when the
+  server cannot prove its identity.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1112/T1112.md
+- https://attack.mitre.org/techniques/T1112/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: \Microsoft\Terminal Server Client\AuthenticationLevelOverride
+    Details: DWORD (0x00000000)
+  condition: selection
+falsepositives:
+- Scripts for test networks without certificates
+level: medium

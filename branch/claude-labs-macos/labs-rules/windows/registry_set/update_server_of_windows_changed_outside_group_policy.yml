@@ -1,0 +1,33 @@
+title: Update Server of Windows Changed outside Group Policy
+id: f141f7ba-15b0-46b9-8298-4dad8cea5d53
+status: experimental
+description: Detects the address of the update server that Windows asks for updates being written by something other than group policy or the management client. Intruders point a computer to a server of theirs, which can hand out signed programs that then run any command as system.
+references:
+  - https://raw.githubusercontent.com/ShutdownRepo/The-Hacker-Recipes/main/docs/src/ad/movement/mitm-and-coerced-authentications/wsus-spoofing.md
+  - https://raw.githubusercontent.com/splunk/security_content/develop/detections/endpoint/windows_modify_registry_wuserver.yml
+  - https://attack.mitre.org/techniques/T1072/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.execution
+  - attack.lateral-movement
+  - attack.t1072
+logsource:
+  category: registry_set
+  product: windows
+detection:
+  selection:
+    TargetObject|endswith: \Windows\WindowsUpdate\WUServer
+    Details|startswith: http
+  filter_main_policy:
+    Image|endswith: \svchost.exe
+  filter_main_management_client:
+    Image|endswith:
+      - \CcmExec.exe
+      - \DeviceEnroller.exe
+      - \omadmclient.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Setup scripts and administrators who enter the server by hand on computers without a domain
+  - Patch management products
+level: medium

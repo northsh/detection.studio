@@ -1,0 +1,53 @@
+title: Uninstall Command of Program Points to Script Host
+id: 6f27c68b-ead8-5bc2-9421-6cdde82e2651
+status: experimental
+description: Detects the uninstall command of a program set to a script host or a command shell. Malware replaces
+  the command, so that the user starts it, often with administrator rights, when trying to remove the program.
+references:
+- https://github.com/vxunderground/VXUG-Papers/tree/main/The%20Persistence%20Series/Cryogenically%20Frozen%20Malware
+- https://www.hexacorn.com/blog/2019/02/02/beyond-good-ol-run-key-part-101/
+- https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: \CurrentVersion\Uninstall\
+    TargetObject|endswith:
+    - \UninstallString
+    - \QuietUninstallString
+    - \ModifyPath
+    Details|contains:
+    - powershell
+    - pwsh
+    - mshta
+    - wscript
+    - cscript
+    - -verb runas
+    - cmd /c
+    - cmd.exe /c
+    - regsvr32
+    - certutil
+    - bitsadmin
+  filter_main_servicing:
+    Image|endswith:
+    - \TiWorker.exe
+    - \TrustedInstaller.exe
+    - \poqexec.exe
+    - \setuphost.exe
+    - \SetupHost.exe
+    - \mighost.exe
+  filter_main_empty:
+    Details:
+    - (Empty)
+    - ''
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Packages whose setup is a script
+level: medium

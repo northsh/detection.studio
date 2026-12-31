@@ -1,0 +1,32 @@
+title: Certificate of Teleport Made in Name of Another User
+id: db5745ed-8f4c-4511-9b63-81bbecec5882
+status: experimental
+description: Detects a certificate of Teleport that somebody else had made for a user. With it an intruder acts as that user, without a password
+  or a second factor, for as long as the certificate lasts. Root on the login server can make one for anybody, and so can an account whose role
+  allows it to impersonate. The name of the server stands in place of a person if root did it.
+  The level is low because an administrator who makes one for an own account looks the same.
+references:
+- https://github.com/gravitational/teleport/blob/1283425b60ec5f60d509ba4c791183d452923ff7/docs/pages/reference/audit-events.mdx
+- https://github.com/gravitational/teleport/blob/1283425b60ec5f60d509ba4c791183d452923ff7/api/proto/teleport/legacy/types/events/events.proto
+- https://attack.mitre.org/techniques/T1649/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+- attack.credential-access
+- attack.t1649
+logsource:
+  product: teleport
+  service: audit
+  definition: On by default. Written for the lines of /var/lib/teleport/log/events.log. Tools that collect them may rename the fields
+detection:
+  selection:
+    event: cert.create
+    identity.impersonator|re: .+
+  filter_main_bot:
+    identity.user|startswith: bot-
+    identity.impersonator|startswith: bot-
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators who make a certificate for a program with tctl auth sign
+- Programs that are set up to act for users
+level: low

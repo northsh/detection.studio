@@ -1,0 +1,30 @@
+title: Setup File Run by the Old NetMeeting Installer
+id: dd427cd3-0be6-45ec-a10d-cebd63c39029
+status: experimental
+description: Detects the old NetMeeting installer instnm.exe, still found in the 32-bit folder of Windows, given
+  a setup information file. Such a file can register any DLL, so the forgotten Windows program loads code for an
+  intruder.
+references:
+- https://www.hexacorn.com/blog/2020/05/22/wow-64-lolbin-bring-back-netmeeting/
+- https://attack.mitre.org/techniques/T1218/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1218
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \instnm.exe
+  - OriginalFileName:
+    - instnm.exe
+  selection_inf:
+    CommandLine|contains: '.inf'
+  condition: all of selection_*
+falsepositives:
+- Unknown
+level: high

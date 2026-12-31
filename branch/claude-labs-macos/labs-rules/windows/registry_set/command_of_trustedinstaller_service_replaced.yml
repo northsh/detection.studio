@@ -1,0 +1,29 @@
+title: Command of TrustedInstaller Service Replaced
+id: 16a05468-3c32-4ec0-894f-e1bbbf00a706
+status: experimental
+description: Detects the program path of the Windows Modules Installer service (TrustedInstaller) being changed
+  to something else. The service has rights on protected files and settings that administrators lack, and attackers
+  borrow it to switch off Defender or change its settings.
+references:
+- https://gist.github.com/fiercebrute/1cf668980dbd953a2cd0f4ea98e4f5f0
+- https://attack.mitre.org/techniques/T1543/003/
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.defense-impairment
+- attack.t1543.003
+- attack.t1685
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: \Services\TrustedInstaller\ImagePath
+  filter_main_original:
+    Details|re: (?i)^"?(%systemroot%|%windir%|\\systemroot|[a-z]:\\windows)\\servicing\\TrustedInstaller\.exe"?$
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Hobby tools that remove parts of Windows
+level: high

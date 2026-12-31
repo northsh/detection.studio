@@ -1,0 +1,31 @@
+title: Built-in Guest or Default Account Enabled
+id: 08886314-08be-4bc2-a76e-45d102a5eaa0
+status: experimental
+description: Detects that the built-in account Guest or DefaultAccount is switched on. Both are off on every Windows, and
+  attackers use them because their names do not stand out as new. The account is found by the end of its security identifier,
+  so the language of Windows, a new name and the program used do not matter. Needs auditing of user account management.
+references:
+- https://www.huntress.com/blog/the-unwanted-guest
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4722
+- https://attack.mitre.org/techniques/T1078/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1078.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4722
+    TargetSid|startswith: S-1-5-21-
+    TargetSid|endswith:
+    - '-501'
+    - '-503'
+  condition: selection
+falsepositives:
+- Kiosks and exam computers that use the guest account on purpose
+level: high

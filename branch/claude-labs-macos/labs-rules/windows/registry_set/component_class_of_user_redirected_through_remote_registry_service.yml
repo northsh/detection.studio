@@ -1,0 +1,29 @@
+title: Component Class of User Redirected through Remote Registry Service
+id: 691a5fdf-06b7-494d-9a76-c406c8a7dde1
+status: experimental
+description: Detects a service host writing the library or program path of a component class into the registry part of a single user, which is what a change over the remote registry looks like. Intruders place the entry from another computer and then start the class in the session of the logged-on user, so their code runs as that user.
+references:
+  - https://raw.githubusercontent.com/rtecCyberSec/BitlockMove/main/README.md
+  - https://raw.githubusercontent.com/rtecCyberSec/SpeechRuntimeMove/main/README.md
+  - https://attack.mitre.org/techniques/T1021/003/
+  - https://attack.mitre.org/techniques/T1546/015/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.lateral-movement
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1021.003
+  - attack.t1546.015
+logsource:
+  category: registry_set
+  product: windows
+detection:
+  selection:
+    Image|endswith: \svchost.exe
+    TargetObject|re: (?i)^HKU\\S-1-(5-21|12-1)-[0-9-]+(_Classes|\\Software\\Classes)\\(WOW6432Node\\)?CLSID\\\{[0-9a-f-]+\}\\(InprocServer32|LocalServer32|TreatAs)(\\|$)
+  condition: selection
+falsepositives:
+  - Registration of store apps for a user
+  - Administrators who repair a user profile over the remote registry
+level: medium

@@ -1,0 +1,24 @@
+title: Host Joined to Docker Swarm From Command Line - Linux
+id: de39183c-457f-587f-aaf9-84b0ac0f2bfd
+status: experimental
+description: Detects a machine joining a Docker Swarm or being forced out of one. Intruders with access to Docker
+  make the machine a member of their own cluster and can then start containers on it at any time.
+references:
+- https://securitylabs.datadoghq.com/articles/threat-actors-leveraging-docker-swarm-kubernetes-mine-cryptocurrency/
+- https://attack.mitre.org/techniques/T1610/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.execution
+- attack.persistence
+- attack.t1610
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (^|[\s;|&"(/])docker\s+(.*\s)?swarm\s+(join\s+.*--token|leave\s+(--force|-f))
+  condition: selection
+falsepositives:
+- Administrators who build or change a Docker cluster
+level: medium

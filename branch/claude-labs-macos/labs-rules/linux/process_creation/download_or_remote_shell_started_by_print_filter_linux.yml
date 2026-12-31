@@ -1,0 +1,28 @@
+title: Download or Remote Shell Started by Print Filter - Linux
+id: e4168b0c-888c-4fc9-bf3e-ec113ad6ae89
+status: experimental
+description: Detects the print filter foomatic-rip starting a shell with a download, a network connection or a script. A
+  forged network printer can name a command that this filter runs as soon as something is printed.
+references:
+- https://www.elastic.co/security-labs/threat-command/cups-overflow
+- https://securitylabs.datadoghq.com/articles/emerging-vulnerability-cups/
+- https://attack.mitre.org/techniques/T1203/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.initial-access
+- attack.execution
+- attack.t1203
+- attack.t1059.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith: /foomatic-rip
+  selection_cli:
+    CommandLine|re: \b(curl|wget|nc|ncat|netcat|socat|telnet|nohup|setsid|crontab|chmod|base64|openssl|xxd|mkfifo|useradd|sudo)\s|/dev/(tcp|udp)/|\b(python[\d.]*|perl|ruby|php[\d.]*)\s+-[a-zA-Z]*[ecr]\b|/dev/shm/|/var/tmp/|\.ssh/
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: high

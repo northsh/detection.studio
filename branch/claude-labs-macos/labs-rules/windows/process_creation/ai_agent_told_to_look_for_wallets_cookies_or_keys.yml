@@ -1,0 +1,30 @@
+title: AI Agent Told to Look for Wallets, Cookies or Keys
+id: 0ee54a0a-8035-4303-954f-3a5940c9cc44
+status: experimental
+description: Detects an AI agent started with a ready question that asks for wallets, private keys, cookies or password files.
+  Malware uses an agent that is already installed, or brings one along, as its search tool, so that no search program of
+  its own is seen.
+references:
+- https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/
+- https://snyk.io/blog/cline-supply-chain-attack-prompt-injection-github-actions/
+- https://attack.mitre.org/techniques/T1119/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.collection
+- attack.credential-access
+- attack.t1119
+- attack.t1552.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_agent:
+    CommandLine|re: '(?i)(^|[\s/\\"\x27])(claude|gemini|codex|opencode|copilot|cursor-agent|openclaw)(\.exe|\.cmd|\.js)?["\x27]?\s+(.*\s)?(-p|--print|--prompt|--message|chat|exec|run)(\s|=)'
+  selection_task:
+    CommandLine|re: '(?i)\b(recursively|search|find|locate|list|collect|enumerate|inventory|gather|copy|archive|upload|back ?up)\b.{0,250}(wallet|keystore|seed phrase|mnemonic|id_rsa|private keys?\b|metamask|\.kdbx|credential files|password files|saved passwords|cookie databases?|browser cookies|login data|session tokens)'
+  condition: all of selection_*
+falsepositives:
+- Developers of wallet or key software who hand a question to the agent on the command line
+- Security teams that search for leaked keys with an agent
+level: medium

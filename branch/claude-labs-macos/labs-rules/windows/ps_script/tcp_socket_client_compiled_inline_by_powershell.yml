@@ -1,0 +1,31 @@
+title: TCP Socket Client Compiled Inline by PowerShell
+id: 9942b665-5c20-52ff-b406-655d14d0cba6
+status: experimental
+description: Detects a script that compiles C# code with a raw TCP socket that connects to another host. Inline
+  code of this kind is used for callbacks to a command server, because it needs no program on disk and no PowerShell
+  network cmdlet.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1095/T1095.md
+- https://attack.mitre.org/techniques/T1095/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.command-and-control
+- attack.t1095
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_compile:
+    ScriptBlockText|contains|all:
+    - Add-Type
+    - System.Net.Sockets
+    - .Connect(
+  selection_socket:
+    ScriptBlockText|contains:
+    - SocketType.Stream
+    - new TcpClient(
+  condition: all of selection_*
+falsepositives:
+- Scripts that test ports with their own C# code
+level: high

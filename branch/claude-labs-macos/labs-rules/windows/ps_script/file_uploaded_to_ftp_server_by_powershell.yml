@@ -1,0 +1,33 @@
+title: File Uploaded to FTP Server by PowerShell
+id: 32f15f54-bbb3-4938-ad7d-7708588f53fb
+status: experimental
+description: Detects a script that sends a file to an FTP server with the web classes or cmdlets of PowerShell.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1020/T1020.md
+- https://attack.mitre.org/techniques/T1048/003/
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.exfiltration
+- attack.t1048.003
+- attack.t1020
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_ftp:
+    ScriptBlockText|contains:
+    - ftp://
+    - ftps://
+  selection_upload:
+    ScriptBlockText|contains:
+    - -InFile
+    - .UploadFile(
+    - .UploadData(
+    - WebRequestMethods+Ftp]::UploadFile
+    - .Method = "STOR"
+    - .Method = 'STOR'
+  condition: all of selection_*
+falsepositives:
+- Scheduled scripts that deliver files to partners by FTP
+level: medium

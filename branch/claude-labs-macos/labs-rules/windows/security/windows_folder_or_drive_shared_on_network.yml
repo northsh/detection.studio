@@ -1,0 +1,36 @@
+title: Windows Folder or Whole Drive Shared on the Network
+id: 2c6d8a88-f237-4894-a4c5-cc09a8b36ba5
+status: experimental
+description: 'Detects a new network share of the Windows folder or of a whole drive. Attackers create such a share, often under a harmless name, to read and place files from another host.'
+references:
+- https://attack.mitre.org/techniques/T1021/002/
+- https://attack.mitre.org/techniques/T1039/
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.lateral-movement
+- attack.collection
+- attack.t1021.002
+- attack.t1039
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_event:
+    EventID: 5142
+  selection_path:
+    ShareLocalPath|re: '(?i)^[a-z]:\\?(windows(\\.*)?)?$'
+  filter_main_default:
+    ShareName|endswith:
+    - '\ADMIN$'
+    - '\SYSVOL'
+    - '\NETLOGON'
+    - '\print$'
+  filter_main_default_drive:
+    SubjectUserSid: S-1-5-18
+    ShareName|re: '(?i)\\[a-z]\$$'
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrators who share a data drive
+- Cluster and backup software
+level: medium

@@ -1,0 +1,2 @@
+function e(e){let t=new Worker(new URL(`/detection.studio/branch/claude-labs-macos/assets/evtxWorker-CxB-CB17.js`,``+import.meta.url),{type:`module`});return new Promise((n,r)=>{t.onmessage=({data:e})=>e.error?r(Error(e.error)):n(e),t.onerror=e=>r(Error(e.message||`The EVTX reader did not load.`)),t.postMessage(e,[e])}).finally(()=>t.terminate())}export{e as readEvtx};
+//# sourceMappingURL=evtx-CW-YqaR2.js.map

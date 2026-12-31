@@ -1,0 +1,24 @@
+title: Virtual Machines Stopped All at Once in Script
+id: ce7b4193-02b3-573a-9ca6-5feaf690222c
+status: experimental
+description: Detects a script stopping every virtual machine of a Hyper-V host. Ransomware needs this to get at
+  the disk files.
+references:
+- https://unit42.paloaltonetworks.com/repellent-scorpius-cicada3301-ransomware
+- https://unit42.paloaltonetworks.com/threat-assessment-howling-scorpius-akira-ransomware
+- https://attack.mitre.org/techniques/T1489/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.impact
+- attack.t1489
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|re: (?is)(Get-VM\b[^;]{0,300}\|.{0,300}Stop-VM|Stop-VM\s+(-Name\s+)?.?\*)
+  condition: selection
+falsepositives:
+- Administrators who shut down a host
+level: high

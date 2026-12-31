@@ -1,0 +1,36 @@
+title: Raw Bytes Joined Into Image File by PowerShell
+id: 09bce324-7c20-5d5f-9486-08df2b223527
+status: experimental
+description: Detects PowerShell writing the raw bytes of an image and another file into one file, a way to hide data in a
+  picture.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1001.002/T1001.002.md
+- https://attack.mitre.org/techniques/T1001/002/
+author: north.sh Labs
+date: '2026-12-23'
+modified: '2026-12-23'
+tags:
+- attack.command-and-control
+- attack.t1001.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_image:
+    ScriptBlockText|re: (?i)\.(jpe?g|png|gif|bmp)["']?\s*[,+)]
+  selection_cmdlet_read:
+    ScriptBlockText|re: (?i)(^|[\s;{|(=])(get-content|gc|cat|type)\s
+  selection_cmdlet_write:
+    ScriptBlockText|re: (?i)(^|[\s;{|(])(set-content|sc|add-content|ac)\s
+  selection_cmdlet_bytes:
+    ScriptBlockText|re: (?i)(-enc\w*\s+["']?byte|-AsByteStream)
+  selection_net_read:
+    ScriptBlockText|contains: ::ReadAllBytes(
+  selection_net_write:
+    ScriptBlockText|contains:
+    - ::WriteAllBytes(
+    - FileMode]::Append
+  condition: selection_image and (all of selection_cmdlet_* or all of selection_net_*)
+falsepositives:
+- Scripts that copy or repair image files byte by byte
+level: medium

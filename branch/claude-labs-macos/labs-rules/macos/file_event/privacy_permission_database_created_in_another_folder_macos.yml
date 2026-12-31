@@ -1,0 +1,31 @@
+title: Privacy Permission Database Created in Another Folder - macOS
+id: c345d644-565d-44d5-803f-7cb6cc423219
+status: experimental
+description: Detects a permission database of macOS appearing outside its own folder. Malware copies it to change the entries unseen, or prepares one of its own that gives it screen, disk and keyboard access.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/unc1069-targets-cryptocurrency-ai-social-engineering
+- https://www.jamf.com/blog/amnesia-stealer-macos-infostealer-clickfix/
+- https://www.welivesecurity.com/2022/07/19/i-see-what-you-did-there-look-cloudmensis-macos-spyware/
+- https://attack.mitre.org/techniques/T1548/006/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1548.006
+logsource:
+  product: macos
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: '(?i)/(TCC|\.?tcc_[a-z]+)\.db$'
+  filter_main_place:   # the real databases of the system and of each user
+    TargetFilename|re: '^(/System/Volumes/Data)?(/Users/[^/]+|/var/root|/private/var/root)?/Library/Application Support/com\.apple\.TCC/TCC\.db$'
+  filter_main_backup:
+    Image|startswith: /System/Library/CoreServices/backupd.bundle/
+  filter_main_simulator:   # each simulated phone of Xcode has its own database
+    TargetFilename|contains: /CoreSimulator/
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Backup and forensic programs that copy whole user folders
+level: high

@@ -1,0 +1,23 @@
+title: Program Run From Library Folder of Python
+id: cd650725-b079-4c3d-89f3-c26018677d63
+status: experimental
+description: Detects a program that runs from a folder in which Python keeps only the source files of its own modules.
+  Attackers hide renamed tools there inside a bundled copy of Python.
+references:
+- https://www.bitdefender.com/en-us/blog/labs/microsofts-mshta-legacy-malware-windows
+- https://attack.mitre.org/techniques/T1036/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.t1036.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|re: (?i)\\Lib\\(encodings|asyncio|importlib|urllib|sqlite3|ctypes|concurrent|multiprocessing|wsgiref|unittest|pydoc_data|tomllib|zoneinfo|xmlrpc)\\([^\\]+\\)*[^\\]+\.(exe|com|scr|pif)$
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

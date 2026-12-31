@@ -1,0 +1,31 @@
+title: Folder Redirection Library Loaded by Unusual Program
+id: eff74154-af4c-54d0-ace5-57157df6a274
+status: experimental
+description: Detects a program in a user or data folder loading the library with which Windows replaces one folder
+  by another. Attackers lay a false folder over that of the security software, without changing a file.
+references:
+- https://www.bitdefender.com/en-us/blog/businessinsights/bind-link-abuses-windows-feature-edr-evasion-technique
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.defense-impairment
+- attack.stealth
+- attack.t1685
+logsource:
+  product: windows
+  category: image_load
+detection:
+  selection:
+    ImageLoaded|endswith:
+    - \bindfltapi.dll
+    - \bindlink.dll
+  filter_main_folders:
+    Image|startswith:
+    - C:\Windows\
+    - C:\Program Files\
+    - C:\Program Files (x86)\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Tools for containers and packaged programs
+level: high

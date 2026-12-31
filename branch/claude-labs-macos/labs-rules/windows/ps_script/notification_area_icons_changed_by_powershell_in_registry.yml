@@ -1,0 +1,32 @@
+title: Notification Area Icons Changed by PowerShell in Registry
+id: 0a368f35-a849-5a85-ba5d-af44e7ea99df
+status: experimental
+description: Detects a script that rewrites or removes the stored icons of the notification area, which can hide
+  the icon of a security product or imitate it.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1685.003/T1685.003.md
+- https://attack.mitre.org/techniques/T1685/003/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1685.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_set:
+    ScriptBlockText|contains:
+    - Set-ItemProperty
+    - New-ItemProperty
+    - Remove-ItemProperty
+  selection_key:
+    ScriptBlockText|contains:
+    - \TrayNotify
+  selection_name:
+    ScriptBlockText|contains:
+    - IconStreams
+    - PastIconsStream
+  condition: all of selection_*
+falsepositives:
+- Scripts that repair the icon cache
+level: medium

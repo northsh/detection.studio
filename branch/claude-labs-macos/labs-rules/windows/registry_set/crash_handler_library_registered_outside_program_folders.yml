@@ -1,0 +1,38 @@
+title: Crash Handler Library Registered Outside Program Folders
+id: e097750b-fb1e-5986-86c8-575f98cfff60
+status: experimental
+description: Detects a library registered as crash helper of Windows Error Reporting that does not lie in a program
+  folder. The reporting program loads it when a matching program crashes, so code of the attacker runs in a trusted
+  Windows process.
+references:
+- https://www.hexacorn.com/blog/2018/09/08/beyond-good-ol-run-key-part-88/
+- https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: \Windows Error Reporting\RuntimeExceptionHelperModules\
+  filter_main_folders:
+    TargetObject|contains:
+    - :\Windows\
+    - :\Program Files\
+    - :\Program Files (x86)\
+  filter_optional_user_apps:
+    TargetObject|contains:
+    - \AppData\Local\Google\Chrome
+    - \AppData\Local\Microsoft\Edge
+    - \AppData\Local\Mozilla Firefox
+    - \AppData\Local\Microsoft\OneDrive\
+    - \AppData\Local\BraveSoftware
+    - \AppData\Local\Programs\
+  condition: selection and not 1 of filter_main_* and not 1 of filter_optional_*
+falsepositives:
+- Programs installed for one user that bring their own crash helper
+level: high

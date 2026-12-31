@@ -1,0 +1,45 @@
+title: Helper Program of Archive or Download Tool Changed
+id: effd2f8c-d682-44a0-b819-2b4b47a9bae5
+status: experimental
+description: 'Detects the viewer, virus scanner or other helper program of WinRAR, WinZip or Internet Download Manager being set by another program. These tools start the helper on their own, for example after each download, so an intruder can hide an own program behind it.'
+references:
+- https://www.hexacorn.com/blog/2012/09/16/beyond-good-ol-run-key-part-2/
+- https://attack.mitre.org/techniques/T1546/
+- https://attack.mitre.org/techniques/T1112/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_named:
+    TargetObject|endswith:
+      - '\Software\WinRAR\Viewer\ExternalViewer'
+      - '\Software\WinRAR\VirusScan\Name'
+      - '\Software\DownloadManager\VScannerProgram'
+  selection_winzip:
+    TargetObject|contains: '\Nico Mak Computing\WinZip\programs\'
+  filter_main_tool_itself:
+    Image|endswith:
+      - '\WinRAR.exe'
+      - '\winzip32.exe'
+      - '\winzip64.exe'
+      - '\IDMan.exe'
+  filter_main_installer:
+    Image|endswith:
+      - ':\Windows\System32\msiexec.exe'
+      - ':\Windows\SysWOW64\msiexec.exe'
+  filter_main_empty:
+    Details:
+      - ''
+      - '(Empty)'
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- 'Antivirus software that enters itself as scanner'
+- 'Setup programs of these tools and scripts that distribute their settings'
+level: medium

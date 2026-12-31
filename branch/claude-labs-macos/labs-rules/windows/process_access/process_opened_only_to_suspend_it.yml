@@ -1,0 +1,28 @@
+title: Process Opened Only for Suspend and Resume
+id: 9e9c194c-7ef9-547f-bfef-4157157fbe12
+status: experimental
+description: Detects a process opened with no other right than to suspend and resume it. Attackers freeze security products
+  in this way without ending them.
+references:
+- https://attack.mitre.org/techniques/T1685/
+- https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: windows
+  category: process_access
+detection:
+  selection:
+    GrantedAccess: '0x800'
+  filter_main_windows:
+    SourceImage|contains:
+    - :\Windows\System32\
+    - :\Windows\SysWOW64\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Tools such as Process Explorer, PsSuspend and System Informer
+- Game launchers and tuning tools that pause programs
+level: low

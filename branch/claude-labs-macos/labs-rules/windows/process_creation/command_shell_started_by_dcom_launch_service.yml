@@ -1,0 +1,29 @@
+title: Command Shell Started by DCOM Launch Service Host
+id: 4303b8ee-d7b5-4abd-9067-150886bdb6bb
+status: experimental
+description: 'Detects a command shell or PowerShell started directly by the service host of the DCOM launch and Plug and Play services. The host starts COM servers and never a shell, so this shows code injected into the service or an exploited service.'
+references:
+- https://attack.mitre.org/techniques/T1055/
+- https://attack.mitre.org/techniques/T1543/003/
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1055
+- attack.t1543.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    ParentImage|endswith: '\svchost.exe'
+    ParentCommandLine|contains: 'DcomLaunch'
+    Image|endswith:
+    - '\cmd.exe'
+    - '\powershell.exe'
+    - '\pwsh.exe'
+  condition: selection
+falsepositives:
+- COM servers registered with a command shell as their program
+level: high

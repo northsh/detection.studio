@@ -1,0 +1,22 @@
+title: Exchange Online Inbound Connector Created
+id: f7ac8513-ce03-411a-b5ca-c49b08626512
+status: experimental
+description: Detects a new inbound connector, which lets chosen outside servers send mail through the organization's Exchange Online. Spammers and phishers with admin access use one to send mail in the victim's name.
+references:
+- https://www.microsoft.com/en-us/security/blog/2022/09/22/malicious-oauth-applications-used-to-compromise-email-servers-and-spread-spam/
+- https://attack.mitre.org/techniques/T1672/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.stealth
+- attack.t1672
+logsource:
+  product: m365
+  service: audit
+detection:
+  selection:
+    Operation: New-InboundConnector
+  condition: selection
+falsepositives:
+- Administrators connecting a mail gateway or an on-premises server
+level: medium

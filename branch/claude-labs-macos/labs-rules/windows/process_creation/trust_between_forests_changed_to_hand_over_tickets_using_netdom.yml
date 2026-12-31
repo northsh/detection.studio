@@ -1,0 +1,28 @@
+title: Trust Between Forests Changed to Hand Over Tickets Using Netdom
+id: 53792446-be86-5c48-a070-c953a325f8be
+status: experimental
+description: Detects Netdom allowing the other side of a trust to receive the full tickets of accounts and computers.
+  An attacker who holds the other forest then collects tickets of this one, even of domain controllers.
+references:
+- https://specterops.io/blog/2025/06/25/untrustworthy-trust-builders-account-operators-replicating-trust-attack-aorta/
+- https://attack.mitre.org/techniques/T1484/002/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.privilege-escalation
+- attack.defense-impairment
+- attack.t1484.002
+- attack.t1558
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \netdom.exe
+  - OriginalFileName: netdom.exe
+  selection_cli:
+    CommandLine|re: (?i)\strust\s.*(/EnableTGTDelegation:yes|/quarantine:no|/EnableSIDHistory:yes)
+  condition: all of selection_*
+falsepositives:
+- Planned merger of two forests
+level: high

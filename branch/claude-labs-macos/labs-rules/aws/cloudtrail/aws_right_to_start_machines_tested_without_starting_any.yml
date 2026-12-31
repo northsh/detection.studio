@@ -1,0 +1,29 @@
+title: AWS Right to Start Machines Tested Without Starting Any
+id: a031e26f-59aa-4cba-93d5-795e4a3c8c41
+status: experimental
+description: Detects a long-lived access key trying out whether it may start machines, without starting one. Intruders who mine coins do this first, since the trial costs nothing and shows what the stolen key is worth.
+references:
+- https://aws.amazon.com/blogs/security/cryptomining-campaign-targeting-amazon-ec2-and-amazon-ecs
+- https://attack.mitre.org/techniques/T1580/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.discovery
+- attack.t1580
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: ec2.amazonaws.com
+    eventName: RunInstances
+    errorCode: Client.DryRunOperation
+    userIdentity.accessKeyId|startswith: AKIA  # long-lived key, which the AWS console and roles never use
+  filter_main_tools:  # build and infrastructure tools check their own rights before they work
+    userAgent|contains:
+    - Packer
+    - Terraform
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Own scripts that check their rights before they start machines
+level: medium

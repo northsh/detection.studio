@@ -1,0 +1,40 @@
+title: AWS IAM Policy Allowing Every Action Written
+id: 2302b530-14cb-445f-b27b-90b8b8d70020
+status: experimental
+description: Detects an own IAM policy that allows every action being created or written into a user, group or role. Intruders do this to get full control without the well-known administrator policy, and some write the star in odd ways to get past simple checks.
+references:
+- https://raw.githubusercontent.com/Hacking-the-Cloud/hackingthe.cloud/main/content/aws/exploitation/obfuscated_admin_policy.md
+- https://raw.githubusercontent.com/Hacking-the-Cloud/hackingthe.cloud/main/content/aws/exploitation/iam_privilege_escalation.md
+- https://attack.mitre.org/techniques/T1098/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098.003
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_event:
+    eventSource: iam.amazonaws.com
+    eventName:
+    - CreatePolicy
+    - CreatePolicyVersion
+    - PutGroupPolicy
+    - PutRolePolicy
+    - PutUserPolicy
+  selection_policy:  # star and Allow in the same statement, in either order
+    requestParameters.policyDocument|re:
+    - '"Effect"\s*:\s*"Allow"[^{}]*"Action"\s*:\s*(\[[^\]]*)?"[*?]+(:[*?]+)?"'
+    - '"Action"\s*:\s*(\[[^\]]*)?"[*?]+(:[*?]+)?"[^{}]*"Effect"\s*:\s*"Allow"'
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Accounts for development where teams give themselves full rights
+- Policies that allow every action but bind it to one resource or a condition
+level: medium

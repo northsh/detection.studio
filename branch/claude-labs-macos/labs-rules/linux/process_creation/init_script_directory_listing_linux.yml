@@ -1,0 +1,30 @@
+title: Init Script Directory Listing - Linux
+id: 752f09cb-2ca3-540d-9f87-4ac3e766f8a6
+status: experimental
+description: Detects a listing of the directories that hold service start scripts.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1007/T1007.md
+- https://attack.mitre.org/techniques/T1007/
+author: north.sh Labs
+date: '2026-12-22'
+modified: '2026-12-24'
+tags:
+- attack.t1007
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /ls
+  selection_cli:
+    CommandLine|contains:
+    - /etc/init.d
+    - /etc/rc
+  filter_main_one_link:  # systemd-sysv-install asks whether one service is enabled
+    CommandLine|re: ^(\S*/)?ls /etc/rc[0-6S]\.d/S\d\d[\w.@-]+$
+    ParentCommandLine|re: ^/bin/sh (/usr)?/lib/systemd/systemd-sysv-install is-enabled [\w.@-]+$
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrative activity
+level: low

@@ -1,0 +1,41 @@
+title: Program Added to Context Menu of Active Directory Management Console
+id: 86575b9d-ec24-42ef-8aa3-ca9dcc44cfa4
+status: experimental
+description: Detects a menu entry that starts a program being added to the display settings that the directory keeps for its management consoles. Every administrator in the forest gets the entry, so intruders can use it to have their program started by a privileged person.
+references:
+  - https://learn.microsoft.com/en-us/windows/win32/ad/registering-a-static-context-menu-item
+  - https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1546
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5136
+    ObjectClass: displaySpecifier
+    AttributeLDAPDisplayName:
+      - adminContextMenu
+      - shellContextMenu
+      - contextMenu
+    OperationType: '%%14674'
+    AttributeValue|contains:
+      - ://
+      - \\
+      - .exe
+      - .bat
+      - .cmd
+      - .vbs
+      - .js
+      - .ps1
+      - .hta
+      - .msc
+      - .lnk
+  condition: selection
+falsepositives:
+  - Administrators or management products that add their own menu entries
+level: medium

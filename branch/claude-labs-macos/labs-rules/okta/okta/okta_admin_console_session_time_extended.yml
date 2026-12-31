@@ -1,0 +1,37 @@
+title: Okta Admin Console Session Time Extended
+id: 2a7cf002-ba59-49bb-a222-906ca93ee3a8
+status: experimental
+description: Detects the allowed idle time or total length of Admin Console sessions being raised above 15, 30 or 60 idle minutes, or above 12 hours in total. An intruder with a stolen administrator session does this to stay signed in for longer without a new second factor. Making the times shorter does not match.
+references:
+- https://help.okta.com/en-us/content/topics/security/policies/configure-admin-session.htm
+- https://developer.okta.com/docs/reference/api/event-types/
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: application.lifecycle.update
+    target.alternateId: Okta Admin Console
+    outcome.result: SUCCESS
+  idle_15:
+    target.changeDetails.from.sessionIdleTimeoutMinutes|lte: 15
+    target.changeDetails.to.sessionIdleTimeoutMinutes|gt: 15
+  idle_30:
+    target.changeDetails.from.sessionIdleTimeoutMinutes|lte: 30
+    target.changeDetails.to.sessionIdleTimeoutMinutes|gt: 30
+  idle_60:
+    target.changeDetails.from.sessionIdleTimeoutMinutes|lte: 60
+    target.changeDetails.to.sessionIdleTimeoutMinutes|gt: 60
+  lifetime_720:
+    target.changeDetails.from.sessionMaxLifetimeMinutes|lte: 720
+    target.changeDetails.to.sessionMaxLifetimeMinutes|gt: 720
+  condition: selection and (1 of idle_* or 1 of lifetime_*)
+falsepositives:
+- Administrators who find the short default times inconvenient
+level: medium

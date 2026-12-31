@@ -1,0 +1,34 @@
+title: Operating System Details Queried by PowerShell Through CIM
+id: 2a43dd5b-a979-5c5f-8140-e97333ace0fc
+status: experimental
+description: Detects a script that reads the name, edition or architecture of Windows from the Win32_OperatingSystem
+  class. It is a common first step to learn what kind of machine was reached and which exploits or tools fit it.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1082/T1082.md
+- https://attack.mitre.org/techniques/T1082/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.discovery
+- attack.t1082
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_cmd:
+    ScriptBlockText|contains:
+    - Get-CimInstance
+    - Get-WmiObject
+    - 'gcim '
+    - 'gwmi '
+  selection_class:
+    ScriptBlockText|contains: Win32_OperatingSystem
+  selection_property:
+    ScriptBlockText|contains:
+    - OSArchitecture
+    - ServicePackMajorVersion
+    - Caption
+  condition: all of selection_*
+falsepositives:
+- Inventory, monitoring and installation scripts, which read the same class
+level: informational

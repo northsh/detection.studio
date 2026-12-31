@@ -1,0 +1,25 @@
+title: Spool Folder of Printer Moved Into Driver Folder
+id: 1a05456b-aef6-41fd-8bb5-4cfb4fbfb5eb
+status: experimental
+description: 'Detects the spool folder of a printer set to a path inside the printer driver folder. Attackers do this to make the spooler create a driver folder that they can write to and then load their library from it.'
+references:
+- https://attack.mitre.org/techniques/T1068/
+- https://attack.mitre.org/techniques/T1547/012/
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.privilege-escalation
+- attack.t1068
+- attack.t1547.012
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: '\Print\Printers\'
+    TargetObject|endswith: '\SpoolDirectory'
+    Details|contains: '\spool\drivers\'
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

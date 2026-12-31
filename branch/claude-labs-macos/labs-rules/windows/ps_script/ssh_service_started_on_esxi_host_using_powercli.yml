@@ -1,0 +1,25 @@
+title: SSH Service Started on ESXi Host Using PowerCLI
+id: d07a7b7f-8df7-57fe-beb5-ed042b81dcc6
+status: experimental
+description: Detects a PowerShell script that starts the SSH service of a VMware ESXi host. SSH is off by default; attackers turn it on to encrypt the virtual machines from the host itself.
+references:
+- https://attack.mitre.org/techniques/T1021/004/
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.lateral-movement
+- attack.t1021.004
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_service:
+    ScriptBlockText|contains: TSM-SSH
+  selection_action:
+    ScriptBlockText|contains:
+    - Start-VMHostService
+    - Set-VMHostService
+  condition: all of selection_*
+falsepositives:
+- Administrators who turn SSH on for maintenance
+level: medium

@@ -1,0 +1,36 @@
+title: File Read or Changed on Raw Disk Using Debugfs - Linux
+id: 4d4cb072-16c7-57a9-b17c-cdb8aa06afa6
+status: experimental
+description: Detects debugfs copying or changing a file directly on the disk device. That passes by the permissions
+  of the file and by any audit rule that watches it, such as the one for /etc/shadow.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.008/T1003.008.md
+- https://attack.mitre.org/techniques/T1003/008/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.credential-access
+- attack.stealth
+- attack.t1006
+- attack.t1003.008
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_device:
+    CommandLine|re: \s/dev/(sd|hd|vd|xvd|nvme|mmcblk|md|dm-|mapper/|block/|disk/|loop)
+  selection_request:
+    CommandLine|re: \s-R\s+["']?(cat|dump|rdump|write|sif|set_inode_field|rm|kill_file|ln)\s
+  filter_recursive:
+    Image|endswith:
+    - /cp
+    - /ls
+    - /grep
+    - /chown
+    - /chmod
+    - /chgrp
+    - /rsync
+  condition: all of selection_* and not filter_recursive
+falsepositives:
+- Forensic work and recovery of deleted files
+level: high

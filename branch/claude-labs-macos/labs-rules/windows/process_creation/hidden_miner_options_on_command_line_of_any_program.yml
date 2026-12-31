@@ -1,0 +1,27 @@
+title: Hidden Miner Options on Command Line of Any Program
+id: 458b138e-0773-4f71-ad29-30033daf8436
+status: experimental
+description: Detects the options of the SilentCryptoMiner family, which start with cinit. The builder runs its miner inside a copy of a Windows program such as Explorer and passes these options to it.
+references:
+- https://www.huntress.com/blog/threat-actor-compiles-cryptominer
+- https://attack.mitre.org/techniques/T1496/001/
+- https://attack.mitre.org/techniques/T1055/012/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.impact
+- attack.stealth
+- attack.t1496.001
+- attack.t1055.012
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|contains:
+    - ' --cinit-'
+    - ' --unam-'
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

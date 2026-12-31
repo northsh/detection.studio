@@ -1,0 +1,29 @@
+title: Subnet Name Lookup Loop in PowerShell
+id: ecb42b42-a262-5d27-a191-302816b332bf
+status: experimental
+description: Detects a script that looks up the names of a whole address range.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1018/T1018.md
+- https://attack.mitre.org/techniques/T1018/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1018
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_a:
+    ScriptBlockText|contains:
+    - 1..254
+    - 1..255
+    - 0..255
+  selection_b:
+    ScriptBlockText|contains:
+    - nslookup
+    - GetHostEntry
+    - Resolve-DnsName
+  condition: all of selection_*
+falsepositives:
+- Network inventory scripts
+level: high

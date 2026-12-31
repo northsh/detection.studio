@@ -1,0 +1,23 @@
+title: Plug-In Placed in Test Folder of Adobe Reader
+id: c4212abf-9797-56e6-9b65-9042ab00407e
+status: experimental
+description: Detects a plug-in placed in a test folder of Adobe Reader that does not exist on a normal system. Adobe
+  Reader loads everything in it at start.
+references:
+- https://www.hexacorn.com/blog/2024/11/15/beyond-good-ol-run-key-part-144/
+- https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.t1546
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|contains: \plug_ins\Test_Tools\
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

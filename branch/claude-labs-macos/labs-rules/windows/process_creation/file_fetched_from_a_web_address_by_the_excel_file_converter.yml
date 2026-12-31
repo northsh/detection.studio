@@ -1,0 +1,28 @@
+title: File Fetched From a Web Address by the Excel File Converter
+id: 1b76d379-0e88-4e09-a2c7-7e3c7e5541da
+status: experimental
+description: Detects the file converter of Excel, excelcnv.exe, given a web address as its input. It fetches the
+  file and stores it inside a new workbook, so an intruder can download data with a signed Office helper.
+references:
+- https://www.hexacorn.com/blog/2021/05/23/excellent-conversions-and-downloads/
+- https://attack.mitre.org/techniques/T1105/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \excelcnv.exe
+  - OriginalFileName:
+    - excelcnv.exe
+  selection_url:
+    CommandLine|re: (?i)(?:https?|ftp)://
+  condition: all of selection_*
+falsepositives:
+- Servers that convert workbooks straight from an internal website
+level: medium

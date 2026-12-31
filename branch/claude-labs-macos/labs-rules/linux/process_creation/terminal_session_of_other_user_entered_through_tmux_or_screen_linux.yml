@@ -1,0 +1,30 @@
+title: Terminal Session of Other User Entered Through Tmux or Screen - Linux
+id: 89819496-0ead-453e-aa05-49ec727cb5a5
+status: experimental
+description: Detects tmux pointed at a named socket in the folder of a user, or screen told to join a session of
+  another account. An intruder gets the open shell of that user this way, with everything it is signed in to.
+references:
+- https://raw.githubusercontent.com/swisskyrepo/InternalAllTheThings/main/docs/redteam/escalation/linux-privilege-escalation.md
+- https://man7.org/linux/man-pages/man1/screen.1.html
+- https://attack.mitre.org/techniques/T1563/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.lateral-movement
+- attack.privilege-escalation
+- attack.t1563
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_tmux:
+    CommandLine|re: '^(\S*/)?tmux\s(.*\s)?-S\s*/(private/)?tmp/tmux-\d+/\S+'
+  selection_screen:
+    CommandLine|re: '^(\S*/)?screen\s+(-\S+\s+)*-[dD]?[xrR]{1,2}\s+[a-z_][\w.-]*/\S*'
+  filter_main_start: # makes a new session, joins none
+    CommandLine|re: '\s(new|new-session|kill-session|kill-server|start-server)(\s|$)'
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Pairs of administrators who share a terminal
+- Terminal helpers that name the default socket of their own user
+level: medium

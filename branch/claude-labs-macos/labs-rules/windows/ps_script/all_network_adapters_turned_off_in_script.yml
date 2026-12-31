@@ -1,0 +1,27 @@
+title: All Network Adapters Turned Off in Script
+id: 4538d6a1-d8bf-54ae-9cd8-2b859819e258
+status: experimental
+description: Detects a script turning off network adapters in a loop. Wipers do this so that nobody can reach or
+  save the computer.
+references:
+- https://research.checkpoint.com/2021/indra-hackers-behind-recent-attacks-on-iran/
+- https://www.sentinelone.com/labs/meteorexpress-mysterious-wiper-paralyzes-iranian-trains-with-epic-troll/
+- https://attack.mitre.org/software/S0688
+- https://attack.mitre.org/techniques/T1531/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.impact
+- attack.defense-impairment
+- attack.t1531
+- attack.t1489
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|re: (?is)(Win32_NetworkAdapter\b.{0,400}\.Disable\(|Get-NetAdapter[^;]{0,200}\|\s*Disable-NetAdapter|Disable-NetAdapter\s+(-Name\s+)?.?\*)
+  condition: selection
+falsepositives:
+- Administrators who restart the network
+level: high

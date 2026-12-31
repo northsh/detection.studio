@@ -1,0 +1,25 @@
+title: Browser Updates Frozen With Simulate Outdated Option
+id: 52e3fdc8-1db8-4e7d-9540-efe1f5ad7022
+status: experimental
+description: Detects a Chromium browser started with the option that makes it treat its updates as switched off until a given date. Unwanted software adds it to shortcuts so that the browser stays on an old version that still accepts its extensions.
+references:
+- https://www.huntress.com/blog/pups-grow-fangs
+- https://attack.mitre.org/techniques/T1685/
+- https://attack.mitre.org/techniques/T1176/001/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.defense-impairment
+- attack.persistence
+- attack.t1685
+- attack.t1176.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|contains: --simulate-outdated-no-au
+  condition: selection
+falsepositives:
+- Administrators and home users silencing the update notice of a browser that is kept at one version
+level: medium

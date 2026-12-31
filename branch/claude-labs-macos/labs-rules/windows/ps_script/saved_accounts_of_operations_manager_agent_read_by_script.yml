@@ -1,0 +1,23 @@
+title: Saved Accounts of Operations Manager Agent Read by Script
+id: 7a7c5c76-8558-490f-bb0d-0cc9cb5f3461
+status: experimental
+description: Detects a script reading the place in the registry where the agent of System Center Operations Manager keeps the accounts it runs tasks with. Those are often privileged service accounts, and with administrator rights on one watched computer their passwords can be decrypted.
+references:
+- https://specterops.io/blog/2025/12/10/scommand-and-conquer-attacking-system-center-operations-manager-part-1/
+- https://specterops.io/blog/2025/12/10/scommand-and-conquer-attacking-system-center-operations-manager-part-2/
+- https://attack.mitre.org/techniques/T1552/002/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.credential-access
+- attack.t1552.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|re: (?is)HealthService\\Parameters\\Management Groups.*\\SSIDs
+  condition: selection
+falsepositives:
+- None known. The agent itself reads the place without a script
+level: high

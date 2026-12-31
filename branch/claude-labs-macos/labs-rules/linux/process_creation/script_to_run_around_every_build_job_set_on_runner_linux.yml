@@ -1,0 +1,31 @@
+title: Script to Run Around Every Build Job Set on Runner - Linux
+id: 1aa9b92d-3c32-4f73-932c-e456e5488384
+status: experimental
+description: Detects a command that sets a script which a self-hosted runner starts before or after each job,
+  for GitHub through a variable in its .env file, for GitLab through options at registration. Such a script runs
+  with the rights of the runner and sees the secrets of every project that uses it.
+references:
+- https://raw.githubusercontent.com/github/docs/main/content/actions/how-tos/manage-runners/self-hosted-runners/run-scripts.md
+- https://docs.gitlab.com/runner/configuration/advanced-configuration/
+- https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.execution
+- attack.t1546
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_github:
+    CommandLine|re: ACTIONS_RUNNER_HOOK_JOB_(STARTED|COMPLETED)["\x27]?\s*[=:]
+  selection_gitlab_option:
+    CommandLine|re: gitlab-runner\S*\s+(.*\s)?register\s.*--(pre-get-sources-script|post-get-sources-script|pre-clone-script|post-clone-script|pre-build-script|post-build-script)
+  selection_gitlab_file:
+    CommandLine|re: (pre|post)_(build|get_sources|clone)_script.*gitlab-runner/config\.toml
+  condition: 1 of selection_*
+falsepositives:
+- Setup of runners whose owners clean up or measure jobs this way
+- Deployment tools for groups of runners
+level: medium

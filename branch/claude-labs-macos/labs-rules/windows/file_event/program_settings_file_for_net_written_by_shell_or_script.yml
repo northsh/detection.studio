@@ -1,0 +1,52 @@
+title: Program Settings File for .NET Written by Shell or Script
+id: 7bcca8fc-6354-4aad-ae8b-0c46041a0b17
+status: experimental
+description: Detects a shell, script program or download tool writing the settings file of a .NET program (name.exe.config) to a user, program data or Windows folder. Such a file can tell a genuine, signed program to load an assembly of the attacker before it starts, and can switch off its tracing.
+references:
+- https://unit42.paloaltonetworks.com/tracking-iran-apt-screening-serpens/
+- https://research.checkpoint.com/2026/silver-dragon-targets-organizations-in-southeast-asia-and-europe/
+- https://www.huntress.com/blog/app-domain-manager-injection
+- https://attack.mitre.org/techniques/T1574/014/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.persistence
+- attack.execution
+- attack.t1574.014
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \curl.exe
+    - \certutil.exe
+    - \bitsadmin.exe
+    - \tar.exe
+    - \xcopy.exe
+    - \robocopy.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  selection_file:
+    TargetFilename|endswith: .exe.config
+    TargetFilename|contains:
+    - :\Users\Public\
+    - :\ProgramData\
+    - \AppData\
+    - :\Windows\
+    - :\Temp\
+    - :\PerfLogs\
+  filter_optional_chocolatey:
+    TargetFilename|contains: :\ProgramData\chocolatey\
+  condition: all of selection_* and not 1 of filter_optional_*
+falsepositives:
+- Software distribution scripts that roll out or change settings of .NET programs
+- Build tools that work in a temporary folder
+level: medium

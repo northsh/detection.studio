@@ -1,0 +1,34 @@
+title: Names of Several Hypervisors Searched Using Grep - Linux
+id: 48c5dcdf-705d-4d6f-a4e8-064c91a7a71f
+status: experimental
+description: Detects grep looking for two or more hypervisor names or guest drivers at once, or for guest
+  drivers in the list of loaded modules. Malware filters hardware information this way to find out whether it
+  runs in a virtual machine or a sandbox.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1497.001/T1497.001.md
+- https://attack.mitre.org/techniques/T1497/001/
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.stealth
+- attack.discovery
+- attack.t1497.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /grep
+    - /egrep
+  selection_names:
+    CommandLine|re: (?i)(virtualbox|vbox|vmware|vmw_|vmxnet|qemu|kvm|\bxen|hvm|bochs|parallels|hyper-?v|hv_|domu).*(\||\s-e\s*).*(virtualbox|vbox|vmware|vmw_|vmxnet|qemu|kvm|\bxen|hvm|bochs|parallels|hyper-?v|hv_|domu)
+  selection_modules:
+    CommandLine|contains: /proc/modules
+    CommandLine|re: (vbox|vmw|vmxnet|hv_|xen)
+  filter_main_kvm_host:  # an administrator of a KVM host who looks for its processes
+    CommandLine|re: (?i)\s[^|\s]*(kvm|qemu)[^|\s]*(\||\s-e\s*)[^|\s]*(kvm|qemu)[^|]*$
+  condition: selection_img and (selection_names or selection_modules) and not filter_main_kvm_host
+falsepositives:
+- Inventory agents, hardware detection scripts and installers of guest tools
+level: low

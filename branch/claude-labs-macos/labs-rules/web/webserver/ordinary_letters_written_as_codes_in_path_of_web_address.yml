@@ -1,0 +1,39 @@
+title: Ordinary Letters Written as Codes in Path of Web Address
+id: 53f5bd01-a322-4976-9e3c-38650c85c7c4
+status: experimental
+description: Detects a web address in whose path plain letters or digits are written as percent codes, for example /%50SEMHUB/ for /PSEMHUB/. No browser does so; attackers use it because many filters compare the path before the codes are resolved.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/shinyhunters-renewed-mass-exploitation-campaign-targeting-oracle-peoplesoft
+- https://attack.mitre.org/techniques/T1027/
+- https://attack.mitre.org/techniques/T1190/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.initial-access
+- attack.t1027
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|re: (?i)%(3[0-9]|4[1-9a-f]|5[0-9a]|6[1-9a-f]|7[0-9a])
+  filter_main_refused:
+    sc-status:
+    - 301
+    - 302
+    - 307
+    - 308
+    - 400
+    - 401
+    - 403
+    - 404
+    - 405
+    - 410
+    - 429
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Faulty programs that code every character
+- Older sites with Japanese or Chinese names in their addresses that are not coded as UTF-8
+- Vulnerability scanners
+level: medium

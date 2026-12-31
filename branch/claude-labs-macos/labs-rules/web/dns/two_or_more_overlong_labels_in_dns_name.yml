@@ -1,0 +1,26 @@
+title: Two or More Overlong Labels in DNS Name
+id: f94e38d7-18f9-45ff-8a2c-523d191b443b
+status: experimental
+description: Detects a DNS name in which at least two neighbouring parts have 50 or more characters. People and programs choose short names; tunnel programs and malware fill the parts with coded data to smuggle it out through the DNS server.
+references:
+- https://unit42.paloaltonetworks.com/dns-tunneling-in-the-wild/
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/network/command_and_control_dns_tunneling_long_labels
+- https://attack.mitre.org/techniques/T1048/003/
+- https://attack.mitre.org/techniques/T1071/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.exfiltration
+- attack.command-and-control
+- attack.t1048.003
+- attack.t1071.004
+logsource:
+  category: dns
+detection:
+  selection:
+    query|re: (?i)(^|\.)[a-z0-9+/=_-]{50,63}\.[a-z0-9+/=_-]{50,63}\.
+  condition: selection
+falsepositives:
+- Virus scanners and mail filters that ask their maker about files by DNS; exclude their domains
+- Some content networks and mobile VPN programs
+level: medium

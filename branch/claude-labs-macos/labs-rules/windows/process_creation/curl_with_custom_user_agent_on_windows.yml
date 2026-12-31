@@ -1,0 +1,30 @@
+title: Curl With Custom User Agent on Windows
+id: da075c80-6ec6-5b05-85c9-61f79be1fc7b
+status: experimental
+description: Detects curl on Windows naming itself as another client, by option or by header.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1071.001/T1071.001.md
+- https://attack.mitre.org/techniques/T1071/001/
+author: north.sh Labs
+date: '2026-12-22'
+modified: '2026-12-23'
+tags:
+- attack.t1071.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \curl.exe
+  - OriginalFileName:
+    - curl.exe
+  selection_cli:
+  - CommandLine|re: \s"?-[a-zA-Z]*A["'\s]
+  - CommandLine|re: (?i)\s"?--user-agent[\s=]
+  - CommandLine|re: '(?i)\s"?(-h|--header)[\s="'']*user-agent:'
+  condition: all of selection_*
+falsepositives:
+- Developer scripts
+- Programs that download with their own bundled curl
+level: medium

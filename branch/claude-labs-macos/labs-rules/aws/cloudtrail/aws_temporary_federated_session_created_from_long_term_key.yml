@@ -1,0 +1,28 @@
+title: AWS Temporary Federated Session Created From Long-Term Key
+id: 1459a4d6-4b57-4960-a975-08028262d317
+status: experimental
+description: Detects a user's long-term key being turned into a temporary federated session. Such a session keeps working after the key is disabled, so intruders use it to stay in and to open the AWS console.
+references:
+- https://www.crowdstrike.com/blog/how-adversaries-persist-with-aws-user-federation/
+- https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/
+- https://attack.mitre.org/techniques/T1550/001/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.persistence
+- attack.credential-access
+- attack.t1550.001
+- attack.t1078.004
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: sts.amazonaws.com
+    eventName: GetFederationToken
+  filter_main_error:  # a refused request gave out no session
+    errorCode|contains: Denied
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Older in-house portals that hand out AWS access this way
+level: medium

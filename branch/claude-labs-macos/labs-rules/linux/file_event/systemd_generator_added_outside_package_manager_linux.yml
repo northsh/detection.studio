@@ -1,0 +1,47 @@
+title: Systemd Generator Added Outside Package Manager - Linux
+id: b1a91d64-1898-4483-8e06-2da6f45dc283
+status: experimental
+description: Detects a new file in the folders of systemd generators. Systemd runs every program in them as root very
+  early at boot and at each reload, before any service starts, and an intruder who puts a program there comes back with
+  every start. Hardly any administrator writes a generator.
+references:
+- https://www.elastic.co/guide/en/security/current/systemd-generator-created.html
+- https://man7.org/linux/man-pages/man7/systemd.environment-generator.7.html
+- https://man7.org/linux/man-pages/man7/systemd.generator.7.html
+- https://attack.mitre.org/techniques/T1543/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1543.002
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: ^/(etc|run|lib|usr/lib|usr/local/lib)/systemd/(system|user)(-environment)?-generators/[^/]+$
+  filter_main_packages:
+    Image|endswith:
+    - /dpkg
+    - /dpkg-deb
+    - /rpm
+    - /yum
+    - /dnf
+    - /dnf5
+    - /microdnf
+    - /tdnf
+    - /packagekitd
+    - /zypper
+    - /pacman
+    - /apk
+    - /snapd
+  filter_main_package_python:
+    Image|re: /platform-python[\d.]*$
+  filter_main_rpm: # rpm and dnf (a Python program) write a file under a temporary name first
+    TargetFilename|re: ;[0-9a-f]{8}$
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Builds of system images and installation of systemd from source
+- Package tools that unpack files with a helper program of their own
+level: high

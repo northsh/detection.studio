@@ -1,0 +1,32 @@
+title: AWS Bucket Reopened for Encryption With Outside Keys
+id: c6311698-c8a0-46bc-ad03-444770279915
+status: experimental
+description: Detects a storage bucket being told to accept files encrypted with a key that AWS does not keep. New buckets refuse this, so an extortionist has to switch it on before locking the files.
+references:
+- https://docs.aws.amazon.com/AmazonS3/latest/userguide/default-s3-c-encryption-setting-faq.html
+- https://docs.aws.amazon.com/AmazonS3/latest/userguide/blocking-unblocking-s3-c-encryption-gpb.html
+- https://raw.githubusercontent.com/DataDog/stratus-red-team/main/docs/attack-techniques/AWS/aws.impact.s3-ransomware-client-side-encryption.md
+- https://attack.mitre.org/techniques/T1486/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.defense-impairment
+- attack.t1486
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: s3.amazonaws.com
+    eventName: PutBucketEncryption
+    requestParameters.ServerSideEncryptionConfiguration.Rule.BlockedEncryptionTypes.EncryptionType|contains: NONE
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Programs that encrypt their files with keys of their own and need the setting
+level: medium

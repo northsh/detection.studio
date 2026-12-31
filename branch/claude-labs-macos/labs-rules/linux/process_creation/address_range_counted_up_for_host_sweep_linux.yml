@@ -1,0 +1,25 @@
+title: Address Range Counted Up for Host Sweep Using Seq - Linux
+id: 55f489e3-4c42-4afa-b439-c0fcc38ea38e
+status: experimental
+description: Detects seq counting to 254 or 255, the last part of the addresses in a /24 network. Shell loops
+  use it to ping or connect to every host of a network when no scanner is installed.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1018/T1018.md
+- https://attack.mitre.org/techniques/T1018/
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.discovery
+- attack.t1018
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: /seq
+    CommandLine|re: ^\S*seq\s+(-f\s+\S+\s+|-\S+\s+)*([01]\s+)?(1\s+)?25[45]$
+  condition: selection
+falsepositives:
+- Administrators who look for used addresses with a shell loop
+- Scripts that count byte values
+level: low

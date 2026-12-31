@@ -1,0 +1,29 @@
+title: Group Policy Pointed at Folder Outside Domain Share
+id: feeaf400-1b87-5b7f-8b07-cc1ae94d9a45
+status: experimental
+description: Detects the file path of a group policy set to a place that is not the policy share of the domain.
+  The computers then fetch their policy, with start tasks, from the server of the attacker, while the real share
+  looks unchanged. Needs the audit setting for directory changes on domain controllers.
+references:
+- https://www.synacktiv.com/en/publications/gpoddity-exploiting-active-directory-gpos-through-ntlm-relaying-and-more.html
+- https://attack.mitre.org/techniques/T1484/001/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.privilege-escalation
+- attack.defense-impairment
+- attack.t1484.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5136
+    AttributeLDAPDisplayName: gPCFileSysPath
+    OperationType: '%%14674'
+  filter_main_share:
+    AttributeValue|re: (?i)^\\\\[a-z][\w.-]*\.[a-z]+\\sysvol\\[\w.-]+\\policies\\\{
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Unlikely
+level: critical

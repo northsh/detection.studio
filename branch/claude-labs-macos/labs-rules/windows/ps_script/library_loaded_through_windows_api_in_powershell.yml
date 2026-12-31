@@ -1,0 +1,28 @@
+title: Library Loaded Through Windows API in PowerShell
+id: ce9d2422-782a-5db9-b073-e5a2b7b336da
+status: experimental
+description: Detects a script that declares LoadLibrary to load a library into the PowerShell process.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1620/T1620.md
+- https://attack.mitre.org/techniques/T1620/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1620
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_import:
+    ScriptBlockText|contains:
+    - DllImport
+  selection_call:
+    ScriptBlockText|contains:
+    - LoadLibraryA(
+    - LoadLibraryW(
+    - LoadLibrary(
+    - LoadLibraryEx(
+  condition: all of selection_*
+falsepositives:
+- Scripts that use native libraries
+level: medium

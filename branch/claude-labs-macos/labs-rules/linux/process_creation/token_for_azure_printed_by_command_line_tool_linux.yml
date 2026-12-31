@@ -1,0 +1,23 @@
+title: Token for Azure Printed by Command Line Tool - Linux
+id: 57c1a449-f7f4-57b8-8ef1-f4b85be8050e
+status: experimental
+description: Detects the command line tool of Azure printing an access token. With it, someone else can act as the signed-in user. Attackers do it on build machines and on computers of developers.
+references:
+- https://corgea.com/research/adoptium-temurin-bot-accounts-ci-secrets-marketplace-signing-key-december-2026
+- https://attack.mitre.org/techniques/T1528/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.t1528
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?:\baz|azure\.cli)\s+account\s+get-access-token\b
+  condition: selection
+falsepositives:
+- Scripts that call the interface of Azure
+- Terraform and other tools that sign in through az
+level: medium

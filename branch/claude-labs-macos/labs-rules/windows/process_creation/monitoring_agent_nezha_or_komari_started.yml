@@ -1,0 +1,27 @@
+title: Monitoring Agent Nezha or Komari Started
+id: b86f8bd4-c43c-5170-a381-35857c035357
+status: experimental
+description: Detects the agent of one of two free monitoring tools for servers. The server side can run commands
+  on the machine, and intruders use it as a back door that no scanner calls malware.
+references:
+- https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-071a
+- https://www.zscaler.com/blogs/security-research/cve-2026-142748-pre-authentication-remote-code-execution-iis-and-asp-net
+- https://attack.mitre.org/techniques/T1219/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.command-and-control
+- attack.persistence
+- attack.t1219
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|re: (?i)\\(nezha|komari)-agent[^\\]*\.exe$
+  selection_cli:
+    CommandLine|re: (?i)(NZ_CLIENT_SECRET|nezhahq/scripts|komari-agent|nezha-agent)
+  condition: 1 of selection_*
+falsepositives:
+- Owners of servers who use the tool
+level: high

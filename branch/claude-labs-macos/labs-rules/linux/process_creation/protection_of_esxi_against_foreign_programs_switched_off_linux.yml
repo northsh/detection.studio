@@ -1,0 +1,32 @@
+title: Protection of ESXi Against Foreign Programs Switched Off - Linux
+id: 90e204c8-4903-4474-83ca-1c0ec19e924f
+status: experimental
+description: Detects the ESXi setting that only lets programs from installed packages run, or the demand for Secure Boot, being switched off. Ransomware
+  crews do it so that their encryption program is allowed to start on the host.
+references:
+- https://www.truesec.com/hub/blog/secure-your-vmware-esxi-hosts-against-ransomware
+- https://www.synacktiv.com/en/publications/case-study-how-hunters-international-and-friends-target-your-hypervisors
+- https://cloud.google.com/blog/topics/threat-intelligence/defending-vsphere-from-unc3944
+- https://cloud.google.com/blog/topics/threat-intelligence/preparation-hardening-destructive-attacks
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_tool:
+    CommandLine|contains:
+    - esxcli
+    - esxcfg-advcfg
+    - localcli
+  selection_setting:
+    CommandLine|re: (?i)(execInstalledOnly["']?\s.*(-v|--value|-i|--int-value)[\s=]+["']?(false|f|0|no|n|off)\b|(-v|--value|-i|--int-value)[\s=]+["']?(false|f|0|no|n|off)["']?\s.*execInstalledOnly|(-s|--set)[\s=]+["']?0["']?\s+\S*execInstalledOnly|--require-(exec-installed-only|secure-boot)[\s=]+["']?(false|f|0|no|n|off)\b|encryption\s+set\s(.*\s)?-[es][\s=]*["']?(false|f|0|no|n|off)\b)
+  condition: all of selection_*
+falsepositives:
+- Programs of a hardware maker that are not shipped as a package
+- Fault finding with the help of the maker
+level: high

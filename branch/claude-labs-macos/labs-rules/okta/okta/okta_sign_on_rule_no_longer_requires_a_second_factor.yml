@@ -1,0 +1,37 @@
+title: Okta Sign-On Rule No Longer Requires a Second Factor
+id: 665125aa-fbea-4572-8f09-bcf7eeded832
+status: experimental
+description: Detects an existing rule of an Okta sign-in policy being changed from two factors to one, or the second factor being switched off in a rule of the global session policy. A stolen password is then enough to get in. Intruders with administrator rights removed second factors from policies in this way. A change to one factor that resists phishing, such as a passkey, does not match.
+references:
+- https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection
+- https://developer.okta.com/docs/reference/api/event-types/
+- https://attack.mitre.org/techniques/T1556/009/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.defense-impairment
+- attack.persistence
+- attack.credential-access
+- attack.t1556.009
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: policy.rule.update
+    outcome.result: SUCCESS
+  app_policy:
+    target.changeDetails.from.policyRuleActionJson|contains: '"factorMode":"2FA"'
+    target.changeDetails.to.policyRuleActionJson|contains: '"factorMode":"1FA"'
+  session_policy:
+    target.changeDetails.from.policyRuleActionJson|contains: '"requireFactor":true'
+    target.changeDetails.to.policyRuleActionJson|contains: '"requireFactor":false'
+  filter_main_passwordless:
+    target.changeDetails.to.policyRuleActionJson|contains|all:
+    - '"factorMode":"1FA"'
+    - '"phishingResistant":"REQUIRED"'
+  condition: selection and (app_policy or session_policy) and not 1 of filter_main_*
+falsepositives:
+- An application with little protection need that is opened with one factor on purpose
+- A move of the second factor from the global session policy to the policies of the applications
+level: medium

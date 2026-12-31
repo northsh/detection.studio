@@ -1,0 +1,25 @@
+title: Keys of Root Read With Sudo That Never Asks - Linux
+id: efb7f76b-7453-5d7b-900d-75dc288c1e0c
+status: experimental
+description: Detects sudo, told never to ask for a password, reading keys from the home of root. Scripts of attackers try this on build machines, where sudo is often open.
+references:
+- https://corgea.com/research/julia-ci-secrets-breach-cryptic-sealing-key-december-2026
+- https://attack.mitre.org/techniques/T1552/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.t1552.001
+- attack.t1552.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_sudo:
+    CommandLine|re: \bsudo\s+(?:-\S+\s+)*(?:-[A-Za-z]*n[A-Za-z]*|--non-interactive)\s
+  selection_keys:
+    CommandLine|re: /root/\.(?:aws|ssh/id_|azure|kube|config/gcloud|docker/config|npmrc|pypirc|git-credentials|netrc)
+  condition: all of selection_*
+falsepositives:
+- Backup scripts of administrators
+level: high

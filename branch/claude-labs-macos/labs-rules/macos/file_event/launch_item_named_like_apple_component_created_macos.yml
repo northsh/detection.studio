@@ -1,0 +1,34 @@
+title: Launch Item Named Like Apple Component Created - macOS
+id: 2693fad2-b809-4f3f-b171-81bb5d38326d
+status: experimental
+description: Detects a new launch agent or daemon whose file name starts with com.apple in a folder used by other vendors. Apple keeps its own in the protected system folder, so malware uses the name to look harmless.
+references:
+- https://www.elastic.co/security-labs/threat-command/sinking-macos-pirate-ships
+- https://www.microsoft.com/en-us/security/blog/2026/04/16/dissecting-sapphire-sleets-macos-intrusion-from-lure-to-compromise/
+- https://www.huntress.com/blog/mac-crypto-draining-malware
+- https://attack.mitre.org/techniques/T1543/001/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1543.001
+- attack.t1543.004
+- attack.t1036.005
+logsource:
+  product: macos
+  category: file_event
+detection:
+  selection:
+    TargetFilename|contains:
+    - /Library/LaunchAgents/com.apple.
+    - /Library/LaunchDaemons/com.apple.
+    TargetFilename|endswith: .plist
+  filter_main_system:  # the protected folder where Apple's own launch items live
+    TargetFilename|startswith: /System/
+  filter_main_installer:  # Apple's installer and updater put a few launch items here
+    Image|startswith: /System/Library/PrivateFrameworks/
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Apple tools or administrators that place a launch item with an Apple name
+level: high

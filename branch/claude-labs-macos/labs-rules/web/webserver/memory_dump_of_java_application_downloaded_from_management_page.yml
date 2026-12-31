@@ -1,0 +1,33 @@
+title: Memory Dump of Java Application Downloaded From Management Page
+id: a344ac20-34b0-4f96-a173-e55c06c737b2
+status: experimental
+description: Detects a successful request for the heap dump that the management pages of a Spring Boot application offer. The file holds the memory of the application with its passwords, keys and sessions, and intruders search the internet for servers that hand it out.
+references:
+- https://www.wiz.io/blog/spring-boot-actuator-misconfigurations
+- https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/main/http/misconfiguration/springboot/springboot-heapdump.yaml
+- https://attack.mitre.org/techniques/T1552/001/
+- https://attack.mitre.org/techniques/T1213/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.collection
+- attack.t1552.001
+- attack.t1213
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|endswith:
+    - /heapdump
+    - /heapdump.json
+    - /heapdump.hprof
+    - /heapdump.gz
+    sc-status:
+    - 200
+    - 206
+  condition: selection
+falsepositives:
+- Developers who look for a memory leak, also with Spring Boot Admin
+- Sites that answer every address with their start page
+level: medium

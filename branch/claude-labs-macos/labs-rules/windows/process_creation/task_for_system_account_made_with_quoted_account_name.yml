@@ -1,0 +1,26 @@
+title: Task for System Account Made With Quoted Account Name
+id: 82ee0fd5-1e39-5ddd-8fcb-5c28b69d1187
+status: experimental
+description: Detects a command that makes a task for the system account and puts the account in quotes. Rules that look for the bare name miss it.
+references:
+- https://www.zscaler.com/blogs/security-research/payouts-king-takes-aim-ransomware-throne
+- https://attack.mitre.org/techniques/T1053/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.execution
+- attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_create:
+    CommandLine|re: (?i)\s[/-]create\b
+  selection_account:
+    CommandLine|re: (?i)[/-]ru\s+[\"'](?:NT AUTHORITY\\)?SYSTEM[\"']
+  condition: all of selection_*
+falsepositives:
+- Installers that quote every argument
+level: medium

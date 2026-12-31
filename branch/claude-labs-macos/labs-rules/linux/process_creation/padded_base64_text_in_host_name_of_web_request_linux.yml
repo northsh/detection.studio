@@ -1,0 +1,28 @@
+title: Padded Base64 Text in Host Name of Web Request - Linux
+id: b76d4f37-d8d5-527f-9ef5-96f43a0705aa
+status: experimental
+description: Detects curl or wget called with a host name that has padded base64 text as its first label. The equals
+  sign is not valid in a host name, so this is data encoded into the address, a way to pass information out in the
+  DNS query or the request.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1132.001/T1132.001.md
+- https://attack.mitre.org/techniques/T1132/001/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.command-and-control
+- attack.t1132.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /curl
+    - /wget
+  selection_label:
+    CommandLine|re: (\s|//)[A-Za-z0-9+/]{4,}={1,2}\.[A-Za-z0-9-]+\.[A-Za-z]{2,}
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: high

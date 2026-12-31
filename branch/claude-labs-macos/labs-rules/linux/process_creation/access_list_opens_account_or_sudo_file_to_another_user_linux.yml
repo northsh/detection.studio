@@ -1,0 +1,30 @@
+title: Access List Opens Account or Sudo File to Another User - Linux
+id: 4469cff6-79dc-4765-be3b-6a1f77ec3e3f
+status: experimental
+description: Detects setfacl adding a user or group to the access list of the password, sudo, key or job files. Such
+  an entry is hardly visible in a normal directory listing, so an intruder with an ordinary account can later read hashes
+  or add himself again.
+references:
+- https://dfir.ch/posts/today_i_learned_setfacl/
+- https://www.elastic.co/guide/en/security/current/access-control-list-modification-via-setfacl.html
+- https://attack.mitre.org/techniques/T1222/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.defense-impairment
+- attack.t1222.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith: /setfacl
+  selection_change:
+    CommandLine|re: \s(-\w*[mM]\w*|--modify\S*|--set\S*)[\s=]
+  selection_file:
+    CommandLine|re: \s(/etc/?(\s|$)|/etc/(passwd|shadow|gshadow|group|sudoers|cron|crontab|pam\.d|ssh|systemd|ld\.so|profile|security)|/root(/|\s|$)|/var/spool/cron|/usr/s?bin/?(\s|$)|/lib/security)
+  condition: all of selection_*
+falsepositives:
+- Administrators who let a monitoring or backup account read a single settings file
+level: high

@@ -1,0 +1,31 @@
+title: Program Started or Memory Saved Through Task Manager Class in Script
+id: e3b12ff8-42c5-557f-a487-bd2f658a7fb5
+status: experimental
+description: Detects a script using the WMI class behind the task list of Server Manager. It can start programs
+  and save the memory of a process on another computer, and rules for the usual class do not see it.
+references:
+- https://specterops.io/blog/2025/09/18/more-fun-with-wmi/
+- https://attack.mitre.org/techniques/T1047/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.execution
+- attack.credential-access
+- attack.t1047
+- attack.t1003.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains: MSFT_MTProcess
+  selection_do:
+    ScriptBlockText|contains:
+    - CreateProcess
+    - CreateDump
+    - Invoke-CimMethod
+    - Invoke-WmiMethod
+  condition: selection and all of selection_*
+falsepositives:
+- Management scripts for servers
+level: high

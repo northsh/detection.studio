@@ -1,0 +1,33 @@
+title: Own Boot Key Enrolled or Secure Boot Check Turned Off by Mokutil - Linux
+id: c27aa9ed-afab-4ac5-b7fd-bab44701ce49
+status: experimental
+description: Detects mokutil asking for a new key that Secure Boot will trust, or for the check of signatures to be turned off. Somebody at the console has to confirm this at the next start; then a boot kit or kernel module of the intruder can start. Bootkitty, for example, needs the certificate of the attacker installed where Secure Boot is on.
+references:
+- https://www.welivesecurity.com/en/eset-research/bootkitty-analyzing-first-uefi-bootkit-linux/
+- https://raw.githubusercontent.com/lcp/mokutil/master/man/mokutil.1
+- https://attack.mitre.org/techniques/T1553/006/
+- https://attack.mitre.org/techniques/T1542/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.persistence
+- attack.t1553.006
+- attack.t1542
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith: /mokutil
+  selection_cli:
+    CommandLine|re: \s(--import|-i|--import-hash|--disable-validation|--ignore-db|--trust-mok)(\s|=|$)
+  filter_main_driver_setup:
+    CommandLine|contains:
+    - /var/lib/shim-signed/mok/
+    - /var/lib/dkms/mok.pub
+    - /etc/pki/akmods/certs/
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrators and driver installers that sign modules on the machine with a key of their own
+level: medium
