@@ -1,105 +1,144 @@
 <script setup lang="ts">
-/** The test's runs as a table of systems and logging setups, and under it what the chosen run logged and with which configuration. */
+/** The systems the test applies to against the logging they ran with: tested or not yet, and what the chosen run logged */
 import { computed, ref } from "vue";
-import { ArrowUpRight, Check, CircleDashed, FileCode, Minus } from "lucide-vue-next";
-import { Button } from "@/components/ui/button";
+import { Check } from "lucide-vue-next";
 import ConfigurationDialog from "./ConfigurationDialog.vue";
-import SensorIcon from "./SensorIcon.vue";
 import SystemIcon from "./SystemIcon.vue";
 import { conditions, loggingName, runMatrix, type LabsDetail, type LabsRun, type LabsSetups } from "@/lib/labs";
 
-const props = defineProps<{ test: LabsDetail; setups: LabsSetups; run: LabsRun; definition: string }>();
+const props = defineProps<{ test: LabsDetail; setups: LabsSetups; run: LabsRun }>();
 const emit = defineEmits<{ pick: [run: LabsRun] }>();
 
 const matrix = computed(() => runMatrix(props.test, props.setups));
-const waiting = computed(() => matrix.value.systems.filter((s) => !s.recorded));
+const PLATFORMS: Record<string, string> = { windows: "Windows", linux: "Linux", macos: "macOS" };
+const platforms = computed(() => {
+  const { systems, setups } = matrix.value;
+  return [...new Set(systems.map((s) => s.platform))].map((id) => ({
+    id,
+    name: PLATFORMS[id] ?? id,
+    systems: systems.filter((s) => s.platform === id),
+    setups: setups.filter((setup) => props.setups.setups[setup].platform === id),
+  }));
+});
+const columns = computed(() => Math.max(3, ...platforms.value.map((p) => p.systems.length)));
+const gaps = computed(() => platforms.value.some((p) => !p.setups.length || p.systems.some((s) => p.setups.some((setup) => !matrix.value.run(s.id, setup)))));
 const list = computed(() => conditions(props.run, props.setups));
 const configuration = computed(() => (props.run.configuration ? props.setups.configurations[props.run.configuration] : undefined));
+const names = (on: boolean) =>
+  list.value
+    .filter((c) => c.on === on)
+    .map((c) => c.label)
+    .join(", ");
+/** The logo already says Windows. Windows 11 keeps it, as 11 alone says little */
+const short = (name: string) =>
+  name
+    .replace("Windows Server ", "Server ")
+    .replace(/^Domain controller, .*/, "Domain controller")
+    .replace(" in a domain", ", domain")
+    .replace(" in domain", ", domain");
 const showing = ref(false);
 const some = (n: number, one: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : `${one}s`}`;
-const short = (name: string) => name.replace("Windows Server", "Server").replace(/^(Domain controller), .*/, "$1");
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-lg border bg-card" aria-labelledby="conditions">
-    <h2 id="conditions" class="border-b px-4 py-2.5 text-sm font-semibold">Systems and logging</h2>
-    <div class="overflow-x-auto">
-      <table class="w-full text-sm" data-test-id="labs-matrix">
-        <thead>
-          <tr class="border-b text-left text-xs">
-            <th scope="col" class="px-4 py-2 font-medium text-muted-foreground max-sm:pr-1">
-              <span class="max-sm:hidden">Logging</span><span class="sm:hidden">Events</span>
-            </th>
-            <th v-for="s in matrix.systems" :key="s.id" scope="col" class="px-2 py-2 font-medium" :class="!s.recorded && 'text-muted-foreground'">
-              <span class="flex items-center gap-1.5" :title="s.name"
-                ><SystemIcon :platform="s.platform" :kind="s.kind" class="max-sm:hidden" /><span class="sm:whitespace-nowrap">{{ short(s.name) }}</span></span
-              >
+  <div class="@container text-sm">
+    <!-- One table with a heading per platform, so that the columns line up: auditd does not apply to Windows -->
+    <div class="overflow-x-auto px-2 pb-2">
+      <table
+        class="w-full table-fixed border-separate border-spacing-1 text-xs"
+        :style="{ minWidth: `${8.75 + columns * 3.75}rem` }"
+        data-test-id="labs-matrix"
+      >
+        <colgroup>
+          <col class="w-29 @md:w-40" />
+          <col v-for="n in columns" :key="n" />
+        </colgroup>
+        <tbody v-for="p in platforms" :key="p.id" class="[&:not(:first-of-type)>tr:first-child>th]:pt-5">
+          <tr>
+            <th scope="col" class="px-2 pt-1 pb-1.5 text-left align-bottom font-medium">{{ p.name }}</th>
+            <th
+              v-for="s in p.systems"
+              :key="s.id"
+              scope="col"
+              class="px-1 pt-1 pb-1.5 text-center align-top leading-tight"
+              :class="s.id === run.system ? 'font-semibold' : 'font-normal text-muted-foreground'"
+              :title="s.name"
+            >
+              <SystemIcon :platform="s.platform" :kind="s.kind" class="mx-auto mb-1.5 size-5!" :class="s.id === run.system && 'text-primary'" />
+              {{ short(s.name) }}
             </th>
           </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(setup, i) in matrix.setups" :key="setup" class="border-b last:border-b-0">
-            <th scope="row" class="px-4 py-2 text-left font-normal max-sm:pr-1 max-sm:text-xs" :title="setups.setups[setup].description">
+          <tr v-for="setup in p.setups" :key="setup">
+            <th
+              scope="row"
+              class="px-2 text-left leading-tight"
+              :class="setup === run.logging ? 'font-semibold' : 'font-normal text-muted-foreground'"
+              :title="setups.setups[setup].description"
+            >
               {{ loggingName(setup) }}
             </th>
-            <template v-for="s in matrix.systems" :key="s.id">
-              <td v-if="s.recorded" class="p-1 max-sm:px-0.5">
-                <template v-for="r in [matrix.run(s.id, setup)]" :key="setup">
-                  <button
-                    v-if="r"
-                    type="button"
-                    class="flex w-full items-center gap-2 rounded-md border px-2 py-1 text-left hover:bg-accent/60 max-sm:px-1.5"
-                    :class="r === run ? 'border-foreground/60 bg-accent' : 'border-transparent'"
-                    :aria-pressed="r === run"
-                    @click="emit('pick', r)"
-                  >
-                    <Check class="size-3.5 shrink-0 text-muted-foreground max-sm:hidden" />
-                    <span class="leading-tight sm:whitespace-nowrap">
-                      <span class="block tabular-nums"
-                        >{{ r.events.toLocaleString("en-GB") }}<span class="max-sm:sr-only">{{ r.events === 1 ? " event" : " events" }}</span></span
-                      >
-                      <span v-if="r.rules.length" class="block text-xs text-muted-foreground">{{ some(r.rules.length, "Labs rule") }}</span>
-                    </span>
-                  </button>
-                  <Minus v-else class="mx-2 size-3.5 text-muted-foreground/60" aria-label="Not recorded" />
-                </template>
-              </td>
-              <td v-else-if="i === 0" :rowspan="matrix.setups.length" class="border-l border-dashed px-3 py-2 align-middle text-xs text-muted-foreground">
-                <span class="flex items-center gap-1.5"><CircleDashed class="size-4 shrink-0 max-sm:hidden" />Not yet validated</span>
-              </td>
-            </template>
+            <td v-for="s in p.systems" :key="s.id" class="h-9 p-0">
+              <template v-for="r in [matrix.run(s.id, setup)]" :key="setup">
+                <button
+                  v-if="r"
+                  type="button"
+                  class="flex h-9 w-full items-center justify-center gap-1.5 rounded-md tabular-nums focus-visible:outline-2 focus-visible:outline-primary"
+                  :class="r === run ? 'bg-primary/25 font-semibold ring-1 ring-primary ring-inset' : 'bg-muted hover:bg-primary/15'"
+                  :aria-pressed="r === run"
+                  :aria-label="`${s.name}, ${loggingName(setup)}: tested, ${some(r.events, 'event')}`"
+                  :title="some(r.events, 'event')"
+                  @click="emit('pick', r)"
+                >
+                  <Check class="size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />{{ r.events.toLocaleString("en-GB") }}
+                </button>
+                <span v-else class="block h-9 rounded-md border border-dashed border-muted-foreground/35" title="Not tested yet"
+                  ><span class="sr-only">Not tested yet</span></span
+                >
+              </template>
+            </td>
+          </tr>
+          <tr v-if="!p.setups.length">
+            <td />
+            <td v-for="s in p.systems" :key="s.id" class="h-9 p-0">
+              <span class="block h-9 rounded-md border border-dashed border-muted-foreground/35" title="Not tested yet"
+                ><span class="sr-only">Not tested yet</span></span
+              >
+            </td>
           </tr>
         </tbody>
       </table>
-    </div>
-    <p v-if="waiting.length" class="border-t px-4 py-2 text-xs text-muted-foreground">
-      <a :href="definition" target="_blank" rel="noopener" class="underline decoration-border underline-offset-4 hover:decoration-foreground"
-        >Atomic Red Team lists this test for {{ test.platforms.map((p) => ({ windows: "Windows", linux: "Linux", macos: "macOS" })[p] ?? p).join(", ")
-        }}<ArrowUpRight class="mb-0.5 ml-0.5 inline size-3"
-      /></a>
-    </p>
-
-    <div class="border-t p-4">
-      <h3 class="flex flex-wrap items-center gap-x-2 text-sm font-medium">
-        <SystemIcon :platform="setups.systems[run.system].platform" :kind="setups.systems[run.system].kind" />{{ setups.systems[run.system].name }}
-        <span class="font-normal text-muted-foreground">{{ loggingName(run.logging) }}</span>
-      </h3>
-      <ul class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-        <li v-for="c in list" :key="c.sensor" class="flex items-center gap-2" :class="!c.on && 'text-muted-foreground'">
-          <SensorIcon :sensor="c.sensor" />
-          <span class="min-w-0 flex-1">{{ c.label }}</span>
-          <span class="text-xs" :class="c.on ? 'font-medium' : ''">{{ c.on ? "On" : "Off" }}</span>
-        </li>
-      </ul>
-      <div v-if="configuration && run.configuration" class="mt-3 flex flex-wrap items-center gap-2">
-        <Button v-if="configuration.text" size="sm" variant="outline" @click="showing = true"
-          ><FileCode />{{ configuration.file }}<span v-if="configuration.earlier" class="font-normal text-muted-foreground">earlier version</span></Button
+      <p class="flex flex-wrap gap-x-5 gap-y-1 px-3 pt-2 pb-1 text-xs text-muted-foreground" aria-hidden="true">
+        <span class="flex items-center gap-1.5"><Check class="size-3.5 text-emerald-700 dark:text-emerald-400" />Tested, events logged</span>
+        <span v-if="gaps" class="flex items-center gap-1.5"
+          ><span class="h-3 w-4.5 rounded-[3px] border border-dashed border-muted-foreground/60" />Not tested yet</span
         >
-        <Button v-else as-child size="sm" variant="outline"
-          ><a :href="configuration.url" target="_blank" rel="noopener"><FileCode />{{ configuration.file }}<ArrowUpRight /></a
-        ></Button>
-        <ConfigurationDialog v-if="configuration.text" v-model:open="showing" :digest="run.configuration" :configuration="configuration" />
-      </div>
+      </p>
     </div>
-  </section>
+
+    <h3 class="px-4 pt-3 pb-2 font-medium">{{ setups.systems[run.system].name }}, {{ loggingName(run.logging) }}</h3>
+    <dl class="lab-facts px-4 pb-4">
+      <template v-if="names(true)">
+        <dt>Logged</dt>
+        <dd>{{ names(true) }}</dd>
+      </template>
+      <template v-if="names(false)">
+        <dt>Off</dt>
+        <dd class="text-muted-foreground">{{ names(false) }}</dd>
+      </template>
+      <template v-if="configuration && run.configuration">
+        <dt>Settings</dt>
+        <dd>
+          <button v-if="configuration.text" type="button" class="text-left text-primary hover:underline" @click="showing = true">
+            {{ configuration.file }}{{ configuration.earlier ? ", earlier version" : "" }}
+          </button>
+          <a v-else :href="configuration.url" target="_blank" rel="noopener" class="text-primary hover:underline">{{ configuration.file }}</a>
+          <ConfigurationDialog v-if="configuration.text" v-model:open="showing" :digest="run.configuration" :configuration="configuration" />
+        </dd>
+      </template>
+      <template v-if="run.rules.length">
+        <dt>Labs rules</dt>
+        <dd class="tabular-nums">{{ run.rules.length }} matched</dd>
+      </template>
+    </dl>
+  </div>
 </template>

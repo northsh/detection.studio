@@ -21,7 +21,7 @@ interface AtomicTechnique {
 
 export const ATOMIC_ID = /^T\d{4}(\.\d{3})?$/;
 
-export const atomicUrl = (id: string) => `https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/atomics/${id}/${id}.yaml`;
+export const atomicUrl = (id: string, commit = "master") => `https://raw.githubusercontent.com/redcanaryco/atomic-red-team/${commit}/atomics/${id}/${id}.yaml`;
 
 /** Replace #{name} with the argument's default. PathToAtomicsFolder has no meaning in the guest and is left for the reader to see. */
 function fill(text: string, args: AtomicTest["input_arguments"]): string {
@@ -46,6 +46,22 @@ function prerequisites(test: AtomicTest): { prereq?: string; note?: string } {
     })
     .join("\n");
   return { prereq: script };
+}
+
+export interface AtomicNeeds {
+  /** What each dependency asks for, in Atomic Red Team's words */
+  needs: string[];
+  cleanup: boolean;
+}
+
+/** What a test needs before it runs, and whether it can clean up. Undefined when the file does not hold it */
+export function atomicNeeds(text: string, guid: string): AtomicNeeds | undefined {
+  const test = (yaml.load(text) as AtomicTechnique | undefined)?.atomic_tests?.find((t) => t.auto_generated_guid === guid);
+  if (!test) return undefined;
+  return {
+    needs: (test.dependencies ?? []).map((d) => fill(d.description ?? "", test.input_arguments).trim()).filter(Boolean),
+    cleanup: !!test.executor?.cleanup_command?.trim(),
+  };
 }
 
 export interface AtomicImport {

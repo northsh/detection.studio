@@ -4,7 +4,6 @@ import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import { useEventListener, useRafFn } from "@vueuse/core";
 import { Maximize, Pause, Play, RotateCcw } from "lucide-vue-next";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
 import { clock, filmUrl, posterUrl, skipIdleTo, type LabsClip } from "@/lib/labs";
 
 const props = defineProps<{ test: string; name: string; clip: LabsClip }>();
@@ -57,7 +56,7 @@ function seek(seconds: number) {
   time.value = v.currentTime;
   ended.value = false;
 }
-defineExpose({ seek });
+defineExpose({ seek, playing });
 
 function setSpeed(value: number) {
   speed.value = value;
@@ -112,13 +111,13 @@ onBeforeUnmount(() => clearTimeout(notice));
 </script>
 
 <template>
-  <div ref="frame" class="flex min-h-0 flex-col overflow-hidden rounded-lg border bg-card" data-test-id="lab-player">
+  <div ref="frame" class="flex min-h-0 flex-col [&:fullscreen]:bg-background" data-test-id="lab-player">
     <div class="relative min-h-0 flex-1 bg-black">
       <!-- The key makes a fresh element per test, so no frame of the last clip shows -->
       <video
         :key="test"
         ref="video"
-        class="mx-auto block aspect-[4/3] max-h-[62vh] w-full object-contain [:fullscreen_&]:h-full [:fullscreen_&]:max-h-none"
+        class="block aspect-[4/3] max-h-[64vh] w-full object-contain [:fullscreen_&]:h-full [:fullscreen_&]:max-h-none"
         :src="filmUrl(clip.file)"
         :poster="posterUrl(clip.file)"
         :aria-label="`Screen recording of ${name}`"
@@ -148,78 +147,72 @@ onBeforeUnmount(() => clearTimeout(notice));
       >
         <Play class="size-7 translate-x-0.5 fill-current" />
       </button>
-      <p v-if="skipped" class="absolute left-3 top-3 rounded bg-black/75 px-2 py-1 text-xs text-white" role="status">
-        Skipped {{ skipped }} s without movement
-      </p>
+      <p v-if="skipped" class="absolute left-3 top-3 rounded bg-black/75 px-2 py-1 text-xs text-white" role="status">Skipped {{ skipped }} s</p>
       <p v-if="failed" class="absolute inset-0 flex items-center justify-center bg-black/80 p-6 text-center text-sm text-white">The clip did not load.</p>
     </div>
 
-    <div class="border-t bg-card px-3 pb-2 pt-3 text-foreground">
-      <div
-        ref="bar"
-        class="relative h-5 cursor-pointer touch-none rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        role="slider"
-        tabindex="0"
-        aria-label="Position in the clip"
-        :aria-valuemin="0"
-        :aria-valuemax="total"
-        :aria-valuenow="Math.round(time * 10) / 10"
-        :aria-valuetext="`${clock(time)} of ${clock(total)}`"
-        @pointerdown="startScrub"
-        @pointermove="scrubbing && scrub($event)"
-        @pointerup="scrubbing = false"
-        @pointercancel="scrubbing = false"
-        @keydown="onKey"
-      >
-        <div class="absolute inset-x-0 top-2 h-1 rounded-full bg-foreground/15" />
-        <div
-          v-for="[from, to] in clip.idle"
-          :key="from"
-          class="absolute top-2 h-1 bg-[repeating-linear-gradient(90deg,var(--card)_0_3px,transparent_3px_6px)]"
-          :style="{ left: percent(from), width: percent(to - from) }"
-        />
-        <div class="absolute left-0 top-2 h-1 rounded-full bg-primary" :style="{ width: percent(time) }" />
-        <span
-          v-for="m in clip.moments"
-          :key="m.at"
-          class="absolute top-1 h-3 w-0.5 -translate-x-1/2 rounded-full"
-          :class="m.at <= time ? 'bg-primary' : 'bg-foreground/50'"
-          :style="{ left: percent(m.at) }"
-          :title="`${clock(m.at)} ${m.text}`"
-        />
-        <span
-          class="pointer-events-none absolute top-0.5 size-4 -translate-x-1/2 rounded-full border-2 border-card bg-primary"
-          :style="{ left: percent(time) }"
-        />
-      </div>
-      <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Button variant="ghost" size="icon-sm" :aria-label="playing ? 'Pause' : ended ? 'Play again' : 'Play'" @click="toggle">
-          <Pause v-if="playing" class="fill-current" />
-          <RotateCcw v-else-if="ended" />
-          <Play v-else class="fill-current" />
-        </Button>
-        <span class="text-xs tabular-nums text-muted-foreground"
+    <div class="@container shrink-0">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+        <button type="button" class="pane-button text-foreground!" :aria-label="playing ? 'Pause' : ended ? 'Play again' : 'Play'" @click="toggle">
+          <Pause v-if="playing" class="fill-current" /><RotateCcw v-else-if="ended" /><Play v-else class="fill-current" />
+        </button>
+        <span class="tabular-nums text-muted-foreground"
           ><span class="text-foreground">{{ clock(time) }}</span> / {{ clock(total) }}</span
         >
-        <div class="ml-auto flex items-center gap-3">
-          <label v-if="clip.idle.length" class="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Checkbox v-model="skipIdle" /> Skip idle time
-          </label>
-          <div class="flex" role="group" aria-label="Playback speed">
-            <button
-              v-for="s in SPEEDS"
-              :key="s"
-              type="button"
-              class="rounded px-2 py-1 text-xs tabular-nums"
-              :class="speed === s ? 'bg-accent font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground'"
-              :aria-pressed="speed === s"
-              @click="setSpeed(s)"
-            >
-              {{ s }}x
-            </button>
-          </div>
-          <Button variant="ghost" size="icon-sm" aria-label="Full screen" @click="fullscreen"><Maximize /></Button>
+        <div
+          ref="bar"
+          class="relative order-first h-5 min-w-0 flex-1 basis-full cursor-pointer @lg:order-none @lg:basis-0 touch-none rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          role="slider"
+          tabindex="0"
+          aria-label="Position in the clip"
+          :aria-valuemin="0"
+          :aria-valuemax="total"
+          :aria-valuenow="Math.round(time * 10) / 10"
+          :aria-valuetext="`${clock(time)} of ${clock(total)}`"
+          @pointerdown="startScrub"
+          @pointermove="scrubbing && scrub($event)"
+          @pointerup="scrubbing = false"
+          @pointercancel="scrubbing = false"
+          @keydown="onKey"
+        >
+          <div class="absolute inset-x-0 top-2 h-1 rounded-full bg-foreground/15" />
+          <div
+            v-for="[from, to] in clip.idle"
+            :key="from"
+            class="absolute top-2 h-1 bg-[repeating-linear-gradient(90deg,var(--background)_0_3px,transparent_3px_6px)]"
+            :style="{ left: percent(from), width: percent(to - from) }"
+          />
+          <div class="absolute left-0 top-2 h-1 rounded-full bg-primary" :style="{ width: percent(time) }" />
+          <span
+            v-for="m in clip.moments"
+            :key="m.at"
+            class="absolute top-1 h-3 w-0.5 -translate-x-1/2 rounded-full"
+            :class="m.at <= time ? 'bg-primary' : 'bg-foreground/50'"
+            :style="{ left: percent(m.at) }"
+            :title="`${clock(m.at)} ${m.text}`"
+          />
+          <span
+            class="pointer-events-none absolute top-1 size-3 -translate-x-1/2 rounded-full border-2 border-background bg-primary"
+            :style="{ left: percent(time) }"
+          />
         </div>
+        <label v-if="clip.idle.length" class="flex items-center gap-1.5 text-muted-foreground max-@lg:ml-auto"
+          ><Checkbox v-model="skipIdle" class="size-3.5" />Skip idle</label
+        >
+        <div class="flex" :class="!clip.idle.length && 'max-@lg:ml-auto'" role="group" aria-label="Playback speed">
+          <button
+            v-for="s in SPEEDS"
+            :key="s"
+            type="button"
+            class="pane-button tabular-nums"
+            :class="speed === s && 'bg-muted font-semibold text-foreground!'"
+            :aria-pressed="speed === s"
+            @click="setSpeed(s)"
+          >
+            {{ s }}x
+          </button>
+        </div>
+        <button type="button" class="pane-button" aria-label="Full screen" @click="fullscreen"><Maximize /></button>
       </div>
     </div>
   </div>

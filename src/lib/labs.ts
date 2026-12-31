@@ -230,6 +230,9 @@ export const shellName = (shell: string) => SHELLS[shell] ?? shell;
 /** A Sigma category or service in words: "ps_script" gives "PowerShell script" */
 export const logName = (log: string) => sentenceCase(log.replace(/^ps_/, "powershell_")).replace(/powershell/i, "PowerShell");
 
+/** Atomic Red Team breaks some descriptions in the middle of a sentence. Blank lines and lists stay */
+export const joinLines = (text: string) => text.trim().replace(/([^\n])[ \t]*\n(?![ \t]*(?:\n|[-*#]|\d+[.)]))[ \t]*/g, "$1 ");
+
 /** A readable name for the system a test ran on */
 export function systemName(system: string | undefined, platform: LabsPlatform): string {
   if (!system) return platform === "linux" ? "Linux" : "Windows";
@@ -377,7 +380,8 @@ function score(t: LabsTest, technique: string, words: string[]): number {
     if (id === w) sum += 100;
     else if (id.startsWith(w)) sum += 40;
     else if (new RegExp(`(^|[^a-z0-9])${w.replace(/[^a-z0-9]/g, "\\$&")}`).test(name)) sum += 20;
-    else if (name.includes(w)) sum += 10;
+    // "clickfix" also finds "Click-Fix"
+    else if (name.includes(w) || name.replaceAll("-", "").includes(w)) sum += 10;
     else if (technique.toLowerCase().includes(w)) sum += 5;
     else if (rest.includes(w)) sum += 2;
     else return 0;
@@ -469,6 +473,8 @@ export function matchTimeline(hits: RuleHit[]): TimelineMark[] {
   const marks = hits.filter(isAlone).flatMap((h) => h.at.map((at) => ({ rule: h.id, at })));
   if (!marks.length) return [];
   marks.sort((a, b) => a.at - b.at);
+  // Matches from recordings hours or days apart share no axis
+  if (marks.at(-1)!.at - marks[0].at > 3600) return [];
   return marks.map((m) => ({ rule: m.rule, offset: m.at - marks[0].at }));
 }
 
@@ -499,6 +505,76 @@ export function eventFields(event: LabsEvent): { name: string; value: string; fi
 }
 
 /** The rule on GitHub, at the commit the recordings were checked against. Labs' own have no public page */
+export interface EventRow {
+  event: LabsEvent;
+  /** Seconds since 1970 */
+  at: number;
+  rules: string[];
+}
+
+/** The published events behind some matches, oldest first, each with the rules that matched it */
+export function eventRows(hits: RuleHit[], events: LabsEvent[]): EventRow[] {
+  const rows = new Map<number, EventRow>();
+  for (const h of hits) {
+    const row = rows.get(h.event);
+    if (row) {
+      row.rules.push(h.id);
+      continue;
+    }
+    const event = events[h.event];
+    const logged = typeof event.timestamp === "number" ? event.timestamp : Date.parse(String(event.TimeCreated)) / 1000;
+    rows.set(h.event, { event, at: Number.isFinite(logged) ? logged : h.at[0], rules: [h.id] });
+  }
+  return [...rows.values()].sort((a, b) => a.at - b.at);
+}
+
+/**
+ * When each event comes up in a replay that runs from start to end. The spacing is the logged one, shrunk when
+ * it does not fit, with room to see events that were logged at once
+ */
+export function eventCues(rows: EventRow[], start: number, end: number): number[] {
+  if (!rows.length) return [];
+  const room = Math.max(0, end - start);
+  const gap = Math.min(0.9, room / rows.length);
+  // A recording can hold events hours apart, and nobody waits for those
+  let offset = 0;
+  const offsets = rows.map((row, i) => (offset += i ? Math.min(2, row.at - rows[i - 1].at) : 0));
+  const scale = offset > room ? room / offset : 1;
+  let last = start - gap;
+  return offsets.map((o, i) => (last = Math.min(Math.max(last + gap, start + o * scale), end - (rows.length - 1 - i) * gap)));
+}
+const SUMMARY_FIELDS = [
+  "CommandLine", "ScriptBlockText", "proctitle", "TargetObject", "TargetFilename", "PipeName", "QueryName", "DestinationHostname", "DestinationIp",
+  "ImageLoaded", "ImagePath", "TaskName", "TargetImage", "Payload", "Data", "Query", "ShareName", "ObjectName", "TargetUserName", "Image", "exe", "name",
+]; // prettier-ignore
+/** The one value that tells an event from its neighbours */
+export function eventSummary(event: LabsEvent): string {
+  const args = Object.keys(event).filter((k) => /^a\d+$/.test(k));
+  const field = SUMMARY_FIELDS.find((f) => event[f] && event[f] !== "-");
+  let text: string;
+  if (event.type === "EXECVE" && args.length)
+    text = args
+      .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
+      .map((k) => event[k])
+      .join(" ");
+  else if (field) text = `${event[field]}${field === "TargetObject" && event.Details ? ` = ${event.Details}` : ""}`;
+  else
+    text = eventFields(event)
+      .filter((f) => !["EventID", "Channel", "TimeCreated", "timestamp", "type"].includes(f.name))
+      .slice(0, 3)
+      .map((f) => `${f.name}=${f.value}`)
+      .join(" ");
+  return text.replace(/\s+/g, " ").trim();
+}
+/** The published events of a technique's tests */
+export const rawEventsUrl = (technique: string) => `https://github.com/northsh/detection.studio/raw/main/public/labs/techniques/${technique}.json`;
+
+/** Invoke-AtomicRedTeam's commands for one test. By its GUID, as Atomic Red Team renumbers tests */
+export function invokeAtomic(technique: string, guid: string, known?: { needs: string[]; cleanup: boolean }): string {
+  const run = `Invoke-AtomicTest ${technique} -TestGuids ${guid}`;
+  return [known?.needs.length && `${run} -GetPrereqs`, run, known?.cleanup && `${run} -Cleanup`].filter(Boolean).join("\n");
+}
+
 export const ruleUrl = (rule: LabsRule, sigma: string) => (rule.source === "sigmahq" ? `https://github.com/SigmaHQ/sigma/blob/${sigma}/${rule.path}` : null);
 export const rawUrl = (rule: LabsRule, sigma: string) => `https://raw.githubusercontent.com/SigmaHQ/sigma/${sigma}/${rule.path}`;
 

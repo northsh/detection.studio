@@ -15,6 +15,10 @@ import {
   labsSeed,
   logName,
   mainRun,
+  eventCues,
+  eventRows,
+  eventSummary,
+  invokeAtomic,
   matchTimeline,
   runMatrix,
   skipIdleTo,
@@ -25,6 +29,7 @@ import {
   type LabsIndex,
   type LabsSetups,
   type LabsTechnique,
+  joinLines,
 } from "@/lib/labs";
 
 const dir = path.resolve(__dirname, "../../../public/labs");
@@ -135,10 +140,68 @@ describe("labs playback", () => {
       { rule: "a", offset: 1.5 },
       { rule: "b", offset: 5 },
     ]);
+    expect(
+      matchTimeline([
+        { ...hit, id: "a", at: [100] },
+        { ...hit, id: "b", at: [36_365] },
+      ]),
+    ).toEqual([]);
+  });
+});
+
+describe("labs search and commands", () => {
+  it("finds a name whatever its hyphens", () => {
+    const names = filterTests(index, { search: "clickfix" }).map((t) => t.name);
+    expect(names.some((n) => n.includes("ClickFix"))).toBe(true);
+    expect(names.some((n) => n.includes("Click-Fix"))).toBe(true);
+  });
+
+  it("asks for prerequisites and cleanup only when the test has them", () => {
+    expect(invokeAtomic("T1010", "abc")).toBe("Invoke-AtomicTest T1010 -TestGuids abc");
+    expect(invokeAtomic("T1010", "abc", { needs: ["A file"], cleanup: true }).split("\n")).toEqual([
+      "Invoke-AtomicTest T1010 -TestGuids abc -GetPrereqs",
+      "Invoke-AtomicTest T1010 -TestGuids abc",
+      "Invoke-AtomicTest T1010 -TestGuids abc -Cleanup",
+    ]);
   });
 });
 
 describe("labs events", () => {
+  it("puts each event once, in the order they were logged, with its rules", () => {
+    const events = [{ TimeCreated: "2026-12-22T02:00:05.5Z" }, { timestamp: Date.parse("2026-12-22T02:00:01Z") / 1000 }];
+    const hit = { matches: 1, at: [0] };
+    const rows = eventRows(
+      [
+        { ...hit, id: "a", event: 0 },
+        { ...hit, id: "b", event: 1 },
+        { ...hit, id: "c", event: 0 },
+      ],
+      events,
+    );
+    expect(rows.map((r) => r.rules)).toEqual([["b"], ["a", "c"]]);
+  });
+
+  it("keeps the logged spacing in a replay, and fits the rest into it", () => {
+    const at = (...times: number[]) => times.map((t) => ({ event: {}, at: t, rules: [] }));
+    expect(eventCues(at(100, 102), 3, 10)).toEqual([3, 5]);
+    // Logged at once: far enough apart to see
+    expect(eventCues(at(100, 100), 3, 10)).toEqual([3, 3.9]);
+    for (const rows of [at(0, 5000, 9000), at(0, 0, 0, 0, 0, 0), at(0, 900, 900, 900)]) {
+      const cues = eventCues(rows, 1, 4);
+      expect(cues[0]).toBe(1);
+      expect(cues.at(-1)).toBeLessThanOrEqual(4);
+      expect(cues).toEqual([...cues].sort((a, b) => a - b));
+    }
+    expect(eventCues([], 0, 1)).toEqual([]);
+  });
+
+  it("sums up every published event", () => {
+    expect(eventSummary({ type: "EXECVE", a0: "chmod", a10: "z", a2: "f", a1: "+x" })).toBe("chmod +x f z");
+    expect(eventSummary({ EventID: 13, TargetObject: "HKCU\\Run\\a", Details: "b.exe", Image: "reg.exe" })).toBe("HKCU\\Run\\a = b.exe");
+    const empty = [...pages.values()].flatMap((t) => t.events).filter((e) => !eventSummary(e));
+    expect(empty).toEqual([]);
+  });
+
   it("lists the fields rules read first and drops empty ones", () => {
     const fields = eventFields({ Company: "Contoso", CommandLine: "whoami", Hashes: "", EventID: 1 });
     expect(fields.map((f) => f.name)).toEqual(["EventID", "CommandLine", "Company"]);
@@ -248,4 +311,8 @@ describe("labs data", () => {
     expect(text).not.toMatch(/"T\d{4}(\.\d{3})?-[1-9]\d{3}"/);
     expect([...pages.values()].some((p) => Object.values(p.tests).some((t) => t.rules.some((h) => h.caused && !h.shared && !h.own)))).toBe(true);
   });
+});
+
+it("joins lines broken inside a sentence, and keeps paragraphs and lists", () => {
+  expect(joinLines("A tar file\nwithin an image.\n\nThen:\n- one\n- two\n")).toBe("A tar file within an image.\n\nThen:\n- one\n- two");
 });
