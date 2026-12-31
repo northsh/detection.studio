@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Stores new Labs films and their posters in films/ of the site's Bunny
- * storage zone. It deletes nothing, and stops before the first upload if a
+ * Stores new Labs films and their posters in films/ of their own Bunny
+ * storage zone, served at films.north.sh. It deletes nothing, and stops before the first upload if a
  * stored file of the same name holds something else.
  *
- * Usage: NODE_USE_ENV_PROXY=1 node scripts/films-upload.mjs <folder with films> <storage zone> [--only <film>]
+ * Usage: FILMS_PASSWORD=... node scripts/films-upload.mjs <folder with films> <storage zone> [--only <film>]
  *
- * The script knows no password. The network of the cloud environment adds the
- * zone's own one to requests to storage.bunnycdn.com (header AccessKey).
+ * FILMS_PASSWORD is the zone's own password. The workflow `films` in the private
+ * Labs repository holds it and runs this script.
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -29,9 +29,12 @@ export function planFilms(stored, local, only) {
 async function main() {
   const [folder, zone, flag, only] = process.argv.slice(2);
   if (!folder || !/^[\w-]+$/.test(zone ?? "") || (flag && (flag !== "--only" || !only))) throw new Error("Pass the folder with the films and the storage zone");
+  const password = process.env.FILMS_PASSWORD;
+  if (!password) throw new Error("Set FILMS_PASSWORD to the storage zone's password");
+  const access = { AccessKey: password };
   const base = `https://storage.bunnycdn.com/${zone}/films/`;
   const list = async () => {
-    const response = await request(base, { headers: { Accept: "application/json" } });
+    const response = await request(base, { headers: { ...access, Accept: "application/json" } });
     if (response.status === 404) return new Map();
     if (!response.ok) throw new Error(`Listing films/ failed with status ${response.status}`);
     return new Map((await response.json()).map((file) => [file.ObjectName, file.Checksum]));
@@ -47,7 +50,7 @@ async function main() {
   for (let i = 0; i < upload.length; i += 10)
     await Promise.all(
       upload.slice(i, i + 10).map(async (name) => {
-        const headers = { Checksum: local.get(name).toUpperCase(), "Content-Type": "application/octet-stream" };
+        const headers = { ...access, Checksum: local.get(name).toUpperCase(), "Content-Type": "application/octet-stream" };
         const response = await request(base + name, { method: "PUT", headers, body: readFileSync(join(folder, name)) });
         if (!response.ok) throw new Error(`${name}: status ${response.status}`);
       }),
