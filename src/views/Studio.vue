@@ -394,7 +394,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
   -->
   <!-- contain: the shell stretches this box to the window, and nothing inside it (a long line, a wide table, a long list) may stretch it further -->
   <div
-    class="flex flex-col w-full max-w-full overflow-clip bg-(--chassis) [contain:size]"
+    class="flex flex-col w-full max-w-full overflow-clip chassis [contain:size]"
     data-test-id="studio"
     :data-sentry-mask="workspaceStore.currentWorkspace?.folder ? '' : undefined"
   >

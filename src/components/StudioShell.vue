@@ -52,7 +52,7 @@ useShellCommands(openChangelog);
 </script>
 
 <template>
-  <SidebarProvider v-model:open="workStore.sidebarOpen" class="flex min-h-screen" :class="fixed && 'app-screen'">
+  <SidebarProvider v-model:open="workStore.sidebarOpen" class="app-shell flex min-h-screen" :class="fixed && 'app-screen'">
     <Sidebar collapsible="icon" variant="inset" class="-mr-1">
       <SidebarHeader>
         <SidebarMenu>
