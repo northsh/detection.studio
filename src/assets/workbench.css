@@ -118,6 +118,18 @@
   padding: 0 4px;
   color: var(--muted-foreground);
 }
+/* One that has to read as a button at rest, beside an icon that is not one */
+.pane-button-raised {
+  border: 1px solid var(--input);
+  background: var(--background);
+  padding: 0 7px;
+  font-weight: 500;
+  color: var(--foreground);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+.dark .pane-button-raised:not(:hover) {
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+}
 .pane-button:hover,
 .pane-button[aria-expanded="true"] {
   background: color-mix(in oklab, var(--foreground) 9%, transparent);
@@ -299,6 +311,10 @@
   .pane-button {
     height: 36px;
     min-width: 36px;
+  }
+  .pane-button-raised {
+    height: 30px;
+    padding: 0 9px;
   }
   .pane-button svg {
     width: 18px;
