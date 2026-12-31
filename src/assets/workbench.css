@@ -49,6 +49,10 @@
   --background: oklch(0.17 0.02 281);
   --border: oklch(0.26 0.036 281);
 }
+/* The frame's gradient shows through a little. A maximised pane covers the others, so it stays opaque */
+.dark .pane:not([data-maximised]) {
+  background: color-mix(in oklab, var(--background) 80%, transparent);
+}
 [data-pane="files"],
 [data-pane="moments"] {
   --pane-hue: 75;
