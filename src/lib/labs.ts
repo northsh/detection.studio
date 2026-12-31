@@ -205,7 +205,7 @@ export function loadEventPart(part: Part): Promise<EventPart> {
 }
 
 /** Where the films are. Their names hold a hash, so an address keeps its content */
-const FILMS = import.meta.env.VITE_FILMS ?? `${import.meta.env.BASE_URL}labs/clips/`;
+const FILMS = import.meta.env.VITE_FILMS ?? "https://films.north.sh/films/";
 export const filmUrl = (film: string) => `${FILMS}${film}.mp4`;
 export const posterUrl = (film: string, small = false) => `${FILMS}${film}${small ? "-small" : ""}.webp`;
 
