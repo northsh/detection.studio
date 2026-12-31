@@ -173,6 +173,7 @@ export class PyodideSigmaEngine {
         const t = this.targets.get(id)!;
         return t.requirement ?? t.backend;
       });
+      this.pinStack(stack);
       await installBundledWheels(this.pyodide, BUNDLED_WHEELS, [`pysigma==${stack.pysigma}`, ...stack.pipelines, ...preload]);
       this.activeStack = DEFAULT_STACK;
       this.preloadTargets.forEach((id) => this.installedBackends.add(id));
@@ -211,10 +212,27 @@ export class PyodideSigmaEngine {
     }
   }
 
+  /**
+   * Hold every later install to the stack's versions. micropip resolves
+   * requirements at the same time, so a backend that asks for `pysigma>=2`
+   * could otherwise pick a newer release before the exact pin is read.
+   */
+  private pinStack(stack: PySigmaStack): void {
+    const micropip = this.pyodide!.pyimport("micropip");
+    const pins = this.pyodide!.toPy([`pysigma==${stack.pysigma}`, ...stack.pipelines]);
+    try {
+      micropip.set_constraints(pins);
+    } finally {
+      pins.destroy();
+      micropip.destroy();
+    }
+  }
+
   /** Install a stack's pySigma and pipelines into a clean environment. */
   private async installStack(key: string): Promise<void> {
     const stack = this.stacks[key];
     if (!stack) throw new Error(`Unknown pySigma stack '${key}'`);
+    this.pinStack(stack);
     const micropip = this.pyodide!.pyimport("micropip");
     try {
       await micropip.install([`pysigma==${stack.pysigma}`, ...stack.pipelines]);

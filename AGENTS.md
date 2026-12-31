@@ -41,6 +41,7 @@ The user reads on a phone, between other things. The same rules hold in detectio
   - The target registry is `packages/pysigma-node/src/targets.ts`, with exact `requirement`s and a `stack` per target.
   - App names and icons are in `src/types/SIEMs.ts`.
   - After changing the package, run `bun run build:lib`.
+  - `pinStack` in `core.ts` tells micropip the stack's versions before any install. Without it a new pySigma release broke conversion at random (2.6.0, 2026-12-30), as micropip resolves requirements at the same time.
 - **Elasticsearch backend 2.3.0:** ES|QL output wraps fields in `to_lower` and lowers values (regexes stay case-sensitive without `|i`). Lucene still compares `keyword` fields exactly; EQL ignores case.
 - **Lint in a cloud container:** `bun lint` prints nothing and exits 0 when `CLAUDECODE` or `AI_AGENT` is set, and leaves out a `bun:test` rule that CI enforces. Run `env -u CLAUDECODE -u AI_AGENT bun lint --rule 'bun:test/valid-expect: error'`. A missing `await` before `expect(...).rejects` stopped a deploy this way on 2026-12-29.
 - **EVTX files:** `evtx-wasm/` (the Rust `evtx` crate) reads them in `src/workers/evtxWorker.ts`, started for one file and stopped after it. It is a module of its own so that only a reader who opens an EVTX file downloads it, and the offline copy leaves it out. `src/lib/windowsEvents.ts` flattens the events, also for JSON uploads and SigmaHQ's test data. `bun run build:wasm` builds both modules.
