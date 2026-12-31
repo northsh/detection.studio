@@ -15,7 +15,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { localFiles, request } from "./bunny-prune.mjs";
 
-const NAME = /^(T\d{4}(?:\.\d{3})?-\d+-[0-9a-f]{8})(\.mp4|(-small)?\.webp)$/;
+// A test and the start of the film's hash, or a run at a desktop and the same
+const NAME = /^((?:T\d{4}(?:\.\d{3})?-\d+|[a-z]+(?:-[a-z]+)*-[0-9a-f]{8})-[0-9a-f]{8})(\.mp4|(-small)?\.webp)$/;
 
 /** Sorts the folder's films by what the store has. Both sides map a file name to its SHA-256. */
 export function planFilms(stored, local, only) {

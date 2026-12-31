@@ -18,3 +18,12 @@ it("can send one film first", () => {
   const local = new Map([...files(fresh, "cd"), ...files(other, "ab")]);
   expect(planFilms(new Map(), local, fresh).upload).toEqual(files(fresh, "").map(([name]) => name));
 });
+
+it("takes the film of a run at a desktop, but no other name", () => {
+  const run = "daeron-the-drunken-72f52ae3-aaaaaaaa.mp4";
+  const local = new Map([
+    [run, "ab"],
+    ["holiday.mp4", "cd"],
+  ]);
+  expect(planFilms(new Map(), local).upload).toEqual([run]);
+});
