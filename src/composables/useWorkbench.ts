@@ -4,7 +4,9 @@
  */
 import { nextTick, reactive } from "vue";
 
-export type PaneId = "files" | "editor" | "problems" | "output" | "lab" | "data" | "inspector" | "rules" | "rule";
+/** The panes of a Labs recording */
+export type LabsPane = "film" | "command" | "detections" | "moments" | "runs" | "logs" | "details";
+export type PaneId = "files" | "editor" | "problems" | "output" | "lab" | "data" | "inspector" | "rules" | "rule" | LabsPane;
 type Toggled = "files" | "problems" | "data" | "inspector";
 export type OutputMode = "query" | "compare" | "all";
 
@@ -15,6 +17,8 @@ export const workbench = reactive({
   active: null as PaneId | null,
   maximised: null as PaneId | null,
   output: "query" as OutputMode,
+  /** Long lines of a file run on under each other */
+  wrap: false,
 });
 
 const KEY = "workbench";
@@ -24,16 +28,22 @@ export function restoreWorkbench() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     for (const pane of Object.keys(defaults) as Toggled[]) if (typeof saved[pane] === "boolean") workbench.open[pane] = saved[pane];
+    workbench.wrap = saved.wrap === true;
   } catch {
     // No storage, or not ours: the defaults stay
   }
 }
 function save() {
   try {
-    localStorage.setItem(KEY, JSON.stringify(workbench.open));
+    localStorage.setItem(KEY, JSON.stringify({ ...workbench.open, wrap: workbench.wrap }));
   } catch {
     // Private windows may refuse
   }
+}
+
+export function toggleWrap() {
+  workbench.wrap = !workbench.wrap;
+  save();
 }
 
 let moving: ViewTransition | undefined;

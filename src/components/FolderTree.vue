@@ -8,10 +8,13 @@ import { useMediaQuery } from "@vueuse/core";
 import { useVirtualizer } from "@tanstack/vue-virtual";
 import { ChevronDown, ChevronRight, FileText, Filter, FlaskConical, RefreshCw, Server, Workflow } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
+import CommandMenu from "@/components/workbench/CommandMenu.vue";
+import { useStudioMenus } from "@/composables/useStudioMenus";
+import { copyText } from "@/lib/clipboard";
+import { menuItem, type MenuEntry } from "@/lib/commands";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { isConflict, isUnsaved, treeRows, type TreeRow } from "@/lib/folder/files";
-import { askToMove, chooseFolderAgain, connectFolder, deleteRequest, folderOf, openEntry, refreshFolder, revertFile, saveFile } from "@/lib/folder/session";
+import { askToMove, chooseFolderAgain, connectFolder, deleteRequest, folderOf, openEntry, refreshFolder } from "@/lib/folder/session";
 import { canOpenFolders, MAX_FILES } from "@/lib/folder/disk";
 import type { FileItem, FileType } from "@/types/types";
 
@@ -61,7 +64,32 @@ function toggleDir(path: string) {
 
 /** The row, or the new file, that was right-clicked */
 const target = ref<{ row?: TreeRow; file?: FileItem }>({});
-const canApply = computed(() => target.value.file?.type === "filter" || target.value.file?.type === "pipeline");
+const { file: fileMenu } = useStudioMenus();
+function menu(): MenuEntry[] {
+  const { row, file } = target.value;
+  if (row?.kind === "dir")
+    return [
+      menuItem("dir.toggle", row.open ? "Fold" : "Unfold", () => toggleDir(row.path), {
+        disabled: () => (query.value.trim() ? "Clear the filter first." : undefined),
+      }),
+      menuItem("dir.convert", "Convert the rules in this folder…", () => emit("convert", row.path)),
+      null,
+      menuItem("dir.path", "Copy the path", () => copyText(row.path, "Path copied")),
+      "folder.refresh",
+    ];
+  if (file) return fileMenu(file.id);
+  if (!row) return [];
+  // Not read into the workspace yet
+  return [
+    menuItem("row.open", "Open", () => click(row)),
+    null,
+    menuItem("row.copy", "Copy the contents", () => copyText(session.value?.entries.get(row.path)?.text ?? "", "File copied")),
+    menuItem("row.path", "Copy the path", () => copyText(row.path, "Path copied")),
+    null,
+    menuItem("row.move", "Rename or move…", () => askToMove(workspace.value, row.path)),
+    menuItem("row.delete", "Delete…", () => (deleteRequest.value = { workspace: workspace.value, path: row.path }), { danger: true }),
+  ];
+}
 
 // The open file's row comes into view when another file is opened
 watch(
@@ -101,85 +129,64 @@ watch(
     </p>
     <p v-else-if="!session || session.status === 'reading'" class="px-3 py-2 text-xs text-muted-foreground">Reading the folder…</p>
 
-    <ContextMenu>
-      <ContextMenuTrigger as-child>
-        <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-1 pb-2" @contextmenu.self.prevent.stop>
-          <button
-            v-for="f in fresh"
-            :key="f.id"
-            type="button"
-            class="flex h-[26px] pointer-coarse:h-10 w-full items-center gap-1.5 rounded px-2 text-left hover:bg-muted/50"
-            :class="active?.id === f.id && 'bg-muted'"
-            @click="fs.openFile(f.id)"
-            @contextmenu="target = { file: f }"
-          >
-            <component :is="ICONS[f.type]" class="size-3.5 shrink-0 text-muted-foreground" />
-            <span class="truncate">{{ f.name }}</span>
-            <span class="ml-auto shrink-0 text-xs text-muted-foreground">not saved yet</span>
-          </button>
+    <CommandMenu :entries="menu">
+      <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-1 pb-2" @contextmenu.self.prevent.stop>
+        <button
+          v-for="f in fresh"
+          :key="f.id"
+          type="button"
+          class="flex h-[26px] pointer-coarse:h-10 w-full items-center gap-1.5 rounded px-2 text-left hover:bg-muted/50"
+          :class="active?.id === f.id && 'bg-muted'"
+          @click="fs.openFile(f.id)"
+          @contextmenu="target = { file: f }"
+        >
+          <component :is="ICONS[f.type]" class="size-3.5 shrink-0 text-muted-foreground" />
+          <span class="truncate">{{ f.name }}</span>
+          <span class="ml-auto shrink-0 text-xs text-muted-foreground">not saved yet</span>
+        </button>
 
-          <div class="relative w-full" :style="{ height: `${virtual.getTotalSize()}px` }">
-            <template v-for="v in virtual.getVirtualItems()" :key="String(v.key)">
-              <button
-                v-if="rows[v.index]"
-                type="button"
-                class="absolute inset-x-0 top-0 flex h-[26px] pointer-coarse:h-10 items-center gap-1.5 rounded pr-2 text-left hover:bg-muted/50"
-                :class="active?.path === rows[v.index].path && 'bg-muted'"
-                :style="{ transform: `translateY(${v.start}px)`, paddingLeft: `${8 + rows[v.index].depth * 12}px` }"
-                :aria-expanded="rows[v.index].kind === 'dir' ? (rows[v.index] as { open: boolean }).open : undefined"
-                :data-path="rows[v.index].path"
-                @click="click(rows[v.index])"
-                @contextmenu="target = { row: rows[v.index], file: inFolder(rows[v.index]) }"
-              >
-                <template v-for="row in [rows[v.index]]" :key="row.path">
-                  <template v-if="row.kind === 'dir'">
-                    <component :is="row.open ? ChevronDown : ChevronRight" class="size-3.5 shrink-0 text-muted-foreground" />
-                    <span class="truncate">{{ row.name }}</span>
-                    <span class="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">{{ row.count }}</span>
-                  </template>
-                  <template v-else>
-                    <component :is="ICONS[row.type]" class="size-3.5 shrink-0 text-muted-foreground" />
-                    <span class="truncate" :class="isOff(row) && 'text-muted-foreground'">{{ row.name }}</span>
-                    <span v-if="inFolder(row) && isConflict(inFolder(row)!, session!.entries)" class="ml-auto shrink-0 text-xs text-red-700 dark:text-red-400"
-                      >changed on disk</span
-                    >
-                    <span v-else-if="inFolder(row) && isUnsaved(inFolder(row)!)" class="ml-auto size-2 shrink-0 rounded-full bg-foreground/60"
-                      ><span class="sr-only">Unsaved edits</span></span
-                    >
-                    <span v-else-if="isOff(row)" class="ml-auto shrink-0 text-xs text-muted-foreground">off</span>
-                    <span
-                      v-if="workspace.sigmaStore().active_sigma_rule_file_id === inFolder(row)?.id && inFolder(row)"
-                      class="size-2 shrink-0 rounded-full bg-sky-500"
-                      :class="!isUnsaved(inFolder(row)!) && 'ml-auto'"
-                      ><span class="sr-only">Active Sigma rule</span></span
-                    >
-                  </template>
+        <div class="relative w-full" :style="{ height: `${virtual.getTotalSize()}px` }">
+          <template v-for="v in virtual.getVirtualItems()" :key="String(v.key)">
+            <button
+              v-if="rows[v.index]"
+              type="button"
+              class="absolute inset-x-0 top-0 flex h-[26px] pointer-coarse:h-10 items-center gap-1.5 rounded pr-2 text-left hover:bg-muted/50"
+              :class="active?.path === rows[v.index].path && 'bg-muted'"
+              :style="{ transform: `translateY(${v.start}px)`, paddingLeft: `${8 + rows[v.index].depth * 12}px` }"
+              :aria-expanded="rows[v.index].kind === 'dir' ? (rows[v.index] as { open: boolean }).open : undefined"
+              :data-path="rows[v.index].path"
+              @click="click(rows[v.index])"
+              @contextmenu="target = { row: rows[v.index], file: inFolder(rows[v.index]) }"
+            >
+              <template v-for="row in [rows[v.index]]" :key="row.path">
+                <template v-if="row.kind === 'dir'">
+                  <component :is="row.open ? ChevronDown : ChevronRight" class="size-3.5 shrink-0 text-muted-foreground" />
+                  <span class="truncate">{{ row.name }}</span>
+                  <span class="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">{{ row.count }}</span>
                 </template>
-              </button>
-            </template>
-          </div>
-        </div>
-      </ContextMenuTrigger>
-      <ContextMenuContent>
-        <template v-if="target.row?.kind === 'dir'">
-          <ContextMenuItem @click="emit('convert', target.row.path)">Convert the rules in this folder…</ContextMenuItem>
-        </template>
-        <template v-else>
-          <ContextMenuItem @click="target.row ? click(target.row) : target.file && fs.openFile(target.file.id)">Open</ContextMenuItem>
-          <ContextMenuItem v-if="canApply" @click="target.file!.off = !target.file!.off">{{ target.file!.off ? "Turn on" : "Turn off" }}</ContextMenuItem>
-          <ContextMenuSeparator />
-          <ContextMenuItem :disabled="!target.file || !isUnsaved(target.file)" @click="saveFile(workspace, target.file!.id)">Save</ContextMenuItem>
-          <ContextMenuItem v-if="target.row" :disabled="!target.file || !isUnsaved(target.file)" @click="revertFile(workspace, target.file!.id)"
-            >Undo unsaved edits</ContextMenuItem
-          >
-          <template v-if="target.row">
-            <ContextMenuItem @click="askToMove(workspace, target.row!.path)">Rename or move…</ContextMenuItem>
-            <ContextMenuItem class="text-red-600" @click="deleteRequest = { workspace, path: target.row!.path }">Delete…</ContextMenuItem>
+                <template v-else>
+                  <component :is="ICONS[row.type]" class="size-3.5 shrink-0 text-muted-foreground" />
+                  <span class="truncate" :class="isOff(row) && 'text-muted-foreground'">{{ row.name }}</span>
+                  <span v-if="inFolder(row) && isConflict(inFolder(row)!, session!.entries)" class="ml-auto shrink-0 text-xs text-red-700 dark:text-red-400"
+                    >changed on disk</span
+                  >
+                  <span v-else-if="inFolder(row) && isUnsaved(inFolder(row)!)" class="ml-auto size-2 shrink-0 rounded-full bg-foreground/60"
+                    ><span class="sr-only">Unsaved edits</span></span
+                  >
+                  <span v-else-if="isOff(row)" class="ml-auto shrink-0 text-xs text-muted-foreground">off</span>
+                  <span
+                    v-if="workspace.sigmaStore().active_sigma_rule_file_id === inFolder(row)?.id && inFolder(row)"
+                    class="size-2 shrink-0 rounded-full bg-sky-500"
+                    :class="!isUnsaved(inFolder(row)!) && 'ml-auto'"
+                    ><span class="sr-only">Active Sigma rule</span></span
+                  >
+                </template>
+              </template>
+            </button>
           </template>
-          <ContextMenuItem v-else class="text-red-600" @click="target.file && fs.deleteFile(target.file.id)">Discard</ContextMenuItem>
-        </template>
-      </ContextMenuContent>
-    </ContextMenu>
+        </div>
+      </div>
+    </CommandMenu>
 
     <p v-if="session?.truncated || session?.unreadable.length" class="border-t px-3 py-1.5 text-xs text-muted-foreground">
       <template v-if="session.truncated">Only the first {{ MAX_FILES.toLocaleString("en") }} YAML files are listed. </template>

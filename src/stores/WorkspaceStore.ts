@@ -8,6 +8,7 @@ import { importedWorkspaceName, isPackedLink, useWorkspaceSharingStore } from "@
 import { useSettingsStore } from "@/stores/SettingsStore.ts";
 import type { SigmaStore } from "@/types/SigmaStore.ts";
 import { forgetHandle } from "@/lib/folder/disk";
+import type { RecentFile } from "@/lib/recent";
 import { seedFingerprint, type ExampleSeed, type SeedState } from "@/lib/docsExamples";
 
 /** `name`, or "name (2)", "name (3)"... when a workspace already has it. */
@@ -32,6 +33,10 @@ export type Workspace = {
   seed?: string;
   /** Name of the folder on this computer that holds the files (lib/folder/session.ts) */
   folder?: string;
+  /** When it was last on screen */
+  usedAt?: number;
+  /** Files that were open, the latest first (lib/recent.ts) */
+  recentFiles?: RecentFile[];
 };
 
 type SerializedWorkspace = Omit<Workspace, "sigmaStore" | "fileStore" | "dataStore">;
@@ -157,8 +162,22 @@ export const useWorkspaceStore = defineStore(
     });
 
     function setCurrentWorkspace(workspace: Workspace) {
+      const now = Math.max(Date.now(), ...availableWorkspaces.value.map((w) => (w.usedAt ?? 0) + 1));
+      for (const w of availableWorkspaces.value) {
+        // The one that is left was in use until now
+        if (w.id === currentWorkspaceID.value) w.usedAt = now;
+        if (w.id === workspace.id) w.usedAt = now + 1;
+      }
       currentWorkspaceID.value = workspace.id;
     }
+
+    /** The other workspaces, the last used first. Those from before this was kept count as the oldest */
+    const recentWorkspaces = computed(() =>
+      availableWorkspaces.value
+        .filter((w) => w.id !== currentWorkspace.value.id)
+        .reverse()
+        .sort((a, b) => (b.usedAt ?? 0) - (a.usedAt ?? 0)),
+    );
 
     function newWorkspace(name: string, plan: string): Workspace {
       const id = crypto.randomUUID();
@@ -182,6 +201,35 @@ export const useWorkspaceStore = defineStore(
       }
 
       return newWorkspace;
+    }
+
+    /** A copy with its files, settings and sample data. A folder's files belong to the folder, so it has no copy */
+    function duplicateWorkspace(workspace: Workspace): Workspace {
+      const names = availableWorkspaces.value.map((w) => w.name);
+      const copy = newWorkspace(uniqueWorkspaceName(`${workspace.name} copy`, names), workspace.plan);
+      const [from, sigma, data] = [workspace.fileStore(), workspace.sigmaStore(), workspace.dataStore()];
+      const ids = new Map(from.files.map((f) => [f.id, crypto.randomUUID() as string]));
+      const plain = <T>(value: T): T => (value == null ? value : JSON.parse(JSON.stringify(value)));
+      copy.fileStore().$patch((state) => {
+        state.files = from.files.map((f) => ({ ...f, id: ids.get(f.id)! }));
+        state.openFiles = from.openFiles.flatMap((id) => ids.get(id) ?? []);
+        state.currentlyOpenFileId = ids.get(from.currentlyOpenFileId ?? "") ?? null;
+      });
+      const to = copy.sigmaStore();
+      to.$patch({
+        selected_siem: sigma.selected_siem,
+        selected_pipelines: [...sigma.selected_pipelines],
+        active_sigma_rule_file_id: ids.get(sigma.active_sigma_rule_file_id) ?? "",
+      });
+      to.output_formats = plain(sigma.output_formats);
+      to.backend_options = plain(sigma.backend_options);
+      to.compare_targets = plain(sigma.compare_targets);
+      to.compare_pipelines = plain(sigma.compare_pipelines);
+      if (data.current_data_frame)
+        copy
+          .dataStore()
+          .$patch(plain({ current_data_frame: data.current_data_frame, validation_metadata: data.validation_metadata, expectations: data.expectations }));
+      return copy;
     }
 
     /** A workspace over a folder on this computer, named after it */
@@ -320,6 +368,8 @@ export const useWorkspaceStore = defineStore(
       setCurrentWorkspace,
       newWorkspace,
       newFolderWorkspace,
+      duplicateWorkspace,
+      recentWorkspaces,
       workspaceFromExample,
       currentWorkspace,
       deleteWorkspace,

@@ -8,9 +8,9 @@
   --pane-c: 0.16;
 }
 .dark {
-  --chassis: oklch(0.09 0.014 281);
-  --pane-bar: oklch(0.175 0.024 281);
-  --pane-bar-active: oklch(0.225 0.034 281);
+  --chassis: oklch(0.135 0.018 281);
+  --pane-bar: oklch(0.205 0.026 281);
+  --pane-bar-active: oklch(0.25 0.036 281);
   --code-tab: #0d1116;
   --pane-l: 0.74;
   --pane-c: 0.14;
@@ -30,28 +30,44 @@
   background: var(--background);
   box-shadow: inset 0 0 0 1px var(--border);
 }
-[data-pane="files"] {
+/* A step above the frame, for sticky headings and lines inside a pane too */
+.dark .pane {
+  --background: oklch(0.17 0.02 281);
+  --border: oklch(0.26 0.036 281);
+}
+[data-pane="files"],
+[data-pane="moments"] {
   --pane-hue: 75;
 }
 [data-pane="editor"],
-[data-pane="rule"] {
+[data-pane="rule"],
+[data-pane="command"] {
   --pane-hue: 285;
 }
 [data-pane="output"],
-[data-pane="rules"] {
+[data-pane="rules"],
+[data-pane="detections"] {
   --pane-hue: 235;
 }
-[data-pane="data"] {
+[data-pane="data"],
+[data-pane="logs"] {
   --pane-hue: 160;
 }
 [data-pane="problems"] {
   --pane-hue: 30;
 }
-[data-pane="inspector"] {
+[data-pane="inspector"],
+[data-pane="details"] {
   --pane-hue: 340;
 }
 [data-pane="lab"] {
   --pane-hue: 110;
+}
+[data-pane="runs"] {
+  --pane-hue: 200;
+}
+[data-pane="film"] {
+  --pane-hue: 15;
 }
 
 .pane-bar {

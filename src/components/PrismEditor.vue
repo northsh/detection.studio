@@ -26,6 +26,7 @@ import "prism-code-editor/search.css";
 import "prism-code-editor/languages/html";
 import "prism-code-editor/languages/clike";
 import "prism-code-editor/languages/css";
+import "prism-code-editor/languages/yaml";
 import "prism-code-editor/prism/languages/markup";
 import "prism-code-editor/prism/languages/css-extras";
 import "prism-code-editor/prism/languages/javascript";
@@ -222,7 +223,7 @@ function selectValue(key: string): boolean {
   return true;
 }
 
-defineExpose({ goToLine, selectValue });
+defineExpose({ goToLine, selectValue, instance: () => editor });
 
 onBeforeUnmount(() => {
   cleanups.forEach((cleanup) => cleanup());
@@ -244,6 +245,11 @@ watch(
     if (!editor) return;
     editor.setOptions({ language: newLanguage, insertSpaces: props.insertSpaces || newLanguage === "yaml" });
   },
+);
+
+watch(
+  () => props.wordWrap,
+  (wordWrap) => editor?.setOptions({ wordWrap }),
 );
 
 // Swap the theme style tag when dark/light changes

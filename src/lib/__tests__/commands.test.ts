@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { allCommands, matchesShortcut, matchScore, rank, registerCommands, shortcutKeys, type Command } from "@/lib/commands";
+import { allCommands, matchesShortcut, matchScore, menuRows, rank, registerCommands, shortcutKeys, type Command } from "@/lib/commands";
 
 const key = (k: string, mods: Partial<Record<"metaKey" | "ctrlKey" | "shiftKey" | "altKey", boolean>> = {}) => ({
   key: k,
@@ -24,7 +24,8 @@ describe("shortcuts", () => {
     expect(matchesShortcut(key("s", { ctrlKey: true, altKey: true }), "mod+s", false)).toBe(false);
   });
   it("prints the keys of the keyboard", () => {
-    expect([shortcutKeys("mod+shift+s", true), shortcutKeys("mod+k", false)]).toEqual([
+    expect([shortcutKeys("shift+alt+down", true), shortcutKeys("mod+shift+s", true), shortcutKeys("mod+k", false)]).toEqual([
+      ["⇧", "⌥", "↓"],
       ["⌘", "⇧", "S"],
       ["Ctrl", "K"],
     ]);
@@ -54,5 +55,24 @@ describe("the registry", () => {
     expect(allCommands().map((c) => c.title)).toEqual(["new"]);
     removeNew();
     expect(allCommands()).toEqual([]);
+  });
+});
+
+describe("menus", () => {
+  it("leaves out missing commands, empty submenus and stray lines", () => {
+    const remove = registerCommands([{ id: "a", title: "A", group: "g", run: () => {} }]);
+    const rows = menuRows([
+      null,
+      "missing",
+      { label: "Empty", entries: () => [{ heading: "Files" }, "missing"] },
+      "a",
+      null,
+      "missing",
+      null,
+      { label: "Sub", entries: () => ["a"] },
+      null,
+    ]);
+    expect(rows.map((r) => ("command" in r ? r.command.id : "label" in r ? r.label : "line"))).toEqual(["a", "line", "Sub"]);
+    remove();
   });
 });

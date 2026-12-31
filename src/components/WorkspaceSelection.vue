@@ -13,12 +13,12 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogFooter } f
 import { SidebarMenuButton } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ChevronsUpDown, Edit2, FlaskConical, FolderOpen, Layers2, Plus, Trash2 } from "lucide-vue-next";
+import { ChevronsUpDown, Copy, Edit2, FlaskConical, FolderOpen, Layers2, Plus, Trash2 } from "lucide-vue-next";
 import { examplePickerOpen } from "@/lib/openDocsExample";
 import { computed, ref } from "vue";
 import { useWorkspaceStore, type Workspace } from "@/stores/WorkspaceStore.ts";
 import { supportedSiems } from "@/types/SIEMs.ts";
-import { allCommands } from "@/lib/commands";
+import { allCommands, useCommands } from "@/lib/commands";
 import { canOpenFolders } from "@/lib/folder/disk";
 import { unsavedFiles } from "@/lib/folder/session";
 
@@ -104,6 +104,28 @@ function handleKeydown(e: KeyboardEvent) {
     confirmRename();
   }
 }
+useCommands([
+  { id: "workspace.rename", title: "Rename the workspace", group: "Workspace", icon: Edit2, run: () => startRename(workStore.currentWorkspace) },
+  {
+    id: "workspace.duplicate",
+    title: "Duplicate the workspace",
+    group: "Workspace",
+    keywords: "copy",
+    icon: Copy,
+    disabled: () => (workStore.currentWorkspace.folder ? "Its files belong to a folder on this computer." : undefined),
+    run: () => workStore.duplicateWorkspace(workStore.currentWorkspace),
+  },
+  {
+    id: "workspace.delete",
+    title: "Delete the workspace",
+    group: "Workspace",
+    keywords: "remove close folder",
+    icon: Trash2,
+    danger: true,
+    disabled: () => (workStore.availableWorkspaces.length > 1 ? undefined : "The only workspace stays."),
+    run: () => startDelete(workStore.currentWorkspace),
+  },
+]);
 </script>
 
 <template>

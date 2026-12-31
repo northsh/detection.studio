@@ -14,6 +14,12 @@ export interface Command {
   /** Words people may type that the title does not hold */
   keywords?: string;
   icon?: Component;
+  /** The icon tells entries apart, so menus show it: a vendor's logo */
+  logo?: boolean;
+  /** Beside the title in a menu, in grey */
+  detail?: string;
+  /** Deletes something */
+  danger?: boolean;
   /** "mod+s": ⌘ on a Mac, Ctrl elsewhere */
   shortcut?: string;
   /** Runs from its keys alone, and is not listed */
@@ -47,8 +53,38 @@ export function useCommands(commands: Command[]) {
   onBeforeUnmount(() => remove?.());
 }
 
-/** What the palette shows: everything, files alone, or closed */
-export const palette = ref<"all" | "files" | null>(null);
+/** What the palette shows: everything, files alone, a line to go to, or closed */
+export const palette = ref<"all" | "files" | "line" | null>(null);
+
+// ── Menus ───────────────────────────────────────────────────────
+
+/** What a menu lists: a command or its id, a submenu, a heading, or null for a line */
+export type MenuEntry = string | Command | { label: string; entries: () => MenuEntry[] } | { heading: string } | null;
+export type MenuRow = { key: string } & ({ line: true } | { heading: string } | { command: Command } | { label: string; rows: MenuRow[] });
+
+/** An entry for a menu alone, such as a workspace to switch to: the palette lists those itself */
+export const menuItem = (id: string, title: string, run: () => unknown, more: Partial<Command> = {}): Command => ({ id, title, group: "", run, ...more });
+
+/**
+ * The rows of a menu as they are now. Commands of components that are not on
+ * screen, empty submenus and lines with nothing between them are left out.
+ */
+export function menuRows(entries: MenuEntry[]): MenuRow[] {
+  const rows = entries.flatMap((e, i): MenuRow[] => {
+    if (e === null) return [{ key: `line-${i}`, line: true }];
+    if (typeof e === "string") {
+      const command = findCommand(e);
+      return command ? [{ key: e, command }] : [];
+    }
+    if ("heading" in e) return [{ key: `heading-${i}`, heading: e.heading }];
+    if ("run" in e) return [{ key: e.id, command: e }];
+    const inner = menuRows(e.entries());
+    return inner.some((r) => "command" in r) ? [{ key: e.label, label: e.label, rows: inner }] : [];
+  });
+  return rows.filter(
+    (r, i) => !("line" in r) || (i > 0 && i < rows.length - 1 && !("line" in rows[i + 1]) && rows.slice(i + 1).some((later) => !("line" in later))),
+  );
+}
 
 // ── Matching ────────────────────────────────────────────────────
 
@@ -99,7 +135,8 @@ export function matchesShortcut(e: KeyEvent, shortcut: string, mac: boolean): bo
 
 /** The keys as they are printed on the keyboard: ["⌘", "S"] or ["Ctrl", "S"] */
 export function shortcutKeys(shortcut: string, mac: boolean): string[] {
-  return shortcut.split("+").map((p) => (p === "mod" ? (mac ? "⌘" : "Ctrl") : p === "shift" ? (mac ? "⇧" : "Shift") : p.toUpperCase()));
+  const names: Record<string, string> = { mod: mac ? "⌘" : "Ctrl", shift: mac ? "⇧" : "Shift", alt: mac ? "⌥" : "Alt", up: "↑", down: "↓" };
+  return shortcut.split("+").map((p) => names[p] ?? p.toUpperCase());
 }
 
 /** Runs the command whose shortcut was pressed. Dialogs keep their keys to themselves. */

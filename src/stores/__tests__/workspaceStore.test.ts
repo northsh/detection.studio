@@ -220,3 +220,31 @@ describe("workspaceFromExample", () => {
     expect(w.dataStore().expectations).toBeNull();
   });
 });
+
+describe("recent workspaces and copies", () => {
+  it("lists the others, the last used first", () => {
+    const { ws, ids } = three();
+    ws.setCurrentWorkspace(ws.availableWorkspaces[0]);
+    expect(ws.recentWorkspaces.map((w) => w.name)).toEqual(["C", "B"]);
+    ws.setCurrentWorkspace(ws.availableWorkspaces[1]);
+    expect(ws.recentWorkspaces[0].id).toBe(ids[0]);
+  });
+  it("copies files, settings and events under ids of their own", () => {
+    const { ws } = three();
+    const from = ws.currentWorkspace;
+    const id = from.fileStore().addFile({ name: "r", content: "title: r", type: "sigma" });
+    from.fileStore().addFile({ name: "f", content: "title: f", type: "filter", off: true });
+    from.sigmaStore().$patch({ selected_siem: "loki", active_sigma_rule_file_id: id });
+    from.dataStore().setCurrentDataFrame('{"a":1}');
+    const copy = ws.duplicateWorkspace(from);
+    const files = copy.fileStore().files;
+    expect([copy.name, copy.sigmaStore().selected_siem, copy.dataStore().current_data_frame]).toEqual(["C copy", "loki", '{"a":1}']);
+    expect(files.map((f) => [f.name, !!f.off])).toEqual([
+      ["f", true],
+      ["r", false],
+    ]);
+    expect(copy.sigmaStore().active_sigma_rule_file_id).toBe(files[1].id);
+    copy.fileStore().updateFile(files[1].id, "changed");
+    expect(from.fileStore().getFile(id)?.content).toBe("title: r");
+  });
+});

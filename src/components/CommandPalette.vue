@@ -8,6 +8,7 @@ import { PAGES } from "@/docs/nav";
 import { allCommands, isMac, palette, rank, shortcutKeys } from "@/lib/commands";
 import { dirName, stem, titleOf } from "@/lib/folder/files";
 import { folderOf, openEntry } from "@/lib/folder/session";
+import { revealLine } from "@/lib/reveal";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 
 interface Item {
@@ -103,6 +104,16 @@ const sections = computed<{ name: string; items: Item[] }[]>(() => {
     for (const i of items) groups.set(i.group, [...(groups.get(i.group) ?? []), i]);
     return [...groups].map(([name, items]) => ({ name, items }));
   };
+  if (palette.value === "line") {
+    const file = store.currentWorkspace.fileStore().getActiveFile();
+    const line = Number(q.trim());
+    if (!file || !Number.isInteger(line) || line < 1) return [];
+    const last = file.content.split("\n").length;
+    const to = Math.min(line, last);
+    return [
+      { name: file.name, items: [{ key: "line", group: file.name, title: `Line ${to} of ${last}`, icon: FileText, run: () => revealLine(file.id, to) }] },
+    ];
+  }
   if (palette.value === "files") return byGroup(rank(files.value, q, text, 50));
   // Commands that cannot run now are found by searching, after the others and with the reason
   const usable = commands.value.filter((c) => !c.disabled);
@@ -125,6 +136,12 @@ const sections = computed<{ name: string; items: Item[] }[]>(() => {
 });
 const items = computed(() => sections.value.flatMap((s) => s.items));
 const indexOf = computed(() => new Map(items.value.map((item, i) => [item.key, i])));
+
+const TEXT = {
+  all: { title: "Search or run a command", placeholder: "Command, file, workspace or handbook page" },
+  files: { title: "Go to a file", placeholder: "File name, folder or rule title" },
+  line: { title: "Go to a line", placeholder: "Line number" },
+};
 
 watch(query, () => (selected.value = 0));
 watch(selected, async () => {
@@ -168,7 +185,7 @@ function onKey(e: KeyboardEvent) {
       :data-sentry-mask="store.currentWorkspace.folder ? '' : undefined"
       data-test-id="command-palette"
     >
-      <DialogTitle class="sr-only">{{ palette === "files" ? "Go to a file" : "Search or run a command" }}</DialogTitle>
+      <DialogTitle class="sr-only">{{ TEXT[palette ?? "all"].title }}</DialogTitle>
       <div class="flex items-center gap-2 border-b px-4">
         <Search class="size-4 text-muted-foreground" />
         <input
@@ -178,7 +195,8 @@ function onKey(e: KeyboardEvent) {
           aria-expanded="true"
           aria-controls="palette-list"
           :aria-activedescendant="items.length ? `palette-${selected}` : undefined"
-          :placeholder="palette === 'files' ? 'File name, folder or rule title' : 'Command, file, workspace or handbook page'"
+          :placeholder="TEXT[palette ?? 'all'].placeholder"
+          :inputmode="palette === 'line' ? 'numeric' : undefined"
           class="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground sm:text-sm"
           @keydown="onKey"
         />
@@ -211,7 +229,7 @@ function onKey(e: KeyboardEvent) {
             </span>
           </button>
         </div>
-        <p v-if="!items.length" class="px-3 py-8 text-center text-sm text-muted-foreground">
+        <p v-if="!items.length && (palette !== 'line' || query.trim())" class="px-3 py-8 text-center text-sm text-muted-foreground">
           {{ query.trim() ? `No results for "${query}"` : "This workspace has no files yet." }}
         </p>
       </div>

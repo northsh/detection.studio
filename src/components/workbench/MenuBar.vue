@@ -1,48 +1,86 @@
 <script setup lang="ts">
 /** The Studio's menus. Every entry is a command, so the menus, the palette and the keys never disagree */
-import { computed, onMounted, ref } from "vue";
-import {
-  MenubarContent,
-  MenubarItem,
-  MenubarMenu,
-  MenubarPortal,
-  MenubarRoot,
-  MenubarSeparator,
-  MenubarSub,
-  MenubarSubContent,
-  MenubarSubTrigger,
-  MenubarTrigger,
-} from "reka-ui";
-import { Check, ChevronRight } from "lucide-vue-next";
-import { allCommands, findCommand, isMac, shortcutKeys, type Command } from "@/lib/commands";
+import { computed } from "vue";
+import { MenubarContent, MenubarMenu, MenubarPortal, MenubarRoot, MenubarTrigger } from "reka-ui";
+import MenuRows from "@/components/workbench/MenuRows.vue";
+import { useMenuPick } from "@/composables/useMenuPick";
+import { useStudioMenus } from "@/composables/useStudioMenus";
+import { allCommands, menuRows, type MenuEntry } from "@/lib/commands";
+import { MENU } from "@/lib/menuStyle";
 
-/** A command id, a submenu, or a line between them */
-type Entry = string | { label: string; of: (c: Command) => boolean } | null;
-const MENUS: { label: string; entries: Entry[] }[] = [
+const { recent, targets, formats, group } = useStudioMenus();
+const { pick, closed } = useMenuPick();
+
+const MENUS: { label: string; entries: MenuEntry[] }[] = [
   {
     label: "File",
     entries: [
-      { label: "New file", of: (c) => c.group === "New file" },
+      { label: "New file", entries: () => group("New file", /^New /) },
+      "file.paste",
+      "file.reopen",
+      null,
       "workspace.new",
       "workspace.example",
-      null,
       "folder.open",
-      "folder.refresh",
+      { label: "Open recent", entries: recent },
       "workspace.import",
       null,
       "file.save",
       "file.saveAll",
       "file.revert",
+      "folder.refresh",
       null,
       "file.rename",
       "file.duplicate",
+      "file.download",
       "file.delete",
       null,
+      { label: "Workspace", entries: () => ["workspace.rename", "workspace.duplicate", "workspace.delete"] },
       "workspace.share",
       "workspace.export",
       null,
       "file.close",
+      "file.closeOthers",
       "file.closeAll",
+    ],
+  },
+  {
+    label: "Edit",
+    entries: [
+      "edit.undo",
+      "edit.redo",
+      null,
+      "edit.cut",
+      "edit.copy",
+      "edit.paste",
+      "edit.selectAll",
+      "file.copy",
+      null,
+      "edit.find",
+      "edit.line",
+      null,
+      "edit.comment",
+      "edit.indent",
+      "edit.outdent",
+      "edit.lineCopy",
+      "edit.lineUp",
+      "edit.lineDown",
+      "edit.lineDelete",
+    ],
+  },
+  {
+    label: "Rule",
+    entries: [
+      { label: "Level", entries: () => group("rule.level.") },
+      { label: "Status", entries: () => group("rule.status.") },
+      "rule.id",
+      "rule.modified",
+      null,
+      "new.filter",
+      "new.pipeline",
+      null,
+      "rule.copyId",
+      "rule.attack",
     ],
   },
   {
@@ -54,89 +92,59 @@ const MENUS: { label: string; entries: Entry[] }[] = [
       "problems",
       "view.data",
       null,
-      "view.maximise",
-      "view.reset",
+      "view.wrap",
+      { label: "Theme", entries: () => group("theme.") },
       null,
-      { label: "Theme", of: (c) => c.id.startsWith("theme.") },
+      "view.maximise",
+      "view.fullscreen",
+      "view.reset",
     ],
   },
   {
     label: "Convert",
     entries: [
-      { label: "Target", of: (c) => c.id.startsWith("convert.") && c.title.startsWith("Convert to") },
+      { label: "Target", entries: targets },
+      { label: "Output format", entries: formats },
+      null,
+      "query.copy",
+      "query.download",
+      null,
       "convert.compare",
       "convert.every",
-      null,
       "convert.all",
-      null,
-      "data.upload",
     ],
   },
-  { label: "Go", entries: ["palette.open", "file.go", null, "go./docs", "go./browser", "go./labs", "go.settings"] },
-  { label: "Help", entries: ["go./docs", "help.changelog", null, "help.github", "help.bug"] },
+  {
+    label: "Data",
+    entries: ["data.upload", "data.paste", "data.recording", "data.regression", null, "data.copy", "data.download", null, "data.clear"],
+  },
+  {
+    label: "Go",
+    entries: ["palette.open", "file.go", "edit.line", null, "file.next", "file.previous", null, "go./docs", "go./browser", "go./labs", "go.settings"],
+  },
+  { label: "Help", entries: ["go./docs", "help.sigma", "help.modifiers", "help.changelog", null, "help.github", "help.bug"] },
 ];
-
-const byTitle = (list: Command[]) => list.map((c) => ({ ...c, title: c.title.replace(/^(Convert to|New) /, "") }));
-const menus = computed(() =>
-  MENUS.map((m) => ({
-    label: m.label,
-    entries: m.entries.flatMap((e, i): ({ key: string } & ({ line: true } | { command: Command } | { label: string; commands: Command[] }))[] => {
-      if (e === null) return [{ key: `line-${i}`, line: true }];
-      if (typeof e !== "string") return [{ key: e.label, label: e.label, commands: byTitle(allCommands().filter(e.of)) }];
-      const command = findCommand(e);
-      return command ? [{ key: e, command }] : [];
-    }),
-  })),
-);
-
-const mac = ref(false);
-onMounted(() => (mac.value = isMac()));
-
-const CONTENT =
-  "z-50 min-w-60 rounded-md border bg-popover p-1 text-xs text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-1 duration-100";
-const ITEM =
-  "flex h-6.5 cursor-default items-center gap-2 rounded-sm pr-2 pl-1.5 outline-none select-none data-[highlighted]:bg-primary data-[highlighted]:text-primary-foreground data-[state=open]:bg-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-45";
+// Without the shell's commands the menus would show half their entries for a moment
+const ready = computed(() => allCommands().length > 0);
 </script>
 
 <template>
   <MenubarRoot class="flex h-full items-center" aria-label="Menus" data-test-id="menu-bar">
-    <MenubarMenu v-for="menu in menus" :key="menu.label" :value="menu.label">
+    <MenubarMenu v-for="menu in MENUS" :key="menu.label" :value="menu.label">
       <MenubarTrigger
         class="flex h-6 cursor-default items-center rounded-sm px-2 text-xs outline-none select-none hover:bg-foreground/8 focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-foreground/12"
+        :disabled="!ready"
       >
         {{ menu.label }}
       </MenubarTrigger>
       <MenubarPortal>
-        <MenubarContent :class="CONTENT" align="start" :side-offset="3">
-          <template v-for="entry in menu.entries" :key="entry.key">
-            <MenubarSeparator v-if="'line' in entry" class="mx-1 my-1 h-px bg-border" />
-            <MenubarSub v-else-if="'commands' in entry">
-              <MenubarSubTrigger :class="ITEM">
-                <span class="w-3.5" /><span class="flex-1">{{ entry.label }}</span
-                ><ChevronRight class="size-3 opacity-60" />
-              </MenubarSubTrigger>
-              <MenubarPortal>
-                <MenubarSubContent :class="[CONTENT, 'max-h-(--reka-menubar-content-available-height) overflow-y-auto']" :side-offset="2">
-                  <MenubarItem v-for="c in entry.commands" :key="c.id" :class="ITEM" :disabled="!!c.disabled?.()" @select="c.run()">
-                    <Check v-if="c.checked?.()" class="size-3.5 shrink-0" />
-                    <component :is="c.icon" v-else-if="c.icon" class="size-3.5 shrink-0 opacity-75" />
-                    <span class="flex-1 first-letter:uppercase">{{ c.title }}</span>
-                  </MenubarItem>
-                </MenubarSubContent>
-              </MenubarPortal>
-            </MenubarSub>
-            <MenubarItem
-              v-else-if="'command' in entry"
-              :class="ITEM"
-              :disabled="!!entry.command.disabled?.()"
-              :title="entry.command.disabled?.()"
-              @select="entry.command.run()"
-            >
-              <span class="flex w-3.5 shrink-0 justify-center"><Check v-if="entry.command.checked?.()" class="size-3.5" /></span>
-              <span class="flex-1">{{ entry.command.title }}</span>
-              <kbd v-if="entry.command.shortcut" class="pl-6 font-sans opacity-60">{{ shortcutKeys(entry.command.shortcut, mac).join(mac ? "" : "+") }}</kbd>
-            </MenubarItem>
-          </template>
+        <MenubarContent
+          :class="[MENU, 'max-h-(--reka-menubar-content-available-height) overflow-y-auto data-[state=open]:slide-in-from-top-1']"
+          align="start"
+          :side-offset="3"
+          @close-auto-focus="closed"
+        >
+          <MenuRows :rows="menuRows(menu.entries)" kind="bar" @pick="pick" />
         </MenubarContent>
       </MenubarPortal>
     </MenubarMenu>

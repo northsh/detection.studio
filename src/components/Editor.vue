@@ -2,8 +2,12 @@
 import { X } from "lucide-vue-next";
 import { PhFiles, PhPencilSimpleLine } from "@phosphor-icons/vue";
 import { TabsList, TabsTrigger } from "reka-ui";
+import type { PrismEditor as PrismEditorInstance } from "prism-code-editor";
+import CommandMenu from "@/components/workbench/CommandMenu.vue";
 import Pane from "@/components/workbench/Pane.vue";
 import StudioStart from "@/components/workbench/StudioStart.vue";
+import { useEditCommands } from "@/composables/useEditCommands";
+import { useStudioMenus } from "@/composables/useStudioMenus";
 import { layoutVersion, moveLayout, setPane, workbench } from "@/composables/useWorkbench";
 import PrismEditor from "./PrismEditor.vue";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -43,12 +47,15 @@ const autoSaveId = computed(() => (isDesktop.value ? "editor-desktop" : "editor-
 
 const { isDark } = useAppColorMode();
 // Editor instances by file, so problems can move the cursor
-type EditorHandle = { goToLine: (line: number) => boolean; selectValue: (key: string) => boolean };
+type EditorHandle = { goToLine: (line: number) => boolean; selectValue: (key: string) => boolean; instance: () => PrismEditorInstance };
 const editors = new Map<string, EditorHandle>();
 function bindEditor(fileId: string, el: unknown) {
   if (el) editors.set(fileId, el as EditorHandle);
   else editors.delete(fileId);
 }
+
+const { editorMenu } = useEditCommands(() => editors.get(fs.value.currentlyOpenFileId ?? "")?.instance());
+const { file: fileMenu } = useStudioMenus();
 
 // Quick actions open a file and select the value to change
 watch(revealRequest, async (request) => {
@@ -115,26 +122,28 @@ const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f6f8fa"));
               <!-- The files take the bar: each is a tab, as in the editors people come from -->
               <TabsList class="editor-tabs" aria-label="Open files">
                 <!-- The close button lives inside the tab, so the tab can't be a <button> itself -->
-                <TabsTrigger v-for="fileId in fs.openFiles" :key="fileId" :value="fileId" as-child>
-                  <span class="group/tab" @auxclick.middle.prevent="fs.closeFile(fileId)">
-                    <span
-                      v-if="sigma.active_sigma_rule_file_id === fileId"
-                      class="size-1.5 shrink-0 bg-(--pane-accent)"
-                      title="The rule being converted"
-                      aria-hidden="true"
-                    ></span>
-                    {{ fs.files.find((f) => f.id === fileId)?.name }}
-                    <span v-if="unsaved.has(fileId)" class="size-1.5 shrink-0 rounded-full bg-foreground/60"><span class="sr-only">Unsaved edits</span></span>
-                    <button
-                      type="button"
-                      class="rounded-xs p-0.5 pointer-coarse:p-2 opacity-0 group-hover/tab:opacity-70 group-data-[state=active]/tab:opacity-70 hover:bg-foreground/10 hover:opacity-100! focus-visible:opacity-100"
-                      @click.stop="fs.closeFile(fileId)"
-                    >
-                      <X class="size-3" />
-                      <span class="sr-only">Close</span>
-                    </button>
-                  </span>
-                </TabsTrigger>
+                <CommandMenu v-for="fileId in fs.openFiles" :key="fileId" :entries="() => fileMenu(fileId, true)"
+                  ><TabsTrigger :value="fileId" as-child>
+                    <span class="group/tab" @auxclick.middle.prevent="fs.closeFile(fileId)">
+                      <span
+                        v-if="sigma.active_sigma_rule_file_id === fileId"
+                        class="size-1.5 shrink-0 bg-(--pane-accent)"
+                        title="The rule being converted"
+                        aria-hidden="true"
+                      ></span>
+                      {{ fs.files.find((f) => f.id === fileId)?.name }}
+                      <span v-if="unsaved.has(fileId)" class="size-1.5 shrink-0 rounded-full bg-foreground/60"><span class="sr-only">Unsaved edits</span></span>
+                      <button
+                        type="button"
+                        class="rounded-xs p-0.5 pointer-coarse:p-2 opacity-0 group-hover/tab:opacity-70 group-data-[state=active]/tab:opacity-70 hover:bg-foreground/10 hover:opacity-100! focus-visible:opacity-100"
+                        @click.stop="fs.closeFile(fileId)"
+                      >
+                        <X class="size-3" />
+                        <span class="sr-only">Close</span>
+                      </button>
+                    </span>
+                  </TabsTrigger></CommandMenu
+                >
               </TabsList>
             </template>
 
@@ -145,16 +154,20 @@ const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f6f8fa"));
               :value="fileId"
               class="mt-0! flex min-h-0 flex-1 flex-col"
             >
-              <PrismEditor
-                :ref="(el) => bindEditor(fileId, el)"
-                v-model="fs.files.find((f) => f.id === fileId)!.content"
-                :insert-spaces="true"
-                :line-numbers="true"
-                :enable-autocompletion="true"
-                class="text-xs md:text-sm flex-1 min-h-0 w-full overflow-auto"
-                language="yaml"
-                @update:modelValue="(content) => fs.updateFile(fileId, content)"
-              />
+              <CommandMenu :entries="editorMenu" text
+                ><div class="flex min-h-0 flex-1 flex-col">
+                  <PrismEditor
+                    :word-wrap="workbench.wrap"
+                    :ref="(el) => bindEditor(fileId, el)"
+                    v-model="fs.files.find((f) => f.id === fileId)!.content"
+                    :insert-spaces="true"
+                    :line-numbers="true"
+                    :enable-autocompletion="true"
+                    class="text-xs md:text-sm flex-1 min-h-0 w-full overflow-auto"
+                    language="yaml"
+                    @update:modelValue="(content) => fs.updateFile(fileId, content)"
+                  /></div
+              ></CommandMenu>
               <PipelineProblems
                 v-if="fs.files.find((f) => f.id === fileId)?.type === 'pipeline'"
                 :content="fs.files.find((f) => f.id === fileId)!.content"

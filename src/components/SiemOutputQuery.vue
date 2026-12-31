@@ -8,6 +8,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import BackendOutputControls from "./BackendOutputControls.vue";
 import Pane from "@/components/workbench/Pane.vue";
 import { PhTerminalWindow } from "@phosphor-icons/vue";
+import CommandMenu from "@/components/workbench/CommandMenu.vue";
+import { useStudioMenus } from "@/composables/useStudioMenus";
+import type { MenuEntry } from "@/lib/commands";
 import { setOutput, workbench, type OutputMode } from "@/composables/useWorkbench";
 import { outputLanguageOf } from "@/lib/outputLanguage";
 import { parseSigmaError } from "@/lib/sigmaError";
@@ -151,6 +154,25 @@ function onOutputClick(event: MouseEvent) {
   actionsOpen.value = true;
 }
 
+const { targets, formats } = useStudioMenus();
+const outputMenu = (): MenuEntry[] => [
+  "query.copy",
+  "query.download",
+  null,
+  { label: "Target", entries: targets },
+  { label: "Output format", entries: formats },
+  null,
+  "convert.compare",
+  "convert.every",
+  "convert.all",
+  null,
+  "new.filter",
+  "new.pipeline",
+  null,
+  "view.maximise",
+  "palette.open",
+];
+
 // The target's own name ("SQLite", "ES | QL"), as the SIEM picker shows it
 const siem_title = computed(() => {
   const id = sigma.value.selected_siem;
@@ -187,70 +209,71 @@ const showRawError = ref(false);
 
     <CompareTargets v-if="workbench.output === 'compare'" />
     <EveryTarget v-else-if="workbench.output === 'all'" />
-    <div v-show="workbench.output === 'query'" ref="panelRef" class="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-      <!-- Loading overlay -->
-      <Transition name="fade">
-        <div v-if="!isReady && !sigma.siem_conversion_error" class="absolute inset-0 flex items-center justify-center z-10 bg-(--code-tab)/85">
-          <div class="text-center flex items-center gap-3 px-4">
-            <div class="size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary"></div>
-            <div class="text-xs text-muted-foreground">
-              {{ currentLoadingMessage }}
+    <CommandMenu :entries="outputMenu" text
+      ><div v-show="workbench.output === 'query'" ref="panelRef" class="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+        <!-- Loading overlay -->
+        <Transition name="fade">
+          <div v-if="!isReady && !sigma.siem_conversion_error" class="absolute inset-0 flex items-center justify-center z-10 bg-(--code-tab)/85">
+            <div class="text-center flex items-center gap-3 px-4">
+              <div class="size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary"></div>
+              <div class="text-xs text-muted-foreground">
+                {{ currentLoadingMessage }}
+              </div>
             </div>
           </div>
-        </div>
-      </Transition>
+        </Transition>
 
-      <div v-if="sigma.siem_conversion_error" class="absolute inset-0 flex z-10 bg-red-100/80 dark:bg-red-950/60 backdrop-blur-sm">
-        <ScrollArea class="h-full w-full">
-          <div class="p-6 md:p-10 space-y-4 max-w-full">
-            <!-- Category badge -->
-            <div class="flex items-center gap-2">
-              <span
-                class="inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold bg-red-500/10 text-red-800 ring-1 ring-red-700/20 dark:bg-red-500/15 dark:text-red-300 dark:ring-red-500/25"
+        <div v-if="sigma.siem_conversion_error" class="absolute inset-0 flex z-10 bg-red-100/80 dark:bg-red-950/60 backdrop-blur-sm">
+          <ScrollArea class="h-full w-full">
+            <div class="p-6 md:p-10 space-y-4 max-w-full">
+              <!-- Category badge -->
+              <div class="flex items-center gap-2">
+                <span
+                  class="inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold bg-red-500/10 text-red-800 ring-1 ring-red-700/20 dark:bg-red-500/15 dark:text-red-300 dark:ring-red-500/25"
+                >
+                  {{ parsedError.category }}
+                </span>
+              </div>
+
+              <!-- Main error message -->
+              <p class="text-red-900 dark:text-red-200 text-sm md:text-base font-medium leading-relaxed break-words whitespace-pre-wrap">
+                {{ parsedError.message }}
+              </p>
+
+              <!-- Hint -->
+              <p v-if="parsedError.hint" class="text-red-800/80 dark:text-red-300/70 text-xs md:text-sm leading-relaxed break-words whitespace-pre-wrap">
+                {{ parsedError.hint }}
+              </p>
+
+              <!-- Toggle raw traceback -->
+              <button
+                class="text-red-700/50 dark:text-red-400/50 text-xs underline underline-offset-2 hover:text-red-800 dark:hover:text-red-300 transition-colors cursor-pointer"
+                @click="showRawError = !showRawError"
               >
-                {{ parsedError.category }}
-              </span>
+                {{ showRawError ? "Hide" : "Show" }} full error
+              </button>
+              <pre
+                v-if="showRawError"
+                class="text-red-800/70 dark:text-red-400/60 text-[10px] md:text-xs leading-relaxed whitespace-pre-wrap break-words overflow-x-hidden bg-red-200/50 dark:bg-red-950/30 rounded-md p-3 mt-2"
+                >{{ sigma.siem_conversion_error }}</pre>
             </div>
+          </ScrollArea>
+        </div>
 
-            <!-- Main error message -->
-            <p class="text-red-900 dark:text-red-200 text-sm md:text-base font-medium leading-relaxed break-words whitespace-pre-wrap">
-              {{ parsedError.message }}
-            </p>
-
-            <!-- Hint -->
-            <p v-if="parsedError.hint" class="text-red-800/80 dark:text-red-300/70 text-xs md:text-sm leading-relaxed break-words whitespace-pre-wrap">
-              {{ parsedError.hint }}
-            </p>
-
-            <!-- Toggle raw traceback -->
-            <button
-              class="text-red-700/50 dark:text-red-400/50 text-xs underline underline-offset-2 hover:text-red-800 dark:hover:text-red-300 transition-colors cursor-pointer"
-              @click="showRawError = !showRawError"
-            >
-              {{ showRawError ? "Hide" : "Show" }} full error
-            </button>
-            <pre
-              v-if="showRawError"
-              class="text-red-800/70 dark:text-red-400/60 text-[10px] md:text-xs leading-relaxed whitespace-pre-wrap break-words overflow-x-hidden bg-red-200/50 dark:bg-red-950/30 rounded-md p-3 mt-2"
-              >{{ sigma.siem_conversion_error }}</pre>
-          </div>
-        </ScrollArea>
-      </div>
-
-      <FieldActionsMenu v-model:open="actionsOpen" :output="actionsField" :hint="actionsHint" :anchor="actionsAnchor" />
-      <PrismEditor
-        id="siem-query-editor"
-        @ready="onEditorReady"
-        @click="onOutputClick"
-        @mousemove="onMouseMove"
-        @mouseleave="onMouseLeave"
-        :model-value="sigma.siem_query"
-        :read-only="true"
-        :word-wrap="true"
-        class="h-full w-full text-xs md:text-sm overflow-y-auto overflow-x-hidden bg-[#0D1118]"
-        :language="outputLanguage"
-      />
-    </div>
+        <FieldActionsMenu v-model:open="actionsOpen" :output="actionsField" :hint="actionsHint" :anchor="actionsAnchor" />
+        <PrismEditor
+          id="siem-query-editor"
+          @ready="onEditorReady"
+          @click="onOutputClick"
+          @mousemove="onMouseMove"
+          @mouseleave="onMouseLeave"
+          :model-value="sigma.siem_query"
+          :read-only="true"
+          :word-wrap="true"
+          class="h-full w-full text-xs md:text-sm overflow-y-auto overflow-x-hidden bg-[#0D1118]"
+          :language="outputLanguage"
+        /></div
+    ></CommandMenu>
   </Pane>
 </template>
 

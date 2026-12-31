@@ -9,7 +9,7 @@ import { LAB_EXAMPLES } from "@/composables/useStudioLab";
 import { scenarioFiles } from "@/lib/lab/files";
 import { useSettingsStore } from "@/stores/SettingsStore";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
-import type { FileType } from "@/types/types";
+import type { FileItem, FileType } from "@/types/types";
 
 export function useNewFile() {
   const workspace = useWorkspaceStore();
@@ -20,19 +20,20 @@ export function useNewFile() {
   /** The rule a new filter or pipeline is written for */
   const activeRule = () => fs.value.getFile(sigma.value.active_sigma_rule_file_id);
   const ruleTemplate = (id: string) => RULE_TEMPLATES.find((t) => t.id === id);
-  function contentOf(type: FileType, template: string): string {
-    if (type === "filter") return sigmaFilterTemplate(activeRule());
-    if (type === "pipeline") return sigmaPipelineTemplate(activeRule());
+  function contentOf(type: FileType, template: string, rule = activeRule()): string {
+    if (type === "filter") return sigmaFilterTemplate(rule);
+    if (type === "pipeline") return sigmaPipelineTemplate(rule);
     return (ruleTemplate(template) ?? RULE_TEMPLATES.find((t) => t.type === type) ?? RULE_TEMPLATES[0]).content(settings.defaultAuthor);
   }
 
-  const newFile = (rule_type: FileType, template: string = "") => {
+  /** `rule` is what a filter or pipeline is written for, by default the active one */
+  const newFile = (rule_type: FileType, template: string = "", rule?: FileItem) => {
     // Use the user's default template preference when creating a sigma rule with no explicit template
     const resolvedTemplate = rule_type === "sigma" && !template ? (settings.defaultTemplate !== "default" ? settings.defaultTemplate : "sigma") : template;
 
     fs.value.addFile({
       name: `new_${rule_type}_rule`,
-      content: contentOf(rule_type, resolvedTemplate),
+      content: contentOf(rule_type, resolvedTemplate, rule),
       type: rule_type,
     });
   };
@@ -45,7 +46,7 @@ export function useNewFile() {
   const selectedSiemName = computed(() => selectedSiemInfo.value?.name ?? selectedSiem.value);
   const pipelineExamples = computed(() => examplesFor(selectedSiem.value));
 
-  const newPipeline = (exampleId: string) => {
+  const newPipeline = (exampleId: string, rule = activeRule()) => {
     const siem = selectedSiem.value || "splunk";
     const example = [...pipelineExamples.value.specific, ...pipelineExamples.value.generic].find((e) => e.id === exampleId);
     // "splunk-stats" → "splunk_stats_pipeline", "sql-table" on ClickHouse →
@@ -53,7 +54,7 @@ export function useNewFile() {
     const base = example?.siems ? `${siem}-${exampleId.replace(/^[^-]+-/, "")}` : exampleId;
     return fs.value.addFile({
       name: `${base.replace(/-/g, "_")}_pipeline`,
-      content: sigmaPipelineTemplate(fs.value.getFile(sigma.value.active_sigma_rule_file_id), siem, exampleId),
+      content: sigmaPipelineTemplate(rule, siem, exampleId),
       type: "pipeline",
     });
   };
