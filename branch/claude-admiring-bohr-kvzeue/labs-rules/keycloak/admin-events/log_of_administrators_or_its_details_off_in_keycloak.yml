@@ -1,0 +1,33 @@
+title: Log of Administrators or Its Details Off in Keycloak
+id: 3d957c27-5e57-4add-8d16-202ae98412c9
+status: experimental
+description: 'Detects the saving of what administrators do being switched off, its details left out, sign-ins no longer among the kinds that are saved, the list of services that get the events emptied, or saved events kept for less than three hours. Once the details are off, this event has none itself. It is the last event before the log goes silent. Events that somebody clears leave no event at all. First check: what the same administrator did before.'
+references:
+- https://www.keycloak.org/docs/latest/server_admin/#auditing-admin-events
+- https://attack.mitre.org/techniques/1685/002/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.defense-impairment
+- attack.t1685.002
+logsource:
+  product: keycloak
+  service: admin-events
+  definition: Admin events are saved with their representation (adminEventsDetailsEnabled)
+detection:
+  selection:
+    operationType: UPDATE
+    resourceType: REALM
+  less:
+    representation|re: '"(adminEventsEnabled|adminEventsDetailsEnabled)":false|"eventsListeners":\[\]|"eventsExpiration":[1-9][0-9]{0,3}[,}]'
+  no_details:
+    resourcePath: events/config
+    representation: null
+  kinds_listed:
+    representation|contains: '"enabledEventTypes":["'
+  filter_sign_ins:
+    representation|contains: '"LOGIN"'
+  condition: selection and (less or no_details or (kinds_listed and not filter_sign_ins))
+falsepositives:
+- A realm for tests that is being set up
+level: high

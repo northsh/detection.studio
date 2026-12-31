@@ -1,0 +1,42 @@
+title: Kerberos Keytab of Machine Read by Unusual Program - Linux
+id: c3232175-025f-49fd-8d5b-861f51267ead
+status: experimental
+description: >-
+  Detects a program that has no part in Kerberos opening /etc/krb5.keytab. The file holds the machine's own key for the domain: whoever has
+  a copy can sign in as the machine, from anywhere, and make tickets for its services.
+references:
+- https://learn.microsoft.com/en-us/sql/linux/sql-server-linux-active-directory-authentication
+- https://attack.mitre.org/techniques/T1558/
+- https://attack.mitre.org/techniques/T1552/004/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+- attack.credential-access
+- attack.t1558
+- attack.t1552.004
+logsource:
+  product: linux
+  service: auditd
+  definition: >-
+    Needs an audit rule for reading the file, for example -a always,exit -F arch=b64 -F path=/etc/krb5.keytab -F perm=r -k keytab
+detection:
+  selection:
+    type: SYSCALL
+    success: 'yes'
+    key: keytab
+  filter_main_kerberos:
+    exe|re: ^/usr/(s?bin|libexec|lib)/(\S+/)?(sssd?(_\w+)?|ldap_child|krb5_child|sssctl|kinit|k5start|klist|kadmin(\.local)?|adcli|realmd|net|winbindd|smbd|samba|msktutil|sshd(-session|-auth)?|gssproxy|rpc\.(gssd|svcgssd)|certmonger|ipa-\S+|cupsd|apache2|httpd)(\.(mit|heimdal|samba4?))?$
+  filter_main_not_the_content:  # owner, rights and names only
+    exe:
+    - /usr/bin/chown
+    - /usr/bin/chmod
+    - /usr/bin/ls
+    - /usr/bin/stat
+    - /usr/bin/dpkg
+    - /usr/bin/rpm
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Backups of /etc. Leave your backup program out
+- Tools of FreeIPA written in Python
+- Services that use the machine's own key and are not in the list
+level: medium

@@ -266,7 +266,7 @@ Invoke-AtomicTest T1685 -TestGuids $guid -Cleanup
 | --- | --- |
 | [Tamper with Windows Defender ATP PowerShell](https://detection.studio/labs/replay?test=T1685-19) | 1, up to high |
 | [Tamper with Windows Defender Command Prompt](https://detection.studio/labs/replay?test=T1685-20) | 5, up to high |
-| [Tamper with Windows Defender Registry](https://detection.studio/labs/replay?test=T1685-21) | 1, up to high |
+| [Tamper with Windows Defender Registry](https://detection.studio/labs/replay?test=T1685-21), 0:15 video | 1, up to high |
 | [Tamper with Defender ATP on Linux/MacOS](https://detection.studio/labs/replay?test=T1685-50) | 1, up to high |
 
 ## Sigma rules on GitHub

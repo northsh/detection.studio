@@ -177,7 +177,7 @@ AuthorizedKeysFile /etc/ssh/authorized_keys/%u
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Modify SSH Authorized Keys](https://detection.studio/labs/replay?test=T1098.004-1) | 2, up to medium |
+| [Modify SSH Authorized Keys](https://detection.studio/labs/replay?test=T1098.004-1), 0:05 video | 2, up to medium |
 
 ## Sigma rules on GitHub
 

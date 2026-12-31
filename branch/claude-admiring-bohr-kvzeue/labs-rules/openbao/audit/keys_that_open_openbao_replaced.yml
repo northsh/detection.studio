@@ -1,0 +1,36 @@
+title: Keys That Open OpenBao Replaced
+id: db28c126-98eb-44e4-ae9d-cd43316a7b52
+status: experimental
+description: 'Detects somebody replacing the keys that open the service after a start, or the keys for its recovery. Whoever does it holds the new keys, and those of the owners no longer work. The older paths of this function may leave no line in the log. First check: whether the owners of the keys met for it.'
+references:
+- https://openbao.org/docs/api/system/rotate/
+- https://openbao.org/docs/api/system/rekey/
+- https://attack.mitre.org/techniques/1531/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.impact
+- attack.persistence
+- attack.t1531
+logsource:
+  product: openbao
+  service: audit
+  definition: An audit file is declared. Off by default. The lines of Vault have nearly the same form
+detection:
+  selection_change:
+    type: response
+    request.operation:
+    - create
+    - update
+    - patch
+    request.path|startswith:
+    - sys/rekey/
+    - sys/rekey-recovery-key/
+    - sys/rotate/root
+    - sys/rotate/recovery
+  filter_main_refused:
+    error|exists: true
+  condition: selection_change and not 1 of filter_main_*
+falsepositives:
+- A planned exchange of the keys, for example when an owner leaves
+level: medium

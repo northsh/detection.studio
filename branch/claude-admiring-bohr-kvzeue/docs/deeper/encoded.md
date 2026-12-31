@@ -202,8 +202,8 @@ Invoke-AtomicTest T1027 -TestGuids $guid -InputArgs $url
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [PowerShell Command Execution](https://detection.studio/labs/replay?test=T1059.001-17) | 4, up to high |
-| [ATHPowerShellCommandLineParameter -EncodedCommand parameter variations](https://detection.studio/labs/replay?test=T1059.001-15) | 4, up to medium |
+| [PowerShell Command Execution](https://detection.studio/labs/replay?test=T1059.001-17), 0:11 video | 4, up to high |
+| [ATHPowerShellCommandLineParameter -EncodedCommand parameter variations](https://detection.studio/labs/replay?test=T1059.001-15), 0:17 video | 4, up to medium |
 
 ## Sigma rules on GitHub
 

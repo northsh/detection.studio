@@ -428,7 +428,7 @@ The same `rm` tests the macOS rule. Test event 1102 only on a disposable machine
 | --- | --- |
 | [Delete System Logs Using Clear-EventLog](https://detection.studio/labs/replay?test=T1685.005-2) | 1, up to medium |
 | [Kill Event Log Service Threads](https://detection.studio/labs/replay?test=T1685.001-3) | 1, up to medium |
-| [Disable auditd using auditctl](https://detection.studio/labs/replay?test=T1685.004-2) | 1, up to high |
+| [Disable auditd using auditctl](https://detection.studio/labs/replay?test=T1685.004-2), 0:04 video | 1, up to high |
 
 ## Sigma rules on GitHub
 

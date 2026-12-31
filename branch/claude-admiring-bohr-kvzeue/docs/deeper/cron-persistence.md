@@ -179,9 +179,9 @@ Invoke-AtomicTest T1053.006 -TestGuids f4983098-bb13-44fb-9b2c-46149961807b
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Cron - Add script to /etc/cron.d folder](https://detection.studio/labs/replay?test=T1053.003-3) | 2, up to medium |
-| [Cron - Add script to /var/spool/cron/crontabs/ folder](https://detection.studio/labs/replay?test=T1053.003-4) | 2, up to medium |
-| [Create Systemd Service and Timer](https://detection.studio/labs/replay?test=T1053.006-1) | 2, up to medium |
+| [Cron - Add script to /etc/cron.d folder](https://detection.studio/labs/replay?test=T1053.003-3), 0:05 video | 2, up to medium |
+| [Cron - Add script to /var/spool/cron/crontabs/ folder](https://detection.studio/labs/replay?test=T1053.003-4), 0:05 video | 2, up to medium |
+| [Create Systemd Service and Timer](https://detection.studio/labs/replay?test=T1053.006-1), 0:18 video | 2, up to medium |
 
 ## Sigma rules on GitHub
 

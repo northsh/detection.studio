@@ -1,0 +1,29 @@
+title: Okta Application Allowed to Manage the Tenant Through API Scope
+id: 94259202-cfef-4b6c-9f83-06d0e45c8a24
+status: experimental
+description: Detects an administrator allowing an application in Okta to use a management scope that can change things, such as users, applications or policies. Scopes that only read, and those that concern only the own account of a user, do not match. An intruder can use such an application with its own key, so that the access stays after passwords are changed and sessions are closed. The grants that Okta makes itself for a new tenant are left out.
+references:
+- https://developer.okta.com/docs/guides/implement-oauth-for-okta-serviceapp/main/
+- https://cloud.google.com/blog/topics/threat-intelligence/defense-against-shinyhunters-cybercrime-saas
+- https://developer.okta.com/docs/reference/api/event-types/
+- https://developer.okta.com/docs/api/openapi/okta-management/management/tags/systemlog/other/listlogevents
+- https://attack.mitre.org/techniques/T1098/003/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098.003
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: app.oauth2.admin.consent.grant
+    actor.type: User
+    target.displayName|re: ^okta\.[A-Za-z]+\.manage$
+    outcome.result: SUCCESS
+  condition: selection
+falsepositives:
+- A new provisioning tool, or automation such as Terraform that manages the tenant
+level: medium

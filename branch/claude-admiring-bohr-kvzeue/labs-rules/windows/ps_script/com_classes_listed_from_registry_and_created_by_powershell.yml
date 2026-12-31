@@ -1,9 +1,10 @@
-title: COM Classes Listed From Registry and Created by PowerShell
+title: COM Classes Listed From CLSID Key and Created With GetTypeFromCLSID by PowerShell
 id: 37ec3180-4a79-531c-bdf2-a825790e2aec
 status: experimental
 description: Detects a PowerShell script that reads class identifiers from the CLSID key of the registry and creates
-  objects from them. Walking through the registered COM classes in this way shows which objects offer methods that
-  can start programs or be hijacked, and is not needed for normal use of a known class.
+  objects from them with GetTypeFromCLSID. Walking through the registered COM classes in this way shows which objects
+  offer methods that can start programs or be hijacked, and is not needed for normal use of a known class. Lists taken
+  from WMI or from the names of the classes are not seen.
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1012/T1012.md
 - https://attack.mitre.org/techniques/T1012/

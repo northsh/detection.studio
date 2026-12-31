@@ -178,7 +178,7 @@ Invoke-AtomicTest T1552.005 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [AWS - Retrieve EC2 IAM Role Credentials via IMDSv2](https://detection.studio/labs/replay?test=T1552.005-3) | 2, up to high |
+| [AWS - Retrieve EC2 IAM Role Credentials via IMDSv2](https://detection.studio/labs/replay?test=T1552.005-3), 0:09 video | 2, up to high |
 
 ## Sigma rules on GitHub
 

@@ -970,8 +970,8 @@ Invoke-AtomicTest T1027 -TestGuids $guid -InputArgs $url
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [PowerShell Command Execution](https://detection.studio/labs/replay?test=T1059.001-17) | 4, up to high |
-| [ATHPowerShellCommandLineParameter -EncodedCommand parameter variations](https://detection.studio/labs/replay?test=T1059.001-15) | 4, up to medium |
+| [PowerShell Command Execution](https://detection.studio/labs/replay?test=T1059.001-17), 0:11 video | 4, up to high |
+| [ATHPowerShellCommandLineParameter -EncodedCommand parameter variations](https://detection.studio/labs/replay?test=T1059.001-15), 0:17 video | 4, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -14515,7 +14515,7 @@ mshta http://localhost/test.hta
 | --- | --- |
 | [Paste and run technique](https://detection.studio/labs/replay?test=T1566.002-1), 0:18 video | 4, up to high |
 | [Simulate Click-Fix via Downloaded BAT File](https://detection.studio/labs/replay?test=T1204.002-13), 0:16 video | 7, up to high |
-| [ClickFix Campaign - Abuse RunMRU to Launch mshta via PowerShell](https://detection.studio/labs/replay?test=T1204.002-12) | 1, up to high |
+| [ClickFix Campaign - Abuse RunMRU to Launch mshta via PowerShell](https://detection.studio/labs/replay?test=T1204.002-12), 0:15 video | 1, up to high |
 
 ## Sigma rules on GitHub
 
@@ -15188,7 +15188,7 @@ cmd.exe /c 'c^ertu^til -?'
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Obfuscated Command in PowerShell](https://detection.studio/labs/replay?test=T1027-7) | 1, up to medium |
-| [Obfuscated PowerShell Command via Character Array](https://detection.studio/labs/replay?test=T1027-11) | 1, up to medium |
+| [Obfuscated PowerShell Command via Character Array](https://detection.studio/labs/replay?test=T1027-11), 0:18 video | 1, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -15682,7 +15682,7 @@ Invoke-AtomicTest T1036.005 -TestGuids $guid -Cleanup
 | --- | --- |
 | [Masquerade as a built-in system executable](https://detection.studio/labs/replay?test=T1036.005-2) | 10, up to high |
 | [Masquerading cmd.exe as VEDetector.exe](https://detection.studio/labs/replay?test=T1036.005-3) | 6, up to high |
-| [Execute a process from a directory masquerading as the current parent directory](https://detection.studio/labs/replay?test=T1036.005-1) | 3, up to high |
+| [Execute a process from a directory masquerading as the current parent directory](https://detection.studio/labs/replay?test=T1036.005-1), 0:05 video | 3, up to high |
 
 ## Sigma rules on GitHub
 
@@ -16094,7 +16094,7 @@ The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the c
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [DLL Side-Loading using the Notepad++ GUP.exe binary](https://detection.studio/labs/replay?test=T1574.001-4) | 1, up to high |
-| [DLL Search Order Hijacking - amsi.dll](https://detection.studio/labs/replay?test=T1574.001-1) | 9, up to high |
+| [DLL Search Order Hijacking - amsi.dll](https://detection.studio/labs/replay?test=T1574.001-1), 0:11 video | 9, up to high |
 | [DLL Search Order Hijacking,DLL Sideloading Of KeyScramblerIE.DLL Via KeyScrambler.EXE](https://detection.studio/labs/replay?test=T1574.001-6) | 5, up to high |
 
 ## Sigma rules on GitHub
@@ -16298,7 +16298,7 @@ Invoke-AtomicTest T1547.001 -TestGuids $guid -Cleanup
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Reg Key Run](https://detection.studio/labs/replay?test=T1547.001-1) | 3, up to medium |
-| [Reg Key RunOnce](https://detection.studio/labs/replay?test=T1547.001-2) | 4, up to medium |
+| [Reg Key RunOnce](https://detection.studio/labs/replay?test=T1547.001-2), 0:09 video | 4, up to medium |
 | [PowerShell Registry RunOnce](https://detection.studio/labs/replay?test=T1547.001-3) | 3, up to high |
 
 ## Sigma rules on GitHub
@@ -16499,9 +16499,9 @@ Invoke-AtomicTest T1546.015 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [COM Hijacking - InprocServer32](https://detection.studio/labs/replay?test=T1546.015-1) | 4, up to high |
-| [COM Hijacking with RunDLL32 (Local Server Switch)](https://detection.studio/labs/replay?test=T1546.015-3) | 3, up to high |
-| [COM hijacking via TreatAs](https://detection.studio/labs/replay?test=T1546.015-4) | 7, up to medium |
+| [COM Hijacking - InprocServer32](https://detection.studio/labs/replay?test=T1546.015-1), 0:14 video | 4, up to high |
+| [COM Hijacking with RunDLL32 (Local Server Switch)](https://detection.studio/labs/replay?test=T1546.015-3), 0:14 video | 3, up to high |
+| [COM hijacking via TreatAs](https://detection.studio/labs/replay?test=T1546.015-4), 0:14 video | 7, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -17466,7 +17466,7 @@ Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments $command
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [WMI Execute Remote Process](https://detection.studio/labs/replay?test=T1047-6) | 1, up to medium |
-| [Create a Process using WMI Query and an Encoded Command](https://detection.studio/labs/replay?test=T1047-7) | 8, up to high |
+| [Create a Process using WMI Query and an Encoded Command](https://detection.studio/labs/replay?test=T1047-7), 0:12 video | 8, up to high |
 | [Impacket wmiexec.py](https://detection.studio/labs/replay?test=T1047-11) | 1, up to low |
 
 ## Sigma rules on GitHub
@@ -18233,7 +18233,7 @@ Invoke-AtomicTest T1548.002 -TestGuids $guid -Cleanup
 | --- | --- |
 | [Bypass UAC using Fodhelper](https://detection.studio/labs/replay?test=T1548.002-3), 0:09 video | 5, up to high |
 | [Bypass UAC using Event Viewer (cmd)](https://detection.studio/labs/replay?test=T1548.002-1), 0:47 video | 1, up to high |
-| [Bypass UAC using Fodhelper - PowerShell](https://detection.studio/labs/replay?test=T1548.002-4) | 4, up to high |
+| [Bypass UAC using Fodhelper - PowerShell](https://detection.studio/labs/replay?test=T1548.002-4), 0:14 video | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -18438,9 +18438,9 @@ Invoke-AtomicTest T1546.008 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Attaches Command Prompt as a Debugger to a List of Target Processes](https://detection.studio/labs/replay?test=T1546.008-1) | 4, up to critical |
-| [Replace binary of sticky keys](https://detection.studio/labs/replay?test=T1546.008-2) | 3, up to critical |
-| [Replace utilman.exe (Ease of Access Binary) with cmd.exe](https://detection.studio/labs/replay?test=T1546.008-6) | 3, up to critical |
+| [Attaches Command Prompt as a Debugger to a List of Target Processes](https://detection.studio/labs/replay?test=T1546.008-1), 0:15 video | 4, up to critical |
+| [Replace binary of sticky keys](https://detection.studio/labs/replay?test=T1546.008-2), 0:10 video | 3, up to critical |
+| [Replace utilman.exe (Ease of Access Binary) with cmd.exe](https://detection.studio/labs/replay?test=T1546.008-6), 0:10 video | 3, up to critical |
 
 ## Sigma rules on GitHub
 
@@ -19570,7 +19570,7 @@ Invoke-AtomicTest T1003.002 -TestGuids $guid -Cleanup
 | --- | --- |
 | [Registry dump of SAM, creds, and secrets](https://detection.studio/labs/replay?test=T1003.002-1) | 1, up to high |
 | [Dumping of SAM, creds, and secrets(Reg Export)](https://detection.studio/labs/replay?test=T1003.002-8) | 1, up to high |
-| [esentutl.exe SAM copy](https://detection.studio/labs/replay?test=T1003.002-3) | 4, up to high |
+| [esentutl.exe SAM copy](https://detection.studio/labs/replay?test=T1003.002-3), 0:12 video | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -20370,7 +20370,7 @@ Invoke-AtomicTest T1552.005 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [AWS - Retrieve EC2 IAM Role Credentials via IMDSv2](https://detection.studio/labs/replay?test=T1552.005-3) | 2, up to high |
+| [AWS - Retrieve EC2 IAM Role Credentials via IMDSv2](https://detection.studio/labs/replay?test=T1552.005-3), 0:09 video | 2, up to high |
 
 ## Sigma rules on GitHub
 
@@ -21591,7 +21591,7 @@ The same `rm` tests the macOS rule. Test event 1102 only on a disposable machine
 | --- | --- |
 | [Delete System Logs Using Clear-EventLog](https://detection.studio/labs/replay?test=T1685.005-2) | 1, up to medium |
 | [Kill Event Log Service Threads](https://detection.studio/labs/replay?test=T1685.001-3) | 1, up to medium |
-| [Disable auditd using auditctl](https://detection.studio/labs/replay?test=T1685.004-2) | 1, up to high |
+| [Disable auditd using auditctl](https://detection.studio/labs/replay?test=T1685.004-2), 0:04 video | 1, up to high |
 
 ## Sigma rules on GitHub
 
@@ -22474,7 +22474,7 @@ sudo systemctl restart rsyslog
 | --- | --- |
 | [Disable Microsoft Defender Firewall](https://detection.studio/labs/replay?test=T1686-1) | 2, up to medium |
 | [Open a local port through Windows Firewall to any profile](https://detection.studio/labs/replay?test=T1686-5) | 1, up to high |
-| [Disable iptables](https://detection.studio/labs/replay?test=T1686-18) | 1, up to medium |
+| [Disable iptables](https://detection.studio/labs/replay?test=T1686-18), 0:06 video | 1, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -22969,7 +22969,7 @@ Invoke-AtomicTest T1685 -TestGuids $guid -Cleanup
 | --- | --- |
 | [Tamper with Windows Defender ATP PowerShell](https://detection.studio/labs/replay?test=T1685-19) | 1, up to high |
 | [Tamper with Windows Defender Command Prompt](https://detection.studio/labs/replay?test=T1685-20) | 5, up to high |
-| [Tamper with Windows Defender Registry](https://detection.studio/labs/replay?test=T1685-21) | 1, up to high |
+| [Tamper with Windows Defender Registry](https://detection.studio/labs/replay?test=T1685-21), 0:15 video | 1, up to high |
 | [Tamper with Defender ATP on Linux/MacOS](https://detection.studio/labs/replay?test=T1685-50) | 1, up to high |
 
 ## Sigma rules on GitHub
@@ -23396,7 +23396,7 @@ Invoke-AtomicTest T1490 -TestGuids $vssadmin, $wmi
 | --- | --- |
 | [Windows - Delete Volume Shadow Copies via WMI with PowerShell](https://detection.studio/labs/replay?test=T1490-5) | 1, up to high |
 | [Windows - wbadmin Delete Windows Backup Catalog](https://detection.studio/labs/replay?test=T1490-3) | 1, up to high |
-| [Windows - Disable Windows Recovery Console Repair](https://detection.studio/labs/replay?test=T1490-4) | 2, up to high |
+| [Windows - Disable Windows Recovery Console Repair](https://detection.studio/labs/replay?test=T1490-4), 0:10 video | 2, up to high |
 
 ## Sigma rules on GitHub
 
@@ -26404,9 +26404,9 @@ Invoke-AtomicTest T1053.006 -TestGuids f4983098-bb13-44fb-9b2c-46149961807b
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Cron - Add script to /etc/cron.d folder](https://detection.studio/labs/replay?test=T1053.003-3) | 2, up to medium |
-| [Cron - Add script to /var/spool/cron/crontabs/ folder](https://detection.studio/labs/replay?test=T1053.003-4) | 2, up to medium |
-| [Create Systemd Service and Timer](https://detection.studio/labs/replay?test=T1053.006-1) | 2, up to medium |
+| [Cron - Add script to /etc/cron.d folder](https://detection.studio/labs/replay?test=T1053.003-3), 0:05 video | 2, up to medium |
+| [Cron - Add script to /var/spool/cron/crontabs/ folder](https://detection.studio/labs/replay?test=T1053.003-4), 0:05 video | 2, up to medium |
+| [Create Systemd Service and Timer](https://detection.studio/labs/replay?test=T1053.006-1), 0:18 video | 2, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -26611,7 +26611,7 @@ AuthorizedKeysFile /etc/ssh/authorized_keys/%u
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Modify SSH Authorized Keys](https://detection.studio/labs/replay?test=T1098.004-1) | 2, up to medium |
+| [Modify SSH Authorized Keys](https://detection.studio/labs/replay?test=T1098.004-1), 0:05 video | 2, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -27091,7 +27091,7 @@ If the first line created the file, remove it afterwards. The Atomic Red Team te
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Shared Library Injection via /etc/ld.so.preload](https://detection.studio/labs/replay?test=T1574.006-1) | 4, up to high |
+| [Shared Library Injection via /etc/ld.so.preload](https://detection.studio/labs/replay?test=T1574.006-1), 0:05 video | 4, up to high |
 
 ## Sigma rules on GitHub
 

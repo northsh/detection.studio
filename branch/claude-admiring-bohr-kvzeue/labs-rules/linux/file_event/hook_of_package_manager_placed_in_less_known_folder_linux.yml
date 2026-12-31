@@ -1,9 +1,9 @@
-title: Hook of Package Manager Placed in Less Known Folder - Linux
+title: Hook of pacman, dpkg, apk or dnf5 Placed in Less Known Folder - Linux
 id: 36b024bd-a276-4153-a50a-8af3fe36c60e
 status: experimental
-description: Detects a new file in the folders from which pacman, dpkg, apk and the newer dnf take commands that
-  run at every installation, or a new helper program of apt. Whatever lies there runs as root each time software is updated,
-  and few people look there.
+description: Detects a new file in the folders from which pacman, dpkg, apk and dnf5 take commands that run at every
+  installation, or a new helper program of apt. Whatever lies there runs as root each time software is updated, and
+  few people look there. Python plugins of the older dnf and the settings of needrestart are not covered.
 references:
 - https://raw.githubusercontent.com/msys2/msys2-pacman/master/doc/alpm-hooks.5.asciidoc
 - https://raw.githubusercontent.com/rpm-software-management/dnf5/main/doc/libdnf5_plugins/actions.8.rst

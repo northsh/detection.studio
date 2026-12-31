@@ -181,7 +181,7 @@ If the first line created the file, remove it afterwards. The Atomic Red Team te
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Shared Library Injection via /etc/ld.so.preload](https://detection.studio/labs/replay?test=T1574.006-1) | 4, up to high |
+| [Shared Library Injection via /etc/ld.so.preload](https://detection.studio/labs/replay?test=T1574.006-1), 0:05 video | 4, up to high |
 
 ## Sigma rules on GitHub
 

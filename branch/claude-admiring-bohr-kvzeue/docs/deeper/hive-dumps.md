@@ -224,7 +224,7 @@ Invoke-AtomicTest T1003.002 -TestGuids $guid -Cleanup
 | --- | --- |
 | [Registry dump of SAM, creds, and secrets](https://detection.studio/labs/replay?test=T1003.002-1) | 1, up to high |
 | [Dumping of SAM, creds, and secrets(Reg Export)](https://detection.studio/labs/replay?test=T1003.002-8) | 1, up to high |
-| [esentutl.exe SAM copy](https://detection.studio/labs/replay?test=T1003.002-3) | 4, up to high |
+| [esentutl.exe SAM copy](https://detection.studio/labs/replay?test=T1003.002-3), 0:12 video | 4, up to high |
 
 ## Sigma rules on GitHub
 

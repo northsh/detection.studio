@@ -1,9 +1,10 @@
-title: Deno Started With Code From Data Address, Plain Web Address or Input
+title: Deno Given Data Address, Plain Web Address or Input With All Rights on Command Line
 id: 2c9641fa-41ee-4bda-84bb-bb89ab5bebf6
 status: experimental
-description: Detects the JavaScript runtime Deno being given its code inside a data address, from an unencrypted web address or through its standard input
-  with all rights.
-  Malware brings along or installs this signed program and feeds it code in these ways, so that no script lies on the disk.
+description: Detects the JavaScript runtime Deno whose command line names a data address or an unencrypted web address
+  as its code, or reads standard input with all rights. Malware brings along or installs this signed program and feeds
+  it code in these ways, so that no script lies on the disk. Standard input without the option for all rights, and
+  code given to deno eval, are not seen.
 references:
 - https://www.sophos.com/en-us/blog/deno-case-studies
 - https://www.malwarebytes.com/blog/threat-intel/2026/05/fake-software-on-github-and-sourceforge-distribute-deno-rat

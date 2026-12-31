@@ -115,7 +115,7 @@ cmd.exe /c 'c^ertu^til -?'
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Obfuscated Command in PowerShell](https://detection.studio/labs/replay?test=T1027-7) | 1, up to medium |
-| [Obfuscated PowerShell Command via Character Array](https://detection.studio/labs/replay?test=T1027-11) | 1, up to medium |
+| [Obfuscated PowerShell Command via Character Array](https://detection.studio/labs/replay?test=T1027-11), 0:18 video | 1, up to medium |
 
 ## Sigma rules on GitHub
 

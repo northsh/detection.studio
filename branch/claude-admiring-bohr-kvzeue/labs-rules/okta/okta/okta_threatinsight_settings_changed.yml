@@ -1,0 +1,27 @@
+title: Okta ThreatInsight Settings Changed
+id: 4b5c15e3-3642-4573-9f5f-e83cbe69b5bd
+status: experimental
+description: Detects a change of ThreatInsight, the part of Okta that logs or blocks requests from addresses known for attacks. An intruder can switch it off or exempt a network zone, so that password guessing is no longer stopped or recorded. The log says neither what was changed nor whether protection was raised or lowered, so look at the settings.
+references:
+- https://help.okta.com/oie/en-us/content/topics/security/threat-insight/configure-threatinsight-system-log.htm
+- https://developer.okta.com/docs/reference/api/event-types/
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: security.threat.configuration.update
+    outcome.result: SUCCESS
+  filter_main_tenant_setup:
+    actor.type: SystemPrincipal
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators who switch from logging to blocking
+- Automation that writes the settings again without a change
+level: low

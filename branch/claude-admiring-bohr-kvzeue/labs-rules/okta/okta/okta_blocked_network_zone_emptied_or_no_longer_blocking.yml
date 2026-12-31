@@ -1,0 +1,34 @@
+title: Okta Blocked Network Zone Emptied or No Longer Blocking
+id: 58a2254a-52a0-45a8-9e89-206fe5e4a8ac
+status: experimental
+description: Detects the default blocked zone of Okta being saved without any address, or a network zone losing its role as a blocklist. An intruder does this so that an address that defenders had blocked can reach the sign-in page again. Taking only some addresses out of the zone is not detected, because the log does not hold the old content. A blocklist zone that is deleted matches as well.
+references:
+- https://developer.okta.com/docs/reference/api/event-types/
+- https://help.okta.com/oie/en-us/content/topics/security/network/about-ip-exempt-zone.htm
+- https://attack.mitre.org/techniques/T1686/001/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.defense-impairment
+- attack.t1686.001
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection_emptied:
+    eventType: zone.update
+    target.displayName: BlockedIpZone
+    debugContext.debugData.zoneData|contains|all:
+    - '"gateways":[]'
+    - '"proxies":[]'
+    outcome.result: SUCCESS
+  selection_role:
+    eventType:
+    - zone.remove_blacklist
+    - security.zone.remove_blacklist
+    outcome.result: SUCCESS
+  condition: 1 of selection_*
+falsepositives:
+- Clean-up of old blocked addresses after an incident
+- Change of a zone that was set to block by mistake
+level: medium

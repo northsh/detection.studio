@@ -1,0 +1,41 @@
+title: Okta Sign-On Rule Allows Very Long Sessions
+id: d7df419c-ce2c-466f-8646-529de99856b8
+status: experimental
+description: Detects a rule of an Okta sign-in policy that now lets a session or a sign-in last for days, without a limit, or after the browser is closed. A stolen session cookie then stays useful for much longer. Smaller extensions, for example from two hours to twelve, are not detected.
+references:
+- https://developer.okta.com/docs/guides/configure-signon-policy/main/
+- https://developer.okta.com/docs/reference/api/event-types/
+- https://attack.mitre.org/techniques/T1556/009/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.defense-impairment
+- attack.persistence
+- attack.credential-access
+- attack.t1556.009
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: policy.rule.update
+    outcome.result: SUCCESS
+  reauth_after:
+    target.changeDetails.to.policyRuleActionJson|re: '"reauthenticateIn":"P(T[0-9]{3,}H|T[0-9]{5,}M|[0-9]{1,}D)'
+  reauth_before:
+    target.changeDetails.from.policyRuleActionJson|re: '"reauthenticateIn":"P(T[0-9]{3,}H|T[0-9]{5,}M|[0-9]{1,}D)'
+  lifetime_after:
+    target.changeDetails.to.policyRuleActionJson|re: '"maxSessionLifetimeMinutes":(0|[0-9]{5,})[,}]'
+  lifetime_before:
+    target.changeDetails.from.policyRuleActionJson|re: '"maxSessionLifetimeMinutes":(0|[0-9]{5,})[,}]'
+  browser_closed:
+    target.changeDetails.from.policyRuleActionJson|contains: '"usePersistentCookie":false'
+    target.changeDetails.to.policyRuleActionJson|contains: '"usePersistentCookie":true'
+  keep_signed_in:
+    target.changeDetails.from.policyRuleActionJson|contains: '"postAuth":"NOT_ALLOWED"'
+    target.changeDetails.to.policyRuleActionJson|contains: '"postAuth":"ALLOWED"'
+  condition: selection and ((reauth_after and not reauth_before) or (lifetime_after and not lifetime_before) or browser_closed or keep_signed_in)
+falsepositives:
+- Introduction of the option to stay signed in
+- Longer sessions for shared screens or factory devices
+level: medium

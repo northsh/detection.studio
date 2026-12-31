@@ -19,8 +19,8 @@ logsource:
 detection:
   selection:
     ActivityDisplayName: Consent to application
-    TargetResources.ModifiedProperties.DisplayName|contains: ConsentAction.Permissions
-    TargetResources.ModifiedProperties.NewValue|contains:
+    TargetResources.modifiedProperties.displayName|contains: ConsentAction.Permissions
+    TargetResources.modifiedProperties.newValue|contains:
     - Mail.Read
     - Mail.Send
     - MailboxSettings.ReadWrite

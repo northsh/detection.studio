@@ -162,7 +162,7 @@ The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the c
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [DLL Side-Loading using the Notepad++ GUP.exe binary](https://detection.studio/labs/replay?test=T1574.001-4) | 1, up to high |
-| [DLL Search Order Hijacking - amsi.dll](https://detection.studio/labs/replay?test=T1574.001-1) | 9, up to high |
+| [DLL Search Order Hijacking - amsi.dll](https://detection.studio/labs/replay?test=T1574.001-1), 0:11 video | 9, up to high |
 | [DLL Search Order Hijacking,DLL Sideloading Of KeyScramblerIE.DLL Via KeyScrambler.EXE](https://detection.studio/labs/replay?test=T1574.001-6) | 5, up to high |
 
 ## Sigma rules on GitHub

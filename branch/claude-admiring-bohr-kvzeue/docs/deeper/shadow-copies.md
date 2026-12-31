@@ -187,7 +187,7 @@ Invoke-AtomicTest T1490 -TestGuids $vssadmin, $wmi
 | --- | --- |
 | [Windows - Delete Volume Shadow Copies via WMI with PowerShell](https://detection.studio/labs/replay?test=T1490-5) | 1, up to high |
 | [Windows - wbadmin Delete Windows Backup Catalog](https://detection.studio/labs/replay?test=T1490-3) | 1, up to high |
-| [Windows - Disable Windows Recovery Console Repair](https://detection.studio/labs/replay?test=T1490-4) | 2, up to high |
+| [Windows - Disable Windows Recovery Console Repair](https://detection.studio/labs/replay?test=T1490-4), 0:10 video | 2, up to high |
 
 ## Sigma rules on GitHub
 

@@ -320,7 +320,7 @@ sudo systemctl restart rsyslog
 | --- | --- |
 | [Disable Microsoft Defender Firewall](https://detection.studio/labs/replay?test=T1686-1) | 2, up to medium |
 | [Open a local port through Windows Firewall to any profile](https://detection.studio/labs/replay?test=T1686-5) | 1, up to high |
-| [Disable iptables](https://detection.studio/labs/replay?test=T1686-18) | 1, up to medium |
+| [Disable iptables](https://detection.studio/labs/replay?test=T1686-18), 0:06 video | 1, up to medium |
 
 ## Sigma rules on GitHub
 
