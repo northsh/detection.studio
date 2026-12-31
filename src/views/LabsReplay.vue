@@ -23,6 +23,7 @@ import {
   currentMoment,
   eventCues,
   eventRows,
+  exitText,
   filterTests,
   invokeAtomic,
   joinLines,
@@ -32,6 +33,7 @@ import {
   logName,
   mainRun,
   matchTimeline,
+  platformName,
   rawEventsUrl,
   replayLink,
   runMatrix,
@@ -48,8 +50,6 @@ import {
 import type { AtomicNeeds } from "@/lib/lab/atomic";
 import { LEVELS } from "@/lib/ruleLevels";
 
-const PLATFORMS: Record<string, string> = { windows: "Windows", linux: "Linux", macos: "macOS" };
-const platformName = (p: string) => PLATFORMS[p] ?? p;
 const route = useRoute();
 const id = computed(() => (typeof route.query.test === "string" ? route.query.test : ""));
 const index = ref<LabsIndex>();
@@ -88,7 +88,10 @@ const counts = computed(() => Object.entries(test.value?.counts ?? {}).sort((a, 
 const logged = computed(() => counts.value.reduce((sum, [, n]) => sum + n, 0) || (test.value && mainRun(test.value)?.events));
 const shade = (i: number) => Math.max(0.2, 0.95 - i * 0.22);
 /** What the detections matched, or what else did when the test has none */
-const rows = computed(() => (technique.value ? eventRows(caused.value.length ? caused.value : beside.value, technique.value.events) : []));
+const rows = computed(() => {
+  const here = caused.value.filter((h) => !h.on);
+  return technique.value ? eventRows(here.length ? here : beside.value.filter((h) => !h.on), technique.value.events) : [];
+});
 /** The film was made in a run of its own, so the events start at its first moment and keep the spacing of their own run */
 const cues = computed(() => {
   const film = clip.value;
@@ -283,8 +286,8 @@ watch(id, () => route.path === "/labs/replay" && load());
               >{{ technique.id }} {{ technique.name }}</a
             >
             <span>{{ technique.tactics.map(sentenceCase).join(", ") }}</span>
-            <span>{{ shellName(test.shell) }}{{ test.admin ? (test.platform === "linux" ? " as root" : " as administrator") : "" }}</span>
-            <span v-if="run" class="tabular-nums" :class="run.exit ? 'font-medium text-orange-700 dark:text-orange-400' : ''">Exit code {{ run.exit }}</span>
+            <span>{{ shellName(test.shell) }}{{ test.admin ? (test.platform === "windows" ? " as administrator" : " as root") : "" }}</span>
+            <span v-if="run" class="tabular-nums" :class="run.exit ? 'font-medium text-orange-700 dark:text-orange-400' : ''">{{ exitText(run.exit) }}</span>
           </p>
           <template v-if="description">
             <p class="mt-3 max-w-3xl text-sm leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]" :class="long && !wholeText ? 'line-clamp-3' : ''">

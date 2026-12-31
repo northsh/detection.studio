@@ -21,6 +21,10 @@ describe("log sources of an event", () => {
     [script, { product: "windows", category: "ps_module" }, false],
     [{ Image: "/bin/sh" }, { product: "linux", category: "process_creation" }, true],
     [{ type: "EXECVE", a0: "sh" }, { product: "linux", service: "auditd" }, true],
+    [{ Image: "/bin/sh", CommandLine: "sh", SigningId: "com.apple.sh" }, { product: "macos", category: "process_creation" }, true],
+    [{ Image: "/bin/sh", CommandLine: "sh", SigningId: "com.apple.sh" }, { product: "linux", category: "process_creation" }, false],
+    [{ Image: "/bin/cp", TargetFilename: "/Users/a/x" }, { product: "macos", category: "file_event" }, true],
+    [{ Image: "/usr/bin/sudo", EventType: "sudo", SigningId: "x" }, { product: "macos", service: "endpoint-security" }, true],
     [sysmon(1), {}, false],
   ])("%j with %j: %p", (event, source, expected) => {
     expect(reads(source, logOf(event))).toBe(expected);
@@ -46,6 +50,13 @@ describe("the published recordings", () => {
       ];
       for (const source of asked) expect(partsFor(source)).toContain(partOf(log));
     }
+  });
+
+  it("tell a Mac's events from all others", () => {
+    for (const t of techniques)
+      for (const test of Object.values(t.tests))
+        for (const hit of test.rules)
+          expect([t.id, hit.event, logOf(t.events[hit.event]).product === "macos"]).toEqual([t.id, hit.event, (hit.on ?? test.platform) === "macos"]);
   });
 
   it("list every test with its events", () => {

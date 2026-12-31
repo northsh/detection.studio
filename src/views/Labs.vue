@@ -33,6 +33,7 @@ import RuleGroupIcon from "@/components/sigma/RuleGroupIcon.vue";
 import LevelMark from "@/components/workbench/LevelMark.vue";
 import {
   LABS_FACETS,
+  PLATFORM_NAMES,
   filterTests,
   labsFacets,
   loadLabsIndex,
@@ -127,6 +128,8 @@ const FACETS = computed<{ id: LabsFacet; label: string; icon: typeof PhDesktop; 
       { value: "linux", label: "Linux" },
       { value: "ubuntu-24.04", label: "Ubuntu 24.04", inset: true },
       { value: "debian-13", label: "Debian 13", inset: true },
+      { value: "macos", label: "macOS" },
+      { value: "macos-15", label: "macOS 15", inset: true },
     ],
   },
   { id: "tactic", label: "Tactic", icon: PhCrosshairSimple, options: tactics.value.map((value) => ({ value, label: sentenceCase(value) })) },
@@ -239,7 +242,7 @@ onMounted(() => {
             @update:model-value="setFacet(f.id, $event)"
           >
             <template #icon="{ value }">
-              <SystemIcon v-if="value === 'windows' || value === 'linux'" :platform="value" class="text-muted-foreground" />
+              <SystemIcon v-if="value in PLATFORM_NAMES" :platform="value" class="text-muted-foreground" />
               <RuleGroupIcon v-else-if="f.id === 'tactic'" :icon="{ kind: 'tactic', name: value }" :style="{ color: tacticColor(value) }" />
               <LevelMark v-else-if="f.id === 'level'" :level="value" aria-hidden="true" />
               <component

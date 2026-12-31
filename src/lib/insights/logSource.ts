@@ -58,10 +58,23 @@ export interface EventLog {
   categories: string[];
 }
 
+/** Folders that macOS has and Linux doesn't. Its events are named like Linux's, and only a program's start has a SigningId */
+const MAC = /^\/(System|Library|Applications|Users|private)\//;
+const fromMac = (event: Event) =>
+  "SigningId" in event || [event.Image, event.TargetFilename, event.CurrentDirectory].some((path) => MAC.test(String(path ?? "")));
+
 export function logOf(event: Event): EventLog {
   const channel = typeof event.Channel === "string" ? event.Channel : "";
   if (!channel) {
     const record = typeof event.type === "string";
+    if (!record && fromMac(event)) {
+      const other = "EventType" in event;
+      return {
+        product: "macos",
+        services: other ? ["endpoint-security"] : [],
+        categories: other ? [] : ["CommandLine" in event ? "process_creation" : "file_event"],
+      };
+    }
     return { product: "linux", services: record ? ["auditd"] : [], categories: !record && "Image" in event ? ["process_creation"] : [] };
   }
   const id = Number(event.EventID);
@@ -93,12 +106,12 @@ export function reads(source: LogSource, log: EventLog): boolean {
   );
 }
 
-/** Recordings are published in four parts, so that a rule downloads the events it can read */
-export const PARTS = ["process", "powershell", "windows", "linux"] as const;
+/** Recordings are published in five parts, so that a rule downloads the events it can read */
+export const PARTS = ["process", "powershell", "windows", "linux", "macos"] as const;
 export type Part = (typeof PARTS)[number];
 
 export function partOf(log: EventLog): Part {
-  if (log.product === "linux") return "linux";
+  if (log.product === "linux" || log.product === "macos") return log.product;
   if (log.categories.includes("process_creation")) return "process";
   return log.services.some((s) => s.startsWith("powershell")) ? "powershell" : "windows";
 }
@@ -109,7 +122,9 @@ export function partsFor(source: LogSource): Part[] {
   const category = source.category ? String(source.category).toLowerCase() : "";
   const service = source.service ? String(source.service).toLowerCase() : "";
   if (!product && !category && !service) return [];
-  if (product && product !== "windows" && product !== "linux") return [];
+  if (product && !["windows", "linux", "macos"].includes(product)) return [];
+  const mac: Part[] = (category && !["process_creation", "file_event"].includes(category)) || (service && service !== "endpoint-security") ? [] : ["macos"];
+  if (product === "macos") return mac;
   const linux: Part[] = product === "windows" || (category && category !== "process_creation") || (service && service !== "auditd") ? [] : ["linux"];
   if (product === "linux") return linux;
   let windows: Part[] = ["process", "powershell", "windows"];
@@ -120,5 +135,5 @@ export function partsFor(source: LogSource): Part[] {
   // 4688 and Sysmon 1 are kept with the process events
   else if (service === "security" || service === "sysmon") windows = ["process", "windows"];
   else if (service) windows = SERVICES.some(([, s]) => s === service) ? ["windows"] : [];
-  return [...windows, ...linux];
+  return [...windows, ...linux, ...(product ? [] : mac)];
 }

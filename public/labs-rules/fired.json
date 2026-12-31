@@ -319,6 +319,8 @@
 "linux/process_creation/whois_client_pointed_at_custom_host_and_port_linux.yml",
 "linux/process_creation/whole_database_server_dumped_from_command_line_linux.yml",
 "linux/process_creation/wireguard_interface_enumeration_linux.yml",
+"macos/process_creation/sudo_rules_loosened_by_shell_command_macos.yml",
+"macos/process_creation/trusted_root_certificate_added_using_security_macos.yml",
 "okta/okta/okta_address_added_to_the_ip_exempt_zone.yml",
 "okta/okta/okta_admin_console_session_time_extended.yml",
 "okta/okta/okta_application_allowed_to_manage_the_tenant_through_api_scope.yml",

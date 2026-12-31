@@ -19,7 +19,9 @@ import {
   eventRows,
   eventSummary,
   invokeAtomic,
+  exitText,
   matchTimeline,
+  platformOf,
   runMatrix,
   skipIdleTo,
   systemList,
@@ -93,6 +95,9 @@ describe("labs list", () => {
     expect(systemName("domain-on-dc", "windows")).toBe("Windows domain");
     expect(systemName("ubuntu-24.04", "linux")).toBe("Ubuntu 24.04");
     expect(systemName(undefined, "linux")).toBe("Linux");
+    expect(systemName(undefined, "macos")).toBe("macOS");
+    expect(systemName("macos-15", "macos")).toBe("macOS 15");
+    expect(systemList(["macos-15", "ubuntu-24.04"])).toBe("macOS 15, Ubuntu 24.04");
     expect(systemList(["windows-11", "windows-server-2022", "windows-server-2025"])).toBe("Windows Server 2022 and 2025, Windows 11");
     expect(systemList(["domain-controller", "windows-server-2022"])).toBe("Windows Server 2022, Windows domain");
     expect(systemList(["debian-13", "ubuntu-24.04"])).toBe("Debian 13, Ubuntu 24.04");
@@ -266,6 +271,15 @@ describe("labs runs", () => {
     expect(on("cluster")).toEqual(["auditd true", "sysmon false", "falco true"]);
   });
 
+  it("says that the lab stopped a test, and gives other exit codes as they are", () => {
+    expect(exitText(124)).toBe("Stopped at the time limit, exit code 124");
+    expect(exitText(1)).toBe("Exit code 1");
+  });
+
+  it("knows the platform of every system", () => {
+    for (const [id, system] of Object.entries(setups.systems)) expect([id, platformOf(id)]).toEqual([id, system.platform as "windows"]);
+  });
+
   it("knows the system, setup and configuration of every run", () => {
     for (const page of pages.values())
       for (const t of Object.values(page.tests))
@@ -292,6 +306,33 @@ describe("labs data", () => {
           expect(page.rules[hit.id]).toBeDefined();
           expect(page.events[hit.event]).toBeDefined();
         }
+  });
+
+  it("finds each test recorded on a Mac, those that ran on Linux as well included", () => {
+    const mac = index.tests.filter((t) => t.on.includes("macos-15"));
+    expect(mac.length).toBeGreaterThan(50);
+    expect(
+      filterTests(index, { system: ["macos"] })
+        .map((t) => t.id)
+        .sort(),
+    ).toEqual(mac.map((t) => t.id).sort());
+    expect(labsFacets(index, {}).system.macos).toBe(mac.length);
+    for (const t of mac) {
+      const test = pages.get(techniqueOf(t.id)!)!.tests[t.id];
+      const run = test.runs.find((r) => r.system === "macos-15")!;
+      expect(conditions(run, setups)).toEqual([{ sensor: "endpoint-security", label: "Endpoint Security", on: true }]);
+      expect(test.platforms).toContain("macos");
+    }
+  });
+
+  it("keeps the times of two platforms apart", () => {
+    const both = [...pages.values()].flatMap((p) => Object.values(p.tests)).filter((t) => t.rules.some((h) => h.on));
+    expect(both.length).toBeGreaterThan(0);
+    for (const t of both) {
+      expect(t.rules.every((h) => h.on !== t.platform)).toBe(true);
+      const elsewhere = new Set(t.rules.filter((h) => h.on).map((h) => h.id));
+      expect(matchTimeline(t.rules).some((m) => elsewhere.has(m.rule))).toBe(false);
+    }
   });
 
   it("names the file of every clip, with its moments inside it", () => {

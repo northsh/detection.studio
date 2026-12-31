@@ -9,7 +9,9 @@ import type { EventPart } from "@/lib/insights/datasets";
 import type { Part } from "@/lib/insights/logSource";
 
 export type Level = "informational" | "low" | "medium" | "high" | "critical";
-export type LabsPlatform = "windows" | "linux";
+export type LabsPlatform = "windows" | "linux" | "macos";
+export const PLATFORM_NAMES: Record<LabsPlatform, string> = { windows: "Windows", linux: "Linux", macos: "macOS" };
+export const platformName = (platform: string) => PLATFORM_NAMES[platform as LabsPlatform] ?? platform;
 
 /** One row of the list */
 export interface LabsTest {
@@ -67,6 +69,8 @@ export interface RuleHit {
   own?: boolean;
   /** The test itself set the rule off. The others matched something else in the recording */
   caused?: boolean;
+  /** Matched on another platform than the page's, in a recording with times of its own */
+  on?: LabsPlatform;
 }
 
 export interface LabsClip {
@@ -233,15 +237,19 @@ export const logName = (log: string) => sentenceCase(log.replace(/^ps_/, "powers
 /** Atomic Red Team breaks some descriptions in the middle of a sentence. Blank lines and lists stay */
 export const joinLines = (text: string) => text.trim().replace(/([^\n])[ \t]*\n(?![ \t]*(?:\n|[-*#]|\d+[.)]))[ \t]*/g, "$1 ");
 
+/** The platform of a system's id, such as "macos-15" */
+export const platformOf = (system: string): LabsPlatform => (/^macos/.test(system) ? "macos" : /^(ubuntu|debian)/.test(system) ? "linux" : "windows");
+
 /** A readable name for the system a test ran on */
 export function systemName(system: string | undefined, platform: LabsPlatform): string {
-  if (!system) return platform === "linux" ? "Linux" : "Windows";
+  if (!system) return platformName(platform);
   if (system.startsWith("domain")) return "Windows domain";
   return system
     .replace(/^windows-server-/, "Windows Server ")
     .replace(/^windows-/, "Windows ")
     .replace(/^ubuntu-/, "Ubuntu ")
-    .replace(/^debian-/, "Debian ");
+    .replace(/^debian-/, "Debian ")
+    .replace(/^macos-/, "macOS ");
 }
 
 /** "Windows Server 2022 and 2025, Windows 11", for the list. A machine in a domain reads "Windows domain" once */
@@ -264,6 +272,7 @@ const LOGGING: Record<string, string> = {
   neo23x0: "auditd, Florian Roth's rules",
   "sysmon-files": "auditd and Sysmon",
   "labs-daily": "auditd and Sysmon, daily use",
+  eslogger: "Endpoint Security, eslogger",
 };
 export const loggingName = (logging: string) => LOGGING[logging] ?? sentenceCase(logging);
 
@@ -311,12 +320,12 @@ const SENSORS: Record<string, [Sensor, string][]> = {
     ["auditd", "auditd"],
     ["sysmon", "Sysmon for Linux"],
   ],
+  macos: [["endpoint-security", "Endpoint Security"]],
   other: [
     ["kubernetes-audit", "Kubernetes audit log"],
     ["falco", "Falco"],
     ["hubble", "Hubble"],
     ["tetragon", "Tetragon"],
-    ["endpoint-security", "Endpoint Security"],
   ],
 };
 
@@ -331,6 +340,9 @@ export function conditions(run: LabsRun, known: LabsSetups): Condition[] {
     on: setup.sensors.includes(sensor),
   }));
 }
+
+/** The lab ends a test that runs too long with 124 */
+export const exitText = (exit: number) => (exit === 124 ? `Stopped at the time limit, exit code ${exit}` : `Exit code ${exit}`);
 
 /** 34 gives "0:34" */
 export function clock(seconds: number): string {
@@ -354,7 +366,7 @@ export type LabsSort = "best" | "technique" | "rules" | "level";
 
 /** The values a test has under one facet */
 function facetValues(t: LabsTest, facet: LabsFacet): string[] {
-  if (facet === "system") return [t.platform, ...t.on];
+  if (facet === "system") return [...new Set([t.platform, ...t.on.map(platformOf)]), ...t.on];
   if (facet === "tactic") return t.tactics;
   if (facet === "level") return t.level ? [t.level] : [];
   return [...(t.seconds ? ["film"] : []), ...(t.rules ? ["rules"] : [])];
@@ -374,7 +386,7 @@ function score(t: LabsTest, technique: string, words: string[]): number {
   if (!words.length) return 1;
   const id = t.id.toLowerCase();
   const name = t.name.toLowerCase();
-  const rest = [technique, ...t.tactics.map((x) => x.replace(/-/g, " ")), systemList(t.on), t.platform].join(" ").toLowerCase();
+  const rest = [technique, ...t.tactics.map((x) => x.replace(/-/g, " ")), systemList(t.on), t.platform, ...t.on.map(platformOf)].join(" ").toLowerCase();
   let sum = 0;
   for (const w of words) {
     if (id === w) sum += 100;
@@ -460,7 +472,7 @@ const TACTIC_HUES: Record<string, number> = {
 export const tacticColor = (tactic: string) => `oklch(0.62 0.15 ${TACTIC_HUES[tactic] ?? 250})`;
 
 /** Whether every match of the rule in the recording is this test's: it set the rule off, and no other test ran then */
-const isAlone = (hit: RuleHit) => Boolean(hit.caused) && !hit.shared?.length && !hit.own;
+const isAlone = (hit: RuleHit) => Boolean(hit.caused) && !hit.shared?.length && !hit.own && !hit.on;
 
 export interface TimelineMark {
   rule: string;

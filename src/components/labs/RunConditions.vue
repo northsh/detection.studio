@@ -4,18 +4,17 @@ import { computed, ref } from "vue";
 import { Check } from "lucide-vue-next";
 import ConfigurationDialog from "./ConfigurationDialog.vue";
 import SystemIcon from "./SystemIcon.vue";
-import { conditions, loggingName, runMatrix, type LabsDetail, type LabsRun, type LabsSetups } from "@/lib/labs";
+import { conditions, loggingName, platformName, runMatrix, type LabsDetail, type LabsRun, type LabsSetups } from "@/lib/labs";
 
 const props = defineProps<{ test: LabsDetail; setups: LabsSetups; run: LabsRun }>();
 const emit = defineEmits<{ pick: [run: LabsRun] }>();
 
 const matrix = computed(() => runMatrix(props.test, props.setups));
-const PLATFORMS: Record<string, string> = { windows: "Windows", linux: "Linux", macos: "macOS" };
 const platforms = computed(() => {
   const { systems, setups } = matrix.value;
   return [...new Set(systems.map((s) => s.platform))].map((id) => ({
     id,
-    name: PLATFORMS[id] ?? id,
+    name: platformName(id),
     systems: systems.filter((s) => s.platform === id),
     setups: setups.filter((setup) => props.setups.setups[setup].platform === id),
   }));

@@ -7,7 +7,8 @@ import { toast } from "vue-sonner";
 import { Button } from "@/components/ui/button";
 import LevelMark from "@/components/workbench/LevelMark.vue";
 import MatchTimeline from "./MatchTimeline.vue";
-import { eventFields, labsSeed, logName, rawUrl, ruleUrl, type LabsEvent, type LabsRule, type RuleHit } from "@/lib/labs";
+import SystemIcon from "./SystemIcon.vue";
+import { eventFields, labsSeed, logName, platformName, rawUrl, ruleUrl, type LabsEvent, type LabsRule, type RuleHit } from "@/lib/labs";
 import { fetchRule } from "@/lib/githubRule";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
@@ -73,6 +74,7 @@ async function openInStudio() {
         <span class="flex items-center gap-1.5 truncate">{{ logName(rule.log) }}</span>
         <span class="tabular-nums">{{ hit.matches }}{{ hit.matches === 1 ? " event" : " events" }}</span>
         <span>{{ rule.source === "labs" ? "Labs" : "SigmaHQ" }}</span>
+        <span v-if="hit.on" class="flex items-center gap-1"><SystemIcon :platform="hit.on" class="size-3.5!" />{{ platformName(hit.on) }}</span>
       </span>
       <MatchTimeline v-if="span && offsets?.length" class="mx-1 col-start-4 row-start-1" :offsets="offsets" :span="span" />
     </button>
