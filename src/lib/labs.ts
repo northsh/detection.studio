@@ -2,6 +2,7 @@
  * The Labs section: recordings of Atomic Red Team tests, with the Sigma rules each one set off.
  * scripts/import-labs.py writes the data (public/labs) from the private northsh/labs-private repository.
  */
+import { LEVELS } from "@/lib/ruleLevels";
 import { versioned } from "@/lib/versioned";
 import type { ExampleSeed } from "@/lib/docsExamples";
 import type { EventPart } from "@/lib/insights/datasets";
@@ -334,29 +335,125 @@ export function clock(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/** Within one list any value will do, and every list that names something has to fit */
 export interface LabsFilter {
   search?: string;
-  video?: boolean;
-  platform?: string;
-  /** A system it was recorded on */
-  system?: string;
-  tactic?: string;
+  /** Systems it was recorded on, or a whole platform such as "windows" */
+  system?: string[];
+  tactic?: string[];
+  level?: string[];
+  /** "film", "rules" */
+  has?: string[];
+}
+export type LabsFacet = "system" | "tactic" | "level" | "has";
+export const LABS_FACETS: LabsFacet[] = ["system", "tactic", "level", "has"];
+export type LabsSort = "best" | "technique" | "rules" | "level";
+
+/** The values a test has under one facet */
+function facetValues(t: LabsTest, facet: LabsFacet): string[] {
+  if (facet === "system") return [t.platform, ...t.on];
+  if (facet === "tactic") return t.tactics;
+  if (facet === "level") return t.level ? [t.level] : [];
+  return [...(t.seconds ? ["film"] : []), ...(t.rules ? ["rules"] : [])];
+}
+function fits(t: LabsTest, filter: LabsFilter, facet: LabsFacet): boolean {
+  const wanted = filter[facet];
+  if (!wanted?.length) return true;
+  const values = facetValues(t, facet);
+  // A film and a match are two things to ask for at once
+  return facet === "has" ? wanted.every((v) => values.includes(v)) : wanted.some((v) => values.includes(v));
 }
 
-/** The tests a filter keeps: those with a clip first, then by technique. Every word of the search has to occur. */
-export function filterTests(all: LabsIndex, filter: LabsFilter): LabsTest[] {
-  const words = (filter.search ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-  const kept = all.tests.filter((t) => {
-    if (filter.video && !t.seconds) return false;
-    if (filter.platform && t.platform !== filter.platform) return false;
-    if (filter.system && !t.on.includes(filter.system)) return false;
-    if (filter.tactic && !t.tactics.includes(filter.tactic)) return false;
-    if (!words.length) return true;
-    const text = `${t.id} ${t.name} ${all.techniques[techniqueOf(t.id) ?? ""] ?? ""}`.toLowerCase();
-    return words.every((w) => text.includes(w));
-  });
-  return [...kept.filter((t) => t.seconds), ...kept.filter((t) => !t.seconds)];
+const wordsOf = (search = "") => search.toLowerCase().split(/\s+/).filter(Boolean);
+
+/** How well a test fits the search, 0 when a word is missing. Its id counts most, then its name, then the rest */
+function score(t: LabsTest, technique: string, words: string[]): number {
+  if (!words.length) return 1;
+  const id = t.id.toLowerCase();
+  const name = t.name.toLowerCase();
+  const rest = [technique, ...t.tactics.map((x) => x.replace(/-/g, " ")), systemList(t.on), t.platform].join(" ").toLowerCase();
+  let sum = 0;
+  for (const w of words) {
+    if (id === w) sum += 100;
+    else if (id.startsWith(w)) sum += 40;
+    else if (new RegExp(`(^|[^a-z0-9])${w.replace(/[^a-z0-9]/g, "\\$&")}`).test(name)) sum += 20;
+    else if (name.includes(w)) sum += 10;
+    else if (technique.toLowerCase().includes(w)) sum += 5;
+    else if (rest.includes(w)) sum += 2;
+    else return 0;
+  }
+  return sum;
 }
+
+/** The tests a filter keeps. "best" puts the closest matches first, and those with a clip before those without */
+export function filterTests(all: LabsIndex, filter: LabsFilter, sort: LabsSort = "best"): LabsTest[] {
+  const words = wordsOf(filter.search);
+  const kept = all.tests
+    .filter((t) => LABS_FACETS.every((f) => fits(t, filter, f)))
+    .map((t) => ({ t, score: score(t, all.techniques[techniqueOf(t.id) ?? ""] ?? "", words) }))
+    .filter((k) => k.score > 0);
+  const film = (t: LabsTest) => (t.seconds ? 1 : 0);
+  if (sort === "best") kept.sort((a, b) => b.score - a.score || film(b.t) - film(a.t));
+  if (sort === "rules") kept.sort((a, b) => b.t.rules - a.t.rules);
+  if (sort === "level") kept.sort((a, b) => LEVELS.indexOf(b.t.level ?? "") - LEVELS.indexOf(a.t.level ?? "") || b.t.rules - a.t.rules);
+  return kept.map((k) => k.t);
+}
+
+/** How many tests each value of a facet would leave, given the other filters */
+export function labsFacets(all: LabsIndex, filter: LabsFilter): Record<LabsFacet, Record<string, number>> {
+  const counts: Record<LabsFacet, Record<string, number>> = { system: {}, tactic: {}, level: {}, has: {} };
+  for (const facet of LABS_FACETS) {
+    for (const t of filterTests(all, { ...filter, [facet]: undefined }, "technique"))
+      for (const v of facetValues(t, facet)) counts[facet][v] = (counts[facet][v] ?? 0) + 1;
+  }
+  return counts;
+}
+
+export interface LabsSuggestion {
+  kind: "technique" | "tactic";
+  id: string;
+  label: string;
+  count: number;
+}
+
+/** Tactics and techniques whose name or number holds every word of the search */
+export function suggest(all: LabsIndex, search: string, limit = 7): LabsSuggestion[] {
+  const words = wordsOf(search);
+  if (!words.length) return [];
+  const tactics = new Map<string, number>();
+  const techniques = new Map<string, number>();
+  const add = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1);
+  for (const t of all.tests) {
+    t.tactics.forEach((x) => add(tactics, x));
+    add(techniques, techniqueOf(t.id) ?? "");
+  }
+  const has = (text: string) => words.every((w) => text.toLowerCase().includes(w));
+  return [
+    ...[...tactics].filter(([id]) => has(sentenceCase(id))).map(([id, count]) => ({ kind: "tactic" as const, id, label: sentenceCase(id), count })),
+    ...[...techniques]
+      .filter(([id]) => has(`${id} ${all.techniques[id] ?? ""}`))
+      .map(([id, count]) => ({ kind: "technique" as const, id, label: all.techniques[id] ?? id, count }))
+      .sort((a, b) => b.count - a.count),
+  ].slice(0, limit);
+}
+
+/** A text cut where the search's words are, to mark them */
+export function markWords(text: string, search: string): { text: string; hit: boolean }[] {
+  const words = wordsOf(search).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!words.length) return [{ text, hit: false }];
+  return text
+    .split(new RegExp(`(${words.join("|")})`, "i"))
+    .map((part, i) => ({ text: part, hit: i % 2 === 1 }))
+    .filter((p) => p.text);
+}
+
+const TACTIC_HUES: Record<string, number> = {
+  reconnaissance: 230, "initial-access": 200, execution: 85, persistence: 145, "privilege-escalation": 120, stealth: 285,
+  "defense-evasion": 285, "defense-impairment": 25, "credential-access": 65, discovery: 245, "lateral-movement": 175, collection: 330,
+  "command-and-control": 265, exfiltration: 350, impact: 10,
+}; // prettier-ignore
+/** The colour of a tactic's icon, readable on light and dark */
+export const tacticColor = (tactic: string) => `oklch(0.62 0.15 ${TACTIC_HUES[tactic] ?? 250})`;
 
 /** Whether every match of the rule in the recording is this test's: it set the rule off, and no other test ran then */
 const isAlone = (hit: RuleHit) => Boolean(hit.caused) && !hit.shared?.length && !hit.own;

@@ -28,6 +28,48 @@ export function inlineVideos(html: string): string {
   });
 }
 
+const BASE = import.meta.env.BASE_URL ?? "/";
+
+/**
+ * `![What it shows](/changelogs/images/labs)` as a screenshot. Each has four files: light and dark, and for each a
+ * tall one for phones, where a whole desktop would be too small to read. A hidden one is not downloaded.
+ */
+function screenshot(alt: string, path: string): string {
+  const url = (name: string) => versioned(`${path}${name}.webp`);
+  const text = alt.replace(/"/g, "&quot;");
+  const theme = (name: string, shown: string) =>
+    `<picture class="${shown}"><source media="(max-width: 639px)" srcset="${url(`-phone-${name}`)}" width="780" height="1120"><img src="${url(`-${name}`)}" alt="${text}" width="1440" height="810" loading="lazy" decoding="async"></picture>`;
+  return `<figure class="release-shot">${theme("light", "dark:hidden")}${theme("dark", "hidden dark:block")}</figure>`;
+}
+
+export interface ReleaseSection {
+  title: string;
+  /** Screenshot and text */
+  html: string;
+  /** Its list, apart, so that a long one can be folded */
+  list: string;
+  items: number;
+}
+
+/** Release notes cut at each `## ` heading. The text before the first one has no title */
+export function releaseSections(markdown: string): ReleaseSection[] {
+  return markdown
+    .replace(/^# .*\n+/, "")
+    .split(/^(?=## )/m)
+    .map((part) => {
+      const [, title = "", body = part] = /^## (.*)\n*([\s\S]*)$/.exec(part) ?? [];
+      const lines = body.trim().split("\n");
+      const items = lines.filter((l) => l.startsWith("- "));
+      const rest = lines.filter((l) => !l.startsWith("- ")).join("\n").replace(/\n{3,}/g, "\n\n").trim(); // prettier-ignore
+      const html = (md: string) => (md ? withBase(markdownToHtml(md)) : "");
+      return { title: markdownToHtml(title).replace(/^<p>|<\/p>$/g, ""), html: html(rest), list: html(items.join("\n")), items: items.length };
+    })
+    .filter((s) => s.html || s.list);
+}
+
+/** Files of this site, also where it is served from a folder */
+const withBase = (html: string) => html.replace(/(src|srcset|href)="\/(?!\/)/g, `$1="${BASE}`);
+
 /** The release notes' small markdown subset as HTML (the dialog and /docs/changelog). */
 export function markdownToHtml(markdown: string): string {
   let html = markdown
@@ -43,6 +85,7 @@ export function markdownToHtml(markdown: string): string {
     .replace(/\*(.*?)\*/g, '<em class="italic">$1</em>')
     // Lists
     .replace(/^- (.*$)/gim, "<li>$1</li>")
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, alt: string, path: string) => screenshot(alt, path))
     // Links
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
     // Horizontal rules

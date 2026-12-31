@@ -1,10 +1,10 @@
 <script lang="ts" setup>
-import { ref, onMounted, computed, watch } from "vue";
+import { ref, onMounted, useTemplateRef, watch } from "vue";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
-import { Sparkles, CalendarDays } from "lucide-vue-next";
+import ReleaseNotes from "@/components/ReleaseNotes.vue";
+import { Sparkles } from "lucide-vue-next";
+import { longDate } from "@/lib/docsDates";
 import { useChangelog } from "@/composables/useChangelog";
 
 const props = defineProps<{
@@ -16,17 +16,14 @@ const emit = defineEmits<{
   "update:open": [value: boolean];
 }>();
 
-const { manifest, latestRelease, hasNewRelease, loading, error, loadManifest, loadChangelog, dismissRelease, markdownToHtml } = useChangelog();
+const { manifest, latestRelease, hasNewRelease, loading, error, loadManifest, loadChangelog, dismissRelease } = useChangelog();
 
 const isOpen = ref(false);
 const selectedVersion = ref<string | null>(null);
 const changelogContent = ref("");
 const loadingChangelog = ref(false);
 
-// Check if a release is the latest
-function isLatestRelease(version: string) {
-  return manifest.value?.releases[0]?.version === version;
-}
+const notes = useTemplateRef<HTMLElement>("notes");
 
 // Sync with parent's open prop
 watch(
@@ -63,6 +60,7 @@ async function selectRelease(version: string) {
   selectedVersion.value = version;
   loadingChangelog.value = true;
   changelogContent.value = "";
+  notes.value?.scrollTo({ top: 0 });
 
   try {
     const content = await loadChangelog(version);
@@ -85,12 +83,6 @@ function closeDialog() {
   isOpen.value = false;
 }
 
-// Computed HTML content
-const htmlContent = computed(() => {
-  if (!changelogContent.value) return "";
-  return markdownToHtml(changelogContent.value);
-});
-
 // Expose openDialog method for parent components
 defineExpose({
   openDialog,
@@ -99,128 +91,50 @@ defineExpose({
 
 <template>
   <Dialog v-model:open="isOpen">
-    <DialogContent class="flex flex-col sm:max-w-5xl h-[85dvh] md:h-auto md:max-h-[85vh]">
-      <DialogHeader class="pb-4 bg-secondary/30 mb-0 md:mb-4 -mt-6 -mx-6 p-4 md:p-6 rounded-b">
-        <DialogTitle class="text-xl md:text-2xl font-bold flex items-center gap-2">
-          <Sparkles class="h-5 w-5 md:h-6 md:w-6 text-muted-foreground" />
-          What's New
-        </DialogTitle>
+    <!-- A phone gives it the whole screen, clear of the notch and the home bar -->
+    <DialogContent
+      @open-auto-focus.prevent="notes?.focus()"
+      class="flex flex-col gap-0 overflow-hidden p-0 max-sm:h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] sm:h-[88dvh] sm:max-w-5xl [&>[data-slot=dialog-close]]:hidden"
+    >
+      <DialogHeader class="flex h-14 shrink-0 flex-row items-center gap-2 border-b pr-2 pl-4 sm:pl-6">
+        <Sparkles class="size-5 text-primary" aria-hidden="true" />
+        <DialogTitle class="text-lg font-semibold">What's new</DialogTitle>
         <DialogDescription class="sr-only">Releases of Detection Studio</DialogDescription>
+        <Button variant="ghost" class="ml-auto pointer-coarse:h-11" @click="closeDialog">Close</Button>
       </DialogHeader>
 
-      <div v-if="loading" class="flex items-center justify-center py-12">
-        <div class="text-muted-foreground">Loading changelogs...</div>
-      </div>
+      <p v-if="loading" class="py-12 text-center text-muted-foreground">Loading the changelog</p>
+      <p v-else-if="error" class="p-6 text-destructive">The changelog did not load: {{ error }}</p>
 
-      <div v-else-if="error" class="text-destructive py-4">Error loading changelogs: {{ error }}</div>
+      <div v-else class="flex min-h-0 flex-1 flex-col md:flex-row">
+        <!-- Releases: a strip on small screens, a column from md up -->
+        <nav
+          class="flex shrink-0 snap-x scroll-px-4 gap-1 overflow-x-auto border-b px-4 py-2 [scrollbar-width:none] sm:px-6 md:w-56 md:flex-col md:overflow-y-auto md:border-r md:border-b-0 md:p-3"
+          aria-label="Releases"
+        >
+          <button
+            v-for="release in manifest?.releases"
+            :key="release.version"
+            type="button"
+            class="shrink-0 snap-start rounded-md px-3 py-2 text-left whitespace-nowrap"
+            :class="selectedVersion === release.version ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'"
+            :aria-current="selectedVersion === release.version || undefined"
+            @click="selectRelease(release.version)"
+          >
+            <span class="block text-sm font-medium">{{ release.version.replace(/ Release$/, "") }}</span>
+            <span class="block text-xs text-muted-foreground max-md:hidden">{{ longDate(release.date) }}</span>
+          </button>
+        </nav>
 
-      <div
-        v-else
-        class="grid flex-1 min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-3 md:flex-none md:grid-cols-[280px_1fr] md:grid-rows-1 md:gap-0 md:h-[50vh] md:-mt-3"
-      >
-        <!-- Release list: a horizontal strip on small screens, a sidebar from md up -->
-        <div class="min-h-0 md:pr-6 md:overflow-y-auto">
-          <div class="flex gap-2 overflow-x-auto pb-1 md:block md:space-y-2 md:overflow-visible md:pb-0">
-            <button
-              v-for="release in manifest?.releases"
-              :key="release.version"
-              @click="selectRelease(release.version)"
-              class="shrink-0 md:w-full text-left px-4 py-3 rounded-lg transition-all hover:bg-accent hover:shadow-sm group relative"
-              :class="{
-                'bg-primary/10 border border-primary/20 shadow-sm': selectedVersion === release.version,
-                'hover:border hover:border-border': selectedVersion !== release.version,
-              }"
-            >
-              <div class="flex items-center justify-between gap-3 mb-1">
-                <div
-                  class="text-sm font-bold whitespace-nowrap"
-                  :class="{
-                    'text-primary': selectedVersion === release.version,
-                  }"
-                >
-                  {{ release.version }}
-                </div>
-                <Badge v-if="isLatestRelease(release.version)" variant="secondary" class="text-xs px-2 py-0"> NEW </Badge>
-              </div>
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <CalendarDays class="h-3 w-3" />
-                {{ release.date }}
-              </div>
-            </button>
-          </div>
+        <div
+          ref="notes"
+          class="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none px-4 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-6"
+          tabindex="0"
+        >
+          <p v-if="loadingChangelog" class="py-12 text-center text-muted-foreground">Loading the release notes</p>
+          <ReleaseNotes v-else-if="changelogContent" :key="selectedVersion ?? ''" :markdown="changelogContent" class="mx-auto max-w-2xl" />
         </div>
-
-        <!-- Release notes -->
-        <ScrollArea class="min-h-0 pr-4">
-          <div v-if="loadingChangelog" class="flex items-center justify-center py-12">
-            <div class="text-muted-foreground">Loading release notes...</div>
-          </div>
-
-          <div v-else-if="changelogContent" class="changelog-content space-y-6 pb-4" v-html="htmlContent" />
-
-          <div v-else class="flex flex-col items-center justify-center py-12 text-muted-foreground">
-            <Sparkles class="h-12 w-12 mb-3 opacity-50" />
-            <p>Select a release to view its notes</p>
-          </div>
-        </ScrollArea>
-      </div>
-
-      <div class="flex shrink-0 justify-end gap-2 pt-4 border-t">
-        <Button variant="outline" @click="closeDialog"> Close </Button>
       </div>
     </DialogContent>
   </Dialog>
 </template>
-
-<style scoped>
-@reference '@/assets/index.css';
-
-.changelog-content :deep(h1) {
-  @apply text-2xl font-bold mb-1 pb-2;
-}
-
-.changelog-content :deep(h2) {
-  @apply text-xl font-semibold mt-2 mb-1 flex items-center gap-2 text-foreground/80;
-}
-
-.changelog-content :deep(h2.section-header) {
-  @apply text-xl font-bold mt-8 mb-4 pb-2 flex items-center gap-2;
-}
-
-.changelog-content :deep(h3) {
-  @apply text-lg font-semibold mt-3 mb-1;
-}
-
-.changelog-content :deep(ul) {
-  @apply list-disc space-y-0 mb-0;
-}
-
-.changelog-content :deep(li) {
-  @apply ml-6 leading-relaxed text-muted-foreground;
-}
-
-.changelog-content :deep(p) {
-  @apply leading-relaxed text-muted-foreground;
-}
-
-.changelog-content :deep(strong) {
-  @apply font-semibold text-foreground;
-}
-
-.changelog-content :deep(a) {
-  @apply text-primary hover:underline;
-}
-
-.changelog-content :deep(code) {
-  @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.85em] text-foreground;
-}
-
-.changelog-content :deep(hr) {
-  @apply my-8 border-border;
-}
-
-.changelog-content :deep(video),
-.changelog-content :deep(img) {
-  @apply rounded-xl w-full h-auto;
-}
-</style>

@@ -7,6 +7,10 @@ import {
   currentMoment,
   eventFields,
   filterTests,
+  labsFacets,
+  markWords,
+  suggest,
+  type LabsFilter,
   conditions,
   labsSeed,
   logName,
@@ -43,13 +47,40 @@ describe("labs list", () => {
     expect(filterTests(index, { search: "T1059.003-4" })[0].id).toBe("T1059.003-4");
     expect(filterTests(index, { search: "print blackbyte" }).map((t) => t.id)).toContain("T1059.003-4");
     expect(filterTests(index, { search: "mshta zzz" })).toEqual([]);
-    const films = filterTests(index, { video: true, platform: "windows" });
+    const films = filterTests(index, { has: ["film"], system: ["windows"] });
     expect(films.length).toBeGreaterThan(0);
     expect(films.every((t) => t.film && t.platform === "windows")).toBe(true);
-    const desktop = filterTests(index, { system: "windows-11" });
+    const desktop = filterTests(index, { system: ["windows-11"] });
     expect(desktop.length).toBeGreaterThan(200);
     expect(desktop.every((t) => t.on.includes("windows-11"))).toBe(true);
-    expect(filterTests(index, { tactic: "impact" }).every((t) => t.tactics.includes("impact"))).toBe(true);
+    expect(filterTests(index, { tactic: ["impact"] }).every((t) => t.tactics.includes("impact"))).toBe(true);
+  });
+
+  it("takes several values of a filter and counts what each would leave", () => {
+    const size = (f: LabsFilter) => filterTests(index, f).length;
+    expect(size({ tactic: ["impact", "discovery"] })).toBeGreaterThan(size({ tactic: ["discovery"] }));
+    expect(size({ has: ["film", "rules"] })).toBeLessThan(size({ has: ["film"] }));
+    const counts = labsFacets(index, { tactic: ["impact"], level: ["high"] });
+    expect(counts.level.high).toBe(size({ tactic: ["impact"], level: ["high"] }));
+    expect(counts.tactic.discovery).toBe(size({ tactic: ["discovery"], level: ["high"] }));
+  });
+
+  it("puts the closest matches first and sorts by rules", () => {
+    expect(filterTests(index, { search: "mshta" })[0].name.toLowerCase()).toContain("mshta");
+    const rules = filterTests(index, {}, "rules").map((t) => t.rules);
+    expect(rules).toEqual([...rules].sort((a, b) => b - a));
+    expect(filterTests(index, { search: "c++ (.*" })).toEqual([]);
+  });
+
+  it("suggests tactics and techniques, and marks the words found", () => {
+    expect(suggest(index, "credential")[0]).toMatchObject({ kind: "tactic", id: "credential-access" });
+    expect(suggest(index, "T1059.003")[0]).toMatchObject({ kind: "technique", id: "T1059.003" });
+    expect(suggest(index, " ")).toEqual([]);
+    expect(markWords("Run mshta.exe", "MSHTA")).toEqual([
+      { text: "Run ", hit: false },
+      { text: "mshta", hit: true },
+      { text: ".exe", hit: false },
+    ]);
   });
 
   it("names systems and times", () => {

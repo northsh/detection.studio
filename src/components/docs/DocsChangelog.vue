@@ -12,7 +12,7 @@ import { computed } from "vue";
 import dates from "virtual:docs-git";
 import releases from "virtual:app-releases";
 import { PAGES, type DocPage } from "@/docs/nav";
-import { markdownToHtml } from "@/composables/useChangelog";
+import ReleaseNotes from "@/components/ReleaseNotes.vue";
 import { isoDay, isoMonth, longDate, monthLabel } from "@/lib/docsDates";
 
 const props = defineProps<{ part: "pages" | "releases" }>();
@@ -51,19 +51,6 @@ const months = computed<Month[]>(() => {
   const first = new Date(Date.UTC(y, m - MONTHS_SHOWN, 1)).toISOString().slice(0, 7);
   return sorted.filter((mo) => mo.key >= first).map((mo) => ({ ...mo, added: mo.added.sort(newestFirst), updated: mo.updated.sort(newestFirst) }));
 });
-
-const base = import.meta.env.BASE_URL;
-
-/** A release's notes under its own h3: its title line dropped, its sections one level down, videos on demand. */
-function releaseHtml(markdown: string): string {
-  return markdownToHtml(markdown.replace(/^# .*\n+/, ""))
-    .replace(/<h2>/g, '<h4 class="mt-6 mb-1 font-semibold text-foreground">')
-    .replace(/<\/h2>/g, "</h4>")
-    .replace(/(src|href)="\/(?!\/)/g, `$1="${base}`)
-    .replace(/<video\b([^>]*)>/gi, (_tag, attrs: string) => `<video${attrs.replace(/\s+autoplay\b/i, "")} controls preload="none">`);
-}
-
-const releaseList = computed(() => releases.map((r) => ({ ...r, html: releaseHtml(r.markdown) })));
 </script>
 
 <template>
@@ -97,12 +84,12 @@ const releaseList = computed(() => releases.map((r) => ({ ...r, html: releaseHtm
   </div>
 
   <div v-else class="my-6 space-y-10" data-test-id="docs-changelog-releases">
-    <section v-for="r in releaseList" :key="r.version">
+    <section v-for="r in releases" :key="r.version">
       <h3 class="mb-0!">{{ r.version }}</h3>
       <p class="mt-0! text-sm text-muted-foreground">
         <time :datetime="r.date">{{ longDate(r.date) }}</time>
       </p>
-      <div v-html="r.html" />
+      <ReleaseNotes class="mt-4" :markdown="r.markdown" still heading="h4" />
     </section>
   </div>
 </template>

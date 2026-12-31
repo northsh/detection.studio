@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { inlineVideos, useChangelog } from "../useChangelog";
+import { inlineVideos, releaseSections, useChangelog } from "../useChangelog";
 
 describe("inlineVideos", () => {
   it("adds playsinline so iOS does not take autoplaying videos full screen", () => {
@@ -44,6 +44,21 @@ describe("markdownToHtml", () => {
   });
 });
 
+describe("releaseSections", () => {
+  it("cuts notes at their headings, with the lists apart", () => {
+    const [first, second] = releaseSections("# Release\n\n## One\n\n![A list](/changelogs/images/labs)\n\nText\n\n- a\n- b\n\n## Two\n\n- c");
+    expect(first).toMatchObject({ title: "One", items: 2 });
+    expect(first.html).toContain("labs-phone-dark.webp");
+    expect(first.html).toContain('alt="A list"');
+    expect(first.html).not.toContain("<li>");
+    expect(second).toMatchObject({ title: "Two", html: "", items: 1 });
+  });
+
+  it("keeps text that has no heading", () => {
+    expect(releaseSections("# Release\n\nHello")).toMatchObject([{ title: "", items: 0 }]);
+  });
+});
+
 describe("changelog manifest", () => {
   it("lists releases newest first, each with an existing file", async () => {
     const { readFileSync, existsSync } = await import("node:fs");
@@ -54,6 +69,8 @@ describe("changelog manifest", () => {
     for (const r of manifest.releases) {
       expect(existsSync(new URL(r.file, dir))).toBe(true);
       const body = readFileSync(new URL(r.file, dir), "utf8");
+      for (const [, image] of body.matchAll(/!\[[^\]]+\]\(\/changelogs\/([^)]+)\)/g))
+        for (const kind of ["light", "dark", "phone-light", "phone-dark"]) expect(existsSync(new URL(`${image}-${kind}.webp`, dir))).toBe(true);
       // Every embedded video must play inline on iOS.
       for (const tag of body.match(/<video\b[^>]*>/gi) ?? []) expect(tag).toMatch(/playsinline/);
     }
