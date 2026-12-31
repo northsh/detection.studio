@@ -102,8 +102,15 @@ const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f6f8fa"));
         <Tabs :model-value="fs.currentlyOpenFileId ?? undefined" class="contents" @update:model-value="(id) => (fs.currentlyOpenFileId = String(id))">
           <Pane id="editor" title="Editor" :icon="PhPencilSimpleLine" can-maximise>
             <template #bar>
-              <button v-if="!filesOpen" type="button" class="pane-button" title="Show the files" aria-label="Show the files" @click="showFiles(true)">
-                <PhFiles />
+              <button
+                v-if="!filesOpen"
+                type="button"
+                class="pane-button pane-button-raised"
+                title="Show the files"
+                aria-label="Show the files"
+                @click="showFiles(true)"
+              >
+                <PhFiles />Files
               </button>
               <!-- The files take the bar: each is a tab, as in the editors people come from -->
               <TabsList class="editor-tabs" aria-label="Open files">

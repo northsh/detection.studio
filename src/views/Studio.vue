@@ -349,7 +349,7 @@ useStudioCommands({
 
 // Header overflow.
 // containerRef on the full row (no overflow-hidden) so ResizeObserver sees the real width.
-// reservedWidth: SidebarTrigger 28px + Separator 1px + 2 gaps at 8px + grow spacer 0px
+// reservedWidth: SidebarTrigger 28px (32px on touch) + Separator 1px + 2 gaps at 8px + grow spacer 0px
 //   + overflow button 32px is handled by overflowButtonWidth separately.
 // Items are split into left (siem, pipeline) and right (github, share, export) for rendering,
 // but the composable treats them as a single flat list sorted by priority.
