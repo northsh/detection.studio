@@ -1,0 +1,42 @@
+title: Command Scheduled Through Update Orchestrator in Registry
+id: 07972f39-0500-43cf-9021-a0c60530bd2d
+status: experimental
+description: 'Detects a command shell, script host or program in a user writable folder entered as a job of the Windows Update Orchestrator. A flaw in the service let any user add such a job, which then ran with system rights.'
+references:
+- https://attack.mitre.org/techniques/T1053/
+- https://attack.mitre.org/techniques/T1068/
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.t1053
+- attack.t1068
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_key:
+    TargetObject|contains: '\WindowsUpdate\Orchestrator\UScheduler\'
+    TargetObject|endswith:
+    - '\cmdLine'
+    - '\startArg'
+    - '\pauseArg'
+  selection_value:
+    Details|contains:
+    - 'cmd.exe'
+    - 'powershell'
+    - 'pwsh'
+    - 'wscript'
+    - 'cscript'
+    - 'mshta'
+    - 'rundll32'
+    - 'regsvr32'
+    - '\Users\'
+    - '\ProgramData\'
+    - '\Temp\'
+    - '/c '
+  condition: all of selection_*
+falsepositives:
+- Vendor update tools that register a job from the program data folder
+level: high

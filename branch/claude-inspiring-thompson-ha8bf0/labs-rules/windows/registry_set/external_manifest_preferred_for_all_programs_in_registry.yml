@@ -1,0 +1,37 @@
+title: External Manifest Preferred for All Programs in Registry
+id: 0a71c4e9-e8b6-55e4-9430-9ea6de600d1d
+status: experimental
+description: Detects the switch that makes Windows prefer a manifest file beside a program over the built-in one.
+  A small text file next to a signed program can then decide which libraries it loads.
+references:
+- https://www.hexacorn.com/blog/2017/12/29/beyond-good-ol-run-key-part-69/
+- https://attack.mitre.org/techniques/T1574/001/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1574.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: \CurrentVersion\SideBySide\PreferExternalManifest
+    Details: DWORD (0x00000001)
+  filter_main_servicing:
+    Image|endswith:
+    - \TiWorker.exe
+    - \TrustedInstaller.exe
+    - \poqexec.exe
+    - \setuphost.exe
+    - \SetupHost.exe
+    - \mighost.exe
+  filter_main_empty:
+    Details:
+    - (Empty)
+    - ''
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Advice to fix blurred text of old programs on sharp screens
+level: medium

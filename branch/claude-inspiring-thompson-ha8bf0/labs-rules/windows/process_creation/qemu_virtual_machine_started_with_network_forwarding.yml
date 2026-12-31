@@ -1,0 +1,30 @@
+title: QEMU Virtual Machine Started With Network Forwarding
+id: dd8a994b-25fb-550a-a9f0-2f3fb555d830
+status: experimental
+description: Detects a virtual machine of QEMU started with a port forwarded or its network joined to another host.
+  Intruders run a small Linux with their tools in it, out of sight of the security software, or use it as a tunnel.
+references:
+- https://blog.nviso.eu/2026/06/04/the-detection-response-chronicles-covert-operations-through-qemu/
+- https://attack.mitre.org/techniques/T1564/006/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.command-and-control
+- attack.t1564.006
+- attack.t1572
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|contains: \qemu-system-
+  - OriginalFileName|contains: qemu-system
+  - CommandLine|re: -netdev\s+(user|socket)
+  selection_net:
+    CommandLine|re: (?i)(hostfwd=|guestfwd=|socket,\S*(connect|listen)=|hubport)
+  condition: all of selection_*
+falsepositives:
+- Developers who use QEMU
+- Emulators for Android devices
+level: medium

@@ -1,0 +1,28 @@
+title: Script List of Local Group Policy Written Without Policy Editor
+id: c79f3167-80a6-492d-ba15-e5ce2ef72a13
+status: experimental
+description: 'Detects the file that lists the startup, shutdown, logon and logoff scripts of the local group policy being written by a program other than the policy editor. Windows runs the scripts named there with the rights of the system or of the user who logs on. An intruder who writes the file directly needs neither a service nor a scheduled task.'
+references:
+- https://www.hexacorn.com/blog/2016/05/30/beyond-good-ol-run-key-part-39/
+- https://www.hexacorn.com/blog/2017/01/07/beyond-good-ol-run-key-part-52/
+- https://attack.mitre.org/techniques/T1037/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1037
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: '(?i)\\Windows\\System32\\GroupPolicy(?:Users\\S-1-[0-9-]+)?\\(?:Machine|User)\\Scripts\\(?:ps)?scripts\.ini$'
+  filter_main_editor:
+    Image|endswith: ':\Windows\System32\mmc.exe'
+  filter_main_policy_service:
+    Image|endswith: ':\Windows\System32\svchost.exe'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- 'Administrators who copy a prepared local policy to many computers, and management software that sets local scripts'
+level: medium

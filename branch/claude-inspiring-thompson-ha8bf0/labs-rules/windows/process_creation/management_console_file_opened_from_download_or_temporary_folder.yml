@@ -1,0 +1,28 @@
+title: Management Console File Opened From Download or Temporary Folder
+id: 9a767d1a-c820-46e3-861e-7c0c8b4b9970
+status: experimental
+description: Detects the management console mmc.exe opening a console file (.msc) from a download, temporary, attachment or public folder. Console files can hold links, scripts and commands. Attackers send them with the icon of a document, since fewer mail filters stop them than programs or macros.
+references:
+- https://www.splunk.com/en_us/blog/security/mmc-msc-xml-malicious-loader-detection.html
+- https://attack.mitre.org/techniques/T1218/014/
+- https://attack.mitre.org/techniques/T1204/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1218.014
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \mmc.exe
+  - OriginalFileName: mmc.exe
+  selection_cli:
+    CommandLine|re: (?i)\\(Downloads|Temp|INetCache|Users\\Public|ProgramData|Content\.Outlook)\\[^"]*\.msc\b
+  condition: all of selection_*
+falsepositives:
+- Administrators who download or mail a console they saved themselves
+level: medium

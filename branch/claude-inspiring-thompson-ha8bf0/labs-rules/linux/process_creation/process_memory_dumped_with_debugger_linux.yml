@@ -1,0 +1,35 @@
+title: Process Memory Dumped With Debugger - Linux
+id: e5dc0db0-fc26-5b69-80c3-bd0f4c3a0048
+status: experimental
+description: Detects gcore, gdb, lldb or ProcDump writing the memory of a running process to a file. The dump of
+  a service or a login program holds passwords and keys in clear text.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.007/T1003.007.md
+- https://attack.mitre.org/techniques/T1003/007/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.credential-access
+- attack.t1003.007
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_gcore:
+    CommandLine|re: ^(\S*/)?((ba|da|k|z)?sh\s+)?(\S*/)?gcore\s
+  selection_gdb:
+    Image|endswith: /gdb
+    CommandLine|contains:
+    - gcore
+    - generate-core-file
+    - dump memory
+    - dump binary memory
+  selection_lldb:
+    Image|contains: /lldb
+    CommandLine|contains: process save-core
+  selection_procdump:
+    Image|endswith: /procdump
+  condition: 1 of selection_*
+falsepositives:
+- Developers and support staff who take a core dump of a program that hangs
+level: medium

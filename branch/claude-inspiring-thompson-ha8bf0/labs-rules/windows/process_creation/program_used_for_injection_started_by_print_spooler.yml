@@ -1,0 +1,47 @@
+title: Program Often Used for Injection Started by Print Spooler
+id: 889763b8-3b1b-50c2-baad-928ad8e4d6d1
+status: experimental
+description: Detects the print spooler that starts Notepad, a script host or another program that has no part in printing.
+  This shows code that runs inside the spooler after an exploit or an injection.
+references:
+- https://attack.mitre.org/techniques/T1055/
+- https://attack.mitre.org/techniques/T1068/
+- https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1055
+- attack.t1068
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    ParentImage|endswith: \spoolsv.exe
+  selection_child:
+  - Image|endswith:
+    - \notepad.exe
+    - \calc.exe
+    - \mspaint.exe
+    - \write.exe
+    - \dllhost.exe
+    - \svchost.exe
+    - \mshta.exe
+    - \cscript.exe
+    - \wscript.exe
+    - \msbuild.exe
+    - \installutil.exe
+    - \regasm.exe
+    - \regsvcs.exe
+    - \explorer.exe
+  - Image|contains:
+    - \Users\Public\
+    - \Windows\Temp\
+    - \AppData\
+    - \PerfLogs\
+  condition: all of selection*
+falsepositives:
+- Printer software that runs scripts or a program from a temporary folder
+level: high

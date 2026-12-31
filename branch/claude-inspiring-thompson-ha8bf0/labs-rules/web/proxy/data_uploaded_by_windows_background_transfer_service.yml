@@ -1,0 +1,27 @@
+title: Data Uploaded by Windows Background Transfer Service
+id: 96115303-fed3-4c7d-b5ad-d3028e3f659a
+status: experimental
+description: Detects an upload by the background transfer service of Windows, known as BITS, which uses its own request method BITS_POST. Malware sends stolen data this way because the traffic comes from a Windows service.
+references:
+- https://www.elastic.co/security-labs/bits-and-bytes-analyzing-bitsloth
+- https://learn.microsoft.com/en-us/windows/win32/bits/bits-upload-protocol
+- https://attack.mitre.org/techniques/T1048/
+- https://attack.mitre.org/techniques/T1197/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.exfiltration
+- attack.stealth
+- attack.t1048
+- attack.t1197
+logsource:
+  category: proxy
+detection:
+  selection:
+    cs-method: BITS_POST
+  filter_main_sccm:
+    c-uri|contains: /CCM_Incoming/
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Programs that send reports by BITS; exclude their servers. Reports of Microsoft Configuration Manager are excluded, as its clients send them to the folder CCM_Incoming
+level: medium

@@ -1,0 +1,41 @@
+title: Script Language Started Instead of Browser by Web Driver - Linux
+id: 8a12cc15-27b0-4126-bb2f-6170732c2b66
+status: experimental
+description: Detects the control program of a test browser (chromedriver, geckodriver, msedgedriver) starting Python,
+  Perl or a shell command in place of the browser. A caller of Selenium Grid may name any program as the browser, and
+  attackers use that on open grids.
+references:
+  - https://www.darktrace.com/blog/inside-cloud-compromise-investigating-attacker-activity-with-darktrace-forensic-acquisition-investigation
+  - https://attack.mitre.org/techniques/T1190/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.initial-access
+  - attack.execution
+  - attack.t1190
+  - attack.t1059.006
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - /chromedriver
+      - /geckodriver
+      - /msedgedriver
+      - /operadriver
+  selection_interpreter:
+    Image|re: /(python[\d.]*|perl[\d.]*|ruby[\d.]*|php[\d.]*|node|curl|wget|nc|ncat|socat|busybox)$
+  selection_shell:
+    Image|re: /(ba|da|z|k)?sh$
+    CommandLine|re: \s-\w*c
+  selection_flags:
+    Image|re: /(python[\d.]*|perl[\d.]*|ruby[\d.]*|php[\d.]*|(ba|da)?sh)$
+    CommandLine|contains|all:
+      - --test-type=webdriver
+      - --remote-debugging-port
+    CommandLine|re: \s-\w*[cer]
+  condition: (selection_parent and (selection_interpreter or selection_shell)) or selection_flags
+falsepositives:
+  - Test set-ups that start the browser through a script of their own in Python
+level: high

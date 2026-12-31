@@ -1,0 +1,37 @@
+title: Login Records Packed Into Archive - Linux
+id: 3c1a697b-6663-4548-ab76-c4147c7cd0b0
+status: experimental
+description: Detects an archiving tool being given the current login records wtmp, btmp or lastlog. They show
+  who signs in, from where and which names were tried, so attackers collect them to pick accounts and hosts.
+  Log rotation only packs older files with a number or date in the name.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1560.001/T1560.001.md
+- https://attack.mitre.org/techniques/T1560/001/
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.collection
+- attack.t1560.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    Image|endswith:
+    - /7z
+    - /7za
+    - /bzip2
+    - /gzip
+    - /rar
+    - /tar
+    - /xz
+    - /zip
+    - /zstd
+    CommandLine|re: \s\S*/?var/log/(wtmp|btmp|lastlog)(\s|$)
+  filter_main_unpacked_or_listed:
+    Image|endswith: /tar
+    CommandLine|re: \s-[a-zA-Z]*[xt][a-zA-Z]*(\s|$)|^\S*tar\s+[a-zA-Z]*[xt][a-zA-Z]*\s|\s--(extract|get|list)(\s|$)
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Support, backup and forensic scripts that save the login records
+level: medium

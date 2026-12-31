@@ -1,0 +1,50 @@
+title: Background Transfer Job Named Like Windows Update by Other Program
+id: 1473d173-ff94-4bb6-956d-74d8c666c5c6
+status: experimental
+description: Detects a transfer job with a name of Windows Update or of Windows itself that was created by a script program, or by any program outside the Windows folder. The BITSLOTH backdoor gives its jobs exactly the names of Windows Update, so that they look harmless in the list.
+references:
+- https://www.elastic.co/security-labs/bits-and-bytes-analyzing-bitsloth
+- https://www.welivesecurity.com/2019/09/09/backdoor-stealth-falcon-group/
+- https://attack.mitre.org/techniques/T1197/
+- https://attack.mitre.org/techniques/T1036/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.persistence
+- attack.t1197
+- attack.t1036.004
+logsource:
+  product: windows
+  service: bits-client
+detection:
+  selection:
+    EventID: 3
+    jobTitle|startswith:
+    - WU Client
+    - Microsoft Windows
+    - Windows Update
+    - WindowsUpdate
+    - WindowsImages
+    - WindowsBackup
+    - WindowsSearchCache
+  selection_script:   # in the Windows folder too, but Windows Update uses none of them
+    processPath|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \cmd.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \bitsadmin.exe
+  filter_main_windows:   # the real update service and its helpers
+    processPath|startswith: C:\Windows\
+  filter_main_unknown:   # event of older systems without a path
+  - processPath: null
+  - processPath: ''
+  condition: selection and not filter_main_unknown and (selection_script or not filter_main_windows)
+falsepositives:
+- Management software that distributes Windows updates itself
+level: high

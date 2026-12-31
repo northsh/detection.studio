@@ -1,0 +1,35 @@
+title: Input and Output Pipes of Renamed PsExec Service
+id: 624a24d7-e766-5245-9d8e-de3c8592bcc6
+status: experimental
+description: Detects the pipes for input and output that PsExec creates for each command, when the service has another
+  name than the default. PsExec offers an option for this name, and attackers use it to look like another program.
+references:
+- https://attack.mitre.org/techniques/T1569/002/
+- https://attack.mitre.org/techniques/T1021/002/
+- https://attack.mitre.org/techniques/T1036/003/
+- https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.execution
+- attack.lateral-movement
+- attack.t1569.002
+- attack.t1021.002
+- attack.t1036.003
+logsource:
+  product: windows
+  category: pipe_created
+detection:
+  selection:
+    PipeName|re: (?i)^\\[^\\]+-[^\\]+-([0-9]+|[0-9a-f]{32})-(stdin|stdout|stderr)$
+  filter_main_default:
+    PipeName|startswith:
+    - \PSEXESVC
+    - \PAExec
+    - \RemCom
+    - \csexec
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators who rename the service of PsExec
+- Other software that names its pipes after the same pattern
+level: high

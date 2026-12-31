@@ -1,0 +1,26 @@
+title: Office Crash Recovery List Deleted From Command Line
+id: cd7ecd1b-7382-4179-a787-353ac52fac00
+status: experimental
+description: Detects the list that Word, Excel or PowerPoint keeps of documents open during a crash being deleted from the command line. Exploit documents crash the program and then remove this list so that it opens again without a warning or an offer to recover the bait.
+references:
+- https://unit42.paloaltonetworks.com/unit42-web-based-threats-2018-q2-u-s-remains-1-malicious-web-addresses-china-falls-2-7/
+- https://attack.mitre.org/techniques/T1070/
+- https://attack.mitre.org/techniques/T1112/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.stealth
+- attack.t1070
+- attack.t1112
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_key:
+    CommandLine|re: (?i)\\Office\\[^\\]+\\(Word|Excel|PowerPoint|Publisher)\\Resiliency(\\StartupItems|\\DocumentRecovery|["'\s]|$)
+  selection_delete:
+    CommandLine|re: (?i)(\breg(\.exe)?["']?\s+delete\b|\bRemove-Item(Property)?\b|\b(ri|rp|del|rm|rd)\s)
+  condition: all of selection_*
+falsepositives:
+- Support scripts that repair add-ins or crashes of Office
+level: medium

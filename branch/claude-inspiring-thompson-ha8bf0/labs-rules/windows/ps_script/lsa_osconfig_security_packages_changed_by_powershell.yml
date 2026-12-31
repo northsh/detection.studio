@@ -1,0 +1,28 @@
+title: LSA OSConfig Security Packages Changed by PowerShell
+id: 4d26c82f-f196-50a1-bf3d-8dc73dda5f59
+status: experimental
+description: Detects a script that changes the list of security packages which the local security authority loads.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1547.005/T1547.005.md
+- https://attack.mitre.org/techniques/T1547/005/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1547.005
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_key:
+    ScriptBlockText|contains|all:
+    - \Control\Lsa\OSConfig
+    - Security Packages
+  selection_set:
+    ScriptBlockText|contains:
+    - Set-ItemProperty
+    - New-ItemProperty
+    - SetValue(
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: high

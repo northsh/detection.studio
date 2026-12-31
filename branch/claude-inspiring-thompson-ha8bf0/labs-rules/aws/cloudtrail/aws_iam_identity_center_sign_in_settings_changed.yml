@@ -1,0 +1,25 @@
+title: AWS IAM Identity Center Sign-In Settings Changed
+id: 2d441b31-375a-410e-9aa1-068d5a77f211
+status: experimental
+description: Detects a change to the sign-in settings of IAM Identity Center, which include when a second factor is needed. Intruders loosen them so that a user they created can sign in with a password only.
+references:
+- https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/
+- https://attack.mitre.org/techniques/T1556/006/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.credential-access
+- attack.defense-impairment
+- attack.persistence
+- attack.t1556.006
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource|startswith: sso
+    requestParameters.configurationType: APP_AUTHENTICATION_CONFIGURATION
+  condition: selection
+falsepositives:
+- Administrators changing the sign-in rules of the organization
+level: medium

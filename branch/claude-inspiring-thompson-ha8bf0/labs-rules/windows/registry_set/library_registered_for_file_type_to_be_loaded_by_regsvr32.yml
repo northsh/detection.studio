@@ -1,0 +1,38 @@
+title: Library Registered for File Type to Be Loaded by Regsvr32
+id: 67f69f35-fd8b-5962-9f02-76d61f3e0a83
+status: experimental
+description: Detects a library entered for a file type so that Regsvr32 loads it when it is given a harmless file
+  of that type. The name of the library then never appears on a command line.
+references:
+- https://www.hexacorn.com/blog/2023/12/27/1-little-known-secret-of-regsvr32-exe-take-two/
+- https://attack.mitre.org/techniques/T1218/010/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.persistence
+- attack.t1218.010
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith:
+    - \AutoRegister\(Default)
+    - \AutoRegister
+  filter_main_servicing:
+    Image|endswith:
+    - \TiWorker.exe
+    - \TrustedInstaller.exe
+    - \poqexec.exe
+    - \setuphost.exe
+    - \SetupHost.exe
+    - \mighost.exe
+  filter_main_empty:
+    Details:
+    - (Empty)
+    - ''
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Unlikely
+level: high

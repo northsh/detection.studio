@@ -1,0 +1,22 @@
+title: Master Key File of System Keychain Read - macOS
+id: 659e5323-587d-48da-aa94-6d804d565365
+status: experimental
+description: Detects a program on the command line opening the key file that unlocks the system keychain. With a copy of it, intruders decrypt saved Wi-Fi, VPN and service passwords on their own machine.
+references:
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/macos/credential_access_systemkey_dumping
+- https://attack.mitre.org/techniques/T1555/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.t1555.001
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection:
+    CommandLine|contains: /var/db/SystemKey
+  condition: selection
+falsepositives:
+- Security and forensic programs that collect the file
+level: high

@@ -1,0 +1,33 @@
+title: Right to Open All Mailboxes Assigned in Exchange Online
+id: 077185e3-24d5-4eaf-8b23-e3cdd520e08e
+status: experimental
+description: 'Detects a role being assigned that lets an account or application read, export or send mail of other people: impersonation, mailbox import and export, or the application roles for mail. Espionage groups use such rights to collect mail from chosen mailboxes unnoticed.'
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/apt29-continues-targeting-microsoft/
+- https://www.cisa.gov/eviction-strategies-tool/info-countermeasures/CM0068
+- https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac
+- https://attack.mitre.org/techniques/T1098/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098.002
+logsource:
+  product: m365
+  service: audit
+detection:
+  selection_op:
+    Operation: New-ManagementRoleAssignment
+  selection_role:
+    Parameters|contains:
+    - ApplicationImpersonation
+    - Application EWS.AccessAsApp
+    - Application Exchange Full Access
+    - Application Mail.
+    - Mailbox Import Export
+  condition: all of selection_*
+falsepositives:
+- Administrators who give themselves the export role to save a mailbox
+- Setup of backup, migration or room booking products that need all mailboxes
+level: medium

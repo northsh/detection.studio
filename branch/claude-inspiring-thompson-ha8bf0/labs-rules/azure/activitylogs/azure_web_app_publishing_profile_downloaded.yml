@@ -1,0 +1,26 @@
+title: Azure Web App Publishing Profile Downloaded
+id: 34451aeb-4dd4-4058-85d7-00ced59b99ac
+status: experimental
+description: Detects the publishing profile of an Azure web app or function app being fetched. It holds user names and passwords for uploading code and for the Kudu console, which runs commands. An intruder group used it to take over web apps and reach their secrets.
+references:
+- https://www.microsoft.com/en-us/security/blog/2026/05/18/storm-2949-turned-compromised-identity-into-cloud-wide-breach/
+- https://learn.microsoft.com/en-us/azure/role-based-access-control/permissions/web-and-mobile
+- https://attack.mitre.org/techniques/T1552/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.t1552
+logsource:
+  product: azure
+  service: activitylogs
+detection:
+  selection:
+    operationName:
+    - MICROSOFT.WEB/SITES/PUBLISHXML/ACTION
+    - MICROSOFT.WEB/SITES/SLOTS/PUBLISHXML/ACTION
+  condition: selection
+falsepositives:
+- Developers who download the profile to deploy from their own machine
+- Older deployment pipelines
+level: medium

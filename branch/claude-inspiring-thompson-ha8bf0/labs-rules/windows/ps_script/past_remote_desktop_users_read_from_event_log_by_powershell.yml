@@ -1,0 +1,32 @@
+title: Past Remote Desktop Users Read From Event Log by PowerShell
+id: b831bc4c-37c0-5da9-bfd9-4990feea5f06
+status: experimental
+description: Detects a script that reads event 1149 of the remote desktop service, which names the user, the domain
+  and the address of each login. Attackers learn from it who works on the machine and from where.
+references:
+- https://www.huntress.com/blog/looking-at-qilin-ransomware-attack
+- https://attack.mitre.org/techniques/T1654/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.discovery
+- attack.t1654
+- attack.t1033
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_log:
+    ScriptBlockText|contains: TerminalServices-RemoteConnectionManager
+  selection_event:
+    ScriptBlockText|re: \b1149\b
+  selection_read:
+    ScriptBlockText|contains:
+    - Get-WinEvent
+    - EventLogReader
+    - EventLogQuery
+    - wevtutil
+  condition: all of selection_*
+falsepositives:
+- Scripts of administrators that list who logged in by remote desktop
+level: low

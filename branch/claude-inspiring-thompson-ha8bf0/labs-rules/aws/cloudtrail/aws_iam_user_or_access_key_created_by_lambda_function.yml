@@ -1,0 +1,28 @@
+title: AWS IAM User or Access Key Created by Lambda Function
+id: f8c1eb35-ccd9-41a9-a3d6-5a0fad0fd305
+status: experimental
+description: Detects a Lambda function creating a user, access key or console password. An intruder can leave such a function behind a web address and make new accounts at will after the stolen key is gone.
+references:
+- https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/
+- https://attack.mitre.org/techniques/T1136/003/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.persistence
+- attack.t1136.003
+- attack.t1098.001
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: iam.amazonaws.com
+    eventName:
+    - CreateAccessKey
+    - CreateLoginProfile
+    - CreateUser
+    userAgent|contains: exec-env/AWS_Lambda
+  condition: selection
+falsepositives:
+- Key rotation functions and self-service account portals built on Lambda
+level: medium

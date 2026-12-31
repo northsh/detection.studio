@@ -1,0 +1,1 @@
+.rollout[data-state=open][data-v-093999cc]{animation:.17s ease-out roll-093999cc}.rollout[data-state=closed][data-v-093999cc]{animation:.14s ease-in reverse roll-093999cc}@keyframes roll-093999cc{0%{height:0}to{height:var(--reka-collapsible-content-height)}}@media (prefers-reduced-motion:reduce){.rollout[data-v-093999cc]{animation:none!important}}

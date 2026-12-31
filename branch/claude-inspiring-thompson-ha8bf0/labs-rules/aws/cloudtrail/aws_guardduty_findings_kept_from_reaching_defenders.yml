@@ -1,0 +1,36 @@
+title: AWS GuardDuty Findings Kept From Reaching Defenders
+id: 4eaf951b-5836-414b-a90c-964ae6a7bd19
+status: experimental
+description: Detects an account being cut off from the central GuardDuty account, or the export of findings being removed. GuardDuty goes on running, but its warnings no longer reach the people who watch them.
+references:
+- https://raw.githubusercontent.com/Hacking-the-Cloud/hackingthe.cloud/main/content/aws/avoiding-detection/modify-guardduty-config.md
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/defense_evasion_guardduty_member_manipulation
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/defense_evasion_guardduty_publishing_destination_deleted
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: guardduty.amazonaws.com
+    eventName:
+    - DeleteMembers
+    - DeletePublishingDestination
+    - DisassociateFromAdministratorAccount
+    - DisassociateFromMasterAccount
+    - DisassociateMembers
+    - StopMonitoringMembers
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Accounts being closed or moved to another central security account
+level: medium

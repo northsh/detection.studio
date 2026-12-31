@@ -1,0 +1,25 @@
+title: Process Image With Zero Width Character in Name
+id: c51e4a72-8468-51b9-b6ea-147f920fb89b
+status: experimental
+description: Detects a program whose file name contains an invisible Unicode character and so imitates another name.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1027.018/T1027.018.md
+- https://attack.mitre.org/techniques/T1027/018/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1027.018
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|contains:
+    - "\u200B"  # zero width space
+    - "\u200C"  # zero width non-joiner
+    - "\u200D"  # zero width joiner
+    - "\u2060"  # word joiner
+  condition: selection
+falsepositives:
+- Unlikely
+level: critical

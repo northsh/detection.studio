@@ -1,0 +1,26 @@
+title: Accounts That May Open Any Mailbox Searched
+id: d0f2a38f-fb5a-56f9-a522-e9985be26ff3
+status: experimental
+description: Detects a search for the accounts that may act as any user in Exchange. One password of such an account
+  opens all mail.
+references:
+- https://unit42.paloaltonetworks.com/custom-rats-target-southeast-asia-governments/
+- https://attack.mitre.org/techniques/T1087/002/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.discovery
+- attack.t1087.002
+- attack.t1069
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|contains|all:
+    - Get-ManagementRoleAssignment
+    - ApplicationImpersonation
+  condition: selection
+falsepositives:
+- Exchange administrators who check rights
+level: medium

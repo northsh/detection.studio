@@ -1,0 +1,44 @@
+title: Strong Sign-In Turned Off in Registry by Command
+id: 3b2e0f12-fad6-573f-ae20-464ab19cefc9
+status: experimental
+description: 'Detects a command that weakens how Windows protects sign-ins: security keys refused, passwords kept in memory, protection of LSASS off, or unpatched remote desktop servers accepted. Works without Sysmon: other rules look for this in its registry events.'
+references:
+  - https://learn.microsoft.com/en-us/windows-server/security/credentials-protection-and-management/configuring-additional-lsa-protection
+  - https://attack.mitre.org/techniques/T1112/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.defense-impairment
+  - attack.t1112
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_key:
+    CommandLine|re: (?i)\\(?:SecondaryAuthenticationFactor|Microsoft\\FIDO|PassportForWork|CredSSP\\Parameters|SecurityProviders\\WDigest|Control\\Lsa)\b
+  selection_change:
+    CommandLine|re:
+      - (?i)/v\s+["']?(?:AllowSecondaryAuthenticationDevice|AllowExternalDeviceSignon|UseSecurityKeyForSignin|RunAsPPL|LsaCfgFlags)["']?\s(?:.*\s)?/d\s+["']?(?:0x)?0+(?:[^\dxX]|$)
+      - (?i)/d\s+["']?(?:0x)?0+["']?\s(?:.*\s)?/v\s+["']?(?:AllowSecondaryAuthenticationDevice|AllowExternalDeviceSignon|UseSecurityKeyForSignin|RunAsPPL|LsaCfgFlags)(?:["'\s]|$)
+      - (?i)-Na?m?e?\s+["']?(?:AllowSecondaryAuthenticationDevice|AllowExternalDeviceSignon|UseSecurityKeyForSignin|RunAsPPL|LsaCfgFlags)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)
+      - (?i)-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)[^|;]*-Na?m?e?\s+["']?(?:AllowSecondaryAuthenticationDevice|AllowExternalDeviceSignon|UseSecurityKeyForSignin|RunAsPPL|LsaCfgFlags)(?:["'\s;]|$)
+      - (?i)SetValue\([^)]*["'](?:AllowSecondaryAuthenticationDevice|AllowExternalDeviceSignon|UseSecurityKeyForSignin|RunAsPPL|LsaCfgFlags)["']\s*,\s*["'(]*(?:0x)?0+(?:[^\dxX]|$)
+      - (?i)/v\s+["']?(?:AllowEncryptionOracle)["']?\s(?:.*\s)?/d\s+["']?(?:0x)?0*2(?:\D|$)
+      - (?i)/d\s+["']?(?:0x)?0*2["']?\s(?:.*\s)?/v\s+["']?(?:AllowEncryptionOracle)(?:["'\s]|$)
+      - (?i)-Na?m?e?\s+["']?(?:AllowEncryptionOracle)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*(?:0x)?0*2(?:\D|$)
+      - (?i)-Va?l?u?e?\s+["'(]*(?:0x)?0*2(?:\D|$)[^|;]*-Na?m?e?\s+["']?(?:AllowEncryptionOracle)(?:["'\s;]|$)
+      - (?i)SetValue\([^)]*["'](?:AllowEncryptionOracle)["']\s*,\s*["'(]*(?:0x)?0*2(?:\D|$)
+      - (?i)/v\s+["']?(?:UseLogonCredential)["']?\s(?:.*\s)?/d\s+["']?(?:0x)?0*1(?:\D|$)
+      - (?i)/d\s+["']?(?:0x)?0*1["']?\s(?:.*\s)?/v\s+["']?(?:UseLogonCredential)(?:["'\s]|$)
+      - (?i)-Na?m?e?\s+["']?(?:UseLogonCredential)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*(?:0x)?0*1(?:\D|$)
+      - (?i)-Va?l?u?e?\s+["'(]*(?:0x)?0*1(?:\D|$)[^|;]*-Na?m?e?\s+["']?(?:UseLogonCredential)(?:["'\s;]|$)
+      - (?i)SetValue\([^)]*["'](?:UseLogonCredential)["']\s*,\s*["'(]*(?:0x)?0*1(?:\D|$)
+      - (?i)/v\s+["']?(?:DisableRestrictedAdmin)["']?\s(?:.*\s)?/d\s+["']?(?:0x)?0+(?:[^\dxX]|$)
+      - (?i)/d\s+["']?(?:0x)?0+["']?\s(?:.*\s)?/v\s+["']?(?:DisableRestrictedAdmin)(?:["'\s]|$)
+      - (?i)-Na?m?e?\s+["']?(?:DisableRestrictedAdmin)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)
+      - (?i)-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)[^|;]*-Na?m?e?\s+["']?(?:DisableRestrictedAdmin)(?:["'\s;]|$)
+      - (?i)SetValue\([^)]*["'](?:DisableRestrictedAdmin)["']\s*,\s*["'(]*(?:0x)?0+(?:[^\dxX]|$)
+  condition: all of selection_*
+falsepositives:
+  - Tests of old software
+level: high

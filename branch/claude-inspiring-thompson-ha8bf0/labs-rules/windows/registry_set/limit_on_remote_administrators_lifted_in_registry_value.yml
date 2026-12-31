@@ -1,0 +1,27 @@
+title: Limit on Remote Administrators Lifted in Registry Value
+id: 7fe0fbc2-10f1-5948-beec-a28168ae9993
+status: experimental
+description: Detects the values that give local administrators full rights over the network and that show their mapped drives to elevated programs. Ransomware sets both to reach and encrypt shares. The registry shows it whatever program or script wrote it.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1112/T1112.md
+- https://attack.mitre.org/techniques/T1112/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.defense-impairment
+- attack.persistence
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith:
+    - \Policies\System\LocalAccountTokenFilterPolicy
+    - \Policies\System\EnableLinkedConnections
+    Details: DWORD (0x00000001)
+  condition: selection
+falsepositives:
+- Turning on Windows Remote Management on a computer outside a domain
+- Administrators who need mapped drives in elevated programs
+level: medium

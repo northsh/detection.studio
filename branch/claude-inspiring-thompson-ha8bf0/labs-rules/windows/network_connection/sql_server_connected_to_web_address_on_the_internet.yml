@@ -1,0 +1,51 @@
+title: SQL Server Connected to Web Address on the Internet
+id: a40d3c8c-3d85-40e6-adc5-a8478879f0c0
+status: experimental
+description: Detects the SQL Server process itself opening a connection to a web port of a public address. Database servers rarely do this on their own; .NET procedures planted by intruders download programs and send data this way.
+references:
+  - https://asec.ahnlab.com/en/52479/
+  - https://attack.mitre.org/techniques/T1105/
+  - https://attack.mitre.org/techniques/T1505/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.command-and-control
+  - attack.execution
+  - attack.t1105
+  - attack.t1505.001
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  selection:
+    Image|endswith: \sqlservr.exe
+    Initiated: 'true'
+    DestinationPort:
+      - 80
+      - 443
+      - 8080
+      - 8000
+      - 8443
+  filter_main_local:
+    DestinationIp|cidr:
+      - 10.0.0.0/8
+      - 127.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 169.254.0.0/16
+      - 100.64.0.0/10
+      - ::1/128
+      - fe80::/10
+      - fc00::/7
+  filter_main_cloud:
+    DestinationHostname|endswith:
+      - .windows.net
+      - .microsoft.com
+      - .azure.com
+      - .microsoftonline.com
+      - .windowsupdate.com
+      - .digicert.com
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Backups to cloud storage, linked cloud services and checks of certificates
+level: medium

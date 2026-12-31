@@ -1,0 +1,26 @@
+title: SSH Login Script Created - macOS
+id: a94342e4-66d8-44b2-bb62-e74c57bb5a9f
+status: experimental
+description: Detects a file that the SSH server runs at each login being created on a Mac. Intruders put a command there so that any later remote login starts their program again.
+references:
+- https://raw.githubusercontent.com/D00MFist/PersistentJXA/master/README.md
+- https://raw.githubusercontent.com/HackTricks-wiki/hacktricks/master/src/macos-hardening/macos-auto-start-locations.md
+- https://attack.mitre.org/techniques/T1546/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1546.004
+logsource:
+  product: macos
+  category: file_event
+detection:
+  selection:
+  - TargetFilename|endswith: /.ssh/rc
+  - TargetFilename:
+    - /etc/ssh/sshrc
+    - /private/etc/ssh/sshrc
+  condition: selection
+falsepositives:
+- Users who set up forwarding of their SSH agent or X11 with such a script
+level: medium

@@ -1,0 +1,31 @@
+title: AWS Bedrock Access Tested With Invalid Token Limit
+id: 251c254e-7747-417e-adcb-b86d2c170fec
+status: experimental
+description: Detects a Bedrock model being called with a token limit that is not allowed. Tools that check stolen keys send this on purpose, because the kind of error shows whether the key can use the model without costing anything.
+references:
+- https://www.sysdig.com/blog/llmjacking-stolen-cloud-credentials-used-in-new-ai-attack
+- https://attack.mitre.org/techniques/T1526/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.discovery
+- attack.t1526
+- attack.t1078.004
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: bedrock.amazonaws.com
+    eventName:
+    - Converse
+    - InvokeModel
+    - InvokeModelWithResponseStream
+    errorCode: ValidationException
+    errorMessage|contains:
+    - max_tokens_to_sample
+    - 'max_tokens: '
+  condition: selection
+falsepositives:
+- Faulty programs that send a wrong token limit
+level: medium

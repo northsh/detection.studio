@@ -1,0 +1,34 @@
+title: Keys of Encrypted Web Sessions Logged Through Environment Variable
+id: 0a7024d0-64ca-4235-8c29-839cc6e72967
+status: experimental
+description: Detects the variable SSLKEYLOGFILE set for the user or the machine. Browsers and many other programs then write
+  the keys of their encrypted connections into that file, and whoever reads it can decrypt recorded traffic with passwords
+  and cookies.
+references:
+- https://www.zscaler.com/blogs/product-insights/standardizing-ssl-key-logging-step-forward-secure-diagnostics
+- https://attack.mitre.org/techniques/T1040/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.t1040
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith:
+    - \Environment\SSLKEYLOGFILE
+    - \Session Manager\Environment\SSLKEYLOGFILE
+  filter_main_empty:
+  - Details:
+    - ''
+    - (Empty)
+  - Details: null
+  filter_optional_antivirus:
+    Details|startswith: \\\\.\
+  condition: selection and not 1 of filter_main_* and not 1 of filter_optional_*
+falsepositives:
+- Developers and network staff who analyse traffic with Wireshark
+- Antivirus products that inspect encrypted traffic
+level: medium

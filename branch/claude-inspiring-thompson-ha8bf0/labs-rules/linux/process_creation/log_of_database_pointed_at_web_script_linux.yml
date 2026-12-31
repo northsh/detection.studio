@@ -1,0 +1,23 @@
+title: Log of Database Pointed at Web Script - Linux
+id: 79141a36-db46-5beb-b060-6efe122caf49
+status: experimental
+description: Detects a command that names a web script as log file of the database or as target of a query. One
+  query with PHP code in it then makes a web shell.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks
+- https://attack.mitre.org/techniques/T1505/003/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)(general_log_file|slow_query_log_file)\s*=\s*\S+\.(php\d?|phtml|jspx?|aspx?)|into\s+(out|dump)file\s+\S+\.(php\d?|phtml|jspx?|aspx?)
+  condition: selection
+falsepositives:
+- Unlikely
+level: critical

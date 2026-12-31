@@ -1,0 +1,31 @@
+title: Ransom Note Written Into Database From Command Line - Linux
+id: 89621e9b-74f4-51a2-9b0c-79acfd9057ac
+status: experimental
+description: Detects a table or database being created or filled from the command line with a text that says the
+  data is stolen, deleted or encrypted, or asks for payment in a crypto currency. Attackers leave the note where
+  the stolen or deleted data was.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1485/T1485.md
+- https://attack.mitre.org/techniques/T1485/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.impact
+- attack.t1657
+- attack.t1485
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_write:
+    CommandLine|re: (?i)(insert\s+into|create\s+(table|database)|insertOne|insertMany)
+  selection_note:
+    CommandLine|re:
+    - (?i)your\s+(\w+\s+)?(data|databases?|files|tables)\s+(is|are|was|were|has\s+been|have\s+been)\s+(now\s+)?(encrypted|stolen|deleted|erased|wiped|locked|leaked|dumped|downloaded|exfiltrated|lost)
+    - (?i)(pay|send|transfer|deposit)\s.*(bitcoin|[^a-z0-9]btc[^a-z0-9]|monero|[^a-z0-9]xmr[^a-z0-9])
+    - (?i)(recover|restore|decrypt)\s+your\s+(\w+\s+)?(data|databases?|files|tables)\s.*(contact|write\s+to|e-?mail|pay|visit|\.onion)
+    - (?i)read_?me_?(to|for)_?(recover|restore|decrypt)
+  condition: all of selection_*
+falsepositives:
+- Texts of a security training or of a payment service that are loaded from the command line
+level: high

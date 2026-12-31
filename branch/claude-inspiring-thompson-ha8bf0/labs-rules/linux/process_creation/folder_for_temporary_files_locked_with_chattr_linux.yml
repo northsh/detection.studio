@@ -1,0 +1,23 @@
+title: Folder for Temporary Files Locked With Chattr - Linux
+id: 73526e06-ef0b-56de-9288-c1419e22dd15
+status: experimental
+description: Detects chattr locking a folder for temporary files or something in it. Miners do it so that rivals cannot put files there or remove theirs.
+references:
+- https://www.trendmicro.com/en/research/26/f/from-langflow-to-monero-inside-cve-2026-33017-cryptominer.html
+- https://attack.mitre.org/techniques/T1222/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.defense-impairment
+- attack.t1222.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: \bchattr\s+(?:-[RVf]+\s+)*\+\S*[ia]\S*\s+(?:.*\s)?/(?:tmp|var/tmp|dev/shm)(?:/|\s|$)
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

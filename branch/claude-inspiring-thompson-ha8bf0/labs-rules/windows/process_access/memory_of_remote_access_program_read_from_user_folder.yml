@@ -1,0 +1,47 @@
+title: Memory of Remote Access Program Opened by Program in User Folder
+id: 3f3f3617-0f35-5957-9970-67e25bca3fbf
+status: experimental
+description: Detects a program in a folder that users can write to that opens a remote access program such as TeamViewer
+  or AnyDesk with the right to read its memory, where the ID and password of the session can be found.
+references:
+- https://attack.mitre.org/techniques/T1555/
+- https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.credential-access
+- attack.t1555
+logsource:
+  product: windows
+  category: process_access
+detection:
+  selection_target:
+    TargetImage|endswith:
+    - \TeamViewer.exe
+    - \TeamViewer_Service.exe
+    - \AnyDesk.exe
+    - \RustDesk.exe
+    - \SupremoSystem.exe
+    - \Supremo.exe
+    - \AeroAdmin.exe
+    - \AA_v3.exe
+  selection_source:
+    SourceImage|contains:
+    - \Users\
+    - \ProgramData\
+    - \Temp\
+    - \PerfLogs\
+  selection_read:
+    GrantedAccess|re: (?i)^0x[0-9a-f]*[13579bdf][0-9a-f]$
+  filter_main_same_product:
+    SourceImage|contains:
+    - \TeamViewer
+    - \AnyDesk
+    - \RustDesk
+    - \Supremo
+    - \MsMpEng.exe
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Installers and updaters of the remote access program
+- Security products that run from ProgramData
+level: medium

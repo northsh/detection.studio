@@ -1,0 +1,25 @@
+title: Traces of Program Deleted From Registry
+id: cd955ee3-a54f-52bf-ad06-2ae10dcac5c9
+status: experimental
+description: Detects keys being deleted in which Windows notes that a program used the network, unpacked an archive
+  or ran a script. Intruders remove these small traces of their tools.
+references:
+- https://unit42.paloaltonetworks.com/unit42-paranoid-plugx/
+- https://attack.mitre.org/techniques/T1070/009/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.t1070.009
+- attack.t1112
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)(reg(\.exe)?"?\s+delete|Remove-Item\w*)\s.*(\\Microsoft\\Tracing\\\w+|\\WinRAR SFX|\\Microsoft\\Windows
+      Script Host|\\UserAssist|\\AppCompatFlags\\Compatibility Assistant)
+  condition: selection
+falsepositives:
+- Clean-up tools
+level: high

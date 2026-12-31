@@ -1,0 +1,57 @@
+title: Start Hook of AI Agent or Editor Written by Script - Linux
+id: 1c9bc3df-1d3d-5d57-bd02-472a85178147
+status: experimental
+description: Detects a script or the Bun runtime writing the settings of an AI coding agent or of a code editor.
+  These files can hold commands that run when a session starts or the project is opened. Worms in npm packages add
+  such a command, which stays after the package is removed.
+references:
+- https://www.elastic.co/security-labs/threat-command/shai-hulud-chaindrop-npm-supply-chain
+- https://securitylabs.datadoghq.com/articles/npm-worm-compromises-popular-npm-packages/
+- https://securitylabs.datadoghq.com/articles/coding-agent-project-trust-code-execution-before-first-prompt/
+- https://research.checkpoint.com/2026/rce-and-api-token-exfiltration-through-claude-code-project-files-cve-2025-59536/
+- https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.t1546
+- attack.t1195.002
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|endswith:
+    - /.claude/settings.json
+    - /.claude/settings.local.json
+    - /.vscode/tasks.json
+    - /.gemini/settings.json
+    - /.codex/config.toml
+    - /.amazonq/mcp.json
+    - /.cursor/mcp.json
+    - /.cursor/hooks.json
+    - /.mcp.json
+  selection_writer:
+  - Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+  - Image|re: /(python|perl|ruby|php|lua)[\d.]+$
+  - Image|endswith: /python
+  condition: all of selection_*
+falsepositives:
+- Setup scripts that a team uses for its developer machines
+level: medium

@@ -1,0 +1,30 @@
+title: Wallet or Key File of Crypto Currency Read by Command - Linux
+id: 0ca91f9d-0339-4965-8ce9-9481ac7485a0
+status: experimental
+description: Detects a command that reads, copies, packs or searches for the files in which wallets and tools for crypto currency keep their keys. For developers of such software these files lie in the home folder, and malicious packages look for them first.
+references:
+  - https://research.jfrog.com/post/solana-fakefix/
+  - https://socket.dev/blog/2025-blockchain-and-cryptocurrency-threat-report
+  - https://securitylabs.datadoghq.com/articles/shai-hulud-open-source-framework-static-analysis/
+  - https://attack.mitre.org/techniques/T1552/001/
+  - https://attack.mitre.org/techniques/T1005/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.credential-access
+  - attack.collection
+  - attack.t1552.001
+  - attack.t1005
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_tool:
+    CommandLine|re: (^|[\s;|&"'(/])(cat|cp|base64|tar|zip|7za?|7zz|rsync|scp|curl|find|xxd|jq|strings|head)\s
+  selection_file:
+    CommandLine|re: /\.(config/)?solana/\S*\.json|\.(ethereum|ethereum-classic)/keystore|\.foundry/keystores|\.bitcoin/\S*wallet|\bwallet\.dat\b|\.electrum(-ltc)?/wallets|\.config/(Exodus|atomic|Ledger Live)\b|exodus\.wallet|sui\.keystore|\.zcash/|Monero/wallets
+  condition: all of selection_*
+falsepositives:
+  - Owners who back up their own wallet
+  - Developers who look at a key made for tests
+level: medium

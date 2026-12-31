@@ -1,0 +1,30 @@
+title: Network Profile Category Changed by PowerShell in Registry
+id: 59a82c9e-4711-5a65-a7c0-e75c21ea0773
+status: experimental
+description: Detects a script that sets the category of known networks in the registry, for example to private,
+  where the firewall allows more.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1686.003/T1686.003.md
+- https://attack.mitre.org/techniques/T1686/003/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1686.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_key:
+    ScriptBlockText|contains:
+    - \NetworkList\Profiles
+  selection_set:
+    ScriptBlockText|contains:
+    - Set-ItemProperty
+    - New-ItemProperty
+  selection_name:
+    ScriptBlockText|contains:
+    - Category
+  condition: all of selection_*
+falsepositives:
+- Configuration scripts
+level: medium

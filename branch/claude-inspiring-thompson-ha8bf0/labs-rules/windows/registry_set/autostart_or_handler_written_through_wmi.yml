@@ -1,0 +1,30 @@
+title: Autostart or Handler Entry Written Through WMI
+id: df3fcee9-94fb-41fc-92d2-7f5949de7f1a
+status: experimental
+description: 'Detects the WMI provider host writing a Run key, a program handler or a logon setting in the registry. Attackers use the registry provider of WMI to change a remote host without a command running there.'
+references:
+- https://attack.mitre.org/techniques/T1112/
+- https://attack.mitre.org/techniques/T1047/
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.persistence
+- attack.lateral-movement
+- attack.t1112
+- attack.t1047
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    Image|endswith: '\wmiprvse.exe'
+    TargetObject|contains:
+    - '\CurrentVersion\Run\'
+    - '\CurrentVersion\RunOnce\'
+    - '\shell\open\command\'
+    - '\CurrentVersion\Winlogon\'
+    - '\Image File Execution Options\'
+  condition: selection
+falsepositives:
+- Management software that sets registry values through WMI
+level: medium

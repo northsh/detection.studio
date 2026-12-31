@@ -1,0 +1,104 @@
+title: SSH to Other Machine With Host Check and Questions Turned Off - Linux
+id: 89b72db2-5334-517d-9ba4-59de71b2dea7
+status: experimental
+description: Detects ssh, scp, sftp or rsync going on to another machine with the check of its host key turned
+  off, together with a sign that no administrator is at work. It is run by the account of a web server or a
+  database, takes a key out of a temporary folder, asks nothing and throws away the known hosts, asks nothing
+  and starts a download or a program in a temporary folder, or takes its targets from the lists of known
+  machines. The host check alone is left out, since many deployment scripts turn it off.
+references:
+- https://attack.mitre.org/techniques/T1021/004/
+- https://attack.mitre.org/techniques/T1570/
+- https://man.openbsd.org/ssh_config
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.lateral-movement
+- attack.t1021.004
+- attack.t1570
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  client:
+    CommandLine|re: (^|[\s;|&"'(/])(ssh|scp|sftp|rsync|sshpass|pssh|parallel-ssh|pscp)\s
+  no_check:
+    CommandLine|re: (?i)(StrictHostKeyChecking[\s=]+["']?(no|off)|KnownHostsFile[\s=]+["']?/dev/null)
+  service_account:
+    User:
+    - www-data
+    - apache
+    - httpd
+    - nginx
+    - lighttpd
+    - caddy
+    - php-fpm
+    - uwsgi
+    - tomcat
+    - tomcat8
+    - tomcat9
+    - tomcat10
+    - jetty
+    - jboss
+    - wildfly
+    - weblogic
+    - activemq
+    - confluence
+    - jira
+    - solr
+    - kafka
+    - zookeeper
+    - rabbitmq
+    - elasticsearch
+    - opensearch
+    - kibana
+    - grafana
+    - mysql
+    - mariadb
+    - postgres
+    - pgsql
+    - redis
+    - valkey
+    - memcache
+    - memcached
+    - mongodb
+    - mongod
+    - couchdb
+    - cassandra
+    - clickhouse
+    - named
+    - bind
+    - ftp
+    - vsftpd
+    - squid
+    - daemon
+    - nobody
+  key_from_temporary_folder:
+    CommandLine|re: \s-i\s*["']?/(tmp|var/tmp|dev/shm)/\S
+  quiet:
+    CommandLine|re: (?i)(BatchMode[\s=]+["']?yes|NumberOfPasswordPrompts[\s=]+["']?[01]|(PasswordAuthentication|KbdInteractiveAuthentication)[\s=]+["']?no|ConnectTimeout[\s=]+["']?\d)
+  never_asks:
+    CommandLine|re: (?i)(BatchMode[\s=]+["']?yes|NumberOfPasswordPrompts[\s=]+["']?0)
+  no_known_hosts:
+    CommandLine|re: (?i)KnownHostsFile[\s=]+["']?/dev/null
+  named_key:
+    CommandLine|re: (\s-i\s*["']?[^\s-]|IdentityFile[\s=])
+  payload:
+    CommandLine|re:
+    - (curl|wget)\s[^|]*\|\s*(sudo\s+)?(\S*/)?(ba|da|z|k)?sh(\W|$)
+    - base64\s+(-d|-D|--decode)
+    - (chmod\s+\S+|nohup|setsid|(ba|da|z|k)?sh)\s+["']?/(tmp|var/tmp|dev/shm)/\S
+    - (scp|sftp|rsync)\s.*\s\S+:["']?/(tmp|var/tmp|dev/shm)/(\S*/)?\.[^\s/.]
+  targets_from_lists:
+    CommandLine|re: (^|[\s;|&"'(])(for|while|xargs|parallel)\s[\s\S]*(known_hosts|\.ssh/config|/etc/hosts|_history|getent\s+hosts|ip\s+neigh|arp\s+-)|(known_hosts|\.ssh/config|/etc/hosts|_history|getent\s+hosts|ip\s+neigh|arp\s+-)[\s\S]*\|\s*(while|xargs|parallel)\s
+  known_hosts_as_option:  # the word stands in the option for the known hosts, not in the list of targets
+    CommandLine|re: (?i)KnownHostsFile[\s=]+["']?[^\s"']*known_hosts
+  filter_main_tools:  # Ansible, Vagrant and git bring these options along
+    CommandLine|re: \.ansible/|ControlPath=\S*ansible|/\.vagrant/|git-(upload|receive)-pack
+  condition: client and no_check and (service_account or key_from_temporary_folder or (quiet and payload)
+    or (never_asks and no_known_hosts and named_key) or (targets_from_lists and not known_hosts_as_option))
+    and not 1 of filter_main_*
+falsepositives:
+- Deployment and build servers that reach new machines with a key of their own
+- Database replication or backup over SSH by the account of the database
+level: medium

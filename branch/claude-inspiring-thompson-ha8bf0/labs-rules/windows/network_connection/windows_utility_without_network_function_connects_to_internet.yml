@@ -1,0 +1,61 @@
+title: Windows Utility Without Network Function Connects to Internet
+id: 8147fed2-1352-4b32-bd0d-670f7df8dde7
+status: experimental
+description: Detects small Windows programs for colours, drawing, disk clean-up, cabinets or counters that open a connection to a public address. They have no reason to do so. Backdoors and remote access tools start such a program and hide their code in it.
+references:
+- https://www.elastic.co/security-labs/twice-around-the-dance-floor-with-pipedance
+- https://www.fortinet.com/blog/threat-research/new-remcos-campaign-distributed-through-fake-shipping-document
+- https://www.fortinet.com/blog/threat-research/valleyrat-campaign-targeting-chinese-speakers
+- https://blog.talosintelligence.com/new-dohdoor-malware-campaign/
+- https://www.crowdstrike.com/en-us/blog/hijackloader-expands-techniques/
+- https://attack.mitre.org/techniques/T1055/012/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.privilege-escalation
+- attack.command-and-control
+- attack.t1055.012
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  selection:
+    Initiated: 'true'
+    Image|endswith:
+    - \colorcpl.exe
+    - \cleanmgr.exe
+    - \makecab.exe
+    - \typeperf.exe
+    - \diskperf.exe
+    - \bootcfg.exe
+    - \esentutl.exe
+    - \openfiles.exe
+    - \mspaint.exe
+    - \logagent.exe
+    - \sessionmsg.exe
+    - \iexpress.exe
+    - \credwiz.exe
+    - \ImagingDevices.exe
+    - \wab.exe
+  filter_main_private:
+    DestinationIp|cidr:
+    - 127.0.0.0/8
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 169.254.0.0/16
+    - '::1/128'
+    - fe80::/10
+    - fc00::/7
+  filter_main_address_book:   # the address book can search a public LDAP directory
+    Image|endswith: \wab.exe
+    DestinationPort:
+    - 389
+    - 636
+  filter_main_store:   # the current Paint comes from the store and has online functions
+    Image|contains: \WindowsApps\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Performance counters or open files queried on a remote server with a public address
+level: high

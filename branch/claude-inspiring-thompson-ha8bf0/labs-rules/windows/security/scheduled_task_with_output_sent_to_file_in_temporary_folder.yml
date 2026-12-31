@@ -1,0 +1,23 @@
+title: Scheduled Task With Output Sent to File in Temporary Folder
+id: a4557c1b-1e65-4fc9-9276-71d430689c77
+status: experimental
+description: 'Detects a new scheduled task that runs a command shell and sends the output to a file in the Windows temporary folder. Remote execution tools create such a task, read the file over the network and delete both.'
+references:
+- https://attack.mitre.org/techniques/T1053/005/
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.execution
+- attack.lateral-movement
+- attack.t1053.005
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4698
+    TaskContent|re: '(?is)<Arguments>[^<]*/c [^<]*&gt;\s*[^<]*\\Temp\\[^<]*</Arguments>'
+  condition: selection
+falsepositives:
+- Maintenance tasks of administrators that log to the temporary folder
+level: high

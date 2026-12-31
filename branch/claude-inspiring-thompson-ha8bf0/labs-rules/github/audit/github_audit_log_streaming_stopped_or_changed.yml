@@ -1,0 +1,26 @@
+title: GitHub Audit Log Streaming Stopped or Changed
+id: f5041820-2e67-4b38-8d68-1f0492f4f26c
+status: experimental
+description: "Detects the deletion or change of an audit log stream of a GitHub enterprise. Intruders with owner rights do this so that their later actions do not reach the security team."
+references:
+    - https://docs.datadoghq.com/security/default_rules/github-enterprise-audit-log-stream-modified
+    - https://raw.githubusercontent.com/github/docs/main/src/audit-logs/data/ghec/enterprise.json
+    - https://attack.mitre.org/techniques/T1685/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+    - attack.defense-impairment
+    - attack.t1685.002
+logsource:
+    product: github
+    service: audit
+    definition: 'Requirements: The audit log streaming feature must be enabled to be able to receive such logs. You can enable following the documentation here: https://docs.github.com/en/enterprise-cloud@latest/admin/monitoring-activity-in-your-enterprise/reviewing-audit-logs-for-your-enterprise/streaming-the-audit-log-for-your-enterprise#setting-up-audit-log-streaming'
+detection:
+    selection:
+        action:
+            - 'audit_log_streaming.destroy'
+            - 'audit_log_streaming.update'
+    condition: selection
+falsepositives:
+    - Planned move of the stream to another storage or new credentials for it
+level: medium

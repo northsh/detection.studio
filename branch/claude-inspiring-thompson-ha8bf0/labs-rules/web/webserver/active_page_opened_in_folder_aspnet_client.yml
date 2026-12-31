@@ -1,0 +1,33 @@
+title: Active Page Opened in Folder aspnet_client
+id: 358a4884-6f0f-4a74-86fb-dc5256e4e406
+status: experimental
+description: Detects an ASP.NET page that answers from the folder aspnet_client, which only holds scripts for the browser. After attacks on Exchange, SharePoint and other IIS servers, intruders leave small web shells there.
+references:
+- https://unit42.paloaltonetworks.com/exchange-server-credential-harvesting/
+- https://www.cisa.gov/ncas/alerts/aa21-062a
+- https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+- https://attack.mitre.org/techniques/T1505/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|contains: /aspnet_client/
+    cs-uri-stem|endswith:
+    - .aspx
+    - .ashx
+    - .asmx
+    - .asp
+    - .asax
+    - .soap
+    sc-status:
+    - 200
+    - 500
+  condition: selection
+falsepositives:
+- Old report components that keep their own pages there
+level: high

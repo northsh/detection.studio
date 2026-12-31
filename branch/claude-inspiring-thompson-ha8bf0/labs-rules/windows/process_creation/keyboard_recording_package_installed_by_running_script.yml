@@ -1,0 +1,38 @@
+title: Keyboard Recording Package Installed by Running Script
+id: e198cdba-ec8f-45ee-b0f3-155c7441cb25
+status: experimental
+description: Detects a running Python or Node.js program that installs a package for reading the keyboard, the clipboard or the screen. Backdoors from fake
+  job interviews fetch these harmless packages at run time to record what the user types and sees.
+references:
+  - https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/
+  - https://blog.talosintelligence.com/beavertail-and-ottercookie/
+  - https://www.microsoft.com/en-us/security/blog/2026/03/11/contagious-interview-malware-delivered-through-fake-developer-job-interviews/
+  - https://attack.mitre.org/techniques/T1056/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.collection
+  - attack.t1056.001
+  - attack.t1115
+  - attack.t1113
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - \python.exe
+      - \pythonw.exe
+      - \node.exe
+      - \bun.exe
+  selection_install:
+    CommandLine|re: (?i)\s(install|i|add)\s
+  selection_package:
+    CommandLine|re: (?i)[\s"'](pywinhook|pyhook|pyhooked|pynput|keyboard|pyperclip|pyscreenshot|node-global-key-listener|iohook|uiohook-napi|screenshot-desktop|clipboardy)([@=<>~\s"']|$)
+  # Python in a virtual environment, pip and npm start themselves again with the same order
+  filter_main_same_order:
+    ParentCommandLine|re: (?i)\s(install|i|add)\s
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Developers whose own scripts install these packages
+level: medium

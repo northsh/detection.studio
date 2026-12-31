@@ -1,0 +1,27 @@
+title: AWS Bedrock Foundation Model Access Requested
+id: 1bdccd5c-1dc2-4fb3-b9a9-3a31b5ef8215
+status: experimental
+description: Detects someone asking for access to a paid AI model in Amazon Bedrock that the account did not have. People who abuse stolen keys switch models on themselves, and the victim pays for the use.
+references:
+- https://www.sysdig.com/blog/growing-dangers-of-llmjacking
+- https://cloud.google.com/blog/topics/threat-intelligence/llmjacking-monetizing-compromised-cloud-models
+- https://attack.mitre.org/techniques/T1496/004/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.impact
+- attack.t1496.004
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: bedrock.amazonaws.com
+    eventName:
+    - CreateFoundationModelAgreement
+    - PutFoundationModelEntitlement
+    - PutUseCaseForModelAccess
+  condition: selection
+falsepositives:
+- Teams that start using a new model in Bedrock
+level: medium

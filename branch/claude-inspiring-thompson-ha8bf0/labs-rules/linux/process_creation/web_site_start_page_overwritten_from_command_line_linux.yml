@@ -1,0 +1,30 @@
+title: Web Site Start Page Overwritten From Command Line - Linux
+id: 07796943-47e6-58c7-845d-5808fe15aee9
+status: experimental
+description: Detects the start page of a web site being replaced with a file from a temporary directory, or every
+  start page below a folder being replaced by one find command. Both are typical for defacement.
+references:
+- https://attack.mitre.org/techniques/T1491/002/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.impact
+- attack.t1491.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_copy:
+    Image|endswith:
+    - /cp
+    - /mv
+    - /install
+    - /rsync
+    CommandLine|re: \s/(tmp|var/tmp|dev/shm)/\S+\s+/\S*/(index|default|home)[^/\s]*\.(html?|php|jsp|aspx?)\s*$
+  selection_find:
+    Image|endswith: /find
+    CommandLine|re: -i?name\s+["']?(index|default|home)[^/\s]*\.(html?|php|jsp|aspx?).*-exec(dir)?\s+(\S*/)?((cp|mv|install)\s+(-[^\st]+\s+)*[^\s{}-][^\s{}]*|tee(\s+-\S+)*)\s+[\"']?\{\}
+  condition: 1 of selection_*
+falsepositives:
+- Deployment scripts that unpack a new version of a site to a temporary directory
+level: medium

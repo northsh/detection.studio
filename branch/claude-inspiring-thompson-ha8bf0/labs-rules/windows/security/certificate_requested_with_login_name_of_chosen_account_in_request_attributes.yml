@@ -1,0 +1,27 @@
+title: Certificate Requested With Login Name of Chosen Account in Request Attributes
+id: a012162f-702b-4dc9-8aa9-0eb49fe20fd2
+status: experimental
+description: Detects a request to a certificate authority whose attributes ask for the login name of a chosen account as alternative name. Ordinary requests carry names for web servers there at most, while intruders use it to get a login certificate for an administrator. Needs the audit setting for certification services.
+references:
+- https://specterops.io/blog/2024/09/11/adcs-attack-paths-in-bloodhound-part-3/
+- https://specterops.io/blog/2025/08/11/certify-2-0/
+- https://attack.mitre.org/techniques/T1649/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.credential-access
+- attack.privilege-escalation
+- attack.t1649
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID:
+    - 4886
+    - 4887
+    Attributes|re: (?i)san:.*upn=
+  condition: selection
+falsepositives:
+- Enrolment products for smart cards or mobile devices that pass on the login name of the user. Exclude their service accounts
+level: medium

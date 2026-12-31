@@ -1,0 +1,44 @@
+title: Base64 Text Written to Registry From Command Line
+id: c67339ad-bfa1-5d56-81a6-e5438c51eee6
+status: experimental
+description: Detects long Base64 text written to a registry value with reg or PowerShell, a way to keep a script or program
+  without a file.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1059.001/T1059.001.md
+- https://attack.mitre.org/techniques/T1059/001/
+author: north.sh Labs
+date: '2026-12-22'
+modified: '2026-12-23'
+tags:
+- attack.t1059.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_reg_img:
+  - Image|endswith:
+    - \reg.exe
+  - OriginalFileName:
+    - reg.exe
+  selection_reg_add:
+    CommandLine|re: (?i)\s"?add"?\s
+  selection_reg_text:
+    CommandLine|re: (?i)\s[/-]d"?\s+"?[a-z0-9+/]{60,}={0,2}
+  selection_ps_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  selection_ps_set:
+    CommandLine|contains:
+    - Set-ItemProperty
+    - New-ItemProperty
+    - SetValue(
+  selection_ps_text:
+    CommandLine|re: (?i)(-v\w*\s+|,\s*)["']?[a-z0-9+/]{60,}={0,2}
+  condition: all of selection_reg_* or all of selection_ps_*
+falsepositives:
+- Software that stores keys, certificates or long hexadecimal values
+level: medium

@@ -1,0 +1,42 @@
+title: Mail, Folder or App Script Started From Unusual Place - macOS
+id: b6a93f5d-4a82-4f60-9e04-0993e682f9bf
+status: experimental
+description: Detects the macOS service for attached scripts running one from outside the usual script folders. Intruders attach a script to a folder or mail rule so that it runs when files are added or a chosen message arrives.
+references:
+- https://specterops.io/blog/2019/04/08/folder-actions-for-persistence-on-macos/
+- https://theevilbit.github.io/beyond/beyond_0024/
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/macos/persistence_folder_action_scripts_runtime
+- https://attack.mitre.org/techniques/T1546/
+- https://attack.mitre.org/techniques/T1059/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.execution
+- attack.t1546
+- attack.t1059.002
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith: /com.apple.foundation.UserScriptService
+  selection_img:
+  - Image|endswith:
+    - /bash
+    - /curl
+    - /osascript
+    - /perl
+    - /ruby
+    - /sh
+    - /zsh
+  - Image|contains: /python
+  filter_main_folder:   # places where users and programs keep their scripts
+    CommandLine|contains:
+    - /Library/Scripts/
+    - /Library/Application Scripts/
+    - /Library/Workflows/
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Users who keep their own folder scripts elsewhere
+level: medium

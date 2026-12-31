@@ -1,0 +1,49 @@
+title: JavaScript Runtime Run From Hidden Data Folder of User - Linux
+id: 0b3e891d-a379-5775-bedf-d2898cd1f225
+status: experimental
+description: Detects Node.js, Bun or Deno running from a hidden data folder of a user that does not belong to a
+  known version manager. Implants bring their own runtime and keep it there, so they do not need one that is installed.
+references:
+- https://www.sysdig.com/blog/etherrat-dprk-uses-novel-ethereum-implant-in-react2shell-attacks
+- https://unit42.paloaltonetworks.com/monitoring-npm-supply-chain-attacks/
+- https://www.elastic.co/security-labs/threat-command/shai-hulud-chaindrop-npm-supply-chain
+- https://securitylabs.datadoghq.com/articles/npm-worm-compromises-popular-npm-packages/
+- https://attack.mitre.org/techniques/T1105/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.command-and-control
+- attack.execution
+- attack.t1105
+- attack.t1059.007
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    Image|re: /\.(local/share|cache|config)/(.+/)?(node|bun|deno)$
+  filter_optional_managers:
+    Image|contains:
+    - /fnm
+    - /mise/
+    - /rtx/
+    - /volta
+    - /pnpm/
+    - /nvm/
+    - /asdf/
+    - /nodenv/
+    - /ms-playwright
+    - /uv/
+    - /pre-commit/
+    - /JetBrains/
+    - /zed/
+    - /nvim/
+    - /Trae
+    - /bazel
+    - /node-gyp
+    - /claude/
+    - /opencode/
+  condition: selection and not 1 of filter_optional_*
+falsepositives:
+- Editors and developer tools that bring their own runtime
+level: medium

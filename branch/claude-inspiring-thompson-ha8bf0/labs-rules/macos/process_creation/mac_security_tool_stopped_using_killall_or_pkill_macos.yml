@@ -1,0 +1,30 @@
+title: Mac Security Tool Stopped Using Killall or Pkill - macOS
+id: 33cbd94a-4fcd-4164-9929-e119cac5227a
+status: experimental
+description: Detects security programs for the Mac being ended by name. Stealers do this before they plant a start entry or send data out, because these tools would show a warning.
+references:
+- https://objective-see.org/blog/blog_0x88.html
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /bash
+    - /killall
+    - /osascript
+    - /pkill
+    - /sh
+    - /zsh
+  selection_name:
+    CommandLine|re: '(?i)\b(killall|pkill)\s[^;|&]*(BlockBlock|Little\s?Snitch|\bLuLu\b|KnockKnock|OverSight|RansomWhere|ReiKey|JamfProtect|Jamf Protect|\bsantad\b|falcond|SentinelAgent|sentineld|wdavdaemon|elastic-endpoint|CbOsxSensor|Malwarebytes|osqueryd|XProtect)'
+  condition: all of selection_*
+falsepositives:
+- Update and removal scripts of the security programs themselves
+level: medium

@@ -1,0 +1,58 @@
+title: Start Script in Init Folder Written by Shell or Script - Linux
+id: 15337ee4-d9db-498a-b7ca-fe9ea8f9e958
+status: experimental
+description: Detects a shell, script or download program writing a start script for SysV init or OpenRC, or a file that
+  OpenRC runs at the end of the boot. Intruders use these folders on Alpine, on appliances and on systemd machines, which
+  still start such scripts.
+references:
+- https://www.rapid7.com/db/modules/exploit/linux/persistence/init_openrc/
+- https://attack.mitre.org/techniques/T1037/
+- https://attack.mitre.org/techniques/T1543/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1037
+- attack.t1543
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+  - TargetFilename|re: ^/etc/(rc\.d/)?init\.d/[^/]+$
+  - TargetFilename|re: ^/etc/local\.d/[^/]+\.(start|stop)$
+  selection_writer:
+  - Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+    - /sed # sed -i writes sedAbC123 next to the file, then renames it
+  - Image|re: /(python|perl|ruby|php|lua)[\d.]*$
+  - Image|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+  filter_main_functions:
+    TargetFilename|endswith: /init.d/functions
+  filter_main_rpm: # rpm and dnf (a Python program) write a file under a temporary name first
+    TargetFilename|re: ;[0-9a-f]{8}$
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Installers of commercial software and agents that still bring a script for init
+- Configuration management that writes through Python
+level: medium

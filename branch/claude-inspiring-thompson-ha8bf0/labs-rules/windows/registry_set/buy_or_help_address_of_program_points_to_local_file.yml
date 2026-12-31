@@ -1,0 +1,44 @@
+title: Buy or Help Address of Program Points to Local File
+id: c7a1b710-482f-5a71-9239-d31fc14079ad
+status: experimental
+description: Detects the address behind a button such as Buy, Register or Update of an installed program set to
+  a file on this machine. The program opens it on a click, and so starts the malware.
+references:
+- https://www.hexacorn.com/blog/2026/01/03/beyond-good-ol-run-key-part-156/
+- https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.t1546
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith:
+    - \OrderUrl
+    - \BuyUrl
+    - \BuyURL
+    - \PurchaseURL
+    - \RegisterURL
+    - \RenewURL
+    - \UninstallURL
+    - \VersionCheckURL
+    Details|re: (?i)^("?[a-z]:\\|file:)
+  filter_main_servicing:
+    Image|endswith:
+    - \TiWorker.exe
+    - \TrustedInstaller.exe
+    - \poqexec.exe
+    - \setuphost.exe
+    - \SetupHost.exe
+    - \mighost.exe
+  filter_main_empty:
+    Details:
+    - (Empty)
+    - ''
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Unlikely
+level: medium

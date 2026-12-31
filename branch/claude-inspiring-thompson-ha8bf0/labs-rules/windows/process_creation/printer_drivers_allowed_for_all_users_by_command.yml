@@ -1,0 +1,37 @@
+title: Printer Drivers Allowed for All Users by Command
+id: 750dd56b-8618-566f-b9d6-431c3528b94a
+status: experimental
+description: 'Detects a command that lets any user install printer drivers without a question. It reopens the hole PrintNightmare, through which such a user becomes SYSTEM. Works without Sysmon: other rules look for this in its registry events.'
+references:
+- https://itm4n.github.io/printnightmare-exploitation/
+- https://attack.mitre.org/techniques/T1547/012/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.defense-impairment
+- attack.t1547.012
+- attack.t1112
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_key:
+    CommandLine|re: (?i)\\Printers\\PointAndPrint\b
+  selection_change:
+    CommandLine|re:
+    - (?i)/v\s+["']?(?:RestrictDriverInstallationToAdministrators)["']?\s(?:.*\s)?/d\s+["']?(?:0x)?0+(?:[^\dxX]|$)
+    - (?i)/d\s+["']?(?:0x)?0+["']?\s(?:.*\s)?/v\s+["']?(?:RestrictDriverInstallationToAdministrators)(?:["'\s]|$)
+    - (?i)-Na?m?e?\s+["']?(?:RestrictDriverInstallationToAdministrators)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)
+    - (?i)-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)[^|;]*-Na?m?e?\s+["']?(?:RestrictDriverInstallationToAdministrators)(?:["'\s;]|$)
+    - (?i)SetValue\([^)]*["'](?:RestrictDriverInstallationToAdministrators)["']\s*,\s*["'(]*(?:0x)?0+(?:[^\dxX]|$)
+    - (?i)/v\s+["']?(?:NoWarningNoElevationOnInstall)["']?\s(?:.*\s)?/d\s+["']?(?:0x)?0*1(?:\D|$)
+    - (?i)/d\s+["']?(?:0x)?0*1["']?\s(?:.*\s)?/v\s+["']?(?:NoWarningNoElevationOnInstall)(?:["'\s]|$)
+    - (?i)-Na?m?e?\s+["']?(?:NoWarningNoElevationOnInstall)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*(?:0x)?0*1(?:\D|$)
+    - (?i)-Va?l?u?e?\s+["'(]*(?:0x)?0*1(?:\D|$)[^|;]*-Na?m?e?\s+["']?(?:NoWarningNoElevationOnInstall)(?:["'\s;]|$)
+    - (?i)SetValue\([^)]*["'](?:NoWarningNoElevationOnInstall)["']\s*,\s*["'(]*(?:0x)?0*1(?:\D|$)
+  condition: all of selection_*
+falsepositives:
+- Administrators who work around the question for printer drivers
+level: high

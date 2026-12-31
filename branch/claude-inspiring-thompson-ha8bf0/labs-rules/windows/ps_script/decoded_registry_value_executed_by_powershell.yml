@@ -1,0 +1,40 @@
+title: Decoded Registry Value Executed by PowerShell
+id: f150a071-f9ca-5620-9a29-650a93e6a14b
+status: experimental
+description: Detects a script that reads a registry value, decodes it from Base64 and runs the result.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1059.001/T1059.001.md
+- https://attack.mitre.org/techniques/T1059/001/
+author: north.sh Labs
+date: '2026-12-22'
+modified: '2026-12-23'
+tags:
+- attack.t1059.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_read:
+  - ScriptBlockText|contains:
+    - Get-ItemProperty
+    - .GetValue(
+    - ::GetValue(
+  - ScriptBlockText|re: (?i)(^|[\s;{|(=])(gp|gpv|get-item|gi)\s+(-\w+\s+)?["']?(HK|Registry::)
+  selection_hive:
+    ScriptBlockText|contains:
+    - 'HKCU:'
+    - 'HKLM:'
+    - HKEY_
+    - Win32.Registry]
+  selection_decode:
+    ScriptBlockText|contains: FromBase64String
+  selection_run:
+  - ScriptBlockText|re: (?i)(^|[^\w.$-])iex([^\w.-]|$)
+  - ScriptBlockText|contains:
+    - Invoke-Expression
+    - '[scriptblock]::Create('
+    - .InvokeScript(
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: high

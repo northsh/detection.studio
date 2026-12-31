@@ -1,0 +1,32 @@
+title: Command Loop Over List of Computers With Remote Copy or Start
+id: 571bf678-409d-4261-8523-cedac76d9195
+status: experimental
+description: Detects a command prompt loop that reads computer names from a file and, for each, copies to an administrative
+  share or starts a program remotely. Ransomware crews spread their encryptor with such one-line loops.
+references:
+- https://www.sophos.com/en-us/blog/netwalker-ransomware-tools-give-insight-into-threat-actor
+- https://attack.mitre.org/techniques/T1570/
+- https://attack.mitre.org/techniques/T1021/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.lateral-movement
+- attack.t1570
+- attack.t1021.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_loop:
+    CommandLine|re: (?i)\bfor\s+/f\b.*%{1,2}[a-z]\s+in\s*\(.*\)\s*do\s
+  selection_remote:
+    CommandLine|re:
+    - (?i)\bdo\b.*\\\\%{1,2}[a-z]\\(admin|[a-z])\$
+    - (?i)\bdo\b.*/node:"?%{1,2}[a-z]\b.*\bcall\s+create\b
+    - (?i)\bdo\b.*\b(psexec|paexec)\S*\s.*\\\\%{1,2}[a-z]\b
+    - (?i)\bdo\b.*\b(schtasks|sc)(\.exe)?\s.*\\\\%{1,2}[a-z]\b.*\bcreate\b
+    - (?i)\bdo\b.*\bschtasks(\.exe)?\s.*/create\b.*/s\s+(\\\\)?%{1,2}[a-z]\b
+  condition: all of selection_*
+falsepositives:
+- Administrators who roll out files with a one-line loop
+level: medium

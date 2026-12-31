@@ -1,0 +1,31 @@
+title: Script Uploaded to Web Server With PUT Method
+id: 1fdf9e12-cde6-4d2b-81c2-f0e51e303338
+status: experimental
+description: Detects a script such as a .jsp, .php or .aspx file, or a stored Tomcat session, that a web server accepted by the method PUT. Attackers try this on servers that allow writing, and then open the file to run their commands.
+references:
+- https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/main/http/cves/2017/CVE-2017-12615.yaml
+- https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/main/http/cves/2025/CVE-2025-24813.yaml
+- https://attack.mitre.org/techniques/T1190/
+- https://attack.mitre.org/techniques/T1505/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.initial-access
+- attack.persistence
+- attack.t1190
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method: PUT
+    cs-uri-stem|re: (?i)\.(jspx?|jspf|php[3-8]?|phtml|aspx?|ashx|asmx|cfm|session)(/|%2f|\.|%20|::\$data|%3a%3a\$data)*$
+    sc-status:
+    - 201
+    - 204
+  condition: selection
+falsepositives:
+- Developers who publish a site by WebDAV
+- Web applications whose own pages take changes by PUT and answer without content
+- Stores for software packages and files that take uploads by PUT
+level: high

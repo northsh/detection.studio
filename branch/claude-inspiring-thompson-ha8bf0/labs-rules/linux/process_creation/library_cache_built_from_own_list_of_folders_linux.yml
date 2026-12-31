@@ -1,0 +1,30 @@
+title: Library Cache Built From Own List of Folders - Linux
+id: d56349b1-dccb-5fe9-bad6-6fdd3caae5d3
+status: experimental
+description: Detects ldconfig told to read another list of library folders than the one of the system. A planted
+  library then takes the place of the real one in all programs, and the system list stays unchanged.
+references:
+- https://www.elastic.co/security-labs/threat-command/continuation-on-persistence-mechanisms
+- https://github.com/GTFOBins/GTFOBins.github.io
+- https://attack.mitre.org/techniques/T1574/006/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.persistence
+- attack.execution
+- attack.t1574.006
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: ^(\S*/)?(sudo\s+)?(\S*/)?ldconfig(\.real)?\s+(.*\s)?-f\s*\S+
+  filter_main_system_list:
+    CommandLine|re: -f\s*/etc/ld\.so\.conf(\s|$)
+  filter_main_image:
+    CommandLine|re: \s-r\s
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Building of system images
+level: high

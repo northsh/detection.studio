@@ -1,0 +1,57 @@
+title: Shell Copied or Given Root Rights Outside Program Folders - Linux
+id: 0b78bf1c-3b37-5023-9e65-64d61d733fde
+status: experimental
+description: Detects the steps that turn a shell or another program into a lasting way to root. A shell or
+  interpreter is copied to a folder that holds no programs, a file there gets the setuid bit from chmod,
+  install, rsync or inline code, or a capability that lets it change its user, or such a file is started with
+  the -p of a shell, which keeps the rights of the owner. Any account can become root with it later.
+references:
+- https://attack.mitre.org/techniques/T1548/001/
+- https://man7.org/linux/man-pages/man7/capabilities.7.html
+- https://www.gnu.org/software/bash/manual/html_node/Invoking-Bash.html
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1548.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  file_shell_copied:
+    CommandLine|re: ^(\S*/)?(busybox\s+)?(cp|mv|install|rsync|dd)\s(.*[\s=])?/(usr/(local/)?)?bin/((ba|da|z|k|mk|c|tc|fi)?sh|python[\d.]*|perl[\d.]*)\s+\S
+  file_chmod:
+    CommandLine|re:
+    - ^(\S*/)?(busybox\s+)?chmod\s+(-\S+\s+)*(\S+,)?([go]*[ua][ugoa]*)?[+=][rwxX]*s\S*\s+(\S+\s+)*/\S
+    - ^(\S*/)?(busybox\s+)?chmod\s+(-\S+\s+)*0*[46][0-7]{3}\s+(\S+\s+)*/\S
+    - ^(\S*/)?chmod\s(.*\s)?--reference[\s=]\S*/(su|sudo|passwd|mount|umount|pkexec|chsh|chfn|newgrp|gpasswd)\s
+  file_other_tool:
+    CommandLine|re:
+    - ^(\S*/)?(busybox\s+)?install\s(.*\s)?(-[A-Za-z]*m\s*|--mode[\s=])(0*[46][0-7]{3}|[go]*[ua][go]*[+=][rwxX]*s\S*)\s
+    - ^(\S*/)?rsync\s(.*\s)?--chmod[\s=]\S*(u[+=][rwxX]*s|[46][0-7]{3})
+  file_capability:
+    CommandLine|re: ^(\S*/)?setcap\s+(-\S+\s+)*(\S*cap_(setuid|setgid|dac_override|chown|fowner|sys_admin|sys_module)\S*|(all)?[+=][eip]+)\s
+  interpreter_capability:  # wherever it is
+    CommandLine|re: ^(\S*/)?setcap\s+(-\S+\s+)*(\S*cap_(setuid|setgid|dac_override|chown|fowner|sys_admin|sys_module)\S*|(all)?[+=][eip]+)\s+(\S*/)?((ba|da|z|k|mk|c|tc|fi)?sh|python[\d.]*|perl[\d.]*|ruby[\d.]*|php[\d.]*|node|lua[\d.]*|gdb|vim?|vim\.\w+)\s*$
+  inline_code:
+    CommandLine|re: (^|/)(python[\d.]*|perl|ruby[\d.]*|php[\d.]*|node|lua[\d.]*)\s(.*\s)?-\w*[cer]\s[\s\S]*chmod\W([\s\S]*\D)?(0*o?[46][0-7]{3}\D|S_ISUID)
+  shell_line:  # cat is the only part of it that has no command line of its own with the target
+    CommandLine|re: (^|[\s;|&"'(])(\S*/)?cat\s+/(usr/)?bin/((ba|da|z|k|mk|c|tc|fi)?sh|python[\d.]*|perl[\d.]*)\s*>\s*\S
+  kept_rights:
+    CommandLine|re:
+    - ^/(tmp|var|dev/shm|run|etc|usr/share)/\S+\s+-p(\s+-c\s.*)?\s*$
+    - ^\S*/\.[^\s/.][^\s/]*\s+-p(\s+-c\s.*)?\s*$
+  target_program_folder:  # the last argument; also below a build or container root
+    CommandLine|re:
+    - \s\S*/(s?bin|libexec)(/\S*)?\s*$
+    - \s\S*/usr/(local/)?lib(32|64)?/\S*\s*$
+    - \s/(lib(32|64)?|opt|snap)/\S*\s*$
+    - \sof=\S*/s?bin/\S*(\s|$)
+    - /chrome-sandbox\s*$
+  condition: (1 of file_* and not target_program_folder) or interpreter_capability or inline_code or shell_line
+    or kept_rights
+falsepositives:
+- Developers who test a setuid program or a sandbox in their own folder
+- Rescue copies of a shell before an upgrade
+level: high

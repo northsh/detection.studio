@@ -1,0 +1,39 @@
+title: Code of Installed Electron Application Replaced by Script Runtime
+id: 190249ae-d844-4738-a02b-c8ab6fa60bd8
+status: experimental
+description: Detects Node.js, Bun, Deno or Python writing the packed code of an installed Electron application. Malicious packages replace this
+  file in crypto wallets and chat programs, so that the trusted program itself carries the changed code.
+references:
+  - https://www.reversinglabs.com/blog/atomic-and-exodus-crypto-wallets-targeted-in-malicious-npm-campaign
+  - https://attack.mitre.org/techniques/T1554/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.impact
+  - attack.t1554
+  - attack.t1565.002
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|contains:
+      - \AppData\Local\
+      - \Program Files\
+      - \Program Files (x86)\
+    TargetFilename|endswith: \resources\app.asar
+  selection_img:
+    - Image|endswith:
+        - \node.exe
+        - \bun.exe
+        - \deno.exe
+        - \python.exe
+        - \pythonw.exe
+  filter_main_temp:
+    TargetFilename|contains: \AppData\Local\Temp\
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Tools that modify the look of chat programs
+  - Software deployment by script
+level: high

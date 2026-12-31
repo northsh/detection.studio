@@ -1,0 +1,27 @@
+title: Kernel Module Loaded From File Without Usual Ending - Linux
+id: f2e400ba-9e39-597c-b78d-81ab1e4de53f
+status: experimental
+description: Detects insmod loading a file that does not end like a kernel module. Rootkits give the file a name
+  that looks like data or a program.
+references:
+- https://sandflysecurity.com/blog/leaked-north-korean-linux-stealth-rootkit-analysis
+- https://attack.mitre.org/techniques/T1014/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.persistence
+- attack.t1014
+- attack.t1547.006
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: ^(\S*/)?(sudo\s+)?(\S*/)?insmod\s+(-\w+\s+)*[^-\s]\S*
+  filter_main_module:
+    CommandLine|re: \.ko(\.(xz|gz|zst))?(\s|$)
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Unlikely
+level: high

@@ -1,0 +1,27 @@
+title: Program Downloaded Started and Deleted in One Line - Linux
+id: 8512c9c9-3ba2-5b28-8706-dcac95935a9a
+status: experimental
+description: Detects a single line that downloads a program, makes it executable, starts it and deletes it. Bot
+  networks enter small devices and servers with such a line.
+references:
+- https://www.elastic.co/security-labs/betting-on-bots
+- https://securelist.com/iot-a-malware-story/94451
+- https://asec.ahnlab.com/en/49769/
+- https://attack.mitre.org/techniques/T1105/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.command-and-control
+- attack.stealth
+- attack.t1105
+- attack.t1070.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (wget|curl|tftp|ftpget)\s.*(chmod\s+(\+x|[0-7]*7[0-7]*)\s).*(;|&&)\s*(sh\s+|nohup\s+)?\./\S+.*(;|&&|&)\s*rm\s+-?\w*
+  condition: selection
+falsepositives:
+- Setup scripts typed as one line
+level: high

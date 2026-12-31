@@ -1,0 +1,27 @@
+title: Directory Administration Tools Installed From Command Line
+id: 5184a1e8-466a-5cae-a934-dea9f3fa1f04
+status: experimental
+description: Detects the tools for managing the directory being installed from the command line. Intruders add them
+  on a normal server to list all accounts and computers with tools of Microsoft.
+references:
+- https://www.group-ib.com/blog/qilin-revisited/
+- https://blog.talosintelligence.com/uncovering-qilin-attack-methods-exposed-through-multiple-cases/
+- https://redcanary.com/blog/threat-intelligence/blackbyte-ransomware/
+- https://research.checkpoint.com/2026/dfir-report-the-gentlemen/
+- https://attack.mitre.org/techniques/T1087/002/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.discovery
+- attack.t1087.002
+- attack.t1069.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)(ServerManagerCmd(\.exe)?"?\s+-i\w*\s+.*RSAT|(Install|Add)-WindowsFeature\s+.*RSAT-AD|Add-WindowsCapability\s+.*Rsat\.ActiveDirectory|(dism(\.exe)?"?\s.*add-capability.*Rsat\.ActiveDirectory))
+  condition: selection
+falsepositives:
+- Administrators who set up their own computer
+level: medium

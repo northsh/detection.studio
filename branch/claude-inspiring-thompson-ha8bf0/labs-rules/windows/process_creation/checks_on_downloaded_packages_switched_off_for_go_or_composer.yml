@@ -1,0 +1,32 @@
+title: Checks on Downloaded Packages Switched Off for Go or Composer
+id: 6f68abb7-4023-4e9a-97ba-8585fdfe8530
+status: experimental
+description: Detects a command that permanently stops Go from comparing modules with the public list of checksums, or
+  lets Go or the PHP tool Composer fetch packages without encryption. Malicious modules change the same settings on build
+  servers, so that tampered packages from a server of the attacker are accepted.
+references:
+  - https://socket.dev/blog/malicious-ruby-gems-and-go-modules-steal-secrets-poison-ci
+  - https://raw.githubusercontent.com/golang/website/master/_content/ref/mod.md
+  - https://raw.githubusercontent.com/composer/composer/HEAD/doc/06-config.md
+  - https://attack.mitre.org/techniques/T1685/
+  - https://attack.mitre.org/techniques/T1195/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.defense-impairment
+  - attack.initial-access
+  - attack.t1685
+  - attack.t1195.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_go:
+    CommandLine|re: \senv\s+(-\S+\s+)*-w\s(.*[\s"\'])?(GOSUMDB=["\']?off\b|GO(NOSUMDB|INSECURE)=["\']?\*(["\'\s]|$)|GOPROXY=["\']?http://)
+  selection_composer:
+    CommandLine|re: \sconfig\s(.*\s)?["\']?(secure-http["\']?\s+["\']?(false|0)|disable-tls["\']?\s+["\']?(true|1))\b
+  condition: 1 of selection_*
+falsepositives:
+  - Companies with their own module server that is not in the public checksum list
+  - Developers in countries where the public list cannot be reached
+level: medium

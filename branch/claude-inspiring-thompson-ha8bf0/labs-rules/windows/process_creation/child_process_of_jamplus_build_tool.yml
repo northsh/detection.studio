@@ -1,0 +1,21 @@
+title: Child Process of JamPlus Build Tool
+id: 6a9314f3-4988-56a1-8ea9-b9b5cd48a65b
+status: experimental
+description: Detects a program started by the JamPlus build tool, which runs any command from its build file.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1127.003/T1127.003.md
+- https://attack.mitre.org/techniques/T1127/003/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1127.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    ParentImage|endswith: \jam.exe
+  condition: selection
+falsepositives:
+- Software builds
+level: medium

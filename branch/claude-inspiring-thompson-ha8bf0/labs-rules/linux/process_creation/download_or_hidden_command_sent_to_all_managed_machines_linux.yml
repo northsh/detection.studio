@@ -1,0 +1,34 @@
+title: Download or Hidden Command Sent to All Managed Machines - Linux
+id: 26361d57-37c3-4d31-bdc0-8e0042b03eb8
+status: experimental
+description: Detects Ansible, Salt, Chef or a parallel SSH tool sending a command to its machines that fetches
+  and runs a script, decodes text or starts something from a temporary folder. Whoever controls
+  a deployment server can take over the whole estate at once this way.
+references:
+- https://www.tenable.com/blog/cve-2020-11651-cve-2020-11652-critical-salt-framework-vulnerabilities-exploited-in-the-wild
+- https://attack.mitre.org/techniques/T1072/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.lateral-movement
+- attack.execution
+- attack.t1072
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_tool:
+  - CommandLine|re: (^|[/\s"\x27])ansible\s.*(-m\s*|--module-name[=\s])\S*(shell|raw|command|script)\s
+  - CommandLine|re: (^|[/\s"\x27])salt(-ssh)?\s.*\scmd\.(run|run_all|script|shell|run_bg|exec_code)\s
+  - CommandLine|re: (^|[/\s"\x27])knife\s+ssh\s
+  - CommandLine|re: (^|[/\s"\x27])(pssh|parallel-ssh|pdsh|clush|bolt\s+command\s+run)\s
+  selection_order:
+  - CommandLine|re: (curl|wget)\s.*\|\s*(sudo\s+)?(\S*/)?(ba|da|z|k)?sh([\s"\x27;]|$)
+  - CommandLine|re: base64\s+(-d|-D|--decode)
+  - CommandLine|contains: /dev/tcp/
+  - CommandLine|re: chmod\s+(\S*\+x|0?7[0-7][0-7])\s+/(tmp|var/tmp|dev/shm)/
+  - CommandLine|re: (nohup|setsid|cmd\.script|script\s+(-a|--args))\s+\S?/(tmp|var/tmp|dev/shm)/
+  condition: all of selection_*
+falsepositives:
+- Administrators who install software on many machines with a vendor script
+level: medium

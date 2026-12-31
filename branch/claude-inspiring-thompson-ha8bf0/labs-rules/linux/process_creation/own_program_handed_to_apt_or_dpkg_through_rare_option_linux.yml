@@ -1,0 +1,37 @@
+title: Own Program Handed to APT or Dpkg Through Rare Option - Linux
+id: cbbef7c1-7839-4c27-8793-be134c7c7c3e
+status: experimental
+description: Detects apt or dpkg being told to use another helper program, to ask a script for the proxy, or to run a command
+  before or after its work. A user who may run these tools with sudo, or an intruder who wants to act under their name,
+  gets a command run as root without the better known hook of apt.
+references:
+- https://man7.org/linux/man-pages/man1/dpkg.1.html
+- https://raw.githubusercontent.com/Debian/apt/main/doc/apt.conf.5.xml
+- https://raw.githubusercontent.com/Debian/apt/main/doc/apt-transport-http.1.xml
+- https://raw.githubusercontent.com/GTFOBins/GTFOBins.github.io/master/_gtfobins/apt-get
+- https://attack.mitre.org/techniques/T1548/003/
+- https://attack.mitre.org/techniques/T1202/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1548.003
+- attack.t1202
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_apt_program:
+    CommandLine|re: '(?i)\bDir::Bin::[\w:-]+["'']?\s*[=\s]\s*["'']?\S'
+  selection_apt_proxy:
+    CommandLine|re: '(?i)\bAcquire::\w+::Proxy-?Auto-?Detect["'']?\s*[=\s]\s*["'']?\S'
+  selection_dpkg:
+    CommandLine|re: '\bdpkg\s.*--(pre-invoke|post-invoke|status-logger)=|Options::=["'']?--(pre-invoke|post-invoke|status-logger)='
+  filter_main_usual: # the usual places of the helper programs
+    CommandLine|re: '(?i)Dir::Bin::[\w:-]+["'']?\s*[=\s]\s*["'']?((/usr)?/bin/(dpkg[\w-]*|apt[\w-]*|gpgv?|gzip|pigz|bzip2|xz|lzma|lz4|zstd|true|false)|(/usr)?/lib/apt/(methods|solvers|planners)\S*|true|false)(["''\s]|$)'
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Tools that build system images or resolve packages for another system, such as mmdebstrap
+level: medium

@@ -1,0 +1,23 @@
+title: Hidden Program Run From Shared or Temporary Folder - macOS
+id: 5c2719c5-65f7-45ca-80e7-af712fe78360
+status: experimental
+description: Detects a program whose file name starts with a dot running from a folder every user can write to. Malware downloads its next part there under a hidden name so that it does not show in the Finder.
+references:
+- https://www.elastic.co/security-labs/threat-command/sinking-macos-pirate-ships
+- https://www.huntress.com/blog/mac-crypto-draining-malware
+- https://attack.mitre.org/techniques/T1564/001/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.stealth
+- attack.t1564.001
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection:
+    Image|re: '(?i)^((/private)?(/tmp|/var/tmp)|/Users/Shared)/(\.[^/]+/)*\.[^/]+$'
+  condition: selection
+falsepositives:
+- Installers that unpack a helper under a hidden name
+level: high

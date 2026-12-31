@@ -1,0 +1,25 @@
+title: Advpack Function That Runs Hidden Start Command Called
+id: a474c8e6-6a92-5913-be3a-da46c07ea08f
+status: experimental
+description: Detects Rundll32 calling a function of the library advpack that starts the command stored for a component
+  in the registry. What is started does not show on the command line.
+references:
+- https://www.hexacorn.com/blog/2024/10/19/beyond-good-ol-run-key-part-143/
+- https://attack.mitre.org/techniques/T1218/011/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.t1218.011
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|contains:
+    - UserInstStubWrapper
+    - UserUnInstStubWrapper
+  condition: selection
+falsepositives:
+- Setup of very old versions of Internet Explorer
+level: high

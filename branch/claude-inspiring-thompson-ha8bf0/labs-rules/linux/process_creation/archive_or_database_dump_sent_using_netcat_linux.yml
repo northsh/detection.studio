@@ -1,0 +1,23 @@
+title: Archive or Database Dump Sent Using Netcat - Linux
+id: c82f5941-3be4-5f8f-874e-6e53e652d758
+status: experimental
+description: Detects an archive or database dump fed into Netcat. The data leaves over a plain connection without
+  a program for file transfer.
+references:
+- https://unit42.paloaltonetworks.com/ai-campaign-targets-linux-infrastructure/
+- https://attack.mitre.org/techniques/T1048/003/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.exfiltration
+- attack.t1048.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (\b(nc|ncat|netcat)\b[^|;&]*<\s*\S+\.(tar|tgz|gz|zip|sql|7z|bz2|xz|zst|db|dump)\S*|(cat|tar|mysqldump|pg_dump)\s[^;&]*\|\s*(/usr/bin/)?(nc|ncat|netcat)\s+[^-\s])
+  condition: selection
+falsepositives:
+- Administrators who move data between servers
+level: high

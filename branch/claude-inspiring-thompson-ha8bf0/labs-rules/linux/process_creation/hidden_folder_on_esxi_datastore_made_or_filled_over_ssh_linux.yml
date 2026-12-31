@@ -1,0 +1,27 @@
+title: Hidden Folder on ESXi Datastore Made or Filled Over SSH - Linux
+id: d1b010e6-158b-4fcf-a9b4-3d4b1002864a
+status: experimental
+description: Detects a folder with a leading dot being made on an ESXi datastore, or files being copied into or
+  out of it over SSH. Intruders gather their tools and the stolen files there.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere
+- https://attack.mitre.org/techniques/T1074/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.collection
+- attack.stealth
+- attack.t1074.001
+- attack.t1564.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (^|[\s;|&"'(/])(scp\s+(-\S+\s+)*-\w*[tf]|mkdir)\s.*/vmfs/volumes/([^;|&]*/)?\.[A-Za-z0-9_]
+  filter_main_system:  # folders ESXi itself uses, .locker is made by hand for its logs
+    CommandLine|re: /vmfs/volumes/[^/\s]+/\.(locker|vSphere-HA|dvsData|sdd\.sf)
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Repair of system folders of a datastore
+level: medium

@@ -1,0 +1,107 @@
+title: Signs of Virtual Machine and Analysis Tools Read by Script
+id: d9e140fc-4db0-5f86-ba86-10466aa59d6b
+status: experimental
+description: Detects a script that names traces of several makers of virtual machines or of analysis tools of different
+  kinds. Malware checks such a list before it goes on. An administrator who only wants to know if a computer is virtual
+  asks for its model.
+references:
+- https://attack.mitre.org/techniques/T1497/001/
+- https://attack.mitre.org/techniques/T1622/
+- https://github.com/LordNoteworthy/al-khaser
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.discovery
+- attack.t1497.001
+- attack.t1622
+- attack.t1518.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_vbox:
+    ScriptBlockText|contains:
+    - VBoxService
+    - VBoxTray
+    - VBoxMouse
+    - VBoxGuest
+    - VBoxSF
+    - VBoxHook
+    - VBoxVideo
+    - VBOX__
+    - VirtualBox Guest Additions
+  selection_vmware:
+    ScriptBlockText|contains:
+    - vmtoolsd
+    - vmwaretray
+    - vmwareuser
+    - vmacthlp
+    - vmhgfs
+    - vmmouse
+    - vm3dgl
+    - vmrawdsk
+    - vmusbmouse
+    - VMware, Inc.\VMware Tools
+  selection_other:
+    ScriptBlockText|contains:
+    - qemu-ga
+    - xenservice
+    - prl_tools
+    - prl_cc
+    - vmicheartbeat
+    - vmsrvc
+    - vmusrvc
+    - SbieDll
+    - SbieSvc
+    - SandboxieDcomLaunch
+    - cuckoomon
+    - joeboxserver
+    - joeboxcontrol
+    - wine_get_version
+  selection_debugger:
+    ScriptBlockText|contains:
+    - ollydbg
+    - x64dbg
+    - x32dbg
+    - windbg
+    - ImmunityDebugger
+    - dnSpy
+    - pestudio
+    - processhacker
+    - procmon
+    - procexp
+    - ida64.exe
+    - scylla_x
+  selection_traffic:
+    ScriptBlockText|contains:
+    - wireshark
+    - dumpcap
+    - fiddler
+    - tcpview
+    - httpdebugger
+    - burpsuite
+    - charlesproxy
+    - mitmproxy
+    - networkminer
+  selection_vendor:
+    ScriptBlockText|re: (?i)\b(VMware|VirtualBox|VBOX|QEMU|innotek|Parallels|KVM|Bochs|Xen)\b
+  selection_sensor:
+    ScriptBlockText|contains:
+    - MSAcpi_ThermalZoneTemperature
+    - Win32_Fan
+    - Win32_TemperatureProbe
+    - Win32_VoltageProbe
+    - Win32_CacheMemory
+    - Win32_PortConnector
+    - CIM_Sensor
+    - CIM_Memory
+    - CIM_Slot
+  condition: (selection_vbox and selection_vmware) or (selection_vbox and selection_other) or (selection_vmware and selection_other)
+    or (selection_debugger and selection_traffic) or (selection_vendor and selection_debugger) or (selection_vendor and
+    selection_traffic) or (selection_vendor and selection_sensor) or (selection_other and selection_debugger) or (selection_other
+    and selection_traffic)
+falsepositives:
+- Scripts that prepare images for several makers of virtual machines
+- Inventory scripts with a list of forbidden programs
+level: medium

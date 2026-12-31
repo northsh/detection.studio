@@ -1,0 +1,32 @@
+title: Download Link Made for Azure Disk or Snapshot
+id: 76684c93-17a4-42c6-8cdd-244f484edde2
+status: experimental
+description: Detects a link with a built-in key being made for a managed disk, snapshot, restore point or volume, so that anyone who has it can download the whole disk. Intruders copy the disk of a domain controller or database server this way and take the passwords and data from it.
+references:
+- https://raw.githubusercontent.com/microsoft/Azure-Threat-Research-Matrix/main/docs/Impact/AZT701/AZT701-1.md
+- https://learn.microsoft.com/en-us/azure/role-based-access-control/permissions/compute
+- https://attack.mitre.org/techniques/T1537/
+- https://attack.mitre.org/techniques/T1530/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.exfiltration
+- attack.collection
+- attack.t1537
+- attack.t1530
+logsource:
+  product: azure
+  service: activitylogs
+detection:
+  selection:
+    operationName:
+    - MICROSOFT.COMPUTE/DISKS/BEGINGETACCESS/ACTION
+    - MICROSOFT.COMPUTE/SNAPSHOTS/BEGINGETACCESS/ACTION
+    - MICROSOFT.COMPUTE/RESTOREPOINTCOLLECTIONS/RESTOREPOINTS/DISKRESTOREPOINTS/BEGINGETACCESS/ACTION
+    - MICROSOFT.COMPUTE/VIRTUALMACHINESCALESETS/DISKS/BEGINGETACCESS/ACTION
+    - MICROSOFT.ELASTICSAN/ELASTICSANS/VOLUMEGROUPS/SNAPSHOTS/BEGINGETACCESS/ACTION
+  condition: selection
+falsepositives:
+- Backup and migration products that read disks through such links
+- Administrators exporting a disk
+level: medium

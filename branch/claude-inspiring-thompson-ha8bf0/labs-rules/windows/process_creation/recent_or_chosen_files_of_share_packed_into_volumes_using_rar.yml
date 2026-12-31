@@ -1,0 +1,35 @@
+title: Recent or Chosen Files of Share Packed Into Volumes Using RAR
+id: 76d71d94-8035-54e8-8a4c-213965113ed6
+status: experimental
+description: Detects RAR packing only files of a certain age, or in volumes of several gigabytes. Groups that steal
+  data before encrypting use these options to take whole shares in a form that is easy to send.
+references:
+- https://arcticwolf.com/resources/blog/smash-and-grab-aggressive-akira-campaign-targets-sonicwall-vpns/
+- https://www.huntress.com/blog/exposing-data-exfiltration-lolbin-ttp-binaries
+- https://attack.mitre.org/techniques/T1560/001/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.collection
+- attack.t1560.001
+- attack.t1039
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_pack:
+    CommandLine|re: (?i)\s"?a"?\s
+  selection_style:
+    CommandLine|re: (?i)\s-(tn|ts\w?)\d+d|\s-v\d+g\b.*\s-(hp|n\*|m0|m5|x)|\s-(hp|n\*|m0|m5|x)\S*\s.*-v\d+g
+  selection_img:
+  - Image|endswith:
+    - \rar.exe
+    - \winrar.exe
+  - Description|contains:
+    - Command line RAR
+    - WinRAR
+  - CommandLine|contains: ' -ep1'
+  condition: all of selection_*
+falsepositives:
+- Backup scripts
+level: high

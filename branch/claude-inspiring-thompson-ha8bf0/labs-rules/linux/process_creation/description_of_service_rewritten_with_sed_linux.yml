@@ -1,0 +1,24 @@
+title: Description of Service Rewritten With Sed - Linux
+id: d2d0cf33-a1fe-54b9-8c25-3f7ad90cd080
+status: experimental
+description: Detects sed changing the description of a service. Attackers give a copied service a harmless text this way.
+references:
+- https://corgea.com/research/leadstack-crm-connect-npm-hermes-agent-telegram-backdoor-november-2026
+- https://attack.mitre.org/techniques/T1036/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.persistence
+- attack.t1036.004
+- attack.t1543.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: \bsed\s.*\bDescription=.*(?:/etc|/usr/lib|/lib|/run|\.config|\.local/share)/systemd/
+  condition: selection
+falsepositives:
+- Installers that fill in a template
+level: medium

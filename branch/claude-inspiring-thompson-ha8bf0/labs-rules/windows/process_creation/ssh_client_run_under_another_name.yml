@@ -1,0 +1,54 @@
+title: SSH Client Run Under Another Name
+id: c6b5d06e-6cb9-422f-a959-b6794aec2483
+status: experimental
+description: Detects the SSH client of Windows running from a file with another name, seen by its product name or by options that only SSH has. Intruders bring a copy named like a Windows process to hide a tunnel to their server.
+references:
+- https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/
+- https://www.rapid7.com/blog/post/2024/05/10/ongoing-social-engineering-campaign-linked-to-black-basta-ransomware-operators/
+- https://attack.mitre.org/techniques/T1036/003/
+- https://attack.mitre.org/techniques/T1572/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.command-and-control
+- attack.t1036.003
+- attack.t1572
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_product:
+    Product: OpenSSH for Windows
+  selection_options:
+    CommandLine|re: (?i)\s-o\s*"?(StrictHostKeyChecking|UserKnownHostsFile|IdentitiesOnly|ExitOnForwardFailure)[\s=]
+  selection_tunnel:
+    CommandLine|re: \s"?-\w*[RDNL]([\s\d*:]|$)
+  # programs of OpenSSH under their own names
+  filter_main_own_name:
+    Image|re: (?i)\\(ssh|sshd|scp|sftp|autossh|ssh-[a-z0-9-]+|sshd-[a-z]+|sftp-server)\.exe$
+  # programs that pass such options on to the real client
+  filter_main_caller:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \schtasks.exe
+    - \conhost.exe
+    - \git.exe
+    - \bash.exe
+    - \sh.exe
+    - \wsl.exe
+    - \rsync.exe
+    - \python.exe
+    - \node.exe
+    - \ruby.exe
+    - \perl.exe
+    - \java.exe
+    - \Code.exe
+    - \WindowsTerminal.exe
+    - \wt.exe
+  condition: (selection_product or (selection_options and selection_tunnel)) and not 1 of filter_main_*
+falsepositives:
+- Development tools that ship their own copy or caller of the SSH client
+level: high

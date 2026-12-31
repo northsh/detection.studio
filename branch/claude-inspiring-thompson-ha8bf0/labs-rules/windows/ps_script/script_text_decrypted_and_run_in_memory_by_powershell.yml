@@ -1,0 +1,36 @@
+title: Script Text Decrypted and Run in Memory by PowerShell
+id: bcdd2b8b-95ee-5071-aa9e-3c2ac8187ae7
+status: experimental
+description: Detects a script that decrypts data and hands the result to PowerShell to run. The hidden script is
+  kept encrypted in a file that looks harmless, such as a picture, and is never on the disk as text.
+references:
+- https://www.bitdefender.com/en-us/blog/businessinsights/curly-comrades-new-threat-actor-targeting-geopolitical-hotbeds
+- https://attack.mitre.org/techniques/T1036/008/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.t1036.008
+- attack.t1027.013
+- attack.t1140
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_decrypt:
+    ScriptBlockText|contains:
+    - CreateDecryptor
+    - DecryptCbc
+    - ProtectedData]::Unprotect
+  selection_run_method:
+    ScriptBlockText|contains:
+    - .AddScript(
+    - ScriptBlock]::Create(
+    - .InvokeScript(
+    - .NewScriptBlock(
+  selection_run_cmdlet:
+    ScriptBlockText|re: (?i)(^|[\s;{|(=&])(iex|invoke-expression)([\s;(|)]|$)
+  condition: selection_decrypt and 1 of selection_run_*
+falsepositives:
+- Commercial scripts that protect their own source code
+level: medium

@@ -1,0 +1,25 @@
+title: Uninstall Command Replaced by Shell in PowerShell Script
+id: 8018cfd0-6c14-556a-8d72-82977ea10f0e
+status: experimental
+description: 'Detects a PowerShell script that sets the uninstall command of a program to PowerShell, the command prompt or a script host. The command then runs when somebody removes the program, often as administrator. Works without Sysmon: other rules look for this in its registry events.'
+references:
+- https://github.com/vxunderground/VXUG-Papers/tree/main/The%20Persistence%20Series/Cryogenically%20Frozen%20Malware
+- https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546
+- attack.t1112
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection:
+    ScriptBlockText|re: (?i)(?:\b(?:Set|New)-Item(?:Property)?\b|\b[sn]p\s|SetValue\(|\breg(?:\.exe)?["']?\s+add\b)[^\r\n]{0,250}\b(?:Quiet)?UninstallString\b[^\r\n]{0,60}\b(?:powershell|pwsh|cmd|mshta|wscript|cscript)(?:\.exe)?\b
+  condition: selection
+falsepositives:
+- Installers written in PowerShell that register their own uninstall script
+level: medium

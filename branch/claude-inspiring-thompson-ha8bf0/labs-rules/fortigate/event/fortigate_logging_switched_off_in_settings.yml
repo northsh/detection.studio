@@ -1,0 +1,26 @@
+title: FortiGate - Logging Switched Off in Settings
+id: 08ca8129-0e0b-4669-8767-cea81971e9f4
+status: experimental
+description: Detects one of the log targets of a FortiGate, such as its disk or a log server, being switched off.
+  Intruders do it so that their next changes are not recorded.
+references:
+- https://community.fortinet.com/t5/FortiGate/Troubleshooting-Tip-Syslog-and-log-troubleshooting-via-CLI/ta-p/192137
+- https://www.wiz.io/blog/agentless-threat-hunting-fortigate
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: fortigate
+  service: event
+detection:
+  selection:
+    cfgpath|startswith: log.
+    cfgpath|endswith: setting
+    cfgattr|contains: status[enable->disable]
+  condition: selection
+falsepositives:
+- Move to another log server
+level: medium

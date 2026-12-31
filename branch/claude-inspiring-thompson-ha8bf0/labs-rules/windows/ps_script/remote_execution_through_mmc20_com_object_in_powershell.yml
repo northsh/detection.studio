@@ -1,0 +1,23 @@
+title: Remote Execution Through MMC20 COM Object in PowerShell
+id: 8c1b179e-fe45-5478-8d68-c509e254970d
+status: experimental
+description: Detects a script that creates the MMC20.Application object and runs a command through it.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1021.003/T1021.003.md
+- https://attack.mitre.org/techniques/T1021/003/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1021.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains|all:
+    - MMC20.Application
+    - ExecuteShellCommand
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

@@ -1,0 +1,30 @@
+title: System Tool Run as Script From Unusual Directory - Linux
+id: 79bd4559-6015-512f-b7f1-9f7629331f9e
+status: experimental
+description: Detects a script with the name of a tool that shows processes, files, connections or jobs, run from
+  a directory where that tool does not belong. Malware puts such a directory first in the search path, so that everybody
+  who logs in gets its version, which leaves out what it hides.
+references:
+- https://www.aquasec.com/blog/perfctl-a-stealthy-malware-targeting-millions-of-linux-servers/
+- https://attack.mitre.org/techniques/T1574/007/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1574.007
+- attack.t1036.005
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: ^(\S*/)?((ba|da|k|z)?sh|perl|python[\d.]*)\s+(-[^\sc]+\s+)*/\S*/(ps|ls|ss|netstat|lsof|top|htop|pstree|pgrep|crontab|lsmod|ldd|who|last)(\s|$)
+  filter_main_system:
+    CommandLine|re: ^\S+\s+(-[^\sc]+\s+)*(/usr|/usr/local|/opt)?/s?bin/[^/\s]+(\s|$)
+  filter_main_own_folder:
+    CommandLine|re: ^\S+\s+(-[^\sc]+\s+)*(/home/[^/\s]+|/root)/(\.local/)?bin/[^/\s]+(\s|$)
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Test suites that put a stand-in for a system tool in the search path
+level: medium

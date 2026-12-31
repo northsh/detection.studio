@@ -1,0 +1,28 @@
+title: Mailbox Copied From Mail Spool - Linux
+id: b1604855-02c4-5b4e-baea-a44ae73a8321
+status: experimental
+description: Detects a local mailbox being copied out of the mail spool.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1070.008/T1070.008.md
+- https://attack.mitre.org/techniques/T1070/008/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1070.008
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /cp
+    - /mv
+    - /rsync
+  selection_cli:
+    CommandLine|contains:
+    - /var/spool/mail
+    - /var/mail
+  condition: all of selection_*
+falsepositives:
+- Mail server backups
+level: medium

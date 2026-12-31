@@ -1,0 +1,34 @@
+title: Teams Chat Started by Outsider Posing as Help Desk
+id: 6604233b-1efb-4354-9e6c-40e4ba9b3867
+status: experimental
+description: Detects a Teams chat with someone from another organization whose display name claims to be the help desk, IT support or Microsoft. Ransomware crews use such chats to talk staff into giving remote access.
+references:
+- https://arcticwolf.com/resources/blog/threat-actors-abuse-microsoft-teams-external-chat-for-initial-access/
+- https://www.microsoft.com/en-us/security/blog/2024/05/15/threat-actors-misusing-quick-assist-in-social-engineering-attacks-leading-to-ransomware/
+- https://attack.mitre.org/techniques/T1566/003/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.initial-access
+- attack.t1566.003
+logsource:
+  product: m365
+  service: audit
+detection:
+  selection_op:
+    Operation: ChatCreated
+    ParticipantInfo.HasForeignTenantUsers: true
+  selection_name:
+    Members|contains:
+    - Help Desk
+    - HelpDesk
+    - IT Department
+    - IT Support
+    - Microsoft Security
+    - Service Desk
+    - Support Team
+    - Technical Support
+  condition: all of selection_*
+falsepositives:
+- Chats with the real support desk of a service provider or partner
+level: high

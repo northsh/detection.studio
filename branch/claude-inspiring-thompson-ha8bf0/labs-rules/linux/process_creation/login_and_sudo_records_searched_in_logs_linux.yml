@@ -1,0 +1,37 @@
+title: Login and Sudo Records Searched in Logs - Linux
+id: e6f65e46-d5c3-5068-8b8a-23cd6f11d1c9
+status: experimental
+description: Detects the system log being searched for successful logins or for commands run through sudo. An intruder
+  learns from it who administers the machine and from where. Administrators do the same when they look into a login
+  problem.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1654/T1654.md
+- https://attack.mitre.org/techniques/T1654/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.discovery
+- attack.t1654
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_search:
+    Image|endswith:
+    - /grep
+    - /egrep
+    - /zgrep
+    - /awk
+    - /gawk
+    - /mawk
+    - /sed
+    - /rg
+    CommandLine|re: Accepted\s\S*(password|publickey|keyboard)|session opened for|(^|[^A-Za-z_])COMMAND=
+  selection_journal:
+    Image|endswith: /journalctl
+    CommandLine|re: (_COMM=(sshd|sudo|su)|(-t|--identifier)[\s=]*(sshd|sudo|su)|(-u|--unit)[\s=]*sshd?(\.service)?)(\s|$)
+  condition: 1 of selection_*
+falsepositives:
+- Administrators who look into a login problem
+- Scripts that report logins
+level: low

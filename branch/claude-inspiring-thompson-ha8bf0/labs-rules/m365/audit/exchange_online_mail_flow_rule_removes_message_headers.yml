@@ -1,0 +1,35 @@
+title: Exchange Online Mail Flow Rule Removes Message Headers
+id: f30450b3-9271-4ad4-b13f-6b8aaa9b0c2a
+status: experimental
+description: Detects a mail flow rule that strips spam, sender check or routing headers from messages. Intruders who send spam through a taken-over tenant set this so that filters cannot tell where the mail came from.
+references:
+- https://www.microsoft.com/en-us/security/blog/2022/09/22/malicious-oauth-applications-used-to-compromise-email-servers-and-spread-spam/
+- https://www.microsoft.com/en-us/security/blog/2023/12/12/threat-actors-misuse-oauth-applications-to-automate-financially-driven-attacks/
+- https://attack.mitre.org/techniques/T1564/008/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.defense-impairment
+- attack.stealth
+- attack.t1564.008
+logsource:
+  product: m365
+  service: audit
+detection:
+  selection_op:
+    Operation:
+    - New-TransportRule
+    - Set-TransportRule
+  selection_remove:
+    Parameters|contains: RemoveHeader
+  selection_header:
+    Parameters|contains:
+    - ARC-
+    - Authentication-Results
+    - DKIM-Signature
+    - Received
+    - X-MS-Exchange-
+  condition: all of selection_*
+falsepositives:
+- Administrators who work around a mail delivery fault
+level: high

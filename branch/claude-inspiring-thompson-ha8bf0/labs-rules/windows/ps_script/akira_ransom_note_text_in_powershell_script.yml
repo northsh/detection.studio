@@ -1,0 +1,24 @@
+title: Akira Ransom Note Text in PowerShell Script
+id: 2d4417ae-14b3-554c-be05-920e930caa67
+status: experimental
+description: Detects a script that carries the name of the ransom note or the file extension of Akira ransomware.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1486/T1486.md
+- https://attack.mitre.org/techniques/T1486/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1486
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains:
+    - akira_readme.txt
+    - .akira"
+    - .akira'
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

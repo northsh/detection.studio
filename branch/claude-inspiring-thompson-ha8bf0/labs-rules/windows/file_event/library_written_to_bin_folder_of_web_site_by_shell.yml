@@ -1,0 +1,40 @@
+title: Library Written to Bin Folder of Web Site by Shell
+id: 811271b1-26f4-596c-b669-6c723be6c4a8
+status: experimental
+description: Detects a command shell, a script host or the web server itself writing a library into the bin folder
+  of an IIS web site. ASP.NET loads whatever lies there, so a module with a back door runs with the next request.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1505.004/T1505.004.md
+- https://attack.mitre.org/techniques/T1505/004/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.persistence
+- attack.t1505.003
+- attack.t1505.004
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \w3wp.exe
+    - \certutil.exe
+    - \curl.exe
+    - \bitsadmin.exe
+  selection_site:
+    TargetFilename|contains:
+    - \inetpub\
+    - \wwwroot\
+  selection_library:
+    TargetFilename|contains: \bin\
+    TargetFilename|endswith: .dll
+  condition: all of selection_*
+falsepositives:
+- Deployment of a web site with a script
+level: medium
