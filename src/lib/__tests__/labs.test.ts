@@ -28,6 +28,10 @@ import {
   systemList,
   systemName,
   techniqueOf,
+  platformsOf,
+  runOn,
+  systemWanted,
+  type LabsTest,
   type LabsDetail,
   type LabsIndex,
   type LabsSetups,
@@ -369,4 +373,22 @@ describe("labs data", () => {
 
 it("joins lines broken inside a sentence, and keeps paragraphs and lists", () => {
   expect(joinLines("A tar file\nwithin an image.\n\nThen:\n- one\n- two\n")).toBe("A tar file within an image.\n\nThen:\n- one\n- two");
+});
+
+describe("a test on several systems", () => {
+  const t = { id: "T1-1", platform: "linux", system: "ubuntu-24.04", on: ["ubuntu-24.04", "debian-13", "macos-15"] } as LabsTest;
+  it("opens on the system the list is filtered by", () => {
+    expect([systemWanted(t, []), systemWanted(t, ["linux"]), systemWanted(t, ["macos"]), systemWanted(t, ["debian-13"])]).toEqual([
+      undefined,
+      undefined,
+      "macos-15",
+      "debian-13",
+    ]);
+    expect(platformsOf(t)).toEqual(["linux", "macos"]);
+  });
+  it("finds the run an address names", () => {
+    const run = (system: string, logging: string, events: number) => ({ system, logging, events, exit: 0, rules: [] });
+    const test = { system: "a", logging: "x", runs: [run("a", "x", 1), run("a", "y", 9), run("b", "x", 2), run("b", "y", 5)] } as unknown as LabsDetail;
+    expect([runOn(test, "a"), runOn(test, "b"), runOn(test, "b:x"), runOn(test, "c")]).toEqual([test.runs[0], test.runs[3], test.runs[2], undefined]);
+  });
 });

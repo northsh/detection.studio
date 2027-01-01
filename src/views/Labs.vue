@@ -38,10 +38,12 @@ import {
   labsFacets,
   loadLabsIndex,
   markWords,
+  platformsOf,
   replayLink,
   sentenceCase,
   systemList,
   systemName,
+  systemWanted,
   tacticColor,
   techniqueOf,
   type LabsFacet,
@@ -49,6 +51,7 @@ import {
   type LabsIndex,
   type LabsSort,
   type LabsSuggestion,
+  type LabsTest,
 } from "@/lib/labs";
 import { LEVELS } from "@/lib/ruleLevels";
 import { absoluteUrl } from "@/lib/sitemap";
@@ -111,6 +114,13 @@ function pick(s: LabsSuggestion) {
   search.value = "";
   setQuery({ q: undefined, tactic: [...new Set([...filter.value.tactic, s.id])].join(",") });
 }
+
+const PLATFORMS = Object.entries(PLATFORM_NAMES);
+function togglePlatform(id: string) {
+  const { system } = filter.value;
+  setFacet("system", system.includes(id) ? system.filter((v) => v !== id) : [...system, id]);
+}
+const link = (t: LabsTest) => replayLink(t.id, systemWanted(t, filter.value.system));
 
 const tactics = computed(() => [...new Set(data.value?.tests.flatMap((t) => t.tactics))].sort());
 const FACETS = computed<{ id: LabsFacet; label: string; icon: typeof PhDesktop; options: FacetOption[] }[]>(() => [
@@ -228,6 +238,21 @@ onMounted(() => {
       </p>
 
       <LabsSearch v-model="search" class="mt-4" :data="data" @pick="pick" />
+
+      <div class="mt-3 flex gap-1.5 sm:gap-2" role="group" aria-label="Platform">
+        <button
+          v-for="[pid, name] in PLATFORMS"
+          :key="pid"
+          type="button"
+          class="flex h-10 items-center justify-center gap-1.5 rounded-md border px-2 text-sm max-sm:flex-auto sm:gap-2 sm:px-3.5"
+          :class="filter.system.includes(pid) ? 'border-primary bg-primary/15 font-medium' : 'bg-card hover:bg-accent'"
+          :aria-pressed="filter.system.includes(pid)"
+          @click="togglePlatform(pid)"
+        >
+          <SystemIcon :platform="pid" class="sm:size-5!" />{{ name
+          }}<span v-if="counts" class="text-muted-foreground tabular-nums max-sm:text-xs">{{ count(counts.system[pid] ?? 0) }}</span>
+        </button>
+      </div>
 
       <div class="mt-2 flex flex-wrap items-center gap-2">
         <div class="grid w-full grid-cols-4 gap-1.5 sm:flex sm:w-auto sm:gap-2">
@@ -353,7 +378,7 @@ onMounted(() => {
           <TestPicture v-if="shows('picture')" :test="t" large class="aspect-4/3 w-full" />
           <div class="flex flex-1 flex-col gap-1.5 p-2.5 text-xs sm:p-3">
             <!-- The link covers the whole card -->
-            <router-link :to="replayLink(t.id)" class="line-clamp-2 text-sm leading-snug font-medium after:absolute after:inset-0"
+            <router-link :to="link(t)" class="line-clamp-2 text-sm leading-snug font-medium after:absolute after:inset-0"
               ><template v-for="(p, k) in markWords(t.name, text('q'))" :key="k"
                 ><mark v-if="p.hit" class="rounded-xs bg-primary/20 text-inherit">{{ p.text }}</mark
                 ><template v-else>{{ p.text }}</template></template
@@ -361,9 +386,8 @@ onMounted(() => {
             >
             <span v-if="shows('technique')" class="truncate text-muted-foreground">{{ t.id }} · {{ data.techniques[techniqueOf(t.id)!] }}</span>
             <span v-if="shows('system')" class="flex items-start gap-1.5 text-muted-foreground"
-              ><SystemIcon :platform="t.platform" class="size-3.5!" /><span class="line-clamp-2">{{
-                t.on.length ? systemList(t.on) : systemName(t.system, t.platform)
-              }}</span></span
+              ><span class="flex gap-1"><SystemIcon v-for="p in platformsOf(t)" :key="p" :platform="p" class="size-3.5!" /></span
+              ><span class="line-clamp-2">{{ t.on.length ? systemList(t.on) : systemName(t.system, t.platform) }}</span></span
             >
             <span v-if="shows('tactic') && t.tactics.length" class="flex items-center gap-1.5"
               ><RuleGroupIcon :icon="{ kind: 'tactic', name: t.tactics[0] }" class="size-3.5!" :style="{ color: tacticColor(t.tactics[0]) }" /><span
@@ -399,10 +423,7 @@ onMounted(() => {
                   <TestPicture v-if="shows('picture') && !dense" :test="t" class="h-12 w-16 rounded border" />
                   <span class="min-w-0" :class="dense && 'flex flex-1 items-baseline gap-2'">
                     <!-- The link covers the whole row -->
-                    <router-link
-                      :to="replayLink(t.id)"
-                      class="font-medium leading-snug after:absolute after:inset-0"
-                      :class="dense ? 'truncate' : 'line-clamp-2'"
+                    <router-link :to="link(t)" class="font-medium leading-snug after:absolute after:inset-0" :class="dense ? 'truncate' : 'line-clamp-2'"
                       ><template v-for="(p, k) in markWords(t.name, text('q'))" :key="k"
                         ><mark v-if="p.hit" class="rounded-xs bg-primary/20 text-inherit">{{ p.text }}</mark
                         ><template v-else>{{ p.text }}</template></template
@@ -416,9 +437,8 @@ onMounted(() => {
               </td>
               <td v-if="shows('system')" class="hidden px-3 md:table-cell">
                 <span class="flex items-start gap-2"
-                  ><SystemIcon :platform="t.platform" class="mt-0.5 text-muted-foreground" /><span :class="dense && 'truncate'">{{
-                    t.on.length ? systemList(t.on) : systemName(t.system, t.platform)
-                  }}</span></span
+                  ><span class="mt-0.5 flex gap-1 text-muted-foreground"><SystemIcon v-for="p in platformsOf(t)" :key="p" :platform="p" /></span
+                  ><span :class="dense && 'truncate'">{{ t.on.length ? systemList(t.on) : systemName(t.system, t.platform) }}</span></span
                 >
               </td>
               <td v-if="shows('tactic')" class="hidden px-3 lg:table-cell">

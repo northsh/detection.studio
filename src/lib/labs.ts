@@ -224,7 +224,8 @@ export function techniqueOf(test: string): string | null {
   return /^(T\d{4}(?:\.\d{3})?)-\d+$/.exec(test)?.[1] ?? null;
 }
 
-export const replayLink = (test: string) => ({ path: "/labs/replay", query: { test } });
+/** With `on`, the page opens on that system, or on one run of it as "windows-11:audit" */
+export const replayLink = (test: string, on?: string) => ({ path: "/labs/replay", query: { test, ...(on && { on }) } });
 export const attackUrl = (technique: string) => `https://attack.mitre.org/techniques/${technique.replace(".", "/")}/`;
 
 /** "command-and-control" gives "Command and control" */
@@ -307,6 +308,24 @@ export function mainRun(test: LabsDetail): LabsRun | undefined {
   return test.runs.find((r) => r.system === test.system && r.logging === test.logging) ?? [...test.runs].sort((a, b) => b.events - a.events)[0];
 }
 
+/** The run an address names, see replayLink. Without a logging setup, the one that logged most on that system */
+export function runOn(test: LabsDetail, on: string): LabsRun | undefined {
+  const [system, logging] = on.split(":");
+  const main = mainRun(test);
+  if (!logging && main?.system === system) return main;
+  return test.runs.filter((r) => r.system === system && (!logging || r.logging === logging)).sort((a, b) => b.events - a.events)[0];
+}
+
+/** The platforms a test ran on, the page's own first */
+export const platformsOf = (t: LabsTest): LabsPlatform[] => [...new Set([t.platform, ...t.on.map(platformOf)])];
+
+/** The system to open a test on when the list is filtered by system and the page would start on another */
+export function systemWanted(t: LabsTest, wanted: string[]): string | undefined {
+  const fit = (system: string) => wanted.includes(system) || wanted.includes(platformOf(system));
+  if (!wanted.length || (t.system ? fit(t.system) : wanted.includes(t.platform))) return undefined;
+  return t.on.find(fit);
+}
+
 /** Where a match opens: the run the reader chose, or else one that logged the rule's match and has its log public */
 export function logRun(test: LabsDetail, rule: string, picked?: LabsRun): LabsRun | undefined {
   if (picked) return picked.log && picked;
@@ -384,7 +403,7 @@ export type LabsSort = "best" | "technique" | "rules" | "level";
 
 /** The values a test has under one facet */
 function facetValues(t: LabsTest, facet: LabsFacet): string[] {
-  if (facet === "system") return [...new Set([t.platform, ...t.on.map(platformOf)]), ...t.on];
+  if (facet === "system") return [...platformsOf(t), ...t.on];
   if (facet === "tactic") return t.tactics;
   if (facet === "level") return t.level ? [t.level] : [];
   return [...(t.seconds ? ["film"] : []), ...(t.rules ? ["rules"] : [])];

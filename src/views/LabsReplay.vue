@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** One recording in the Studio's panes: what ran on the left, what it set off on the right */
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useHead } from "@unhead/vue";
 import { useRafFn } from "@vueuse/core";
 import { PhDatabase, PhDevices, PhFlask, PhListMagnifyingGlass, PhMonitorPlay, PhTerminalWindow } from "@phosphor-icons/vue";
@@ -40,12 +40,12 @@ import {
   runLogUrl,
   replayLink,
   runMatrix,
+  runOn,
   sentenceCase,
   shellName,
   systemName,
   techniqueOf,
   type LabsIndex,
-  type LabsRun,
   type LabsSetups,
   type LabsTechnique,
   type RuleHit,
@@ -54,12 +54,11 @@ import type { AtomicNeeds } from "@/lib/lab/atomic";
 import { LEVELS } from "@/lib/ruleLevels";
 
 const route = useRoute();
+const router = useRouter();
 const id = computed(() => (typeof route.query.test === "string" ? route.query.test : ""));
 const index = ref<LabsIndex>();
 const technique = ref<LabsTechnique>();
 const setups = ref<LabsSetups>();
-/** The run chosen in the table of systems */
-const picked = ref<LabsRun>();
 const error = ref<string>();
 const time = ref(0);
 const showBeside = ref(false);
@@ -68,6 +67,9 @@ const player = useTemplateRef<InstanceType<typeof LabPlayer>>("player");
 const copied = ref(false);
 
 const test = computed(() => technique.value?.tests[id.value]);
+/** The run chosen above the page or in the table of systems. The address keeps it */
+const picked = computed(() => (test.value && typeof route.query.on === "string" ? runOn(test.value, route.query.on) : undefined));
+const pick = (on: string) => router.replace(replayLink(id.value, on));
 const run = computed(() => picked.value ?? (test.value && mainRun(test.value)));
 const clip = computed(() => test.value && filmOf(test.value, run.value));
 const moment = computed(() => currentMoment(time.value, clip.value?.moments ?? []));
@@ -77,9 +79,14 @@ watch(
   () => (time.value = 0),
 );
 const severity = (h: RuleHit) => LEVELS.indexOf(technique.value!.rules[h.id].level);
-const caused = computed(() => (test.value?.rules.filter((h) => h.caused) ?? []).sort((a, b) => severity(b) - severity(a)));
+const platform = computed(() => (run.value && setups.value?.systems[run.value.system]?.platform) ?? test.value?.platform);
+/** Matched on the platform of the run on show */
+const isHere = (h: RuleHit) => (h.on ?? test.value?.platform) === platform.value;
+const caused = computed(() =>
+  (test.value?.rules.filter((h) => h.caused) ?? []).sort((a, b) => Number(isHere(b)) - Number(isHere(a)) || severity(b) - severity(a)),
+);
 const beside = computed(() => test.value?.rules.filter((h) => !h.caused) ?? []);
-const marks = computed(() => matchTimeline(caused.value));
+const marks = computed(() => matchTimeline(caused.value.filter(isHere)));
 const offsets = computed(() => {
   const seen = new Map<string, number[]>();
   for (const m of marks.value) seen.set(m.rule, [...(seen.get(m.rule) ?? []), m.offset]);
@@ -89,16 +96,18 @@ const offsets = computed(() => {
 const span = computed(() => (marks.value.length ? Math.max(1, marks.value.at(-1)!.offset) : undefined));
 
 const systems = computed(() => (test.value && setups.value ? runMatrix(test.value, setups.value).systems : []));
+const ranOn = computed(() => systems.value.filter((s) => s.recorded));
 const definition = computed(
   () => `https://github.com/redcanaryco/atomic-red-team/blob/${index.value?.atomics}/atomics/${technique.value?.id}/${technique.value?.id}.yaml`,
 );
-const counts = computed(() => Object.entries(test.value?.counts ?? {}).sort((a, b) => b[1] - a[1]));
-const logged = computed(() => counts.value.reduce((sum, [, n]) => sum + n, 0) || (test.value && mainRun(test.value)?.events));
+/** The counts per log are of the main run alone */
+const counts = computed(() => (run.value === (test.value && mainRun(test.value)) ? Object.entries(test.value?.counts ?? {}).sort((a, b) => b[1] - a[1]) : []));
+const logged = computed(() => counts.value.reduce((sum, [, n]) => sum + n, 0) || run.value?.events);
 const shade = (i: number) => Math.max(0.2, 0.95 - i * 0.22);
 /** What the detections matched, or what else did when the test has none */
 const rows = computed(() => {
-  const here = caused.value.filter((h) => !h.on);
-  return technique.value ? eventRows(here.length ? here : beside.value.filter((h) => !h.on), technique.value.events) : [];
+  const here = caused.value.filter(isHere);
+  return technique.value ? eventRows(here.length ? here : beside.value.filter(isHere), technique.value.events) : [];
 });
 /** The film was made in a run of its own, so the events start at its first moment and keep the spacing of their own run */
 const cues = computed(() => {
@@ -196,7 +205,6 @@ async function load() {
   error.value = undefined;
   technique.value = undefined;
   openRule.value = undefined;
-  picked.value = undefined;
   wholeText.value = false;
   stopEvents();
   time.value = 0;
@@ -284,8 +292,21 @@ watch(id, () => route.path === "/labs/replay" && load());
       <div class="lab-page w-full px-3 pb-8">
         <div class="px-1 pt-1 pb-5">
           <h1 class="max-w-4xl text-xl leading-tight font-semibold tracking-tight text-balance">{{ test.name }}</h1>
-          <p class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
-            <span class="flex items-center gap-1.5 font-medium text-foreground"
+          <div v-if="ranOn.length > 1" class="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="System" data-test-id="lab-systems">
+            <button
+              v-for="s in ranOn"
+              :key="s.id"
+              type="button"
+              class="flex h-9 items-center gap-2 rounded-md border px-3 text-sm pointer-coarse:h-10"
+              :class="s.id === run?.system ? 'border-primary bg-primary/15 font-medium' : 'bg-card hover:bg-accent'"
+              :aria-pressed="s.id === run?.system"
+              @click="pick(s.id)"
+            >
+              <SystemIcon :platform="s.platform" :kind="s.kind" class="size-4.5!" />{{ s.name }}
+            </button>
+          </div>
+          <p class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+            <span v-if="ranOn.length < 2" class="flex items-center gap-1.5 font-medium text-foreground"
               ><SystemIcon :platform="run ? setups.systems[run.system].platform : test.platform" />{{
                 run ? setups.systems[run.system].name : systemName(test.system ?? clip?.system, test.platform)
               }}</span
@@ -342,7 +363,7 @@ watch(id, () => route.path === "/labs/replay" && load());
                   >{{ systems.filter((s) => s.recorded).length }} of {{ systems.length }} tested</span
                 ></template
               >
-              <RunConditions :test="test" :setups="setups" :run="run" @pick="(r) => (picked = r)" />
+              <RunConditions :test="test" :setups="setups" :run="run" @pick="(r) => pick(`${r.system}:${r.logging}`)" />
             </Pane>
           </div>
           <div class="lab-column">
@@ -365,6 +386,7 @@ watch(id, () => route.path === "/labs/replay" && load());
                       :test="id"
                       :detail="test"
                       :picked="picked"
+                      :elsewhere="isHere(h) ? undefined : (h.on ?? test.platform)"
                       :hit="h"
                       :rule="technique.rules[h.id]"
                       :event="technique.events[h.event]"
@@ -395,6 +417,7 @@ watch(id, () => route.path === "/labs/replay" && load());
                       :test="id"
                       :detail="test"
                       :picked="picked"
+                      :elsewhere="isHere(h) ? undefined : (h.on ?? test.platform)"
                       :hit="h"
                       :rule="technique.rules[h.id]"
                       :event="technique.events[h.event]"

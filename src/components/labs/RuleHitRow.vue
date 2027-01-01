@@ -33,6 +33,8 @@ const props = defineProps<{
   detail: LabsDetail;
   /** The run the reader chose, if any */
   picked?: LabsRun;
+  /** The platform it matched on, when the page shows another */
+  elsewhere?: string;
   hit: RuleHit;
   rule: LabsRule;
   event: LabsEvent;
@@ -98,7 +100,7 @@ async function openInStudio() {
         <span class="flex items-center gap-1.5 truncate">{{ logName(rule.log) }}</span>
         <span class="tabular-nums">{{ hit.matches }}{{ hit.matches === 1 ? " event" : " events" }}</span>
         <span>{{ rule.source === "labs" ? "Labs" : "SigmaHQ" }}</span>
-        <span v-if="hit.on" class="flex items-center gap-1"><SystemIcon :platform="hit.on" class="size-3.5!" />{{ platformName(hit.on) }}</span>
+        <span v-if="elsewhere" class="flex items-center gap-1"><SystemIcon :platform="elsewhere" class="size-3.5!" />{{ platformName(elsewhere) }}</span>
       </span>
       <MatchTimeline v-if="span && offsets?.length" class="mx-1 col-start-4 row-start-1" :offsets="offsets" :span="span" />
     </button>
