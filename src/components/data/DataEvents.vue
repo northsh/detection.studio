@@ -59,10 +59,10 @@ const PAGE = 100;
 const matchByIndex = computed(() => new Map(props.matches.map((m) => [m.index, m])));
 const wrongByIndex = computed(() => new Map(props.wrong.map((w) => [w.index, w])));
 
-// "Matched" while the rule matches something, otherwise every event. A choice made by hand stays.
+// Every event, unless the data could not be read as rows. A choice made by hand stays.
 const chosenMode = ref<"matched" | "all" | null>(null);
 const mode = computed<"matched" | "all">({
-  get: () => (!props.events ? "matched" : (chosenMode.value ?? (props.matches.length ? "matched" : "all"))),
+  get: () => (!props.events ? "matched" : (chosenMode.value ?? "all")),
   set: (value) => (chosenMode.value = value),
 });
 
@@ -85,8 +85,28 @@ const rows = computed(() => {
 });
 
 const shown = ref(PAGE);
-watch([filter, mode, () => props.events], () => (shown.value = PAGE));
-const visible = computed(() => rows.value.slice(0, shown.value));
+// A long recording starts a few events before the first match. Later edits of the rule leave the place alone.
+const start = ref(0);
+let placed = false;
+function toFirstMatch() {
+  if (placed || mode.value !== "all" || filter.value || !props.matches.length) return;
+  placed = true;
+  const first = props.matches.reduce((least, m) => Math.min(least, m.index), Infinity);
+  start.value = rows.value.length > PAGE && first >= 20 ? first - 3 : 0;
+}
+watch([filter, mode, () => props.events], () => {
+  shown.value = PAGE;
+  start.value = 0;
+  placed = false;
+  toFirstMatch();
+});
+watch(() => props.matches, toFirstMatch, { immediate: true });
+const visible = computed(() => rows.value.slice(start.value, start.value + shown.value));
+function showEarlier() {
+  const more = Math.min(PAGE, start.value);
+  start.value -= more;
+  shown.value += more;
+}
 
 // Columns: a starting set chosen from the data, until the reader picks their own
 const chosenColumns = ref<string[] | null>(null);
@@ -246,6 +266,10 @@ function move(by: number) {
             @keydown.up.prevent="move(-1)"
             @keydown.esc="selectedIndex = null"
           >
+            <p v-if="start" class="flex items-center gap-3 px-3 py-2 text-xs text-muted-foreground">
+              {{ start.toLocaleString() }} earlier events
+              <Button size="sm" variant="outline" class="h-7 text-xs" @click="showEarlier">Show {{ Math.min(PAGE, start) }} earlier</Button>
+            </p>
             <Table v-if="visible.length" class="text-[11px]">
               <TableHeader class="sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]">
                 <TableRow class="border-0 hover:bg-transparent">
@@ -299,9 +323,11 @@ function move(by: number) {
               </TableBody>
             </Table>
 
-            <p v-if="rows.length > shown" class="flex items-center gap-3 px-3 py-2 text-xs text-muted-foreground">
-              {{ shown.toLocaleString() }} of {{ rows.length.toLocaleString() }} events
-              <Button size="sm" variant="outline" class="h-7 text-xs" @click="shown += PAGE">Show {{ Math.min(PAGE, rows.length - shown) }} more</Button>
+            <p v-if="rows.length > start + shown" class="flex items-center gap-3 px-3 py-2 text-xs text-muted-foreground">
+              {{ (start + 1).toLocaleString() }} to {{ (start + shown).toLocaleString() }} of {{ rows.length.toLocaleString() }} events
+              <Button size="sm" variant="outline" class="h-7 text-xs" @click="shown += PAGE"
+                >Show {{ Math.min(PAGE, rows.length - start - shown) }} more</Button
+              >
             </p>
             <p v-else-if="truncated && mode === 'all' && visible.length" class="px-3 py-2 text-xs text-muted-foreground">
               The table holds the first {{ events?.length.toLocaleString() }} events. The rule is evaluated against the whole file.

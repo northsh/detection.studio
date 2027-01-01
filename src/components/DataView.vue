@@ -80,7 +80,7 @@ const fieldAnalysis = computed(() => searchResults.value?.fieldAnalysis ?? null)
 const matches = computed(() => searchResults.value?.matches ?? []);
 
 // Every event, for the table. Files past this size list their matches only: parsing them would stall the page.
-const PARSE_LIMIT = 12_000_000;
+const PARSE_LIMIT = 80_000_000;
 const parsed = computed(() => (text.value.length > PARSE_LIMIT ? null : parseSample(text.value)));
 // Field statistics come from every event when the table has them, otherwise from the matched ones
 const stats = computed(() => fieldStats(parsed.value?.events ?? matches.value.map((m) => m.event)));

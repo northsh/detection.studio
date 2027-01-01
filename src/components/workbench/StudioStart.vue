@@ -13,7 +13,7 @@ const { open: upload, reading } = useDataUpload();
 const { newFile } = useNewFile();
 
 const text = computed(() => store.currentWorkspace.dataStore().current_data_frame ?? "");
-const sample = computed(() => (text.value ? parseSample(text.value) : null));
+const sample = computed(() => (text.value ? parseSample(text.value, 5000) : null));
 const logs = computed(() => logsIn(sample.value?.events ?? []));
 const loaded = computed(() => {
   const n = sample.value?.events.length;

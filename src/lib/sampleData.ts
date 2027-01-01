@@ -41,7 +41,7 @@ function csvCells(line: string): string[] {
  * them. Null when a line does not parse: an index into a partial result
  * would differ from the evaluator's.
  */
-export function parseSample(text: string, max = 5000): ParsedSample | null {
+export function parseSample(text: string, max = 100_000): ParsedSample | null {
   const trimmed = text.trim();
   if (!trimmed) return { events: [], truncated: false };
   if (trimmed[0] === "[") {
