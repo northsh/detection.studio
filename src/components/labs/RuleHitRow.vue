@@ -68,8 +68,9 @@ async function openInStudio() {
     const url = runLogUrl(props.test, logRun(props.detail, props.hit.id, props.picked));
     // In a run the reader chose, only what that machine logged
     const log = url ? { url, ...(!props.picked && { first: event }) } : undefined;
-    const events = log ? await loadRunLog(log) : event;
-    workspaces.workspaceFromExample(labsSeed(props.test, props.rule, yaml, events, settings.defaultSIEM, log));
+    const events = log && (await loadRunLog(log).catch(() => undefined));
+    if (log && !events) toast.error("The whole log did not load. Opened with the matched event.");
+    workspaces.workspaceFromExample(labsSeed(props.test, props.rule, yaml, events ?? event, settings.defaultSIEM, events ? log : undefined));
     await router.push("/");
   } catch (e) {
     toast.error(e instanceof Error ? e.message : "The rule did not load.");
