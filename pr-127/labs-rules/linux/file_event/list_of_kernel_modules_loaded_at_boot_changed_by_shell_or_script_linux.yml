@@ -1,0 +1,47 @@
+title: List of Kernel Modules Loaded at Boot Changed by Shell or Script - Linux
+id: c993603d-dba4-5c39-9459-31d36da42e4c
+status: experimental
+description: Detects a shell, download tool or script language changing the lists that name the kernel modules to
+  load at boot or the commands run for them. Kernel rootkits add their module here to return after a restart.
+references:
+- https://www.elastic.co/security-labs/threat-command/linux-rootkits-2-caught-in-the-act
+- https://attack.mitre.org/techniques/T1547/006/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1547.006
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+  - TargetFilename: /etc/modules
+  - TargetFilename|contains:
+    - /modules-load.d/
+    - /etc/modprobe.d/
+  selection_writer:
+    Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+  condition: all of selection_*
+falsepositives:
+- Setup scripts that write this file with a shell command instead of a package
+- Setup of container hosts and VPNs, which need extra modules
+level: medium

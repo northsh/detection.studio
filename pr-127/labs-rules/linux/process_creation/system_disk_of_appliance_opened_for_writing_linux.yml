@@ -1,0 +1,35 @@
+title: System Disk of Appliance Opened for Writing - Linux
+id: a62d5de4-f8a3-5c82-a6f6-d7aec7815b8e
+status: experimental
+description: Detects the main file system being mounted again with the right to write. On firewalls and other appliances
+  it is read-only, and an intruder opens it to leave a back door behind.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/ivanti-connect-secure-vpn-zero-day
+- https://attack.mitre.org/techniques/T1601/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.defense-impairment
+- attack.persistence
+- attack.t1601
+- attack.t1222.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /mount
+    - /busybox
+  selection_cli:
+    CommandLine|re: (remount,\s*rw|rw,\s*remount)\S*\s+(\S+\s+)?/(usr|boot|etc|lib|bin|sbin)?\s*($|[>;&])
+  filter_main_boot:
+    ParentImage|endswith:
+    - /init
+    - /systemd
+    - /dracut
+    - /initramfs
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Repair in rescue mode and small systems with a read-only disk
+level: medium

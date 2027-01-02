@@ -1,0 +1,31 @@
+title: AI Agent Told to Look for Wallets or Keys - macOS
+id: ef8bd792-a444-467f-b5cf-6ceea1806016
+status: experimental
+description: Detects an AI agent started with a ready question that asks for wallets, private keys or password files. Tampered packages use the agent that
+  is already installed as their search tool, so that no search program of their own is seen.
+references:
+  - https://redcanary.com/blog/threat-detection/ai-cli-tools
+  - https://snyk.io/blog/weaponizing-ai-coding-agents-for-malware-in-the-nx-malicious-package/
+  - https://attack.mitre.org/techniques/T1119/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.collection
+  - attack.credential-access
+  - attack.t1119
+  - attack.t1552.004
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_agent:
+    CommandLine|re: (^|[\s/"'])(claude|gemini|q|codex|opencode|copilot|cursor-agent)["']?\s+(.*\s)?(-p|--print|--prompt|chat|exec|run)(\s|=)
+  selection_target:
+    CommandLine|re: (?i)(wallet|keystore|seed phrase|mnemonic|id_rsa|private key|metamask|\.kdbx|credential files|password files)
+  selection_action:
+    CommandLine|re: (?i)(recursively|search|find|locate|list|collect|enumerate|inventory)
+  condition: all of selection_*
+falsepositives:
+  - Developers of wallet or key software who hand a question to the agent on the command line
+  - Security teams that search for leaked keys with an agent
+level: medium

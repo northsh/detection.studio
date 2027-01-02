@@ -1,0 +1,34 @@
+title: Shell Command Handed to Git as One-Time Setting - Linux
+id: 58137f72-b9f5-47bb-ae5d-c41ccadd6f2f
+status: experimental
+description: Detects Git started with a setting for this one call, such as core.sshCommand or core.fsmonitor, whose value is a shell command, or a search that opens its hits with a shell. Web applications, bots and AI agents that pass foreign text to Git are taken over this way, and intruders use it to run commands under the name of Git.
+references:
+- https://git-scm.com/docs/git-config
+- https://snyk.io/blog/argument-injection-when-using-git-and-mercurial
+- https://socket.dev/glossary/git.md
+- https://attack.mitre.org/techniques/T1202/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.initial-access
+- attack.stealth
+- attack.t1202
+- attack.t1190
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_setting:
+    CommandLine|re: \bgit\s+(\S+\s+)*?(-c|--config)[\s=]*["\x27]?(core\.(sshCommand|fsmonitor|pager|askPass|gitProxy|hooksPath)|diff\.external|alias\.[^=\s]+)=["\x27]?!?\s*((/usr)?(/bin/)?(ba|da|z)?sh\s|/tmp/|/var/tmp/|/dev/shm/|(curl|wget|nc|ncat|touch|perl|python[\d.]*)\s|(id|whoami)\b|\$\(|`|[^"\x27]*(/dev/tcp/|\|\s*(ba|da)?sh\b|\$\(curl|`curl))
+  selection_editor:
+    CommandLine|re: \bgit\s+(\S+\s+)*?(-c|--config)[\s=]*["\x27]?(core|sequence)\.editor=["\x27]?((curl|wget|nc|ncat)\s|[^"\x27]*(/dev/tcp/|\|\s*(ba|da)?sh\b|\$\(curl|`curl))
+  selection_transport:
+    CommandLine|re: \bgit\s+(\S+\s+)*?(-c|--config)[\s=]*["\x27]?protocol\.ext\.allow=(always|user)
+  selection_search:
+    CommandLine|re: \bgit\s+(\S+\s+)*?grep\s+(\S+\s+)*?(-O|--open-files-in-pager=)["\x27]?((/usr)?/bin/)?((ba|da|z)?sh|curl|wget|nc|touch|perl|python[\d.]*)\b
+  condition: 1 of selection_*
+falsepositives:
+- Scripts that open the hits of a search with an inline shell command
+- Programs that point Git to an empty temporary folder to switch off hooks
+level: medium

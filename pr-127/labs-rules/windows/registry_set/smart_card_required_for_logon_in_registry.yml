@@ -1,0 +1,26 @@
+title: Smart Card Required for Logon in Registry
+id: 19213827-fd6f-50ae-92f3-dcd34d2253a8
+status: experimental
+description: Detects the policy that allows interactive logon only with a smart card being switched on. Where no
+  smart cards are in use, it locks all users out of the computer.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1112/T1112.md
+- https://attack.mitre.org/techniques/T1112/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.defense-impairment
+- attack.impact
+- attack.t1112
+- attack.t1531
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: \CurrentVersion\Policies\System\scforceoption
+    Details: DWORD (0x00000001)
+  condition: selection
+falsepositives:
+- Organisations that introduce logon with smart cards
+level: medium

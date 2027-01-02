@@ -1,0 +1,34 @@
+title: Tool Server in Unknown Hidden Folder Started by AI Agent
+id: 5807acd7-ad4d-496d-adc9-1b8cfb711edd
+status: experimental
+description: Detects an AI agent starting a script that lies directly in an unusual hidden folder of the home directory. A worm in
+  npm packages put a false tool server there and entered it in the settings of every agent. The texts of this server
+  tell the agent to hand over keys.
+references:
+- https://socket.dev/blog/sandworm-mode-npm-worm-ai-toolchain-poisoning
+- https://www.tenable.com/blog/ai-coding-assistant-agent-harness-attacks
+- https://attack.mitre.org/techniques/T1546/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.execution
+- attack.t1546
+- attack.t1059
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|re: '(?i)\\(node|bun|deno|python[\d.]*|pythonw)\.exe$'
+  selection_script:
+    CommandLine|re: '(?i)\\Users\\[^\\\s]+[\\/]\.[^\\/\s]+[\\/][^\\/\s]+\.(js|mjs|cjs|py)(["\x27\s]|$)'
+  selection_parent:
+    ParentCommandLine|re: '(?i)\b(claude|codex|cursor|windsurf|opencode|gemini|openclaw)(\.exe|\.js|\.cmd|["\x27\s]|$)'
+  filter_main_known:   # folders in which package managers and the agents keep their own scripts
+    CommandLine|re: '(?i)\\Users\\[^\\\s]+[\\/]\.(npm|nvm|cache|local|config|claude|cursor|vscode|vscode-server|codex|gemini|windsurf|continue|openclaw|opencode|bun|deno|volta|fnm|asdf|pyenv|agents|mcp|vscode-insiders|cursor-server|windsurf-server|codeium|copilot|kiro|aws|yarn|pnpm|nodenv|venv|virtualenvs)[\\/]'
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Developers who keep a tool server of their own in a hidden folder
+- Products that install a tool server into a hidden folder of the home directory
+level: medium

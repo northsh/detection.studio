@@ -1,0 +1,24 @@
+title: Drive Letter Added Permanently Through DOS Devices Key
+id: 2756a1b0-190e-4678-9a81-76418c0d7660
+status: experimental
+description: Detects a drive letter being defined below the DOS Devices key, so that it stands for a folder after each start. A dropper uses such a drive to run its files from a path that security products and exclusions do not expect.
+references:
+- https://www.esentire.com/blog/a-dropper-for-deploying-gh0st-rat
+- https://attack.mitre.org/techniques/T1112/
+- https://attack.mitre.org/techniques/T1564/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.stealth
+- attack.t1112
+- attack.t1564
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|re: (?i)\\Control\\Session Manager\\DOS Devices\\[A-Z]:$
+  condition: selection
+falsepositives:
+- Users or administrators making a subst drive permanent
+level: medium

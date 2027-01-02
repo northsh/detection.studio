@@ -1,0 +1,31 @@
+title: Limits on Network Sign-Ins Lifted in Registry
+id: 89d80375-5069-472f-b848-30fe8c966358
+status: experimental
+description: 'Detects registry values that make Windows accept sign-ins over the network which it refuses by default: accounts without a password, guests, old and weak forms of proof, unsigned channels between computers, or connections without a name. The value itself is watched, whichever program writes it. First check: who set it, and sign-ins from other computers afterwards.'
+references:
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/accounts-limit-local-account-use-of-blank-passwords-to-console-logon-only
+- https://attack.mitre.org/techniques/T1112/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.persistence
+- attack.defense-impairment
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  switched_off:
+    TargetObject|re: (?i)\\(Control\\Lsa\\(LimitBlankPasswordUse|RestrictAnonymousSAM)|LanmanServer\\Parameters\\RestrictNullSessAccess|Netlogon\\Parameters\\(RequireSignOrSeal|SealSecureChannel|SignSecureChannel|RequireStrongKey|FullSecureChannelProtection)|WinStations\\RDP-Tcp\\(UserAuthentication|SecurityLayer)|Policies\\Microsoft\\Windows NT\\Terminal Services\\UserAuthentication)$
+    Details: DWORD (0x00000000)
+  switched_on:
+    TargetObject|re: (?i)\\(Control\\Lsa\\(ForceGuest|EveryoneIncludesAnonymous)|Netlogon\\Parameters\\AllowNT4Crypto|LanmanWorkstation\\(Parameters\\)?AllowInsecureGuestAuth|WSMAN\\Service\\(auth_basic|allow_unencrypted)|WinRM\\Service\\(AllowBasic|AllowUnencryptedTraffic))$
+    Details: DWORD (0x00000001)
+  old_proof:
+    TargetObject|re: (?i)\\Control\\Lsa\\LmCompatibilityLevel$
+    Details|re: ^DWORD \(0x0000000[0-2]\)$
+  condition: switched_off or switched_on or old_proof
+falsepositives:
+- Old devices or programs that need weak sign-ins
+- Set-up scripts for test computers
+level: medium

@@ -4,26 +4,32 @@
 
 Source: https://detection.studio/docs/deeper/pass-the-hash
 
-> [!TIP] Do this
-> 1. Alert on event 4624 with `LogonType` `9` and `LogonProcessName` `seclogo` on workstations and servers.
-> 2. Allow admins who use `runas /netonly` in a [filter file](https://detection.studio/docs/filtering) by `TargetUserName`, `TargetOutboundUserName` and host together, not by `TargetUserName` alone.
-> 3. Hunt, rather than alert, on NTLM network logons for privileged accounts on the hosts they reach.
+> [!TIP] Page summary
+> - Alert on event 4624 with `LogonType` `9` and `LogonProcessName` `seclogo` on workstations and servers.
+> - Allow admins who use `runas /netonly` in a [filter file](https://detection.studio/docs/filtering) by `TargetUserName`, `TargetOutboundUserName` and host together, not by `TargetUserName` alone.
+> - Hunt, rather than alert, on NTLM network logons for privileged accounts on the hosts they reach.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4624 | Audit "Logon" for success |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4624](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624) | Windows creates a logon session on this computer for a user, computer or service | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Logon" for success |
 
 ## The attack
 
-With an NT hash from a [hive dump](https://detection.studio/docs/deeper/hive-dumps) or LSASS, an attacker can authenticate as that account without ever cracking it. Mimikatz does it with `sekurlsa::pth /user:adm_jdoe /domain:contoso /ntlm:<hash> /run:cmd.exe`, which starts a process whose network credentials are the stolen ones while the local session stays as the attacker's current user. Cobalt Strike's `pth` command wraps the same call. Windows logs that new session on the attacker's host as event 4624 with logon type 9 (NewCredentials) and logon process `seclogo`, which is the same event `runas /netonly` produces, so an administrator using `runas` for a lab domain looks the same.
+Passing a hash with Mimikatz leaves event 4624 on the attacker's host, with logon type 9 (NewCredentials) and logon process `seclogo`. The NT hash comes from a [hive dump](https://detection.studio/docs/deeper/hive-dumps) or LSASS, and the attacker authenticates as that account without cracking it. This command starts a process whose network credentials are the stolen ones while the local session stays as the attacker's current user:
 
-Event 4624 names two accounts here, and the difference decides whether a filter works. `TargetUserName` is the account that ran the tool on the local host, and `TargetOutboundUserName` is the account named in `/user:`, the one whose hash is being passed.
+```text
+sekurlsa::pth /user:adm_jdoe /domain:contoso /ntlm:<hash> /run:cmd.exe
+```
+
+Cobalt Strike's `pth` command wraps the same call. `runas /netonly` produces the same event. An administrator using it for a lab domain looks the same.
+
+Event 4624 names two accounts here. The difference decides whether a filter works. `TargetUserName` is the account that ran the tool on the local host, and `TargetOutboundUserName` is the account named in `/user:`, the one whose hash is being passed.
 
 ## Common rule failures
 
-The rule follows SigmaHQ's [Successful Overpass the Hash Attempt](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_overpass_the_hash.yml). Contoso's admins use `runas /netonly /user:adm_<name>` from their own workstations every day, so someone added a filter to allow the admin accounts.
+Contoso's admins use `runas /netonly /user:adm_<name>` from their own workstations every day, so someone added a filter to allow the admin accounts. The rest of the rule follows SigmaHQ's [Successful Overpass the Hash Attempt](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_overpass_the_hash.yml).
 
 ```sigma live exercise focus="6-12"
 title: NewCredentials logon with seclogo
@@ -48,7 +54,7 @@ level: high
 ]
 ```
 
-Jane's `runas` still alerts, because `TargetUserName` holds `jdoe`, not the admin account. Before reading on, try to rewrite the filter so that Jane's console stays quiet and the attacker on WS05, borrowing the same admin account, still alerts.
+Jane's `runas` still alerts. `TargetUserName` holds `jdoe`, not the admin account. Before reading on, try to rewrite the filter so that Jane's console stays quiet and the attacker on WS05, borrowing the same admin account, still alerts.
 
 ## How to fix it
 
@@ -92,13 +98,13 @@ filter:
   condition: not selection
 ```
 
-The filter needs one entry per admin. That's tedious, but it keeps the exception as narrow as the habit it describes. If your admins work from privileged access workstations, filter on those hostnames instead and the file shrinks to a few lines.
+One filter entry per admin is tedious. It keeps the exception as narrow as the habit it describes. If your admins work from privileged access workstations, filter on those hostnames instead and the file shrinks to a few lines.
 
 ## Passing the hash from outside
 
-An operator who knows about the type 9 event avoids creating it. Impacket's `psexec.py -hashes`, `wmiexec.py` and `smbexec.py` send the hash straight from a Linux host through a SOCKS proxy, so no Windows host records a NewCredentials logon. What remains is on each target: event 4624 with `LogonType` `3` and `AuthenticationPackageName` `NTLM`, for an account that would normally use Kerberos.
+An operator who passes the hash from a Linux host leaves no NewCredentials logon on Windows. Impacket's `psexec.py -hashes`, `wmiexec.py` and `smbexec.py` send it straight through a SOCKS proxy. What remains is on each target: event 4624 with `LogonType` `3` and `AuthenticationPackageName` `NTLM`, for an account that would normally use Kerberos.
 
-In most domains this is a hunt. NTLM still turns up from printers, scanners and anything that connects by IP address. You should start with privileged accounts. An admin account authenticating with NTLM to a server it usually reaches with Kerberos is rare, so investigate it. SigmaHQ's [Pass the Hash Activity 2](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_pass_the_hash_2.yml) adds `KeyLength` `0` to narrow it further, which reduces noise but depends on how the client negotiated the session, so test it against your own logs first.
+Hunt for NTLM logons by privileged accounts first. Printers, scanners and anything that connects by IP address still use NTLM in most domains. An admin account authenticating with NTLM to a server it usually reaches with Kerberos is rare. Investigate each one. SigmaHQ's [Pass the Hash Activity 2](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_pass_the_hash_2.yml) adds `KeyLength` `0` to narrow it further, which reduces noise but depends on how the client negotiated the session, so test it against your own logs first.
 
 ```sigma live focus="6-13"
 title: NTLM network logon by an admin account
@@ -126,17 +132,19 @@ level: low
 
 ## Severity and blind spots
 
-The type 9 rule belongs at `high` because outside `runas /netonly` nothing legitimate creates that logon. It misses passes made from outside Windows, and it misses overpass-the-hash with Rubeus `asktgt`, which turns the hash into a Kerberos ticket and shows up instead as an RC4 event 4768 from a host that normally asks for AES. The [Kerberoasting](https://detection.studio/docs/deeper/kerberoasting) page covers reading encryption types on the domain controller. The lasting fix sits outside the SIEM, with unique local administrator passwords through LAPS and NTLM restricted for admin accounts, which leaves the hunt above with less noise to read through.
+The type 9 rule belongs at `high` because little besides `runas /netonly` creates that logon. It misses passes made from outside Windows, and it misses overpass-the-hash with Rubeus `asktgt`, which turns the hash into a Kerberos ticket and shows up instead as an RC4 event 4768 from a host that normally asks for AES. The lasting fix sits outside the SIEM, with unique local administrator passwords through LAPS and NTLM restricted for admin accounts, which leaves the hunt above with less noise to read through.
+
+- [Kerberoasting](https://detection.studio/docs/deeper/kerberoasting): Read encryption types on the domain controller.
 
 ## Hunting tips
 
-Elastic ships the type 9 `seclogo` logic as a new terms rule on `user.id` with a 10-day history. It keeps only SIDs that start with `S-1-5-21` or `S-1-12-1`. You get one alert the first time an account makes a NewCredentials logon. An admin's daily `runas /netonly` drops out after the first day without a filter entry. It's a good fit when you can't keep the per-admin filter above current, though an attacker who borrows an admin's own account on the admin's own workstation won't alert either.
+If you can't keep the per-admin filter above current, alert only the first time an account makes a NewCredentials logon. Elastic ships the type 9 `seclogo` logic this way, as a new terms rule on `user.id` with a 10-day history. It keeps only SIDs that start with `S-1-5-21` or `S-1-12-1`. An admin's daily `runas /netonly` drops out after the first day without a filter entry, though an attacker who borrows an admin's own account on the admin's own workstation won't alert either.
 
-Your next question after an alert is what the borrowed credentials ran. mdecrevoisier's rule notes give the join: the 4624's `TargetLogonId` matches the `SubjectLogonId` on event 4672 and the `TargetLogonId` on the process creation event 4688. That pulls up the `cmd.exe` or beacon started with `/run:`, and every command after it.
+To see what the borrowed credentials ran after an alert, join the logon to process creation by logon ID. mdecrevoisier's rule notes give the fields: the 4624's `TargetLogonId` matches the `SubjectLogonId` on event 4672 and the `TargetLogonId` on the process creation event 4688. That pulls up the `cmd.exe` or beacon started with `/run:`, and every command after it.
 
 ## Testing without Mimikatz
 
-`runas /netonly` writes the same logon event as `sekurlsa::pth`, and Windows doesn't check the password you type, so an account that doesn't exist will do. Run it as an ordinary user and enter anything at the prompt. The fixed rule should alert on event 4624 with your own account in `TargetUserName` and `nobody` in `TargetOutboundUserName`.
+`runas /netonly` writes the same logon event as `sekurlsa::pth`, and Windows doesn't check the password you type. An account that doesn't exist will do. Run it as an ordinary user and enter anything at the prompt. The fixed rule should alert on event 4624 with your own account in `TargetUserName` and `nobody` in `TargetOutboundUserName`.
 
 ```batch
 runas /netonly /user:EXAMPLE\nobody cmd.exe
@@ -146,8 +154,8 @@ runas /netonly /user:EXAMPLE\nobody cmd.exe
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Mimikatz Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-1) | 6, up to high |
-| [Invoke-WMIExec Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-3) | 9, up to high |
+| [Mimikatz Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-1) | 3, up to high |
+| [Invoke-WMIExec Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-3) | 4, up to high |
 
 ## Sigma rules on GitHub
 

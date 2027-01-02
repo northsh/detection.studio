@@ -1,0 +1,36 @@
+title: Library Built or Placed in Temporary Folder - Linux
+id: fc05d5f0-c24c-5983-b151-0b63edb31ba1
+status: experimental
+description: Detects a shared library or kernel module appearing in a folder for temporary files, made by the linker or put there by a shell or download tool. Attackers build it there and have another program load it. Needs a log of new files, such as Sysmon for Linux.
+references:
+- https://attack.mitre.org/techniques/T1574/006/
+- https://attack.mitre.org/techniques/T1027/004/
+- https://github.com/microsoft/SysmonForLinux
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1574.006
+- attack.t1027.004
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|re: ^/(?:tmp|var/tmp|dev/shm)/.*\.(?:so(?:\.\d+)*|ko)$
+  selection_writer:
+    Image|re: /(?:sh|bash|dash|zsh|busybox|curl|wget|cp|perl|ld|(?:[a-z0-9_]+-)*ld(?:\.bfd|\.gold)?|ld\.lld|collect2|tcc)$
+  filter_main_build:
+    TargetFilename|contains:
+    - /pip-
+    - /go-build
+    - /cargo
+    - /npm-
+    - /dracut.
+    - /mkinitramfs
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Building software in a temporary folder
+level: medium

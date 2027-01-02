@@ -1,0 +1,50 @@
+title: System Library, Program or Start File Written by Program in Temporary or Hidden Folder - Linux
+id: 1e6b004f-ab69-4120-bd38-5c259b37ebf6
+status: experimental
+description: 'Detects a program that itself runs from a temporary or hidden folder, a log folder or memory and creates
+  a file among the libraries, programs, sign-in modules or start files of the system. Installers of malware do this without
+  cp, tee or a shell: they copy themselves to a name that looks like a system service and unpack a library that every
+  program will load. First check: the new file, whether a package owns it (dpkg -S, rpm -qf), and the program that wrote
+  it.'
+references:
+  - https://unit42.paloaltonetworks.com/new-linux-backdoor-auto-color/
+  - https://www.huntress.com/blog/peerblight-linux-backdoor-exploits-react2shell
+  - https://attack.mitre.org/techniques/T1543/002/
+  - https://attack.mitre.org/techniques/T1574/006/
+  - https://attack.mitre.org/techniques/T1036/005/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1543.002
+  - attack.t1574.006
+  - attack.stealth
+  - attack.t1036.005
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_writer:
+    Image|re: ^/(tmp|var/tmp|dev/shm|run/shm|run/user|var/log|var/www|var/spool)/|^/memfd:|^/dev/fd/|^/proc/[^/]+/fd/|/\.[^/]+/|^/(root|home/[^/]+)/[^/]+$
+  selection_target:
+    - TargetFilename|re: ^/(usr/(local/)?)?(s?bin|lib|lib32|lib64|libexec)/
+    - TargetFilename|re: ^/etc/(ld\.so[^/]*|ld\.preload$|ld\.so\.conf\.d/|systemd/|init/|init\.d/|rc[^/]*|cron[^/]*|profile[^/]*|pam\.d/|udev/|update-motd\.d/|modules[^/]*|sudoers|ssh/)
+    - TargetFilename|re: ^/(var/spool/cron|boot)/
+  filter_main_mount:
+    Image|re: ^/tmp/\.mount_[^/]+/
+    TargetFilename|contains: /udev/rules.d/
+  filter_optional_python_managers:
+    Image|re: ^/(root|home/[^/]+)/\.(local/share/uv/python|pyenv/versions)/[^/]+/bin/python[\d.]*$
+    TargetFilename|re: ^/etc/(systemd|cron[^/]*)/
+  filter_optional_remote_editor:
+    Image|re: ^/(root|home/[^/]+)/\.(vscode|cursor)-server/.+/node$
+    TargetFilename|startswith: /etc/
+  condition: all of selection_* and not 1 of filter_*
+falsepositives:
+  - Installers of products that unpack themselves to a temporary folder and write a service, for example agents for backup
+    and monitoring
+  - Builds of system images in a temporary folder
+  - Configuration tools such as Ansible that run from a hidden Python folder
+  - Files under /etc edited as root through a remote editor such as VS Code (excluded)
+level: medium

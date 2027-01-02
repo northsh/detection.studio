@@ -1,0 +1,27 @@
+title: Folder Outside Web Root Published Using Appcmd
+id: 31eee992-a8a0-5e16-90fb-c18d976d47c7
+status: experimental
+description: Detects a folder from a data, temporary or user folder being added to the web server. A web shell there
+  answers under the address of the real site, but does not lie in the web folder that is watched.
+references:
+- https://www.rapid7.com/blog/post/2021/03/23/defending-against-the-zero-day-analyzing-attacker-behavior-post-exploitation-of-microsoft-exchange/
+- https://attack.mitre.org/techniques/T1505/003/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.t1505.003
+- attack.t1505.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \appcmd.exe
+  - OriginalFileName: appcmd.exe
+  selection_cli:
+    CommandLine|re: (?i)\sadd\s+(vdir|app|site)\s.*/physicalPath:.?[^"]*(\\ProgramData\\|\\Temp\\|\\Users\\|\\Windows\\|\\PerfLogs\\|\\Recycle)
+  condition: all of selection_*
+falsepositives:
+- Developers who publish a test page
+level: high

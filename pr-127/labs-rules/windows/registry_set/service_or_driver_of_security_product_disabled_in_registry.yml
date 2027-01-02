@@ -1,0 +1,26 @@
+title: Service or Driver of Security Product Disabled in Registry
+id: 0ea348de-0f1d-4662-94b7-baae4104967f
+status: experimental
+description: Detects the start type of a security service or driver being set to disabled, whatever program does
+  it. Ransomware scripts do this to drivers and helper services of Defender and to other products, because a disabled
+  part does not come back after a restart.
+references:
+- https://www.huntress.com/blog/why-old-ransomware-playbooks-never-die
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|re: (?i)\\Services\\(WdBoot|WdFilter|WdNisDrv|WdNisSvc|MDCoreSvc|Sense|MsSecFlt|MsSecCore|MsSecWfp|MBAMService|MBAMProtection|MBAMChameleon|SentinelAgent|SentinelMonitor|SentinelStaticEngine|SentinelHelperService|CSAgent|CSFalconService|CylanceSvc|CbDefense|CarbonBlack|xagt|cyserver|cyvrmtgn|ekrn|ehdrv|eamonm|epfw|edevmon|SAVService|Sophos[^\\]*|hmpalertsvc|ntrtscan|TMBMServer|TmFilter|tmlisten|WRSVC|EPSecurityService|EPProtectedService|klif|AVP[0-9.]*|mfemms|mfefire|McShield|SepMasterService|HuntressAgent|HuntressRio|WazuhSvc|ElasticEndpoint|Sysmon(64)?|SysmonDrv)\\Start$
+    Details: DWORD (0x00000004)
+  condition: selection
+falsepositives:
+- Removal or replacement of a security product by the company
+- Programs that promise to speed up Windows
+level: high

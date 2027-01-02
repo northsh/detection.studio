@@ -1,0 +1,29 @@
+title: Files Decrypted With GnuPG Key Folder in Temporary Folder - Linux
+id: 643822a6-81ba-43b6-99e4-442ff4574c28
+status: experimental
+description: Detects GnuPG told to use a key folder in a temporary place while it decrypts a file or exports secret keys, or its helper working from memory or a hidden temporary folder. Intruders copy the keys of another user there, as GnuPG refuses to work with a folder that belongs to someone else.
+references:
+  - https://raw.githubusercontent.com/HackTricks-wiki/hacktricks/master/src/linux-hardening/post-exploitation/README.md
+  - https://attack.mitre.org/techniques/T1552/004/
+  - https://attack.mitre.org/techniques/T1552/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.credential-access
+  - attack.t1552.004
+  - attack.t1552.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_home:
+    CommandLine|re: \bgpg2?\s.*--homedir[=\s]+["\']?/(tmp|var/tmp|dev/shm|run/shm)/
+  selection_action:
+    CommandLine|re: \s(-\w*d|--decrypt|--decrypt-files|--export-secret-(sub)?keys?)(\s|=|$)
+  # the folder can also be set as a variable; then only the helper of GnuPG shows it. Builds use /tmp for that, not /dev/shm
+  selection_agent:
+    CommandLine|re: \bgpg-agent\s.*--homedir[=\s]+["\']?(/(dev|run)/shm/|/(var/)?tmp/\.[^/\s]+/)
+  condition: (selection_home and selection_action) or selection_agent
+falsepositives:
+  - Build jobs that load a key into a fresh folder to open one file
+level: medium

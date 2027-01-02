@@ -1,0 +1,32 @@
+title: Compiler of Go or Rust Started Through Program in Temporary or Data Folder
+id: dd7b7cdc-fc4c-4b52-ba87-d472172ef2f1
+status: experimental
+description: Detects a program in a temporary or data folder that is handed the compiler of Go or Rust as its first argument.
+  Both languages can be told to start every compiler step through a wrapper. An intruder who sets one runs code at each
+  build and can change the finished program without touching its source.
+references:
+  - https://raw.githubusercontent.com/golang/go/HEAD/src/cmd/go/alldocs.go
+  - https://raw.githubusercontent.com/mozilla/sccache/main/README.md
+  - https://attack.mitre.org/techniques/T1554/
+  - https://attack.mitre.org/techniques/T1195/002/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.persistence
+  - attack.stealth
+  - attack.t1554
+  - attack.t1195.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|re: (?i)\\(AppData\\Local\\Temp|Windows\\Temp|Users\\Public|ProgramData|Downloads)\\
+  selection_cli:
+    CommandLine|re: (?i)^("[^"]+"|\S+)\s+"?([^"]*\\)?(rustc(\.exe)?"?\s+(-vV|--crate-name|-\s)|pkg\\tool\\windows_[a-z0-9]+\\(compile|link|asm|cgo)(\.exe)?"?(\s|$))
+  filter_main_known_tools: # code editors and compiler caches installed below the data folder
+    Image|re: (?i)\\ProgramData\\(.+\\)?(rust-analyzer[^\\]*|sccache|cachepot|kache|ccache|clippy-driver|garble|orchestrion)\.exe$
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Compiler caches or code checkers that a developer put into such a folder
+level: high

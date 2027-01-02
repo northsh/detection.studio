@@ -1,0 +1,28 @@
+title: Windows Started With Kernel Debugging or Test Signing On
+id: abfc9f4e-82f9-5a99-a4c9-148b605ced45
+status: experimental
+description: Detects a start of Windows with kernel debugging, test signing or without integrity checks. In these modes
+  drivers without a trusted signature can be loaded, which rootkits need.
+references:
+- https://attack.mitre.org/techniques/T1553/006/
+- https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.stealth
+- attack.persistence
+- attack.t1553.006
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_event:
+    EventID: 4826
+  selection_mode:
+  - KernelDebug: '%%1842'
+  - TestSigning: '%%1842'
+  - DisableIntegrityChecks: '%%1842'
+  condition: all of selection_*
+falsepositives:
+- Computers of driver developers and test laboratories
+level: medium

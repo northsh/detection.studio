@@ -4,23 +4,23 @@
 
 Source: https://detection.studio/docs/advanced/sccm-abuse
 
-> [!TIP] Do this
-> 1. Alert when the site server's computer account or the client push account logs on from any address other than the site server, and keep those addresses in a [filter file](https://detection.studio/docs/filtering). The workstation name in the event can't tell you, as a relay copies it.
-> 2. Alert when `CcmExec.exe` or `Ccm32BitLauncher.exe` starts a program from a network share. Real deployments run from `ccmcache`.
-> 3. Turn off NTLM fallback and automatic site-wide client push, and replace the network access account with Enhanced HTTP. SpecterOps lists each fix next to the attack it stops.
-> 4. Forward the SMS Provider's audit status messages (30015, 30152, 30226, 40800) to your SIEM, as they're the only record of who created a deployment.
+> [!TIP] Page summary
+> - Alert when the site server's computer account or the client push account logs on from any address other than the site server, and keep those addresses in a [filter file](https://detection.studio/docs/filtering). The workstation name in the event can't tell you, as a relay copies it.
+> - Alert when `CcmExec.exe` or `Ccm32BitLauncher.exe` starts a program from a network share. Application installs run from `ccmcache`.
+> - Turn off NTLM fallback and automatic site-wide client push, and replace the network access account with Enhanced HTTP. SpecterOps lists each fix next to the attack it stops.
+> - Forward the SMS Provider's audit status messages (30015, 30152, 30226, 40800) to your SIEM, as they record who created a deployment.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4624 | Audit "Logon" for success |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
-| PowerShell script blocks, event 4104 | [Script block logging](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4624](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624) | Windows creates a logon session on this computer for a user, computer or service | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Logon" for success |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy) |
+| [PowerShell script blocks, event 4104](https://detection.studio/docs/sources/windows-channels#powershell-4104-script-blocks) | PowerShell first runs a script block, after compiling it, whether typed, scripted or decoded at run time | [Script block logging](https://detection.studio/docs/sources/windows#audit-policy) |
 
 ## The campaign
 
-Configuration Manager runs code as SYSTEM on every managed host, and its service accounts often hold far more rights than they need. SpecterOps' Misconfiguration Manager project catalogues the attacks, and three of them start from a domain user account:
+Configuration Manager runs code as SYSTEM on every managed host, and its service accounts often hold far more rights than they need. SpecterOps' Misconfiguration Manager project catalogues the attacks. `CRED-2` and `ELEVATE-2` need no more than a domain user account:
 
 | ID | Attack | What the attacker gets |
 | --- | --- | --- |
@@ -29,9 +29,9 @@ Configuration Manager runs code as SYSTEM on every managed host, and its service
 | `ELEVATE-2` | Send a discovery record naming a relay host, so the site server pushes the client to it | NTLM authentication from the push account and the site server's computer account |
 | `EXEC-1`, `EXEC-2` | Deploy an application or script to a collection | Code running as SYSTEM on every member |
 
-SpecterOps says it commonly finds NAAs that are members of `Full Administrator` and `Domain Admins`, and that many organisations give the client push account Domain Admin rights for convenience. Either one turns a phishing foothold into domain compromise.
+A stolen NAA or client push account can turn a phishing foothold into domain compromise. SpecterOps says it commonly finds NAAs that are members of `Full Administrator` and `Domain Admins`, and that many organisations give the push account Domain Admin rights for convenience.
 
-Mandiant's November 2025 report on UNC1549, an Iran-nexus actor targeting aerospace and defence, describes SCCMVNC, a tool that rewrites a client's remote control settings so sessions start without the user's consent.
+The SCCMVNC tool rewrites a client's remote control settings so sessions start without the user's consent. Mandiant's November 2025 report describes its use by UNC1549, an Iran-nexus actor targeting aerospace and defence.
 
 > [!FIELD] Mandiant, 2025
 > Mandiant observed UNC1549 using "PowerShell Remoting, Atelier Web Remote Commander ("AWRC"), and SCCM remote control, including execution of variants of SCCMVNC to enable SCCM remote control on systems." The tool "reconfigures the underlying SCCM settings (primarily through WMI interactions)" to disable the consent prompt and connection bar.
@@ -54,7 +54,7 @@ The relay step is a [coercion](https://detection.studio/docs/deeper/coercion) at
 
 ## Common rule failures
 
-SpecterOps' DETECT-1 and DETECT-3 tell you to watch the site server's computer account and the push account for logons from other hosts. The obvious rule compares the workstation name with the site server's name. Try it against these events, where `CM01` at 192.0.2.20 is the site server and 203.0.113.50 is the attacker's relay.
+The obvious rule for a relayed logon compares the workstation name with the site server's name. SpecterOps' DETECT-1 and DETECT-3 tell you to watch the site server's computer account and the push account for logons from other hosts. Try the rule against these events, where `CM01` at 192.0.2.20 is the site server and 203.0.113.50 is the attacker's relay.
 
 ```sigma live exercise
 title: Site server accounts log on from another workstation
@@ -87,7 +87,7 @@ The rule misses the relayed computer account and fires on a Kerberos logon from 
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> NTLM puts the client's workstation name inside the authentication message, and a relay forwards that message untouched. The DETECT-1 example shows `Workstation Name: SCCM` with the attacker's address in `Source Network Address`. The source IP comes from the TCP connection, so you should key on `IpAddress` and keep the site server's addresses in a filter file.
+> NTLM puts the client's workstation name inside the authentication message, and a relay forwards that message untouched. The DETECT-1 example shows `Workstation Name: SCCM` with the attacker's address in `Source Network Address`. The source IP comes from the TCP connection. Key on `IpAddress`, and keep the site server's addresses in a filter file.
 
 ```sigma live focus="7-14"
 title: Site server accounts log on from a new address
@@ -111,10 +111,11 @@ level: high
   {"_expect": true, "_note": "Relayed client push account", "EventID": 4624, "LogonType": 3, "TargetUserName": "svc-cmpush", "WorkstationName": "-", "IpAddress": "203.0.113.50", "AuthenticationPackageName": "NTLM"},
   {"_expect": false, "_note": "Site server pushes the client to a new laptop", "EventID": 4624, "LogonType": 3, "TargetUserName": "svc-cmpush", "WorkstationName": "CM01", "IpAddress": "192.0.2.20", "AuthenticationPackageName": "NTLM"},
   {"_expect": false, "_note": "Site server reaches the site database with Kerberos", "EventID": 4624, "LogonType": 3, "TargetUserName": "CM01$", "WorkstationName": "-", "IpAddress": "192.0.2.20", "AuthenticationPackageName": "Kerberos"},
-  {"_expect": false, "_note": "Distribution point role install from the secondary server", "EventID": 4624, "LogonType": 3, "TargetUserName": "CM01$", "WorkstationName": "CM02", "IpAddress": "192.0.2.21", "AuthenticationPackageName": "Kerberos"}
+  {"_expect": false, "_note": "Distribution point role install from the secondary server", "EventID": 4624, "LogonType": 3, "TargetUserName": "CM01$", "WorkstationName": "CM02", "IpAddress": "192.0.2.21", "AuthenticationPackageName": "Kerberos"},
+  {"_expect": false, "_note": "The site server connects to its own share", "EventID": 4624, "LogonType": 3, "TargetUserName": "CM01$", "WorkstationName": "-", "IpAddress": "::1", "AuthenticationPackageName": "Kerberos"}
 ]
 ```
-```yaml filter focus="8-11"
+```yaml filter focus="8-12"
 title: Configuration Manager site server addresses
 logsource:
   product: windows
@@ -126,14 +127,15 @@ filter:
     IpAddress:
       - '192.0.2.20' # CM01, primary site server
       - '192.0.2.21' # CM02, distribution point
+      - '::1' # CM01 connecting to itself
   condition: not selection
 ```
 
-The rule needs logons from every client, as the push account logs on to whichever host the attacker names. Forward 4624 for these two accounts from your workstations as well as your servers, or the relay to a workstation raises no alert.
+The rule needs logons from every client. The push account logs on to whichever host the attacker names. Forward 4624 for these two accounts from your workstations as well as your servers, or the relay to a workstation raises no alert. Logons on the site server itself can carry `-` as the address. Exclude those with `Computer` as a second condition.
 
 ### Deployments from a share
 
-SpecterOps' EXEC-1 notes that an application can point at any UNC path, including the attacker's own share. Legitimate installs run from the client cache in `C:\Windows\ccmcache\`, so a deployment child process that starts from `\\` stands out.
+A deployment child process that starts from `\\` stands out. Application installs run from the client cache in `C:\Windows\ccmcache\`. SpecterOps' EXEC-1 notes that an application can point at any UNC path, including the attacker's own share, and a package deployed with "Run program from distribution point" also starts from a share, so filter those servers by name.
 
 ```sigma live focus="6-16"
 title: Configuration Manager runs a program from a network share
@@ -162,11 +164,11 @@ level: high
 ]
 ```
 
-Script deployment (EXEC-2) runs a file from the client's script store, so the command line can't tell an admin's script from an attacker's. You'll catch that one in the audit status messages below, or with [lineage](https://detection.studio/docs/deeper/lineage) rules on what the script starts.
+Script deployment (EXEC-2) runs a file from the client's script store, so the command line can't tell an admin's script from an attacker's. Catch it in the audit status messages, or with [lineage](https://detection.studio/docs/deeper/lineage) rules on what the script starts.
 
 ### Policy secrets on the client
 
-CRED-3 reads `CCM_NetworkAccessAccount` from the `root\ccm\policy\Machine\ActualConfig` namespace. When it's done from PowerShell, script block logging records the class name.
+Script block logging records the class name when an attacker reads `CCM_NetworkAccessAccount` from PowerShell. CRED-3 finds it in the `root\ccm\policy\Machine\ActualConfig` namespace.
 
 ```sigma live
 title: Network access account read from the client
@@ -188,20 +190,20 @@ level: high
 ]
 ```
 
-SharpSCCM and SharpDPAPI are compiled tools and leave no script block, so treat this rule as a backstop and fix the account itself.
+SharpSCCM and SharpDPAPI are compiled tools and leave no script block. Treat this rule as a backstop and fix the account itself.
 
 ## Hunting tips
 
 - Pull the SMS Provider audit messages from the site database with the `v_StatusMessage` query in DETECT-4, and read every 30226 (deployment created) and 40800 (client operation started) by an account outside your Configuration Manager team.
 - Look for event 4741 from an ordinary user shortly before a new client registers. CRED-2 starts with a fresh computer account, and the [machine account rule](https://detection.studio/docs/advanced/delegation-abuse#new-machine-accounts) catches it.
 - Watch logons by the NAA to anything other than a distribution point. Clients use it only to fetch content.
-- Search the SMS Provider for 4732 events adding members to `SMS Admins` (DETECT-5). A relay to the site database can insert an admin that way.
+- Search the Security log of each SMS Provider host for 4732 events adding members to `SMS Admins` (DETECT-5). A relay to the site database can insert an admin that way.
 - Hunt for clients whose remote control settings changed outside a policy refresh, as UNC1549 did with SCCMVNC.
 
 ## Lab plan
 
 > [!NOTE] Labs
-> This section is the plan for the upcoming Labs runs. Each step records telemetry that the rules above should match, or shows where they fall short.
+> Each step in the upcoming Labs runs records telemetry that the rules above should match, or shows where they fall short.
 
 | Step | Tool or command | Telemetry expected | Rule that should fire |
 | --- | --- | --- | --- |
@@ -233,3 +235,4 @@ SharpSCCM and SharpDPAPI are compiled tools and leave no script block, so treat 
 - [Chris Thompson: Coercing NTLM authentication from SCCM servers](https://posts.specterops.io/coercing-ntlm-authentication-from-sccm-e6e23ea8260a)
 - [Adam Chester: Unobfuscating network access accounts](https://blog.xpnsec.com/unobfuscating-network-access-accounts/)
 - [ATT&CK T1072: Software Deployment Tools](https://attack.mitre.org/techniques/T1072/)
+- [SpecterOps: Lateral Movement without Lateral Movement, CMPivot through ConfigMgr](https://specterops.io/blog/2023/11/07/lateral-movement-without-lateral-movement-brought-to-you-by-configmgr/)

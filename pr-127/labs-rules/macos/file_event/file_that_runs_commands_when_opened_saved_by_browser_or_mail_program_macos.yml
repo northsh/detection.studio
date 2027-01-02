@@ -1,0 +1,47 @@
+title: File That Runs Commands When Opened Saved by Browser or Mail Program - macOS
+id: 4d42973f-602c-4593-b7b8-fc3b3373150d
+status: experimental
+description: Detects a browser, mail or chat program saving a file that macOS runs in the Terminal. A double-click is enough, so intruders send such files under the name of a document or installer.
+references:
+- https://raw.githubusercontent.com/HackTricks-wiki/hacktricks/master/src/macos-hardening/macos-auto-start-locations.md
+- https://www.crowdstrike.com/en-us/blog/how-crowdstrike-uncovered-a-new-macos-browser-hijacking-campaign/
+- https://attack.mitre.org/techniques/T1204/002/
+- https://attack.mitre.org/techniques/T1059/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.initial-access
+- attack.execution
+- attack.t1204.002
+- attack.t1059.004
+logsource:
+  product: macos
+  category: file_event
+detection:
+  selection_program:
+    Image|contains:
+    - /Arc.app/
+    - /Brave Browser.app/
+    - /Discord.app/
+    - /Firefox.app/
+    - /Google Chrome.app/
+    - /Mail.app/
+    - /Microsoft Edge.app/
+    - /Microsoft Outlook.app/
+    - /Microsoft Teams.app/
+    - /Safari.app/
+    - /Slack.app/
+    - /Telegram.app/
+    - /com.apple.Safari
+    - /com.apple.WebKit
+  selection_file:
+    TargetFilename|endswith:
+    - .applescript
+    - .command
+    - .scpt
+    - .terminal
+    - .tool
+  condition: all of selection_*
+falsepositives:
+- Users who download scripts or Terminal colour schemes on purpose
+level: medium

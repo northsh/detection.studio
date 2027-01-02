@@ -1,0 +1,26 @@
+title: Local Port Published Using Dev Tunnel Program
+id: ed7f24df-fdb7-5c48-86f5-720bd8b0f206
+status: experimental
+description: Detects the tunnel program of Microsoft for developers making a port of this machine reachable from
+  the internet. The traffic goes to a Microsoft address and so passes most filters.
+references:
+- https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OtherMSBinaries/devtunnels.yml
+- https://attack.mitre.org/techniques/T1572/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.command-and-control
+- attack.t1572
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \devtunnel.exe
+  - OriginalFileName: devtunnel.dll
+  selection_cli:
+    CommandLine|re: (?i)\s(host|port\s+create)(\s|$)
+  condition: all of selection_*
+falsepositives:
+- Web developers
+level: medium

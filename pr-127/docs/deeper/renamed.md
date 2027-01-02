@@ -4,21 +4,17 @@
 
 Source: https://detection.studio/docs/deeper/renamed
 
-Copying `rundll32.exe` to `notepad.exe` is enough to get past every rule keyed on the image path, which is why attackers do it so often. The rename only changes the path, though. The version resource compiled into the file still says `RUNDLL32.EXE`, and the rules below build on that field.
-
-> [!TIP] Do this
-> 1. Identify built-in tools with `- Image|endswith: '\rundll32.exe'` or `- OriginalFileName: 'RUNDLL32.EXE'` as a list of alternatives.
-> 2. Exclude a vendor's renamed copy in a [filter file](https://detection.studio/docs/filtering) keyed on its full path. Don't exclude a renamed Microsoft binary by hash.
+Copying `rundll32.exe` to `notepad.exe` is enough to get past a rule keyed on the image path alone. The rename only changes the path. The version resource compiled into the file still says `RUNDLL32.EXE`, and the rules below build on that field.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
 
 ## Fields a rename keeps
 
-Every Windows executable carries a version resource holding the `OriginalFileName` its developer gave it, and renaming the file on disk leaves that resource untouched. [Sysmon](https://detection.studio/docs/coverage/telemetry) event 1 records it in `OriginalFileName`, and the [pipeline](https://detection.studio/docs/data-quality/field-mapping) maps it to each backend's column. Windows Security event 4688 does not record it at all, so each rule on this page needs Sysmon or an EDR (endpoint detection and response) underneath it.
+The executables Microsoft ships with Windows carry a version resource holding their `OriginalFileName`, and renaming the file on disk leaves that resource untouched. [Sysmon](https://detection.studio/docs/coverage/telemetry) event 1 records it in `OriginalFileName`, and the [pipeline](https://detection.studio/docs/data-quality/field-mapping) maps it to each backend's column. Windows Security event 4688 does not record it at all. Each rule on this page needs Sysmon or an EDR (endpoint detection and response) underneath it.
 
 | Field | Value for `rundll32.exe` | Changes when renamed? |
 | --- | --- | --- |
@@ -26,14 +22,14 @@ Every Windows executable carries a version resource holding the `OriginalFileNam
 | `OriginalFileName` | `RUNDLL32.EXE` | No |
 | `Hashes` | Differs per Windows build | No |
 
-An attacker who edits the resource to hide the original name breaks the Microsoft signature in the process, so they end up choosing between a mismatched name and an invalid signature, and both are easy to detect. That logic only holds for Microsoft's binaries. For the attacker's own tools the resource tells you nothing, because they wrote it.
+Editing the resource to hide the original name breaks the file's Microsoft signature. The attacker ends up choosing between a mismatched name and an invalid signature, and both are easy to detect. That logic only holds for Microsoft's binaries. For the attacker's own tools the resource tells you nothing, because they wrote it.
 
 > [!FIELD] Microsoft, 2021
 > In the [Solorigate second-stage analysis](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/), the attackers renamed each of their tools and placed them in folders that mimicked existing software. AdFind ran as `SearchIndex.exe`, `sqlceip.exe` and `csrss.exe`, and the custom loaders carried version information copied from legitimate Windows files. Trust the version resource only for a file whose signature you also trust.
 
 ## Dumping LSASS with comsvcs
 
-The example here is a favourite way to steal credentials without bringing any tools. `comsvcs.dll` exports `MiniDumpW`, and attackers call it through `rundll32.exe` to dump the memory of `lsass.exe` ([T1003.001](https://attack.mitre.org/techniques/T1003/001/)). `MiniDumpW` is also export ordinal 24, so calling `#24` dumps the same memory without the function name ever appearing.
+Attackers can dump the memory of `lsass.exe` without bringing any tools ([T1003.001](https://attack.mitre.org/techniques/T1003/001/)). `comsvcs.dll` exports `MiniDumpW`, and they call it through `rundll32.exe`, a favourite way to steal credentials. `MiniDumpW` is also export ordinal 24, so calling `#24` dumps the same memory without the function name ever appearing.
 
 ```bash
 rundll32.exe C:\Windows\System32\comsvcs.dll, MiniDump 624 C:\Windows\Temp\out.dmp full
@@ -66,7 +62,7 @@ level: high
 ]
 ```
 
-Both variations get through. Before reading on, try to close both gaps in the editor. The renamed copy needs a second way to recognise `rundll32`, and the ordinal call needs a second way to recognise the export.
+The ordinal call and the renamed `rundll32.exe` both get through. Before reading on, try to close both gaps in the editor. The renamed copy needs a second way to recognise `rundll32`, and the ordinal call needs a second way to recognise the export.
 
 ## Matching the original name
 
@@ -106,13 +102,13 @@ level: high
 ]
 ```
 
-Open the Defender tab and you can see `OriginalFileName` became `ProcessVersionInfoOriginalFileName`. For production, you're better off with the SigmaHQ rule, as it's broader. The version here exists to show why each part of it is there.
+For production, deploy the broader SigmaHQ rule. The Defender tab shows `OriginalFileName` converted to `ProcessVersionInfoOriginalFileName`.
 
 ## Catching the rename itself
 
-The comsvcs rule only covers one thing a renamed `rundll32` might do. A broader rule fires on the rename itself, whatever comes after it, by looking for an original name of `RUNDLL32.EXE` on a path that does not end in `rundll32.exe`. SigmaHQ's [Rename Of Highly Relevant Binaries](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_binary_highly_relevant.yml) does this for about twenty tools, and you should deploy it alongside the specific rules.
+A broader rule fires on the rename itself, whatever comes after it, where the comsvcs rule only covers one thing a renamed `rundll32` might do. It looks for an original name of `RUNDLL32.EXE` on a path that does not end in `rundll32.exe`. SigmaHQ's [Rename Of Highly Relevant Binaries](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_binary_highly_relevant.yml) does this for about twenty tools. Deploy it alongside the specific rules.
 
-Rename rules do find legitimate software, and how you exclude it decides whether the rule survives. Here a Contoso support tool ships `rundll32.exe` as `contoso-helper.exe`. Its hash is identical to the real `rundll32.exe`, so excluding that hash would also exclude every attacker who copies the same file. The filter below pins the exact install path and parent instead, which an attacker cannot reuse without writing to Program Files.
+Exclude legitimate renamed software by install path and parent. A hash exclusion would also cover every attacker who copies the same file. Here a Contoso support tool ships `rundll32.exe` as `contoso-helper.exe`, and its hash is identical to the real `rundll32.exe`. The filter below pins the exact install path and parent, which an attacker cannot reuse without writing to Program Files.
 
 ```sigma live focus="6-18"
 title: Renamed system binary
@@ -160,13 +156,13 @@ filter:
   condition: not selection
 ```
 
-The same file name dropped in a temp folder still alerts. The upper-case system path does not count as a rename because Sigma ignores case. You should still copy `OriginalFileName` values with the developer's casing, as [Lucene](https://detection.studio/docs/elastic#case-sensitivity) and hand-written ES|QL compare keyword fields exactly. The blind spot to know about is an empty `OriginalFileName`, which does not alert here, so you should pair this rule with one for unsigned executables in user-writable folders.
+A copy named `contoso-helper.exe` in a temp folder still alerts. The upper-case system path does not count as a rename because Sigma ignores case. Copy `OriginalFileName` values with the developer's casing, as [Lucene](https://detection.studio/docs/elastic#case-sensitivity) and hand-written ES|QL compare keyword fields exactly. An empty `OriginalFileName` does not alert here, so pair this rule with one for unsigned executables in user-writable folders.
 
 ## Hunting tips
 
-Elastic's [Renamed Utility Executed with Short Program Name](https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_suspicious_short_program_name.toml) catches renames you didn't list. It matches any process named with a single letter or digit plus `.exe` that still carries an original file name, which covers staged copies such as `a.exe` or `1.exe` of any signed tool. It needs no list of tools, so it pairs well with the selection above. The query has no exclusions, and Elastic rates legitimate hits as unlikely.
+Elastic's [Renamed Utility Executed with Short Program Name](https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_suspicious_short_program_name.toml) catches renames you didn't list. It matches any process named with a single letter or digit plus `.exe` that still carries an original file name, which covers staged copies such as `a.exe` or `1.exe` of any signed tool. It needs no list of tools. Pair it with the selection above. The query has no exclusions, and Elastic rates legitimate hits as unlikely.
 
-If a fleet logs only event 4688, you can't see `OriginalFileName`, so key on arguments that only one binary accepts. SigmaHQ's Potential Renamed Rundll32 Execution alerts on `DllRegisterServer` from any image other than `rundll32.exe`, and the Red Canary 2024 rules in mbabinski's repository do the same for `iex` outside `powershell.exe`. For PowerShell, classic event 400 records the host path in `HostApplication`, which survives a rename without Sysmon.
+If a fleet logs only event 4688, you can't see `OriginalFileName`. Key on arguments tied to one binary instead. SigmaHQ's Potential Renamed Rundll32 Execution alerts on `DllRegisterServer` from any image other than `rundll32.exe`, and the Red Canary 2024 rules in mbabinski's repository do the same for `iex` outside `powershell.exe`. For PowerShell, classic event 400 records the host path in `HostApplication`, which survives a rename without Sysmon.
 
 ## Testing with Atomic Red Team
 
@@ -184,9 +180,9 @@ Invoke-AtomicTest T1036.003 -TestGuids $wscript
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Masquerading as Windows LSASS process](https://detection.studio/labs/replay?test=T1036.003-1) | 8, up to high |
-| [Masquerading - wscript.exe running as svchost.exe](https://detection.studio/labs/replay?test=T1036.003-4) | 13, up to high |
-| [Masquerading - windows exe running as different windows exe](https://detection.studio/labs/replay?test=T1036.003-7) | 14, up to high |
+| [Masquerading as Windows LSASS process](https://detection.studio/labs/replay?test=T1036.003-1) | 5, up to high |
+| [Masquerading - wscript.exe running as svchost.exe](https://detection.studio/labs/replay?test=T1036.003-4) | 9, up to high |
+| [Masquerading - windows exe running as different windows exe](https://detection.studio/labs/replay?test=T1036.003-7) | 11, up to high |
 
 ## Sigma rules on GitHub
 

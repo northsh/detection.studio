@@ -1,0 +1,50 @@
+title: Parts of VPN Program Placed Outside Program Folders
+id: ecd2f9c8-aba5-43aa-a4cc-6a9ce5574cb7
+status: experimental
+description: Detects files that belong to SoftEther VPN, or the network driver library of WireGuard, appearing in a folder where no setup puts them. Intruders rename the program itself, but it needs these files beside it under their own names.
+references:
+- https://asec.ahnlab.com/en/74079/
+- https://cloud.google.com/blog/topics/threat-intelligence/burrowing-your-way-into-vpns
+- https://blog.talosintelligence.com/uat-8099-new-persistence-mechanisms-and-regional-focus/
+- https://attack.mitre.org/techniques/T1572/
+- https://attack.mitre.org/techniques/T1133/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.persistence
+- attack.t1572
+- attack.t1133
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_softether:
+    TargetFilename|endswith:
+    - \hamcore.se2
+    - \vpn_server.config
+    - \vpn_bridge.config
+    - \vpn_client.config
+  selection_wintun:
+    TargetFilename|endswith: \wintun.dll
+    TargetFilename|contains:
+    - \Windows\Temp\
+    - \Windows\debug\
+    - \Users\Public\
+    - \PerfLogs\
+    - \ProgramData\
+    - \inetpub\
+  # normal place of the program and its setup
+  filter_main_setup:
+    TargetFilename|contains:
+    - :\Program Files\
+    - :\Program Files (x86)\
+  filter_main_chocolatey:
+    TargetFilename|contains: \ProgramData\chocolatey\
+  filter_main_setup_temp:
+    TargetFilename|contains: \Temp\VPN_
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Portable copies of VPN and proxy programs that users run themselves
+- VPN products that keep the library in the common data folder
+level: medium

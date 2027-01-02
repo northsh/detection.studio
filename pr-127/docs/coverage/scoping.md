@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/coverage/scoping
 
-Enterprise ATT&CK lists 706 techniques and sub-techniques, and an organisation's systems can host only some of them. A score measured against the whole matrix punishes a Kubernetes platform team for having no Office macro rules and rewards a Windows team for rules on log sources it doesn't collect. Neither number tells either team which gaps to close first. Scope the matrix to the systems you run, the threats against them and the trust boundaries an attacker crosses, and measure coverage against that scope.
+A coverage score against the whole ATT&CK matrix misleads, because your systems can host only some of its 706 techniques and sub-techniques. It punishes a Kubernetes platform team for having no Office macro rules and rewards a Windows team for rules on log sources it doesn't collect. Neither number tells either team which gaps to close first. Scope the matrix to the systems you run, the threats against them and the trust boundaries an attacker crosses, and measure coverage against that scope.
 
 ## Systems, threats and boundaries
 
@@ -18,11 +18,11 @@ Each environment brings its own techniques, its own boundary to cross and its ow
 | SaaS | T1621 Multi-Factor Authentication Request Generation, T1528 Steal Application Access Token, T1114.003 Email Forwarding Rule | Identity provider to application, OAuth consent | Identity provider and application audit logs |
 | Linux servers | T1098.004 SSH Authorized Keys, T1053.003 Cron, T1059.004 Unix Shell | SSH login, `sudo` to root | auditd, endpoint agent |
 
-[Telemetry requirements](https://detection.studio/docs/coverage/telemetry) covers collecting each of these logs with its fields intact.
+- [Telemetry requirements](https://detection.studio/docs/coverage/telemetry): Collect each of these logs with its fields intact.
 
 ## Office macros and Kubernetes
 
-An assessment of a Kubernetes workload rightly drops T1059.005 Visual Basic and T1204.002 Malicious File, because no container opens a Word document. The administrators who run `kubectl` against that cluster do open Word documents, on Windows workstations that hold a kubeconfig file and a cluster-admin token. A macro on one of those workstations reaches the cluster without touching a single in-scope technique until the attacker runs T1609 with stolen credentials.
+An Office macro on an administrator's workstation can reach a Kubernetes cluster whose scope rightly drops T1059.005 Visual Basic and T1204.002 Malicious File. No container opens a Word document. The administrators who run `kubectl` against that cluster do, on Windows workstations that hold a kubeconfig file and a cluster-admin token. The attacker touches no in-scope technique until they run T1609 with stolen credentials.
 
 Scope by attack path as well as by asset. The macro technique belongs in the workstation segment, with the cluster named as its impact, and the cluster's scope starts at the API server audit log where the stolen token first appears as a `kubectl exec` request from an administrator's workstation address. A scope drawn around assets alone misses every path that enters through a system outside the boundary.
 
@@ -39,11 +39,11 @@ Scope by attack path as well as by asset. The macro technique belongs in the wor
 | 7. Evidence of effectiveness | A state per technique, from Applicable to Monitored | [Measuring effectiveness](https://detection.studio/docs/coverage/effectiveness) |
 | 8. Gaps | Applicable techniques with no rule, no log or no evidence, each with an owner | [Reporting to leadership](https://detection.studio/docs/coverage/effectiveness#reporting-to-leadership) |
 
-Steps 1 to 3 shrink the matrix. Steps 4 to 6 compare what exists against the shrunk matrix. Steps 7 and 8 record how much of it has evidence behind it.
+Steps 1 to 3 shrink the matrix, and steps 4 to 6 compare what exists against the shrunk one. Steps 7 and 8 record how much of it has evidence behind it.
 
 ## Rules against ATT&CK
 
-`sigma analyze attack` writes an ATT&CK Navigator layer from the `attack.t*` tags on a rule folder. Export a second layer from Navigator with the groups in your threat reports and compare the two.
+Compare your rule tags with the groups in your threat reports to find attacker techniques with no rule. `sigma analyze attack` writes an ATT&CK Navigator layer from the `attack.t*` tags on a rule folder, and Navigator exports the second layer.
 
 ```bash
 sigma analyze attack count rules-layer.json rules/
@@ -54,7 +54,7 @@ comm -13 rules.txt threat.txt   # attacker techniques with no rule
 comm -23 rules.txt threat.txt   # rules for techniques no tracked group uses
 ```
 
-A technique in the first `comm` list goes to [Telemetry requirements](https://detection.studio/docs/coverage/telemetry) if no log records it. It gets a rule if one does. Rules in the second list cost triage time.
+Each technique in the first `comm` list needs a rule, or a visit to [Telemetry requirements](https://detection.studio/docs/coverage/telemetry) if no log records it. Rules in the second list cost triage time.
 
 ## Counting rules with sigma analyze
 
@@ -63,7 +63,7 @@ sigma analyze attack count layer.json rules/
 sigma analyze attack count --min-status test --min-level high layer_high.json rules/
 ```
 
-sigma-cli 4.2.0 writes an [ATT&CK Navigator](https://github.com/mitre-attack/attack-navigator) layer from the `attack.t*` tags. Its filters change the answer on the same 281 rules.
+The technique count nearly halves once you leave out experimental rules and anything below `high`. sigma-cli 4.2.0 writes these [ATT&CK Navigator](https://github.com/mitre-attack/attack-navigator) layers from the same 281 rules' tags.
 
 | Rules counted | Techniques with a rule |
 | --- | --- |
@@ -71,7 +71,7 @@ sigma-cli 4.2.0 writes an [ATT&CK Navigator](https://github.com/mitre-attack/att
 | `test` status or better, `high` level or above | 79 |
 | Rules on a log source the estate ingests ([`reach.py`](#techniques-your-logs-can-observe)) | 118 |
 
-The layer knows nothing about logs or tests. Every cell in it is [Hoped](https://detection.studio/docs/coverage/effectiveness#proven-hoped-and-missing) at best. Rules tagged with a revoked technique drop out of the layer without a warning, which [`sigma check`](https://detection.studio/docs/detection-as-code/testing) catches. In a SigmaHQ clone, `rules-threat-hunting/` and `rules-placeholder/` add more than 140 tagged rules that don't alert, so count `rules/` only.
+Every cell in the layer is [Hoped](https://detection.studio/docs/coverage/effectiveness#proven-hoped-and-missing) at best. Tags say nothing about logs or tests. Rules tagged with a revoked technique drop out of the layer without a warning, which [`sigma check`](https://detection.studio/docs/detection-as-code/testing) catches. In a SigmaHQ clone, `rules-threat-hunting/` and `rules-placeholder/` add more than 140 tagged rules that don't alert, so count `rules/` only.
 
 ## Choosing sources by technique
 
@@ -102,7 +102,7 @@ A rule's ATT&CK tag doesn't say whether its log arrives. In the rule set below, 
 | `service` | One log of that system | `security`, `cloudtrail`, `backstage_audit` |
 | `category` | One kind of event across products | `process_creation` (Sysmon 1 and Security 4688) |
 
-No key names an index or a table. A value the [taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) doesn't list works once a [pipeline](https://detection.studio/docs/data-quality/field-mapping) points it at storage. The rule below catches an administrator creating an admin-scoped token for someone else ([T1098](https://attack.mitre.org/techniques/T1098/)), and `fieldref` drops tokens people create for themselves.
+You can invent a log source. A value the [taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) doesn't list works once a [pipeline](https://detection.studio/docs/data-quality/field-mapping) points it at storage. No key names an index or a table. The rule below catches an administrator creating an admin-scoped token for someone else ([T1098](https://attack.mitre.org/techniques/T1098/)), and `fieldref` drops tokens people create for themselves.
 
 ```sigma live targets="splunk" focus="10-21"
 title: Admin API token created for another user in Backstage
@@ -164,7 +164,7 @@ transformations:
         service: backstage_audit
 ```
 
-Splunk's `where` comparison is case-sensitive. The rule misses records with a mixed-case email address. Convert it from the repository root, then [hunt a week of the log in SQLite](https://detection.studio/docs/sqlite#building-the-case-database) for the values Backstage writes.
+Splunk's `where` comparison is case-sensitive, so a self-issued token still alerts when its two email addresses differ in case. Convert it from the repository root, then [hunt a week of the log in SQLite](https://detection.studio/docs/sqlite#building-the-case-database) for the values Backstage writes.
 
 ```bash
 sigma convert -t splunk -p examples/coverage/pipelines/backstage_splunk.yml examples/coverage/rules/
@@ -182,7 +182,7 @@ sigma convert -t splunk -p examples/coverage/pipelines/backstage_splunk.yml exam
   { label: 'T1059.001', kind: 'concept', sub: 'PowerShell', via: 'observes', accent: true },
 ]" />
 
-Since ATT&CK v18 each technique's detection strategy lists analytics, and each analytic lists the [data components](https://attack.mitre.org/datacomponents/) it reads. Listing [DC0038 Application Log Content](https://attack.mitre.org/datacomponents/DC0038/) for Backstage makes T1621 observable through an analytic written for Okta's `MFAChallengeIssued` event. That mapping is wrong unless Backstage logs MFA prompts.
+A component mapped to a log that doesn't record it makes techniques look observable when they aren't. Since ATT&CK v18 each technique's detection strategy lists analytics, and each analytic lists the [data components](https://attack.mitre.org/datacomponents/) it reads. Listing [DC0038 Application Log Content](https://attack.mitre.org/datacomponents/DC0038/) for Backstage makes T1621 observable through an analytic written for Okta's `MFAChallengeIssued` event, which is wrong unless Backstage logs MFA prompts.
 
 ```yaml [examples/coverage/sources.yml]
 sources:
@@ -224,14 +224,16 @@ Without cloudtrail, 10 techniques go dark: T1082 T1087 T1136.003 T1528 T1555.006
 Without backstage_audit, 9 techniques go dark: T1213.004 T1213.005 T1534 T1621 T1684.001 T1687 T1698 T1699 ...
 ```
 
-A technique is "seen (any)" when an analytic for one of the estate's platforms reads any mapped component. It is "seen (all)" when it covers every one. Download the STIX bundle from [mitre/cti](https://github.com/mitre/cti) and run [`reach.py`](https://github.com/northsh/detection.studio/blob/main/examples/coverage/reach.py) from `examples/coverage/`.
+These logs can observe 486 of 706 techniques on the loose count and 196 on the strict one. A technique is "seen (any)" when an analytic for one of the estate's platforms reads any mapped component, and "seen (all)" when every one is mapped. Download the STIX bundle from [mitre/cti](https://github.com/mitre/cti) and run [`reach.py`](https://github.com/northsh/detection.studio/blob/main/examples/coverage/reach.py) from `examples/coverage/`.
 
 ```bash
 curl -sO https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json
 python3 reach.py enterprise-attack.json sources.yml rules/
 ```
 
-The "go dark" lines price a source outage in techniques. [Source and field validation](https://detection.studio/docs/data-quality/validation) checks that a source listed in `sources.yml` arrives with the fields the rules read.
+The "go dark" lines price a source outage in techniques, 160 for Sysmon.
+
+- [Source and field validation](https://detection.studio/docs/data-quality/validation): Check that each source in sources.yml arrives with the fields the rules read.
 
 ### Components of one analytic
 
@@ -243,7 +245,7 @@ The "go dark" lines price a source outage in techniques. [Source and field valid
 | DC0063 Windows Registry Key Modification | Sysmon 13, 14 | sysmon |
 | DC0013 User Account Metadata | Security 4673 | **missing** |
 
-The one Windows analytic for [T1003.001](https://attack.mitre.org/techniques/T1003/001/) maps to these five components, and the missing row makes the strict count call LSASS dumping unobservable although 17 rules match Sysmon event 10. List any technique's components with `jq`.
+One missing component makes the strict count call LSASS dumping unobservable, although 17 rules match Sysmon event 10. The one Windows analytic for [T1003.001](https://attack.mitre.org/techniques/T1003/001/) maps to these five components. List any technique's components with `jq`.
 
 ```bash
 jq -r --arg t T1003.001 '(.objects | map({key: .id, value: .}) | from_entries) as $by

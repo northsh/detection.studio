@@ -1,0 +1,80 @@
+title: Office Document or Mailbox Written to Shared Folder by Unusual Program
+id: ec3e69d7-8ae1-587e-824f-0a527aeb45c5
+status: experimental
+description: Detects a program that itself lies in a user's, a temporary or a shared folder, or a script, writing an Office
+  document, a mailbox or a drawing to ProgramData, the public profile or another folder that no person saves documents in.
+  Programs that gather documents before they are sent away do so. The log does not say from which drive a file came, nor
+  how many there were.
+references:
+- https://attack.mitre.org/techniques/T1074/001/
+- https://attack.mitre.org/techniques/T1025/
+- https://attack.mitre.org/techniques/T1039/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.collection
+- attack.t1074.001
+- attack.t1025
+- attack.t1039
+- attack.t1119
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_document:
+    TargetFilename|endswith:
+    - .doc
+    - .docx
+    - .docm
+    - .xls
+    - .xlsx
+    - .xlsm
+    - .ppt
+    - .pptx
+    - .odt
+    - .ods
+    - .msg
+    - .eml
+    - .pst
+    - .ost
+    - .dwg
+    - .vsdx
+    - .accdb
+    - .kdbx
+  selection_folder:
+    TargetFilename|contains:
+    - :\ProgramData\
+    - :\Users\Public\
+    - :\Windows\Temp\
+    - :\Windows\Tasks\
+    - :\PerfLogs\
+    - :\Temp\
+    - :\$Recycle.Bin\
+  selection_writer:
+  - Image|contains:
+    - :\Users\
+    - :\ProgramData\
+    - :\Windows\Temp\
+    - :\Windows\Tasks\
+    - :\Temp\
+    - :\PerfLogs\
+  - Image|endswith:
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \python.exe
+    - \pythonw.exe
+  filter_setup:
+  - Image|contains:
+    - :\ProgramData\Package Cache\
+    - :\ProgramData\Microsoft\Windows Defender\
+    - \AppData\Local\Microsoft\OneDrive\
+  - Image|re: (?i)\\is-[0-9a-z]+\.tmp\\
+  condition: all of selection_* and not filter_setup
+falsepositives:
+- Setup programs that bring sample documents along
+- Backup or synchronisation programs installed below ProgramData or for one user only
+- Scripts that put reports in a shared folder
+level: medium

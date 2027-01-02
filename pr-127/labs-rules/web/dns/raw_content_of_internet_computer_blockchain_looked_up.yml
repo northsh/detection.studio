@@ -1,0 +1,23 @@
+title: Raw Content of Internet Computer Blockchain Looked Up
+id: 1139c7d4-a6d6-41c7-8b9d-d4198c278d65
+status: experimental
+description: Detects the lookup of an address under which programs kept on the Internet Computer blockchain hand out unchecked raw data. Worms in packages send stolen passwords there or fetch orders, as nobody can take such a program offline.
+references:
+- https://www.stepsecurity.io/blog/pgserve-compromised-on-npm-malicious-versions-harvest-credentials
+- https://attack.mitre.org/techniques/T1102/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.command-and-control
+- attack.exfiltration
+- attack.t1102
+- attack.t1567
+logsource:
+  category: dns
+detection:
+  selection:
+    query|re: (?i)\.raw\.(icp0\.io|ic0\.app)\.?$
+  condition: selection
+falsepositives:
+- Developers and users of applications on this blockchain
+level: medium

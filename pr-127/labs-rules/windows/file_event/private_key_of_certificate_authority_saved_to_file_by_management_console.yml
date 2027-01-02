@@ -1,0 +1,26 @@
+title: Private Key of Certificate Authority Saved to File by Management Console
+id: 000a787b-666e-44b7-910f-81188a745107
+status: experimental
+description: Detects the management console of Windows writing a key file in the format used for backups of a certificate authority. With this file an intruder can issue login certificates for every account for years, without contact to the authority and without a trace there.
+references:
+- https://pentestlab.blog/2021/11/15/golden-certificate/
+- https://attack.mitre.org/techniques/T1649/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.credential-access
+- attack.persistence
+- attack.t1649
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    Image|endswith:
+    - \mmc.exe
+    - \certutil.exe
+    TargetFilename|endswith: .p12
+  condition: selection
+falsepositives:
+- Planned backup of the certificate authority. Check who made it and where the file went
+level: medium

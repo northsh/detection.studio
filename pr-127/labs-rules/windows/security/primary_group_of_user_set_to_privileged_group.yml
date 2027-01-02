@@ -1,0 +1,33 @@
+title: Primary Group of User Set to Privileged Group
+id: e541b786-4182-43f5-a838-2c6a8e7130f0
+status: experimental
+description: Detects the primary group of a user being set to an administrative group of the domain. Such a membership does not appear in the member list of the group, so intruders use it to keep high rights that most tools and reviews miss.
+references:
+  - https://trustedsec.com/blog/adventures-in-primary-group-behavior-reporting-and-exploitation
+  - https://attack.mitre.org/techniques/T1098/007/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1098.007
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4738
+    PrimaryGroupId:
+      - '498'
+      - '512'
+      - '516'
+      - '518'
+      - '519'
+      - '520'
+      - '521'
+      - '526'
+      - '527'
+  condition: selection
+falsepositives:
+  - Accounts for old Unix or Macintosh clients that were given another primary group
+level: high

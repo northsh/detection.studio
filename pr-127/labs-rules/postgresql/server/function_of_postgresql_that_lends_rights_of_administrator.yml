@@ -1,0 +1,39 @@
+title: Function of PostgreSQL That Lends Rights of Administrator
+id: a1f7fde4-0f4a-430e-9f24-ecc4f86cc36c
+status: experimental
+description: 'Detects a function that runs with the rights of its owner (SECURITY DEFINER) and builds its commands from its input, changes accounts, runs programs or reads server files; one that the main administrator made without a fixed search path; and an existing one switched to this mode or handed to the administrator. Whoever may call it has these rights, so it is a hidden way back. First check: its text and who may run it.'
+references:
+- https://github.com/postgres/postgres/blob/REL_17_STABLE/doc/src/sgml/ref/create_function.sgml
+- https://attack.mitre.org/techniques/T1548/
+- https://attack.mitre.org/techniques/T1505/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1548
+- attack.t1505
+logsource:
+  product: postgresql
+  service: server
+  definition: Needs log_statement = ddl. Written for the fields of log_destination = jsonlog, from PostgreSQL 15
+detection:
+  created:
+    message|re: (?is)^(statement|execute\s[^:]*):\s.*\bcreate\s+(or\s+replace\s+)?(function|procedure)\s.*\bsecurity\s+definer\b
+  strong_body:
+    message|re: (?is)\bexecute\s+(format\s*\(|[a-z_$]\w*\s*(;|\|\||using|into)|'[^']*'\s*\|\||\$\d)|\b(alter|create)\s+(role|user)\s|\bgrant\s|\bsuperuser\b|\bto\s+program\b|\bfrom\s+program\b|\b(pg_authid|pg_shadow|pg_read_file|pg_read_binary_file|pg_ls_dir|lo_export|lo_import)\b
+  main_administrator:
+    user: postgres
+  fixed_path:
+    message|re: (?is)\bset\s+search_path\b
+  switched:
+    message|re: (?is)^(statement|execute\s[^:]*):\s.*\balter\s+(function|procedure|routine)\s[^;]*\b(security\s+definer|owner\s+to\s+"?postgres)\b
+  filter_main_event_trigger:   # tools that follow changes of tables
+    message|re: (?is)\breturns\s+event_trigger\b
+  condition: (switched or (created and (strong_body or (main_administrator and not fixed_path)))) and not 1 of filter_main_*
+falsepositives:
+- Applications that let users do one administrative thing, such as making an account
+- Changes to a database made by its owner as postgres
+- A dump played back, which hands functions to their owner
+level: medium

@@ -1,0 +1,39 @@
+title: Unsigned Library Loaded From Public, Media or Other Unlikely Folder
+id: 9f1ed30a-eec4-437b-b6d2-0b40b366eaaf
+status: experimental
+description: 'Detects any program loading an unsigned library from a folder where no setup puts program code: the public
+  folder, the music, picture or video folders, contacts, the recycle bin, PerfLogs or the task and debug folders of Windows.
+  Attackers place a signed program and their own library there, since every user may write to these folders. Names do
+  not matter. First check: the program that loaded the library, whether both files arrived together, and what starts the
+  program at sign-in.'
+references:
+  - https://www.proofpoint.com/us/blog/threat-insight/id-come-running-back-eu-again-ta416-resumes-european-government-espionage
+  - https://www.crowdstrike.com/en-us/blog/4-ways-adversaries-hijack-dlls/
+  - https://www.elastic.co/security-labs/blog/Hunting-for-Suspicious-Windows-Libraries-for-Execution-and-Evasion
+  - https://attack.mitre.org/techniques/T1574/001/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+  - attack.stealth
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1574.001
+logsource:
+  product: windows
+  category: image_load
+detection:
+  selection:
+    Signed: 'false'
+    ImageLoaded|re: (?i)^[a-z]:\\(PerfLogs|\$Recycle\.Bin|Users\\Public|Users\\[^\\]+\\(Music|Pictures|Videos|Contacts|Links|Searches|Favorites)|Windows\\(Tasks|Debug|Tracing|Help|addins))\\
+  filter_main_program_itself:
+    ImageLoaded|endswith: .exe
+  filter_optional_development_tools:
+    Image|re: (?i)^[a-z]:\\Program Files( \(x86\))?\\
+    ImageLoaded|contains: :\Users\Public\Documents\
+  host_that_loads_any_file:
+    Image|re: (?i)\\(rundll32|regsvr32|control|msiexec)\.exe$
+  condition: selection and not filter_optional_development_tools and not (filter_main_program_itself and not host_that_loads_any_file)
+falsepositives:
+  - Development and measuring tools that keep add-ins under the public documents folder
+  - Games or portable programs that somebody unpacked into a shared or media folder
+level: medium

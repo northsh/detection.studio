@@ -1,15 +1,15 @@
 # MFA push fatigue
 
-> Count Okta Verify pushes per user to catch push bombing, then follow it with the factor reset an attacker uses to keep the account.
+> Count Okta Verify pushes per user to catch push bombing, then follow a help desk factor reset to the admin role or identity provider that comes next.
 
 Source: https://detection.studio/docs/deeper/mfa-fatigue
 
-> [!TIP] Do this
-> 1. Count `system.push.send_factor_verify_push` events per user with a Sigma correlation rule, and alert at 5 pushes in 10 minutes.
-> 2. Alert on every `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` and new factor enrolment that follows a burst of pushes.
-> 3. Turn on number matching in Okta Verify. It turns a blind approval into a code the attacker has to relay, which is far harder.
+> [!TIP] Page summary
+> - Count `system.push.send_factor_verify_push` events per user with a Sigma correlation rule, and alert at 5 pushes in 10 minutes.
+> - Page someone when an account whose factors were reset grants an admin role or adds an identity provider within a day. Join on the reset's `target`, as its `actor` is the help desk.
+> - Turn on number matching in Okta Verify. It turns a blind approval into a code the attacker has to relay, which is far harder.
 
-Push bombing needs a valid password and patience. The attacker signs in as the victim over and over, and each attempt sends an Okta Verify push to the victim's phone. Sooner or later the victim taps Approve to make it stop, often at night or after a call from a fake help desk. Lapsus$ and Scattered Spider both used it against Okta and Microsoft tenants in 2022, and it still works anywhere that pushes carry no number challenge. ATT&CK files it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
+An attacker who already has a valid password signs in as the victim over and over. Each attempt sends an Okta Verify push to the victim's phone. Sooner or later the victim taps Approve to make it stop, often at night or after a call from a fake help desk. Lapsus$ and Scattered Spider both used push bombing against Okta and Microsoft tenants in 2022, and it still works anywhere that pushes carry no number challenge. ATT&CK files it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
 
 <Screenshot src="https://detection.studio/images/docs/mfa-fatigue/push-bombing.png" alt="A phone lock screen at 2:14 a.m. stacked with Okta Verify pushes asking Did you just try to sign in, each near 203.0.113.45, with Deny and Approve buttons and 11 more pushes collapsed below" caption="Each attacker sign-in puts one more push on Alice's lock screen, all from the same address. Without number matching, Approve asks nothing of her, so one tap at 2 a.m. hands over the session." />
 
@@ -19,20 +19,20 @@ The Okta System Log records each step under its own `eventType`. The field names
 | Event type | Meaning |
 | --- | --- |
 | `system.push.send_factor_verify_push` | Okta sent a push to the user's device |
-| `user.authentication.auth_via_mfa` | The user answered an MFA challenge, with `outcome.result` `SUCCESS` or `FAILURE` |
-| `user.mfa.okta_verify.deny_push` | The user pressed Deny on a push, as used by Elastic's [MFA bombing rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/okta/credential_access_okta_mfa_bombing_via_push_notifications.toml) |
+| `user.authentication.auth_via_mfa` | The outcome of an MFA challenge, with `outcome.result` `SUCCESS` or `FAILURE`, or `UNANSWERED` or `ABANDONED` once MFA abandonment reporting is on |
+| `user.mfa.okta_verify.deny_push` | The user pressed Deny on a push, in Okta Classic Engine only, as used by Elastic's [MFA bombing rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/okta/credential_access_okta_mfa_bombing_via_push_notifications.toml) |
 | `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` | Someone removed the user's factors |
-| `user.account.report_suspicious_activity_by_enduser` | The user pressed "report suspicious activity" on the push |
+| `user.account.report_suspicious_activity_by_enduser` | The user pressed "report suspicious activity" in an Okta security email |
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Okta System Log | [Polling or log streaming](https://detection.studio/docs/sources/okta#collecting-the-system-log) |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Okta System Log](https://detection.studio/docs/sources/okta#system-log-event-triggers) | A user signs in or verifies a factor, Okta evaluates a sign-on policy, or an admin or API token changes the org | [Polling or log streaming](https://detection.studio/docs/sources/okta#collecting-the-system-log) |
 
 ## Counting denials
 
-Counting rejected pushes looks like the right rule, because a user who rejects five pushes is being harassed.
+Counting rejected pushes looks like the right rule. A user who rejects five pushes is being harassed.
 
 ```sigma live exercise focus="7-10"
 title: Okta Verify push rejected
@@ -79,12 +79,12 @@ level: high
 ]
 ```
 
-The two pushes get through, and they are most of the attack. A push that the user ignores times out and writes no `FAILURE` at all. A victim who silences their phone produces nothing for this rule to count until they finally approve. Before reading on, try to change the base rule so it counts the pushes that went out, whatever the user did with them.
+An ignored push times out and writes no `FAILURE` at all. The two pushes get through, and they are most of the attack. A victim who silences their phone produces nothing for this rule to count until they finally approve. Before reading on, try to change the base rule so it counts the pushes that went out, whatever the user did with them.
 
 ## Counting pushes sent
 
 > [!SUCCESS]- Show the answer
-> Okta writes `system.push.send_factor_verify_push` for every push it sends, so when you count those per user, you measure the attack itself. Splunk's [Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml) and [Okta Mismatch Between Source and Response](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml) are built on the same event. Rejections stay out of the count, because every rejected push was already counted when Okta sent it. Adding them would let five pushes with three refusals score eight.
+> Okta writes `system.push.send_factor_verify_push` for every push it sends, so when you count those per user, you measure the attack itself. Splunk's [Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml) and [Okta Mismatch Between Source and Response](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml) are built on the same event. Rejections stay out of the count. Every rejected push was already counted when Okta sent it. Adding them would let five pushes with three refusals score eight.
 
 ```sigma live focus="7-9"
 title: Okta Verify push sent
@@ -134,11 +134,11 @@ level: high
 ]
 ```
 
-Five pushes in ten minutes is a sensible starting point: a user who mistypes their password, closes the tab and tries again rarely gets past three, and the bombing in public reports runs to dozens. Look at your own 99th percentile of pushes per user per ten minutes before you settle on a number.
+Five pushes in ten minutes is a starting point that leaves room for a user who mistypes their password, closes the tab and tries again. Look at your own 99th percentile of pushes per user per ten minutes before you settle on a number.
 
 ## The service desk filter
 
-Okta's own admin tools can send a push on purpose, for example when a help desk agent verifies a caller's identity before a reset. If your service desk does that from a fixed address range, exclude it by `client.ipAddress` in a filter file on the base rule. Those pushes then stay out of the count.
+Help desk agents who send a push from Okta's own admin tools, to verify a caller before a reset, add to that user's count. If your service desk does that from a fixed address range, exclude it by `client.ipAddress` in a filter file on the base rule.
 
 ```yaml [filters/service-desk.yml]
 title: Contoso service desk identity checks
@@ -153,35 +153,195 @@ filter:
   condition: not selection
 ```
 
-Keep that range tight. An attacker on the service desk's network is who you want this rule to see. Tuning the threshold up for the desk's users beats excluding a whole office.
+Keep the excluded range tight. An attacker on the service desk's network is who you want this rule to see. Tuning the threshold up for the desk's users beats excluding a whole office.
 
-## The factor reset that follows
+## Takeover after a help desk reset
 
-An attacker who gets one approval rarely stops there. The next move is to enrol their own phone or ask the help desk to reset the victim's factors, which turns a single approved push into a permanent foothold. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting#resetting-a-users-mfa) runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same `actor.alternateId` in the previous hour. You can link the two with a `temporal` correlation or in your SIEM's [risk scoring](https://detection.studio/docs/baselining#scoring-anomalies-in-python).
+A phone call to the help desk gets an attacker past MFA with no push at all. [Okta described the sequence](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection) in 2023: the service desk resets every factor of a highly privileged user, the attacker signs in with the password they already hold, and the account then grants admin roles or adds a second identity provider. CISA's [Scattered Spider advisory](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a) reports the same calls in its 2025 update.
+
+| Step | Okta `eventType` | Entra ID `OperationName` |
+| --- | --- | --- |
+| Reset | `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` | `Admin deleted security info` |
+| New factor | `user.mfa.factor.activate` | `User registered security info` |
+| Admin role | `user.account.privilege.grant`, `group.privilege.grant` | `Add member to role`, or `Add member to role completed (PIM activation)` |
+| Federation | `system.idp.lifecycle.create` | `Set federation settings on domain`, `Set domain authentication` |
+
+Each step alone is routine admin work, so the rule has to tie the reset to what the account did next. Grouping both events by `actor.alternateId` looks like the way to do it.
+
+```sigma live exercise focus="32-33"
+title: Okta factors reset
+name: okta_factors_reset
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: user.mfa.factor.reset_all
+    outcome.result: SUCCESS
+  condition: selection
+level: low
+---
+title: Okta admin role granted or identity provider added
+name: okta_admin_change
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType:
+      - user.account.privilege.grant
+      - system.idp.lifecycle.create
+    outcome.result: SUCCESS
+  condition: selection
+level: medium
+---
+title: Okta admin change by an account whose factors were reset
+correlation:
+  type: temporal_ordered
+  rules:
+    - okta_factors_reset
+    - okta_admin_change
+  group-by:
+    - actor.alternateId
+  timespan: 1d
+level: critical
+```
+```json events
+[
+  {"_expect": true, "_note": "The help desk resets Carol's factors after a phone call", "eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com", "type": "User"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+  {"_expect": true, "_note": "Carol's account makes another user a super administrator", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com", "type": "User"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "debugContext": {"debugData": {"privilegeGranted": "Super administrator"}}, "outcome": {"result": "SUCCESS"}},
+  {"_expect": false, "_note": "An admin's role grant is refused", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com", "type": "User"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "FAILURE"}}
+]
+```
+```json replay
+[
+  {"note": "Carol's factors are reset, then her account creates a super administrator", "alert": true, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Bob's factors are reset, and Dave adds an administrator the same morning", "alert": false, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "bob@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]}
+]
+```
+
+Carol's takeover raises nothing. Before reading on, compare who the `actor` is in each of her two events, then change the correlation so they share a key.
+
+### Joining target to actor
+
+> [!SUCCESS]- Show the answer
+> The help desk is the `actor` of the reset and Carol is in its `target` array. In the role grant Carol is the `actor`, and `target` holds the account she promoted. Sigma's `aliases` gives the two fields one name, `account`, and the correlation groups by that.
+
+```sigma live focus="33-38"
+title: Okta factors reset
+name: okta_factors_reset
+id: 7c1e5a92-3d48-4f6b-8a07-b2f94e6d1c35
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: user.mfa.factor.reset_all
+    outcome.result: SUCCESS
+  condition: selection
+level: low
+---
+title: Okta admin role granted or identity provider added
+name: okta_admin_change
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType:
+      - user.account.privilege.grant
+      - system.idp.lifecycle.create
+    outcome.result: SUCCESS
+  condition: selection
+level: medium
+---
+title: Okta admin change by an account whose factors were reset
+correlation:
+  type: temporal_ordered
+  rules:
+    - okta_factors_reset
+    - okta_admin_change
+  aliases:
+    account:
+      okta_factors_reset: target.alternateId
+      okta_admin_change: actor.alternateId
+  group-by:
+    - account
+  timespan: 1d
+level: critical
+```
+```json events
+[
+  {"_expect": true, "_note": "The help desk resets Carol's factors after a phone call", "eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com", "type": "User"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+  {"_expect": true, "_note": "Carol's account makes another user a super administrator", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com", "type": "User"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "debugContext": {"debugData": {"privilegeGranted": "Super administrator"}}, "outcome": {"result": "SUCCESS"}},
+  {"_expect": false, "_note": "An admin's role grant is refused", "eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com", "type": "User"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "FAILURE"}}
+]
+```
+```json replay
+[
+  {"note": "Carol's factors are reset, then her account creates a super administrator", "alert": true, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "carol@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "carol@example.com"}, "target": [{"alternateId": "svc-backup@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Bob's factors are reset, and Dave adds an administrator the same morning", "alert": false, "every": "20m", "events": [
+    {"eventType": "user.mfa.factor.reset_all", "actor": {"alternateId": "helpdesk@example.com"}, "target": [{"alternateId": "bob@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}},
+    {"eventType": "user.account.privilege.grant", "actor": {"alternateId": "dave@example.com"}, "target": [{"alternateId": "erin@example.com", "type": "User"}], "outcome": {"result": "SUCCESS"}}
+  ]}
+]
+```
+
+`target` is an array. Splunk extracts it as `target{}.alternateId`, so map the field in a [pipeline](https://detection.studio/docs/data-quality/field-mapping) and replay a real reset before you trust the rule.
+
+An administrator with a new phone sets this off: the help desk resets their factors and they carry on granting roles the same day. If you rehearse resets with a test account, exclude that account and leave the help desk in.
+
+```yaml [filters/reset-drills.yml]
+title: Contoso factor reset drills
+logsource:
+  product: okta
+  service: okta
+filter:
+  rules:
+    - 7c1e5a92-3d48-4f6b-8a07-b2f94e6d1c35 # Okta factors reset
+  selection:
+    target.alternateId: 'reset-drill@example.com'
+  condition: not selection
+```
+
+The first check is a call to the account's owner on a number from your HR system, asking whether they requested the reset. While you wait, compare `client.ipAddress` on the role grant with the owner's earlier sign-ins. If the owner denies it, revoke the new role and delete the identity provider before you reset the account again, as both keep working without it.
+
+An attacker who waits two days gets past the window. So does one who promotes a second account and works from there. Keep a separate alert on `system.idp.lifecycle.create`, whoever the actor is, and require a second person to approve factor resets for administrators.
 
 ## Severity and blind spots
 
-Your push count catches noisy bombing well. It does nothing against an attacker who sends one push at 09:05, when the victim is expecting it. It also misses adversary-in-the-middle phishing that relays the number challenge in real time. Those show up as a successful sign-in from a new device and address, which is a different rule. Phishing-resistant factors such as FIDO2 security keys or Okta FastPass with phishing resistance end both attacks. You should push for that change before tuning this rule further.
+The push count does nothing against an attacker who sends one push at 09:05, when the victim is expecting it. It also misses adversary-in-the-middle phishing that relays the number challenge in real time. Those show up as a successful sign-in from a new device and address, which is a different rule. Phishing-resistant factors such as FIDO2 security keys or Okta FastPass with phishing resistance stop both attacks, so push for that change before tuning this rule further.
 
 ## Hunting tips
 
-Okta sends each push to every push-capable device the user has enrolled. [Okta's own mismatch detection](https://github.com/okta/customer-detections/blob/master/detections/mismatch_between_source_and_response_okta_verify_push.yml) groups `system.push.send_factor_verify_push` events into two-second buckets before counting, so a user with a phone and a tablet counts once per sign-in. Without that, your 5-in-10 threshold fires on that user's third attempt. Do the bucketing in your SIEM, or raise the threshold for users with more than one Okta Verify enrolment.
+A user with a phone and a tablet is counted twice per sign-in. Okta sends each push to every push-capable device they have enrolled. [Okta's own mismatch detection](https://github.com/okta/customer-detections/blob/master/detections/mismatch_between_source_and_response_okta_verify_push.yml) groups `system.push.send_factor_verify_push` events into two-second buckets before counting, which brings that back to one. Without that, your 5-in-10 threshold fires on that user's third attempt. Do the bucketing in your SIEM, or raise the threshold for users with more than one Okta Verify enrolment.
 
-Number matching moves the denial signal to a new field. On `user.authentication.auth_via_mfa`, a plain push that the user denies carries `debugContext.debugData.pushOnlyResponseType` `OV_RESPONSE_DENY`, while a number challenge answered with the wrong number carries `debugContext.debugData.pushWithNumberChallengeResponseType` `OV_WITH_CHALLENGE_RESPONSE_INVALID`. Okta publishes both as [hunts](https://github.com/okta/customer-detections/blob/master/hunts/hunt_failed_number_challenge.yml). Once number matching is on, alert on the wrong-number value, as a user who keeps picking the wrong number is often guessing at a prompt they didn't start.
+Number matching moves the denial signal to a new field. On `user.authentication.auth_via_mfa`, a plain push that the user denies carries `debugContext.debugData.pushOnlyResponseType` `OV_RESPONSE_DENY`, while a number challenge answered with the wrong number carries `debugContext.debugData.pushWithNumberChallengeResponseType` `OV_WITH_CHALLENGE_RESPONSE_INVALID`. Okta publishes both as [hunts](https://github.com/okta/customer-detections/blob/master/hunts/hunt_failed_number_challenge.yml). Once number matching is on, alert on the wrong-number value. A user who keeps picking the wrong number is often guessing at a prompt they didn't start.
 
-Pushes the victim ignores show up too. [Okta's MFA abandonment detection](https://github.com/okta/customer-detections/blob/master/detections/suspicious_mfa_abandonment.yml) counts `auth_via_mfa` events with `outcome.result` `UNANSWERED` or `ABANDONED` by `client.ipAddress`, and alerts when one address abandons MFA for more than five users within an hour. That's a password spray that has already reached the push stage, which a per-user count misses.
+Pushes the victim ignores show up as `auth_via_mfa` events with `outcome.result` `UNANSWERED` or `ABANDONED`. [Okta's MFA abandonment detection](https://github.com/okta/customer-detections/blob/master/detections/suspicious_mfa_abandonment.yml) counts them by `client.ipAddress` over an hour. It alerts on more than five for one user, on more than five users, and on any from a proxy. The multi-user case is a password spray that has reached the push stage, which a per-user count misses. Okta listed both outcomes as early access in April 2025.
 
 ## Testing the rule
 
-Enrol a test user in Okta Verify on one phone. Start five sign-ins within ten minutes and deny each push. The correlation should alert once for that user, and the denial rule five times.
+Five denied pushes to one test user should raise a single alert from the correlation. Enrol the user in Okta Verify on one phone, start five sign-ins within ten minutes and deny each push. The first rule on this page should alert once too, because you denied all five.
 
-Run it again with number matching on. The push count should stay the same, while the denials move to the fields described above.
+With number matching on, a second run should give the same push count, while the denials move to the fields described above.
+
+For the takeover rule, reset the factors of a test administrator, sign in as them, and grant a read-only admin role to a second test user.
 
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
 | --- | --- | --- |
-| [Okta Suspicious Activity Reported by End-user](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_suspicious_activity_enduser_report.yml) | SigmaHQ/sigma | The user pressing "report suspicious activity", a high-confidence push-bombing signal |
+| [Okta Suspicious Activity Reported by End-user](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_suspicious_activity_enduser_report.yml) | SigmaHQ/sigma | The user pressing "report suspicious activity" in an Okta security email |
 | [Multifactor Authentication Denied](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_mfa_denies.yml) | SigmaHQ/sigma | The Entra ID equivalent, a sign-in with `MFA Denied` in `Status` |
 | [Multifactor Authentication Interrupted](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_mfa_interrupted.yml) | SigmaHQ/sigma | Entra ID result codes 50074 and 500121, an attacker with the password stuck at MFA |
 | [Okta FastPass Phishing Detection](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_fastpass_phishing_detection.yml) | SigmaHQ/sigma | FastPass refusing a phishing site, the adversary-in-the-middle case the push count misses |
@@ -191,10 +351,13 @@ Run it again with number matching on. The push count should stay the same, while
 - [SigmaHQ: Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml)
 - [Splunk: Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml)
 - [Splunk: Okta Mismatch Between Source and Response for Verify Push Request](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml)
+- [Okta Security: Cross-tenant impersonation](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection)
+- [CISA: Scattered Spider](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a)
+- [Microsoft: Entra audit log activities](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities)
 - [Okta: Event types](https://developer.okta.com/docs/reference/api/event-types/)
 - [Sigma: Correlation rules](https://sigmahq.io/docs/meta/correlations.html)
 - [ATT&CK T1621: Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/)
 - [Okta: Hunt on failed number challenge](https://github.com/okta/customer-detections/blob/master/hunts/hunt_failed_number_challenge.yml)
-- [Okta Security: Detecting and preventing MFA fatigue attacks](https://sec.okta.com/everythingisyes)
+- [Okta Security: Using Workflows to respond to anomalous push requests](https://sec.okta.com/articles/pushfatigueworkflows/)
 - [ServiceNow Security Lab: Defeating MFA number challenges through phishing](https://securitylab.servicenow.com/research/2023-09-06-defeating-mfa-number-challenges/)
 - [CISA: Implementing number matching in MFA applications](https://www.cisa.gov/sites/default/files/publications/fact-sheet-implement-number-matching-in-mfa-applications-508c.pdf)

@@ -1,0 +1,44 @@
+title: Shell Kept From Writing Its History - Linux
+id: 5d8a2e17-c4b9-4730-9f6e-1a0c3b7d2e64
+status: experimental
+description: 'Detects a command line that starts a shell without a command history, or switches the history off: HISTFILE
+  emptied, unset or sent to /dev/null, HISTSIZE set to 0, every command ignored, or the history option turned off. Intruders do this so that nobody
+  can read later what they typed. Only a new program start shows it; the same words typed at a prompt make no event. First
+  check: the parent program and the account, then every command below this shell.'
+references:
+  - https://unit42.paloaltonetworks.com/ai-campaign-targets-linux-infrastructure/
+  - https://unit42.paloaltonetworks.com/infiltration-of-global-telecom-networks/
+  - https://cloud.google.com/blog/topics/threat-intelligence/unc961-multiverse-financially-motivated
+  - https://cloud.google.com/blog/topics/threat-intelligence/china-nexus-espionage-targets-juniper-routers
+  - https://securitylabs.datadoghq.com/articles/attackers-deploying-new-tactics-in-campaign-targeting-exposed-docker-apis/
+  - https://attack.mitre.org/techniques/T1690/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+  - attack.defense-impairment
+  - attack.t1690
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_file:
+    CommandLine|re: (^|[^A-Z_])HISTFILE=[\\\"']*(/dev/(null|zero|full|shm/)|[\s;&|)]|$)
+  selection_size:
+    CommandLine|re: HIST(FILE)?SIZE=[\\\"']*0([\s;&|\"'\\)]|$)
+  selection_unset:
+    CommandLine|re: unset\s+(-v\s+)?([A-Za-z_]+\s+)*HIST(FILE|SIZE|FILESIZE)([\s;&|\"'\\)]|$)
+  selection_option:
+    CommandLine|re: (\s\+o\s+history|shopt\s+(-uo|-ou|-u\s+-o|-o\s+-u)\s+history)([\s;&|\"'\\)]|$)
+  selection_removed:
+    CommandLine|re: (^|/|\s)env\s+(\S+\s+)*(-u\s*|--unset[= ])HISTFILE\s
+  selection_private:
+    CommandLine|re: (^|/|\s)fish\s+(-\S+\s+)*(-P|--private)(\s|$)
+  filter_main_search:
+    Image|re: /([efz]?grep|rg|ag)$
+  selection_ignore:
+    CommandLine|re: (^|[^A-Z_])HISTIGNORE=[\\\"']*\*([\s;&|\"'\\)]|$)
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+  - Administrators who switch the history off before they type a password
+  - Scripts that harden a machine or prepare an image
+level: medium

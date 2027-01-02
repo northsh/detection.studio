@@ -1,0 +1,27 @@
+title: SELinux Rules Loosened for One Service or by Own Module - Linux
+id: b7060b97-6529-4d20-a4f4-3193c61a2610
+status: experimental
+description: Detects commands that exempt a service from SELinux for good or load a rule module by hand from the current, a temporary or a home folder. The system still reports that SELinux is enforcing, so an intruder prefers this to turning it off.
+references:
+- https://www.elastic.co/guide/en/security/current/prebuilt-rule-8-19-42-selinux-policy-modification-activity.html
+- https://man7.org/linux/man-pages/man8/semanage-permissive.8.html
+- https://man7.org/linux/man-pages/man8/semodule.8.html
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.persistence
+- attack.t1685
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  permissive:
+    CommandLine|re: (^|[\s/])semanage\s+permissive\s+(-\S+\s+)*(-a|--add)\s
+  module:
+    CommandLine|re: (^|[\s/])(semodule\s+(.*\s)?(-i|--install)[=\s]\s*|semanage\s+module\s+(-\S+\s+)*(-a|--add)\s+)["']?(/tmp/|/var/tmp/|/dev/shm/|/home/|/root/|\./|[\w.-]+\.pp(["'\s]|$))
+  condition: permissive or module
+falsepositives:
+- Administrators who follow the advice of audit2allow after a service was blocked
+level: medium

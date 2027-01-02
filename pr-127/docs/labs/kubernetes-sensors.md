@@ -1,0 +1,56 @@
+# Kubernetes sensors
+
+> Compare what the audit log, Tetragon, Falco and Hubble record when a cluster is attacked, and pick two to start with.
+
+Source: https://detection.studio/docs/labs/kubernetes-sensors
+
+Start with the Kubernetes audit log and Tetragon. Together they recorded all seven attacks in a Labs test, because each covers what the other can't see. The audit log has the requests to the cluster, and Tetragon has the programs inside its pods.
+
+<LabsSensors />
+
+The test was small. None of the seven attacked over the network, which is Hubble's strength, and none broke out of a pod, so treat the table as a first choice of sensors and not as a ranking of them.
+
+## API and pod activity
+
+An attacker can ask the cluster for something, or do something inside a pod. Those are different logs.
+
+<Flow title="Where each sensor listens" :steps="[
+  { label: 'Attacker', kind: 'account', sub: 'stolen credentials' },
+  { label: 'Cluster API', kind: 'service', sub: 'secrets, jobs, exec', via: 'asks', group: 'Audit log' },
+  { label: 'Program in a pod', kind: 'process', sub: 'sh, curl, adduser', via: 'starts', accent: true, group: 'Tetragon, Falco' },
+  { label: 'Network', kind: 'service', sub: 'downloads', via: 'connects', group: 'Hubble' },
+]" />
+
+| Sensor | Tells you | Doesn't tell you |
+| --- | --- | --- |
+| Audit log | Who asked the cluster for what | What a command then did in the pod |
+| [Tetragon](https://github.com/cilium/tetragon) | Each program that starts in a pod | Requests to the cluster |
+| [Falco](https://github.com/falcosecurity/falco) | What its own rules find suspicious | Anything those rules don't describe |
+| [Hubble](https://github.com/cilium/hubble) | Which pod talked to which address | Which program did it |
+
+## Hubble with DNS and HTTP
+
+Hubble becomes more useful once it reads DNS and HTTP. In a second test it showed the address of a page, the program that asked for it (`curl/8.24.0`) and the server's answer. With HTTPS you get the name and the connection, and the page stays hidden.
+
+## Ordinary work in the same logs
+
+Many of these events are part of a normal day. Labs recorded 30 administrator tasks over half an hour, with no attack among them, and compared the alerts.
+
+| Event | Also caused by |
+| --- | --- |
+| Secrets listed | Helm, which keeps its own data in secrets |
+| Cron job changed | The cluster's own controllers |
+| New program started in a container | An administrator who installs a tool to look for a fault |
+| Service account token created | The cluster, for nearly every pod |
+
+Rules for the audit log need a list of who may do what. Put your deployment tools and controllers in a [filter file](https://detection.studio/docs/filtering).
+
+- [Kubernetes exec and privileged pods](https://detection.studio/docs/deeper/kubernetes-exec): Write a rule for commands run in a pod and for privileged pods.
+- [Labs on Kubernetes](https://detection.studio/docs/labs/kubernetes): See how Labs itself uses Kubernetes.
+
+## References
+
+- [Kubernetes: Auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)
+- [Tetragon](https://github.com/cilium/tetragon)
+- [Falco](https://github.com/falcosecurity/falco)
+- [Hubble](https://github.com/cilium/hubble)

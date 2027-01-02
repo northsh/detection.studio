@@ -1,0 +1,30 @@
+title: KeyScrambler Run From Unusual Folder
+id: edd2c2d7-ec11-5feb-b15e-608fc223d84d
+status: experimental
+description: Detects KeyScrambler.exe, a signed anti keylogging program, starting from a directory other than its
+  installation directory. It loads KeyScramblerIE.dll from its own directory, so attackers copy it next to a malicious
+  library of that name to run their code inside a trusted program.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1574.001/T1574.001.md
+- https://attack.mitre.org/techniques/T1574/001/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1574.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+  - Image|endswith: \KeyScrambler.exe
+  - OriginalFileName: KeyScrambler.exe
+  filter_main_installed:
+    Image|contains:
+    - :\Program Files\KeyScrambler\
+    - :\Program Files (x86)\KeyScrambler\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Installation of KeyScrambler in a directory chosen by the user
+level: high

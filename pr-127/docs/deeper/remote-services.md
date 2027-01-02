@@ -4,19 +4,15 @@
 
 Source: https://detection.studio/docs/deeper/remote-services
 
-> [!TIP] Do this
-> 1. Collect the System log and alert on event 7045 whose `ImagePath` runs a shell, sits in `C:\Windows` outside `System32`, or names `PSEXESVC`.
-> 2. Exclude your deployment tool by service name and install folder together in a [filter file](https://detection.studio/docs/filtering).
-
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| System 7045 | Written by default |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [System 7045](https://detection.studio/docs/sources/windows-channels#system-7045-service-installs) | The Service Control Manager installs a new service or driver service, before anything starts it | Written by default |
 
 ## Events on the target
 
-PsExec, Impacket and Cobalt Strike look different from the operator's chair, but they all do the same thing on the target. They copy a payload over the `ADMIN$` share, or put a command line straight into the service definition, and then ask the Service Control Manager to create and start the service. That request is what you detect, because the Service Control Manager writes event 7045 to the target's System log, with `Provider_Name` `Service Control Manager`, whichever tool made it. [T1569.002](https://attack.mitre.org/techniques/T1569/002/) and [T1021.002](https://attack.mitre.org/techniques/T1021/002/) cover the pair.
+PsExec, Impacket and Cobalt Strike all leave event 7045 in the target's System log, with `Provider_Name` `Service Control Manager`. They copy a payload over the `ADMIN$` share, or put a command line straight into the service definition, and then ask the Service Control Manager to create and start the service. That request is what you detect, because the event is written whichever tool made the request. [T1569.002](https://attack.mitre.org/techniques/T1569/002/) and [T1021.002](https://attack.mitre.org/techniques/T1021/002/) cover the pair.
 
 | Tool | `ServiceName` | `ImagePath` |
 | --- | --- | --- |
@@ -26,11 +22,11 @@ PsExec, Impacket and Cobalt Strike look different from the operator's chair, but
 | Cobalt Strike service payload | random | `\\127.0.0.1\ADMIN$\<random>.exe` |
 | Cobalt Strike `getsystem` | random | `%COMSPEC% /c echo <hex> > \\.\pipe\<name>` |
 
-The `%COMSPEC%` and `\\127.0.0.1\ADMIN$\` forms come from SigmaHQ's [Meterpreter or Cobalt Strike getsystem rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_meterpreter_or_cobaltstrike_getsystem_service_installation.yml) and the [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml). Most of these tools randomise the service name, so `ServiceName` is useless as an indicator, and the rule has to look at the image path instead, which keeps the same shape from run to run.
+Apart from `PSEXESVC`, the service names in the table are random, so the rule has to look at the image path instead. The path keeps the same shape from run to run. The `%COMSPEC%` and `\\127.0.0.1\ADMIN$\` forms come from SigmaHQ's [Meterpreter or Cobalt Strike getsystem rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_meterpreter_or_cobaltstrike_getsystem_service_installation.yml) and the [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml).
 
 ## Common rule failures
 
-Most teams write this rule first. It looks for PsExec by name plus a shell in the image path.
+A first rule might look for PsExec by name plus a shell in the image path. Compare it with the other tools in the events.
 
 ```sigma live exercise focus="6-14"
 title: Remote service runs a shell
@@ -64,7 +60,7 @@ Only PsExec and the driver behave as expected, and every other tool in the table
 ## Matching the image path
 
 > [!SUCCESS]- Show the answer
-> The fixed rule has one selection for each shape in the table. `selection_shell` adds `%COMSPEC%`, the variable Impacket and Cobalt Strike write in place of `cmd.exe`. `selection_windir` catches any service binary dropped into the Windows folder over `ADMIN$`, which covers PsExec and Impacket without naming either. `filter_main_os` removes the drivers and system services that legitimately live in `System32`.
+> Two selections cover the five rows of the table. `selection_shell` adds `%COMSPEC%`, the variable Impacket and Cobalt Strike write in place of `cmd.exe`. `selection_windir` catches any service binary dropped into the Windows folder over `ADMIN$`, which covers PsExec and Impacket without naming either. `filter_main_os` removes the drivers and system services that legitimately live in `System32`.
 
 ```sigma live focus="10-25"
 title: Remote service runs a shell or an ADMIN$ binary
@@ -124,11 +120,13 @@ Your deployment tooling will trip this rule, because tools like [PDQ Deploy](htt
 
 ## Severity and deployment
 
-PsExec should stay in scope rather than on an allowlist. An administrator using it from a jump host takes five seconds to triage, and an attacker using it's the alert you most want from this rule. Allowlist your deployment tools by folder instead, one filter file each, so a reviewer can see every exception in one directory.
+Keep PsExec off the allowlist. An administrator using it from a jump host is quick to triage, and an attacker's `PSEXESVC` looks the same in event 7045. Allowlist your deployment tools by folder instead, one filter file each, so a reviewer can see every exception in one directory.
 
-`selection_windir` also fires on a legitimate installer that drops into `C:\Windows`, so you should check the first week of results and add filters before you raise the level. SigmaHQ splits the same idea across [suspicious service paths](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_susp.yml), [script in a service](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_susp_service_installation_script.yml) and [PsExec](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_sysinternals_psexec.yml). You're better off with the single rule above, as you tune it in one place. For the WMI route to the same result, see [WMI remote execution](https://detection.studio/docs/deeper/wmi-execution).
+`selection_windir` also fires on a legitimate installer that drops into `C:\Windows`, so check the first week of results and add filters before you page on it. SigmaHQ splits the same idea across [suspicious service paths](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_susp.yml), [script in a service](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_susp_service_installation_script.yml) and [PsExec](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_sysinternals_psexec.yml). The single rule above keeps the tuning in one place.
 
-PsExec-style tools talk to the new service over a named pipe, and Cobalt Strike's default pipe names are a cheaper signal on the same intrusion, as [named pipes](https://detection.studio/docs/deeper/named-pipes) shows. Most of these tools also authenticate with a stolen NTLM hash, which [pass-the-hash](https://detection.studio/docs/deeper/pass-the-hash) catches on the target's logon events.
+- [WMI remote execution](https://detection.studio/docs/deeper/wmi-execution): The WMI route to the same result.
+
+PsExec-style tools talk to the new service over a named pipe, and Cobalt Strike's default pipe names are a cheaper signal on the same intrusion, as [named pipes](https://detection.studio/docs/deeper/named-pipes) shows. Impacket and Cobalt Strike can also authenticate with a stolen NTLM hash, which [pass-the-hash](https://detection.studio/docs/deeper/pass-the-hash) catches on the target's logon events.
 
 ## Hunting tips
 
@@ -152,9 +150,9 @@ Invoke-AtomicTest T1569.002 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Execute a Command as a Service](https://detection.studio/labs/replay?test=T1569.002-1) | 11, up to high |
-| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 12, up to high |
-| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 6, up to high |
+| [Execute a Command as a Service](https://detection.studio/labs/replay?test=T1569.002-1) | 7, up to high |
+| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 8, up to high |
+| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5), 0:10 video | 2, up to high |
 
 ## Sigma rules on GitHub
 

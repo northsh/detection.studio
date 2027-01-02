@@ -4,38 +4,38 @@
 
 Source: https://detection.studio/docs/advanced/delegation-abuse
 
-> [!TIP] Do this
-> 1. Alert on every 5136 that adds a value to `msDS-AllowedToActOnBehalfOfOtherIdentity`, machine account writers included, and keep the RBCD links your admins set up in a [filter file](https://detection.studio/docs/filtering).
-> 2. Alert on event 4741 from any account other than your domain join accounts, then set `ms-DS-MachineAccountQuota` to 0 so ordinary users can't create computers.
-> 3. Alert on event 4769 with a `TransmittedServices` value, and list the front-end services you delegate on purpose in the same filter file.
-> 4. Require LDAP signing and LDAPS channel binding on your domain controllers. Without them, a relayed computer account can write its own RBCD attribute.
+> [!TIP] Page summary
+> - Alert on every 5136 that adds a value to `msDS-AllowedToActOnBehalfOfOtherIdentity`, machine account writers included, and keep the RBCD links your admins set up in a [filter file](https://detection.studio/docs/filtering).
+> - Alert on event 4741 from any account other than your domain join accounts, then set `ms-DS-MachineAccountQuota` to 0 so ordinary users can't create computers.
+> - Alert on event 4769 with a `TransmittedServices` value, and list the front-end services you delegate on purpose in the same filter file.
+> - Require LDAP signing and LDAPS channel binding on your domain controllers. Without them, a relayed computer account can write its own RBCD attribute.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4741, on domain controllers | Audit "Computer Account Management" for success |
-| Security 4769, on domain controllers | Audit "Kerberos Service Ticket Operations" for success |
-| Security 5136, on domain controllers | Audit "Directory Service Changes" for success, plus an auditing entry on the object |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 5136, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5136) | An attribute of an Active Directory object is written and the object's SACL audits writes to that attribute | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Directory Service Changes" for success, plus [an auditing entry](https://detection.studio/docs/sources/active-directory#audit-entries-on-objects) on the object |
+| [Security 4741, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4741) | A new computer object is created in the domain, by a domain join, an admin tool or an attacker's script | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Computer Account Management" for success |
+| [Security 4769, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769) | A domain controller receives a request for a Kerberos service ticket, whether it grants or refuses it | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Kerberos Service Ticket Operations" for success |
 
 ## Delegation types
 
-Kerberos delegation lets a service act as a user towards another service. There are three kinds, and each one changes a different attribute, so each leaves a different event.
+Each of the three kinds of Kerberos delegation changes a different attribute, so each leaves a different event. All of them let a service act as a user towards another service.
 
 | Type | Configured on | Attribute or flag | Change event | Attacker use |
 | --- | --- | --- | --- | --- |
-| Unconstrained | The front-end host | `TRUSTED_FOR_DELEGATION` in `userAccountControl` | 4742 with `%%2093` | Caches the TGT of every user who connects, a coerced DC's included |
+| Unconstrained | The front-end host | `TRUSTED_FOR_DELEGATION` in `userAccountControl` | 4742 with `%%2093` | Caches the TGT of users who connect, a coerced DC's included |
 | Constrained | The front-end account | `msDS-AllowedToDelegateTo` | 4742 or 4738, 5136 | S4U tickets to the SPNs in the list |
 | Resource-based (RBCD) | The back-end resource | `msDS-AllowedToActOnBehalfOfOtherIdentity` | 5136 | Any writer picks who may impersonate users to the host |
 
-RBCD is the one attackers reach first. Writing the attribute needs write access to the target computer object, which the computer account itself has, and the account named in it needs an SPN, which any new computer account gets. With those two pieces, the attacker's account asks the domain controller for an S4U2Self ticket as `Administrator`, then turns it into an S4U2Proxy ticket for `host/` or `cifs/` on the target.
+RBCD is the one an ordinary account can set up, because the other two need `SeEnableDelegationPrivilege`. Writing the attribute needs write access to the target computer object, which the computer account itself has, and the account named in it normally needs an SPN, which any new computer account gets. With those two pieces, the attacker's account asks the domain controller for an S4U2Self ticket as `Administrator`, then turns it into an S4U2Proxy ticket for `host/` or `cifs/` on the target.
 
 ## The campaign
 
 KrbRelayUp, released in 2022, packaged the whole chain into one binary. Its README calls it "a universal no-fix local privilege escalation in windows domain environments where LDAP signing is not enforced (the default settings)". The tool coerces the local computer account into Kerberos authentication, relays it to LDAP, writes RBCD on the computer's own object, and uses the ticket to create a SYSTEM service.
 
 > [!FIELD] Microsoft 365 Defender Research Team, 2022
-> Microsoft describes four stages: acquire a resource (usually a new computer account), modify `msDS-AllowedToActOnBehalfOfOtherIdentity` through a Kerberos relay to LDAP, request S4U2Self and S4U2Proxy tickets as an administrator for the host SPN, and ask the Service Control Manager for a SYSTEM service. `ms-DS-MachineAccountQuota` is 10 by default. Defender for Identity raises "Suspicious edit of the Resource Based Constrained Delegation Attribute by a machine account (KrbRelayUp)".
+> Microsoft describes four stages that turn a computer account into a SYSTEM service. The attacker acquires a resource (usually a new computer account), modifies `msDS-AllowedToActOnBehalfOfOtherIdentity` through a Kerberos relay to LDAP, requests S4U2Self and S4U2Proxy tickets as an administrator for the host SPN, and asks the Service Control Manager for the service. `ms-DS-MachineAccountQuota` is 10 by default. Defender for Identity raises "Suspicious edit of the Resource Based Constrained Delegation Attribute by a machine account (KrbRelayUp)".
 
 Microsoft's own alert name tells you the writer is a machine account. That's the detail most home-grown RBCD rules filter away.
 
@@ -123,7 +123,7 @@ filter:
   condition: not sql_link
 ```
 
-The rule needs a SACL that audits writes to the attribute. mdecrevoisier's RBCD rule asks for "Write all properties" auditing on the domain partition, and the [shadow credentials](https://detection.studio/docs/deeper/shadow-credentials#how-to-fix-it) page shows the same gap for user objects.
+The fixed rule stays quiet unless a SACL audits writes to the attribute. mdecrevoisier's RBCD rule asks for "Write all properties" auditing on the domain partition, and the [shadow credentials](https://detection.studio/docs/deeper/shadow-credentials#how-to-fix-it) page shows the same gap for user objects.
 
 ### New machine accounts
 
@@ -166,7 +166,7 @@ filter:
 
 ### S4U2Proxy service tickets
 
-The ticket request is the step every RBCD and constrained delegation attack shares, however the attribute got written. In event 4769, `TransmittedServices` holds the account that passed the ticket on, and it stays empty for ordinary requests. Your web front ends that delegate to SQL produce the same event, so list them by name.
+The ticket request is the step every RBCD and constrained delegation attack shares, however the attribute got written. In event 4769, `TransmittedServices` holds the account that passed the ticket on, and it stays empty for ordinary requests. Microsoft's reference calls the field a list of SPNs, so check one of your own delegated tickets for the `@` the rule matches. Your web front ends that delegate to SQL produce the same event, so list them by name.
 
 ```sigma live focus="7-13"
 title: S4U2Proxy ticket issued
@@ -208,16 +208,20 @@ filter:
 ## Hunting tips
 
 - Join the three events. A 4741 by a user, a 5136 naming the new account's SID within the hour, and a 4769 with that account in `TransmittedServices` is the full chain, and each one alone is a weaker alert.
-- Read `TargetUserName` on S4U2Proxy tickets. Delegation to a workstation as `Administrator` or a Tier 0 account is rare in most domains, and you can put those accounts in "Protected Users", though KrbRelayUp's README says its S4U2Self path bypasses that for local escalation.
+- Read `TargetUserName` on S4U2Proxy tickets, once a planned one in your log shows that it names the impersonated user. Microsoft's reference describes it as the requesting account. Delegation to a workstation as `Administrator` or a Tier 0 account is rare in most domains, and you can put those accounts in "Protected Users", though KrbRelayUp's README says its S4U2Self path bypasses that for local escalation.
 - On the target host, look for a loopback Kerberos network logon (4624 from `127.0.0.1` or `::1`) followed by a 4697 service install in the same logon session. Elastic ships that pairing as a rule for KrbRelayUp's last step.
-- List RBCD links with `Get-ADComputer -LDAPFilter '(msDS-AllowedToActOnBehalfOfOtherIdentity=*)'` and review each one. An entry naming a computer account that a user created is a finding.
+- List RBCD links and review each one:
+  ```powershell
+  Get-ADComputer -LDAPFilter '(msDS-AllowedToActOnBehalfOfOtherIdentity=*)'
+  ```
+  An entry naming a computer account that a user created is a finding.
 - Watch 4742 for `%%2093`, unconstrained delegation turned on. A host with it is the landing point for [coercion](https://detection.studio/docs/deeper/coercion). Coerce a domain controller to it and the DC's TGT is cached there, which leads to [DCSync](https://detection.studio/docs/deeper/dcsync).
 - The same relay can write `msDS-KeyCredentialLink` instead ([shadow credentials](https://detection.studio/docs/deeper/shadow-credentials)) or target AD CS web enrollment ([AD CS abuse](https://detection.studio/docs/deeper/adcs-abuse)). KrbRelayUp supports both, so cover all three.
 
 ## Lab plan
 
 > [!NOTE] Labs
-> This section is the plan for the upcoming Labs runs. Each step runs in the lab domain `lab.example.com` and should produce the telemetry listed, which the Labs project will record to test the rules above.
+> Each step should produce the telemetry listed, which the upcoming Labs runs will record to test the rules above. The steps run in the lab domain `lab.example.com`.
 
 | Step | Tool or command | Telemetry expected | Rule that should fire |
 | --- | --- | --- | --- |
@@ -254,3 +258,4 @@ filter:
 - [Netwrix: Resource-based constrained delegation abuse](https://netwrix.com/en/resources/blog/resource-based-constrained-delegation-abuse/)
 - [Elastic: Service Creation via Local Kerberos Authentication](https://github.com/elastic/detection-rules/blob/main/rules/windows/privilege_escalation_krbrelayup_service_creation.toml)
 - [ATT&CK T1558: Steal or Forge Kerberos Tickets](https://attack.mitre.org/techniques/T1558/)
+- [TrustedSec: A Hitch-hacker's Guide to DACL-Based Detections, Part 1A](https://trustedsec.com/blog/a-hitchhackers-guide-to-dacl-based-detections-part-1-a)

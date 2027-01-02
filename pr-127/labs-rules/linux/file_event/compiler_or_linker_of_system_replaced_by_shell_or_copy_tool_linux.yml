@@ -1,0 +1,53 @@
+title: Compiler or Linker of System Replaced by Shell or Copy Tool - Linux
+id: 236a1d26-060b-4086-b30e-84c02188c234
+status: experimental
+description: Detects a compiler, linker or build program in a system folder overwritten by a shell, a script
+  language or a copy or download tool in place of the package manager. A changed compiler puts a back door into
+  everything built on the machine, and no one sees it in the source code.
+references:
+- https://raw.githubusercontent.com/awelm/evil-compiler/master/README.md
+- https://attack.mitre.org/techniques/T1554/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1554
+- attack.t1195.002
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|re: ^/usr/(bin|lib/gcc/.+|libexec/gcc/.+|local/go/(bin|pkg/tool/[^/]+))/([a-z0-9_]+-linux-(gnu|musl)\w*-)?(gcc|g\+\+|cc|c\+\+|cc1|cc1plus|collect2|clang|clang\+\+|ld|ld\.(bfd|gold|lld)|as|ar|rustc|cargo|go|link|compile|asm|javac|make|cmake|ninja)(-[\d.]+)?$
+  selection_writer:
+  - Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /cp
+    - /mv
+    - /install
+    - /sed
+    - /tee
+    - /dd
+    - /curl
+    - /wget
+    - /node
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+  - Image|re: /(python|perl|ruby|php|lua)[\d.]*$
+  - Image|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+  condition: all of selection_*
+falsepositives:
+- Building of machine and container images that install a compiler without packages
+- Compilers installed with make install
+level: medium

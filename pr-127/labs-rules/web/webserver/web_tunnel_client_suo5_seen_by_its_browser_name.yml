@@ -1,0 +1,25 @@
+title: Web Tunnel Client Suo5 Seen by Its Browser Name
+id: fe924d29-f5bb-4f2e-9dc9-ac9febf9684b
+status: experimental
+description: Detects requests with the browser name that the tunnel program suo5 sends unless told otherwise. Its version number was never used by a real browser. A script on the web server answers only to this name and carries connections of the intruder into the inner network.
+references:
+- https://pkg.go.dev/github.com/zema1/suo5
+- https://www.synacktiv.com/en/publications/open-source-toolset-of-an-ivanti-csa-attacker
+- https://attack.mitre.org/techniques/T1090/001/
+- https://attack.mitre.org/techniques/T1505/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.persistence
+- attack.t1090.001
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-user-agent|contains: Chrome/109.1.2.3
+  condition: selection
+falsepositives:
+- Security tests
+level: high

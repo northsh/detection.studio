@@ -1,0 +1,31 @@
+title: Build or Installer Tool of NET Framework Searched for and Run by One PowerShell Command
+id: f2cdbbb6-93bf-48d5-85a5-f15bf812d835
+status: experimental
+description: Detects one PowerShell command that searches the disk for MSBuild or a similar tool of the .NET Framework
+  and then runs what it found. Pasted commands of fake error pages do so, because the path differs between computers
+  and the name of the tool does not appear as a started program.
+references:
+- https://www.securonix.com/blog/analyzing-phaltblyx-how-fake-bsods-and-trusted-build-tools-are-used-to-construct-a-malware-infection/
+- https://attack.mitre.org/techniques/T1204/004/
+- https://attack.mitre.org/techniques/T1127/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.execution
+- attack.stealth
+- attack.t1204.004
+- attack.t1127.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_search:
+    CommandLine|re: (?i)\b(gci|dir|ls|get-childitem)\b[^;|]*\b(msbuild|csc|vbc|jsc|installutil|regasm|regsvcs)(\.exe|\*)
+  selection_recurse:
+    CommandLine|re: (?i)\s-(r|re|rec|recu|recur|recurs|recurse)\b
+  selection_run:
+    CommandLine|re: (?i)(&\s*\(?\s*\$|\b(start-process|saps|start|invoke-expression|iex|invoke-item|ii)\s+[^;]*\$)
+  condition: all of selection_*
+falsepositives:
+- Build scripts passed to PowerShell on the command line
+level: medium

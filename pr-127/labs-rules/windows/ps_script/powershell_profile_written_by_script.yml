@@ -1,0 +1,30 @@
+title: PowerShell Profile Written by Script
+id: 9c84f669-8958-57e0-96ea-acae4af2bd84
+status: experimental
+description: Detects a script that writes code to the profile, which PowerShell runs at every start.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1546.013/T1546.013.md
+- https://attack.mitre.org/techniques/T1546/013/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1546.013
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_write:
+    ScriptBlockText|contains:
+    - Set-Content
+    - Add-Content
+    - Out-File
+  selection_file:
+    ScriptBlockText|contains:
+    - '"$profile"'
+    - $profile -
+    - $PROFILE.
+    - Microsoft.PowerShell_profile.ps1
+  condition: all of selection_*
+falsepositives:
+- Installation of prompts and shell tools
+level: medium

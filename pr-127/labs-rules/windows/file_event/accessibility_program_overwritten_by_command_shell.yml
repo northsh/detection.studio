@@ -1,0 +1,38 @@
+title: Accessibility Program Overwritten by Command Shell
+id: 4b2f6aab-c9b5-5bed-a276-1b374299dfd3
+status: experimental
+description: Detects a command shell or script that writes one of the programs which can be started from the logon
+  screen, a way to get a shell without logging in.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1546.008/T1546.008.md
+- https://attack.mitre.org/techniques/T1546/008/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1546.008
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|endswith:
+    - \System32\sethc.exe
+    - \System32\osk.exe
+    - \System32\utilman.exe
+    - \System32\magnify.exe
+    - \System32\narrator.exe
+    - \System32\displayswitch.exe
+    - \System32\atbroker.exe
+  selection_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \xcopy.exe
+    - \robocopy.exe
+    - \wscript.exe
+    - \cscript.exe
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: critical

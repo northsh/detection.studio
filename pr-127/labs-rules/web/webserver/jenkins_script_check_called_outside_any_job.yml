@@ -1,0 +1,33 @@
+title: Jenkins Script Check Called Outside Any Job
+id: 14ad81c3-aa52-45b3-af53-f491ec2762c1
+status: experimental
+description: Detects a web request to the function with which Jenkins checks a Groovy script, called at the root of the server
+  or below a user account. The editor for build jobs calls it below a job. Intruders use the other addresses to get past the
+  access rules and to run code while the script is only being checked.
+references:
+  - https://raw.githubusercontent.com/gquere/pwn_jenkins/master/README.md
+  - https://attack.mitre.org/techniques/T1190/
+  - https://attack.mitre.org/techniques/T1059/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.initial-access
+  - attack.execution
+  - attack.t1190
+  - attack.t1059
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|re: (?i)(^|^/jenkins|/securityRealm/user/[^/]+)/descriptorByName/[^/]+/checkScript(Compile)?/?$
+  filter_main_refused:
+    sc-status:
+      - 400
+      - 401
+      - 403
+      - 404
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Vulnerability scanners
+  - Plugins that check a script on the page with the settings of the whole server
+level: medium

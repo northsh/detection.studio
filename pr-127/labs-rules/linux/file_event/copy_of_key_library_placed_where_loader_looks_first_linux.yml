@@ -1,0 +1,37 @@
+title: Copy of Key Library Placed Where Loader Looks First - Linux
+id: 995b1d5c-b287-5155-b629-7c50bfddabf8
+status: experimental
+description: Detects the library for keys, which the SSH server loads, being written by something other than the
+  package manager, or into a sub folder that the loader searches first. A known back door for SSH hides in it.
+references:
+- https://www.welivesecurity.com/2017/10/30/windigo-ebury-update-2/
+- https://www.welivesecurity.com/2014/02/21/an-in-depth-analysis-of-linuxebury/
+- https://attack.mitre.org/techniques/T1574/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.credential-access
+- attack.t1574
+- attack.t1554
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: ^(/usr)?/lib(64)?/(\S+/)?libkeyutils\.so
+  filter_main_pkg:
+    Image|endswith:
+    - /dpkg
+    - /rpm
+    - /dnf
+    - /yum
+    - /zypper
+    - /dnf5
+    - /pacman
+  filter_main_python:
+    Image|re: /(python[\d.]*|platform-python[\d.]*)$
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Building of system images
+level: high

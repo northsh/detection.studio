@@ -1,0 +1,29 @@
+title: Foreign Tenant Trusted for Access or Account Sync
+id: ef877755-8239-48e0-a259-7f5e61f37a84
+status: experimental
+description: Detects another organization being added as a partner in the cross-tenant access settings, or being allowed to create accounts by synchronization. Intruders with admin rights add a tenant of their own and later push accounts from there into the tenant of the victim.
+references:
+- https://www.crowdstrike.com/en-us/blog/crowdstrike-defends-against-azure-cross-tenant-synchronization-attacks/
+- https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities
+- https://attack.mitre.org/techniques/T1484/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1484.002
+logsource:
+  product: azure
+  service: auditlogs
+detection:
+  selection:
+    ActivityDisplayName:
+    - Add a partner to cross-tenant access setting
+    - Add a domain-based partner to cross-tenant access setting
+    - Create a partner cross-tenant identity sync setting
+    - Update a partner cross-tenant identity sync setting
+  condition: selection
+falsepositives:
+- Administrators setting up work with a partner organization or a sister company
+- A service provider or reseller being taken on
+level: medium

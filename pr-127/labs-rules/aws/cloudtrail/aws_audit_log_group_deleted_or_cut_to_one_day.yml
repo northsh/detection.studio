@@ -1,0 +1,45 @@
+title: AWS Audit Log Group Deleted or Cut to One Day
+id: 37320901-c527-46a4-b10f-f8d72e794383
+status: experimental
+description: Detects a CloudWatch log group for audit or network logs being deleted, kept for only a few days, or cut off from its receiver. Logs that are gone can no longer show what an intruder did.
+references:
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/impact_cloudwatch_log_group_deletion
+- https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/logging_cw_api_calls_cwl.html
+- https://attack.mitre.org/techniques/T1685/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.stealth
+- attack.t1685.002
+- attack.t1070
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_source:
+    eventSource: logs.amazonaws.com
+    requestParameters.logGroupName|contains:
+    - audit
+    - cloudtrail
+    - flowlog
+    - flow-log
+    - guardduty
+    - security
+  selection_delete:
+    eventName:
+    - DeleteLogGroup
+    - DeleteLogStream
+    - DeleteSubscriptionFilter
+  selection_shorten:
+    eventName: PutRetentionPolicy
+    requestParameters.retentionInDays|lte: 3
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: selection_source and (selection_delete or selection_shorten) and not 1 of filter_main_*
+falsepositives:
+- Clearing out test accounts, or moving logs to another place
+level: medium

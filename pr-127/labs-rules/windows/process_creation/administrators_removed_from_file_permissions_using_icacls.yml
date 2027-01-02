@@ -1,0 +1,30 @@
+title: Administrators Removed From File Permissions Using Icacls
+id: c2d4df1a-288f-52c7-8f7e-d4e456cdbcc3
+status: experimental
+description: Detects icacls or cacls taking the permissions of the Administrators group away from a file or folder.
+  Attackers do this so that nobody but SYSTEM can open or delete their keys and tools.
+references:
+- https://www.bitdefender.com/en-us/blog/businessinsights/curly-comrades-new-threat-actor-targeting-geopolitical-hotbeds
+- https://attack.mitre.org/techniques/T1222/001/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.t1222.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \icacls.exe
+    - \cacls.exe
+  - OriginalFileName:
+    - iCACLS.EXE
+    - CACLS.EXE
+  selection_cli:
+    CommandLine|re: (?i)\s["']?[/-](remove(:g)?|r)["']?\s[^/]*(administrators|administratoren|administrateurs|administradores|S-1-5-32-544)(["'\s]|$)
+  condition: all of selection_*
+falsepositives:
+- Installers that lock the files of a security product
+level: medium

@@ -1,0 +1,28 @@
+title: Shell Started Through a Wrapper Program - Linux
+id: a3e4ffc5-8d96-502b-ae86-ad8a4ec1fdb7
+status: experimental
+description: Detects an interactive shell started through a small program that only sets the priority, processor,
+  buffer or limits of another. If sudo allows the wrapper, this gives a root shell. It also hides the true parent
+  of the shell.
+references:
+- https://github.com/GTFOBins/GTFOBins.github.io
+- https://gtfobins.github.io/
+- https://attack.mitre.org/techniques/T1202/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.privilege-escalation
+- attack.t1202
+- attack.t1548
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: ^(\S*/)?(ionice|taskset|chrt|choom|setarch|stdbuf|logsave|rlwrap|cpulimit|firejail|start-stop-daemon|setlock|softlimit|torsocks|torify|valgrind|ltrace|pexec|multitime|unbuffer|aa-exec|linux64|linux32|i386|x86_64|openvt)\s+(.*\s)?(/usr)?(/bin/)?((ba|da|z|k)?sh)(\s+-[ip]+)?$
+  condition: selection
+falsepositives:
+- Administrators who want a shell with other limits
+- Containers that begin with a shell
+level: medium

@@ -1,0 +1,29 @@
+title: Transfer Command Piped to Sftp by PowerShell
+id: 615b5867-9a8d-53ab-b093-5f4aa2b187d8
+status: experimental
+description: Detects a script that sends a put or get command to the sftp client through a pipe. This moves a file
+  to or from a remote host without an interactive session.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1105/T1105.md
+- https://attack.mitre.org/techniques/T1105/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.command-and-control
+- attack.t1105
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_pipe:
+    ScriptBlockText|contains:
+    - '| sftp '
+    - '|sftp '
+  selection_what:
+    ScriptBlockText|contains:
+    - 'put '
+    - 'get '
+  condition: all of selection_*
+falsepositives:
+- Administrators who exchange files with Linux systems
+level: medium

@@ -1,0 +1,31 @@
+title: Security Event Log Exported by PowerShell
+id: 48f92381-0425-5b6c-bdd9-f991925c0f4a
+status: experimental
+description: Detects a script that reads the Security event log and writes it to a file.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1654/T1654.md
+- https://attack.mitre.org/techniques/T1654/
+author: north.sh Labs
+date: '2026-12-22'
+modified: '2026-12-23'
+tags:
+- attack.t1654
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_read:
+    ScriptBlockText|re: (?i)get-(eventlog|winevent)\s[^|]*["'\s=]security(["'\s;,})]|$)
+  selection_write:
+  - ScriptBlockText|contains:
+    - Export-Csv
+    - Out-File
+    - Export-Clixml
+    - Set-Content
+    - Add-Content
+    - ::WriteAll
+  - ScriptBlockText|re: (?i)(\|\s*epcsv\s|get-(eventlog|winevent)\s[^|]*\s>>?\s*["'$a-z.\\])
+  condition: all of selection_*
+falsepositives:
+- Audit and support scripts
+level: medium

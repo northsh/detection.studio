@@ -1,0 +1,31 @@
+title: Remote Control Tool DWAgent Installed Silently
+id: 18eb31fc-df09-59c6-9f75-1b92f202e153
+status: experimental
+description: Detects the free remote control tool DWAgent being set up without a window or run from a temporary
+  or data folder. Several spying groups use it, since it is signed and connects outwards.
+references:
+- https://blog.talosintelligence.com/uat-8837/
+- https://securelist.com/kimsuky-appleseed-pebbledash-campaigns/119785/
+- https://www.rapid7.com/blog/post/tr-muddying-tracks-state-sponsored-shadow-behind-chaos-ransomware/
+- https://attack.mitre.org/techniques/T1219/002/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.command-and-control
+- attack.t1219.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|re: (?i)\\dwag(ent|svc|ent[^\\]*)[^\\]*\.exe$
+  selection_how:
+  - CommandLine|re: (?i)(\s-S\s|-silent|-m\s+installer)
+  - Image|contains:
+    - \AppData\
+    - \ProgramData\
+    - \Temp\
+  condition: all of selection_*
+falsepositives:
+- Support staff who use DWAgent
+level: high

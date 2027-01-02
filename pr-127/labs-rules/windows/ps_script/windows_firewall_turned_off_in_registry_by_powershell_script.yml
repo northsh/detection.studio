@@ -1,0 +1,30 @@
+title: Windows Firewall Turned Off in Registry by PowerShell Script
+id: 11533f43-9bec-5ea0-b74e-4b153d18678d
+status: experimental
+description: 'Detects a PowerShell script that turns the Windows firewall off by writing its settings into the registry instead of using netsh or the PowerShell command for it. Works without Sysmon: other rules look for this in its registry events.'
+references:
+  - https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gpfas/2efe0b76-7b4a-41ff-9050-1023f8196d16
+  - https://attack.mitre.org/techniques/T1686/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.defense-impairment
+  - attack.t1686
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_key:
+    ScriptBlockText|re: (?i)\\(?:WindowsFirewall|FirewallPolicy)\\(?:Domain|Standard|Public|Private)Profile
+  selection_change:
+    ScriptBlockText|re:
+      - (?i)/v\s+["']?(?:EnableFirewall)["']?\s(?:.*\s)?/d\s+["']?(?:0x)?0+(?:[^\dxX]|$)
+      - (?i)/d\s+["']?(?:0x)?0+["']?\s(?:.*\s)?/v\s+["']?(?:EnableFirewall)(?:["'\s]|$)
+      - (?i)-Na?m?e?\s+["']?(?:EnableFirewall)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)
+      - (?i)-Va?l?u?e?\s+["'(]*(?:0x)?0+(?:[^\dxX]|$)[^|;]*-Na?m?e?\s+["']?(?:EnableFirewall)(?:["'\s;]|$)
+      - (?i)SetValue\([^)]*["'](?:EnableFirewall)["']\s*,\s*["'(]*(?:0x)?0+(?:[^\dxX]|$)
+  condition: all of selection_*
+falsepositives:
+  - Set-up scripts of companies that use another firewall
+level: high

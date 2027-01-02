@@ -1,0 +1,43 @@
+title: Network Address Given Up by Script or Program in User Folder
+id: d689cb6b-9da3-5bfe-9b98-f989fde88933
+status: experimental
+description: Detects the network address of the computer being given up by a script host or by a program in a user
+  or data folder. Loaders cut the connection for a moment, so that the cloud check of the scanner cannot look at
+  the next part.
+references:
+- https://blog.talosintelligence.com/new-tornet-backdoor-campaign/
+- https://research.checkpoint.com/2025/cracking-valleyrat-from-builder-secrets-to-kernel-rootkits/
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \ipconfig.exe
+  - OriginalFileName: ipconfig.exe
+  selection_cli:
+    CommandLine|re: (?i)[/-]release
+  selection_parent:
+  - ParentImage|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+  - ParentImage|contains:
+    - \AppData\
+    - \ProgramData\
+    - \Users\Public\
+    - \Windows\Temp\
+    - \Temp\
+    - \Downloads\
+  - ParentCommandLine|re: (?i)(start\s+/min|\.(bat|cmd)|/c\s+ipconfig\s+/release)
+  condition: all of selection_*
+falsepositives:
+- Support scripts that renew the address
+level: medium

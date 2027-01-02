@@ -1,0 +1,55 @@
+title: Windows Script or Command Program Run Under Another Name Seen by AppLocker
+id: 50341a7c-3b68-5da8-8342-97033da203d7
+status: experimental
+description: Detects a command shell, script host or similar program of Windows that runs from a file with another
+  name. AppLocker reads the original name from the signed file, so a renamed copy keeps it. Attackers rename these
+  programs to get past rules that look for the usual name.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1036.003/T1036.003.md
+- https://attack.mitre.org/techniques/T1036/003/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.t1036.003
+logsource:
+  product: windows
+  service: applocker
+detection:
+  selection:
+    EventID:
+    - 8002
+    - 8003
+    - 8004
+    PolicyName: EXE
+    Fqbn|contains:
+    - \CMD.EXE\
+    - \POWERSHELL.EXE\
+    - \PWSH.EXE\
+    - \WSCRIPT.EXE\
+    - \CSCRIPT.EXE\
+    - \MSHTA.EXE\
+    - \RUNDLL32.EXE\
+    - \REGSVR32.EXE\
+    - \CERTUTIL.EXE\
+    - \BITSADMIN.EXE\
+    - \WMIC.EXE\
+    - \MSBUILD.EXE\
+  filter_main_own_name:
+    FullFilePath|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \certutil.exe
+    - \bitsadmin.exe
+    - \wmic.exe
+    - \msbuild.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Software that ships its own renamed copy of a Windows program
+level: high

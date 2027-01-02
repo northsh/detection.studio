@@ -1,0 +1,75 @@
+title: Account or Sudo File Opened by Script or Program in Temporary Folder - Linux
+id: da774f3c-662d-4c87-a0c9-925df6c3333b
+status: experimental
+description: Detects a script language, a shell or a program in a temporary folder opening an audited account, sudo
+  or SSH server file. Backdoors read the password hashes in the shadow file themselves, so no cat or cp appears in
+  the list of started programs.
+references:
+- https://www.trendmicro.com/en_us/research/26/e/quasar-linux-qlnx-a-silent-foothold-in-the-software-supply-chain.html
+- https://unit42.paloaltonetworks.com/ai-campaign-targets-linux-infrastructure/
+- https://attack.mitre.org/techniques/T1003/008/
+- https://attack.mitre.org/techniques/T1098/
+author: north.sh Labs
+date: '2026-12-27'
+modified: '2026-12-28'
+tags:
+- attack.credential-access
+- attack.persistence
+- attack.t1003.008
+- attack.t1098
+logsource:
+  product: linux
+  service: auditd
+  definition: Needs audit rules on these files under one of the keys, for example -w /etc/shadow -p rwa -k identity
+detection:
+  selection:
+    type: SYSCALL
+    success: 'yes'
+    key:
+    - identity
+    - actions
+    - sshd
+  program_folder:
+    exe|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+    - /run/user/
+    - '/memfd:'
+    - 2F746D702F
+    - 2F7661722F746D702F
+    - 2F6465762F73686D2F
+    - 2F6D656D66643A
+  program_script:
+    exe|re: /(perl|ruby|php|lua|node|bun|bash|dash|sh|zsh|ksh)[\d.]*"?$
+  python:
+    exe|contains: /python
+  started_by_service:
+    auid:
+    - '4294967295'
+    - '-1'
+    - unset
+  filter_main_tools:
+    comm:
+    - cloud-init
+    - unattended-upgr
+    - salt-minion
+    - puppet
+    - chef-client
+  filter_main_debconf:  # Perl looks up an account while a package is installed: reading only
+    exe: /usr/bin/perl
+    comm:
+    - adduser
+    - debconf-set-sel
+    - dpkg-preconfigu
+    - frontend
+    a2: '80000'
+  filter_main_postgresql:  # Debian's tools for PostgreSQL look up the owner of a database: reading only
+    exe: /usr/bin/perl
+    comm|startswith: pg_
+    a2: '80000'
+  condition: selection and (program_folder or program_script or (python and started_by_service)) and not 1 of filter_main_*
+falsepositives:
+- Setup scripts that change these files with a shell command
+- Control panels such as Webmin, and configuration management
+level: medium

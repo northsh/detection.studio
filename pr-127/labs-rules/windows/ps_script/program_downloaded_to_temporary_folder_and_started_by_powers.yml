@@ -1,0 +1,27 @@
+title: Program Downloaded to Temporary Folder and Started by PowerShell
+id: 029c5e91-8291-576b-94d8-10a7df87b044
+status: experimental
+description: Detects a script that downloads a file to the temporary folder and starts it from there, whatever the download
+  command.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1204.002/T1204.002.md
+- https://attack.mitre.org/techniques/T1204/002/
+author: north.sh Labs
+date: '2026-12-22'
+modified: '2026-12-23'
+tags:
+- attack.t1204.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_download:
+    ScriptBlockText|re: (?i)(invoke-webrequest|iwr|curl(\.exe)?|wget(\.exe)?|invoke-restmethod|irm|start-bitstransfer)\s|\.DownloadFile\(
+  selection_save:
+    ScriptBlockText|re: (?i)(-o\w*|-dest\w*|,)\s*["'(]*(\$env:te?mp|\$\{env:te?mp\}|\[(system\.)?io\.path\]::GetTempPath\(\)|\$env:localappdata[\\/]temp|[a-z]:\\windows\\temp|\\appdata\\local\\temp)
+  selection_start:
+    ScriptBlockText|re: (?i)((start-process|saps|start|invoke-item|ii)\s+(-filepath\s+)?|&\s*|Process\]::Start\()["'(]*(\$env:te?mp|\$\{env:te?mp\}|\[(system\.)?io\.path\]::GetTempPath\(\)|\$env:localappdata[\\/]temp|[a-z]:\\windows\\temp|\\appdata\\local\\temp)
+  condition: all of selection_*
+falsepositives:
+- Installation scripts
+level: high

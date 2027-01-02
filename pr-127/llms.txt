@@ -26,6 +26,8 @@
 - [Thresholds and aggregation](https://detection.studio/docs/thresholds.md): Pick what a rule counts, which field it groups by and the number it alerts on, with event counts, distinct values, volume and ratios.
 - [Baselining and rarity](https://detection.studio/docs/baselining.md): Stack-count a behaviour rule across the fleet, approve what belongs with a filter keyed on fields an attacker can't produce, and score tempo where a query can't.
 - [Correlation and sequencing](https://detection.studio/docs/correlation.md): Count events, distinct values or rule matches per entity within a time window, chain quiet rules into one alert, and check which backends convert each correlation type.
+- [Context and enrichment](https://detection.studio/docs/enrichment.md): Join asset, identity and indicator data to a match, choose when the join runs, and keep hosts and accounts missing from the lookup in the results.
+- [Suspicious sign-in locations](https://detection.studio/docs/sign-in-locations.md): Find stolen SaaS sessions by network, distance and first use, with Splunk and ES|QL queries that also work without a GeoIP lookup.
 - [Time and missing events](https://detection.studio/docs/time.md): Pick the time field a scheduled rule filters on, size its look-back against measured lag, and catch events stamped in the future or not sent at all.
 - [Detection resilience](https://detection.studio/docs/resilience.md): Block a technique where a control exists, keep the rule as the check that the control still holds, and tell a blocked attempt from a success and a disabled control.
 
@@ -33,6 +35,7 @@
 
 - [Scoping ATT&CK](https://detection.studio/docs/coverage/scoping.md): Scope ATT&CK to the systems you run, the threats against them and the trust boundaries between them, then count which techniques your rules and logs reach.
 - [Telemetry requirements](https://detection.studio/docs/coverage/telemetry.md): Decide which log each detection needs and which fields it reads, then collect Windows, syslog, API, SaaS, cloud and edge logs with those fields intact.
+- [Log cost and detection value](https://detection.studio/docs/coverage/log-costs.md): Measure what each log costs and which rules read it, then choose per event whether to index, filter, summarise, archive or drop it.
 - [Measuring effectiveness](https://detection.studio/docs/coverage/effectiveness.md): Record a detection's evidence state from Applicable to Monitored, and report a technique as covered only when its alert reached the SIEM this week.
 
 ## Data quality
@@ -51,17 +54,33 @@
 - [Detection health](https://detection.studio/docs/health.md): Prove in production that sources arrive, rules run and alerts reach a person, with canary rules, markers traced through the pipeline and a weekly rerun.
 - [Risk scoring and routing](https://detection.studio/docs/scoring.md): Score each alert from severity, measured precision and asset criticality, route it by score, and calibrate the thresholds against closed alerts.
 
+## Labs
+
+- [Labs overview](https://detection.studio/docs/labs.md): Labs runs real attacks on throwaway machines, keeps every event they log and checks which Sigma rules match.
+- [Labs on Kubernetes](https://detection.studio/docs/labs/kubernetes.md): Follow a Labs run through Kubernetes, from a short file to a fresh machine, saved logs and a clean cluster.
+- [Reading a Labs result](https://detection.studio/docs/labs/results.md): Tell a rule that matched from an attack that was detected, and find out why a rule stayed quiet.
+- [Writing a Labs test](https://detection.studio/docs/labs/tests.md): Test a rule with three ways of doing the same thing and one harmless look-alike, so that it learns the behaviour and not one command.
+
+## Measured in Labs
+
+- [Logs to enable first](https://detection.studio/docs/labs/log-order.md): Put log sources in order by the attack tests they add, for Windows, Linux and macOS.
+- [Sysmon volume](https://detection.studio/docs/labs/sysmon.md): Compare six Sysmon configurations by the events they write and the attack tests they still catch, then download Labs' own.
+- [auditd for daily use](https://detection.studio/docs/labs/auditd.md): Load a tested set of auditd rules that logs program starts and the files attackers change, and know what it still can't see.
+- [Kubernetes sensors](https://detection.studio/docs/labs/kubernetes-sensors.md): Compare what the audit log, Tetragon, Falco and Hubble record when a cluster is attacked, and pick two to start with.
+- [Blind spots in audit logs](https://detection.studio/docs/labs/blind-spots.md): Know the actions that leave no event, the events that name the wrong program, and the settings that drop events on the way.
+- [Sigma on Elasticsearch](https://detection.studio/docs/labs/engines.md): See where a converted Sigma rule behaves differently in ES|QL, EQL and Lucene, and which mistakes give no error.
+
 ## Platforms
 
-- [Detection architectures](https://detection.studio/docs/platforms.md): Compare search-driven, schema-driven, endpoint-native, metric-driven and data lake platforms by where fields resolve, how rules run and how a converted rule fails.
+- [Detection architectures](https://detection.studio/docs/platforms.md): Compare search-driven, schema-driven, endpoint-native, metric-driven, data lake and stream-driven platforms by where fields resolve, how rules run and how a converted rule fails.
 
 ## Splunk
 
-- [Splunk](https://detection.studio/docs/splunk.md): Map your sourcetypes, pick the pipeline, search data models with tstats, schedule by index time, ship savedsearches.conf and tune with risk scores and Sigma filters.
+- [Splunk](https://detection.studio/docs/splunk.md): The path from a forwarder to an alert in Splunk, then Sigma rules converted, shipped as savedsearches.conf and tuned on it.
 
 ## Elastic
 
-- [Elastic](https://detection.studio/docs/elastic.md): ES|QL, EQL and Lucene on ECS data, hunting, rule schedules, exceptions, and where to run the rules.
+- [Elastic](https://detection.studio/docs/elastic.md): The path from Elastic Agent to an alert in Kibana, then Sigma rules converted, shipped and tuned in Elastic Security or ElastAlert 2.
 
 ## Microsoft
 
@@ -76,12 +95,21 @@
 - [Grafana Loki](https://detection.studio/docs/loki.md): Design labels for detection, map Sigma log sources onto streams and alert from the Loki ruler.
 - [SQL data lakes](https://detection.studio/docs/datalake.md): Convert Sigma to Athena, Databricks and ClickHouse SQL, point it at the right table, and decide which hunts belong in the lake instead of the SIEM.
 - [SQLite](https://detection.studio/docs/sqlite.md): Hunt through exported logs on a laptop with Sigma rules and plain SQL.
+- [RSigma](https://detection.studio/docs/rsigma.md): Match Sigma rules on a live log stream without a SIEM, and avoid the default settings that fire the wrong rules or lose one.
 - [Cloudflare WAF](https://detection.studio/docs/edge/cloudflare.md): Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
 
 ## Log sources
 
-- [Okta](https://detection.studio/docs/sources/okta.md): Collect the Okta System Log without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your tenant.
+- [Windows logging](https://detection.studio/docs/sources/windows.md): The channels, sensors and files Windows logs to, the settings that make Splunk, Elastic Agent and event forwarding miss events, and a check for each one.
+- [Domain controller logging](https://detection.studio/docs/sources/active-directory.md): Set up domain controllers and certificate authorities so DCSync, Kerberoasting and directory changes reach your SIEM, with a check for each setting.
+- [Sysmon setup](https://detection.studio/docs/sources/windows-endpoint.md): Choose a Sysmon configuration, roll it out, find what it excludes and check that its events reach your SIEM beside or instead of an endpoint sensor.
+- [Other Windows channels](https://detection.studio/docs/sources/windows-channels.md): Exact triggers, settings and gaps for the System, PowerShell, Defender, Windows Firewall, BITS and LDAP client events that Sigma rules read.
+- [Linux and macOS logs](https://detection.studio/docs/sources/linux-macos.md): The syscalls, daemon messages and sensor hooks behind Linux and macOS events, and the activity that leaves no event at all.
+- [Server and network logs](https://detection.studio/docs/sources/servers.md): The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, Snowflake logins, vCenter events and Zeek DCE-RPC records.
+- [Okta](https://detection.studio/docs/sources/okta.md): Collect the Okta System Log without gaps, map its fields for Sigma, and alert when someone weakens the policies that protect your tenant.
+- [Okta hardening](https://detection.studio/docs/sources/okta-hardening.md): Turn on the Okta settings that limit a stolen admin session, and collect the events that show each one working or switched off.
 - [Microsoft Entra ID](https://detection.studio/docs/sources/entra-id.md): Route every Entra ID sign-in and audit log to your SIEM, map the Sentinel and Elastic field names for Sigma, and alert when someone weakens Conditional Access, PIM or consent settings.
+- [Microsoft 365](https://detection.studio/docs/sources/microsoft-365.md): The user and admin actions that Microsoft 365 writes to the unified audit log, the Exchange mailbox events inside it, and the settings and delays that leave gaps.
 - [Google Workspace](https://detection.studio/docs/sources/google-workspace.md): Pull the Workspace Reports API into your SIEM with the lag in mind, map its fields for Sigma, and alert when someone weakens 2SV, app access, sharing or mail settings.
 - [AWS](https://detection.studio/docs/sources/aws.md): Collect CloudTrail and the AWS logs around it without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your accounts.
 - [GitHub](https://detection.studio/docs/sources/github.md): Stream the GitHub audit log before you need it, map its fields for Sigma, and alert when someone weakens the controls on your organisation.
@@ -91,6 +119,7 @@
 - [Office child processes](https://detection.studio/docs/deeper/office-child-processes.md): Catch Word, Excel and Outlook starting script hosts and LOLBins, and the indirect launches red teams use to hide the parent.
 - [ISO and LNK delivery](https://detection.studio/docs/deeper/iso-lnk-delivery.md): Catch disk images and shortcut files that deliver a payload around Mark of the Web, from the mount to the LOLBin the shortcut starts.
 - [ClickFix and fake CAPTCHAs](https://detection.studio/docs/deeper/clickfix.md): Catch the paste-and-run lure that gets a user to start PowerShell or mshta from the Run dialog, File Explorer or a browser upload dialog, or paste a command into Terminal on a Mac.
+- [Package install scripts](https://detection.studio/docs/deeper/install-scripts.md): Catch npm packages whose install scripts download and run a payload on developer machines and build workers.
 
 ## Execution
 
@@ -157,9 +186,10 @@
 ## Identity and SaaS
 
 - [IAM user backdoors](https://detection.studio/docs/deeper/iam-persistence.md): Catch access keys and console passwords created for someone else, and AdministratorAccess attached to an IAM user, with field references in Sigma.
-- [MFA push fatigue](https://detection.studio/docs/deeper/mfa-fatigue.md): Count Okta Verify pushes per user to catch push bombing, then follow it with the factor reset an attacker uses to keep the account.
+- [MFA push fatigue](https://detection.studio/docs/deeper/mfa-fatigue.md): Count Okta Verify pushes per user to catch push bombing, then follow a help desk factor reset to the admin role or identity provider that comes next.
 - [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting.md): Convert SigmaHQ's Okta rules for Splunk, Elastic and Loki, and run the identity hunts that find token theft and new admins.
 - [Illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent.md): Catch a user granting a phishing app mail and file access in Entra ID, from the Consent to application audit event.
+- [Stolen Snowflake credentials](https://detection.studio/docs/deeper/snowflake-logins.md): Catch a stolen password, token or private key signing in to Snowflake, by checking each service account's login against the network it belongs to.
 - [Device code phishing](https://detection.studio/docs/deeper/device-code-phishing.md): Catch Entra ID sign-ins that use the device code flow, the device registration that follows, and block the flow with Conditional Access.
 - [Malicious inbox rules](https://detection.studio/docs/deeper/inbox-rules.md): Catch Microsoft 365 inbox rules and mailbox forwarding that hide or copy mail after a business email compromise, from the unified audit log.
 - [Golden SAML](https://detection.studio/docs/deeper/golden-saml.md): Catch theft of the AD FS token-signing key and the trust changes and sign-ins that follow it.
@@ -171,6 +201,11 @@
 - [Reverse shells](https://detection.studio/docs/deeper/reverse-shells.md): Catch bash /dev/tcp, netcat, Python and socat reverse shells, and the network events that catch the ones a command line hides.
 - [LD_PRELOAD rootkits](https://detection.studio/docs/deeper/ld-preload.md): Catch writes to /etc/ld.so.preload and LD_PRELOAD on the command line, from the kernel side where a userland rootkit cannot hide them.
 - [Container escapes](https://detection.studio/docs/deeper/container-escape.md): Catch privileged containers, host mounts, nsenter into PID 1 and direct calls to docker.sock from the host's process events.
+
+## macOS
+
+- [Fake macOS password prompts](https://detection.studio/docs/deeper/macos-password-prompts.md): Catch stealers that ask for the login password in an AppleScript dialog and check it with dscl before they use it.
+- [Launch agents and daemons](https://detection.studio/docs/deeper/launch-agents.md): Catch malware that writes a property list for launchd, borrows a vendor's name for it or arrives in a package.
 
 ## Agent-driven intrusions
 

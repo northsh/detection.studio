@@ -1,0 +1,24 @@
+title: Offline Access Requested From OpenID Connect Server
+id: 5f6d6c12-297e-4d74-8e32-034203127802
+status: experimental
+description: Detects an application asking a user for access that stays valid after the user signs out, in the log of the web server in front of the sign-in service.
+references:
+- https://www.keycloak.org/docs/latest/server_admin/#auditing-admin-events
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.credential-access
+- attack.t1528
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method: GET
+    cs-uri-query|contains|all:
+    - /openid-connect/auth?
+    - scope=
+    - offline_access
+  condition: selection
+falsepositives:
+- Every application that is meant to work while the user is away, such as mail and calendar programs
+level: low

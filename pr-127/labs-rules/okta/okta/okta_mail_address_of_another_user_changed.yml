@@ -1,0 +1,36 @@
+title: Okta Mail Address of Another User Changed
+id: dfd8f5b8-bafd-4b19-a0df-84b2fe2d2025
+status: experimental
+description: Detects somebody changing the primary or secondary mail address of an Okta account that is not their own. Reset links and sign-in codes go to these addresses. An intruder who enters their own can reset the password later and take over the account, without setting a password themselves.
+references:
+- https://developer.okta.com/docs/reference/api/event-types/
+- https://developer.okta.com/docs/api/openapi/okta-management/management/tags/systemlog/other/listlogevents
+- https://attack.mitre.org/techniques/T1098/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection_event:
+    eventType:
+    - user.account.update_primary_email
+    - user.account.update_secondary_email
+  selection_profile:
+    eventType: user.account.update_profile
+    debugContext.debugData.changedAttributes|contains: email
+  selection_people:
+    actor.type: User
+    target.type: User
+    outcome.result: SUCCESS
+  filter_main_own_account:
+    actor.id|fieldref: target.id
+  condition: (selection_event or selection_profile) and selection_people and not 1 of filter_main_*
+falsepositives:
+- Staff who correct an address or enter a new name after a marriage
+- A personnel system that writes to Okta with the API token of a normal user account, or a move to a new mail domain
+level: medium

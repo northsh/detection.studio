@@ -1,0 +1,47 @@
+title: Explorer or Program in User Folder Connects to MQTT Broker
+id: ef3e0012-e99d-40a0-adad-e3ec2bc0d003
+status: experimental
+description: Detects Explorer, a library host or a program in a user or data folder that connects to the ports of MQTT, a message service for small devices. Backdoors use public MQTT brokers so that the address of their own server stays hidden.
+references:
+- https://www.ibm.com/think/x-force/wailingcrab-malware-misues-mqtt-messaging-protocol
+- https://attack.mitre.org/techniques/T1071/005/
+- https://attack.mitre.org/techniques/T1102/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.t1071.005
+- attack.t1102.002
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  selection_port:
+    Initiated: 'true'
+    DestinationPort:
+    - 1883
+    - 8883
+  selection_host:
+    Image|endswith:
+    - \explorer.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \dllhost.exe
+    - \svchost.exe
+  selection_folder:
+    Image|contains:
+    - ':\Users\Public\'
+    - ':\Perflogs\'
+    - ':\ProgramData\'
+    - ':\Windows\Temp\'
+    - \AppData\Local\Temp\
+    - \AppData\LocalLow\
+    - \AppData\Roaming\
+    - \Desktop\
+    - \Downloads\
+    - \Documents\
+  condition: selection_port and (selection_host or selection_folder)
+falsepositives:
+- Software for smart devices, 3D printers and cameras that is installed in a user folder
+- Developers who test their own MQTT client
+level: medium

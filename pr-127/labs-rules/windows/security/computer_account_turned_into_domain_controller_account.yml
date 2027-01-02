@@ -1,0 +1,30 @@
+title: Computer Account Turned Into Domain Controller Account
+id: d2e06363-f01c-5a6b-9e4a-e60d335049a2
+status: experimental
+description: Detects a user giving an ordinary computer account the mark of a domain controller. The account may
+  then copy the password data of the whole domain, although no new controller was set up. Windows writes this event
+  for every change of a computer account.
+references:
+- https://pentestlab.blog/2022/01/17/domain-persistence-machine-account/
+- https://attack.mitre.org/techniques/T1098/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.credential-access
+- attack.t1098
+- attack.t1003.006
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4742
+    UserAccountControl|contains: '%%2093'
+  filter_main_machine:
+    SubjectUserName|endswith: $
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- A server that is made a domain controller by an administrator
+level: high

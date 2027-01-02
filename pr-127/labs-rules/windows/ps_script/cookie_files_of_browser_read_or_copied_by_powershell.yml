@@ -1,0 +1,50 @@
+title: Cookie Files of Browser Read or Copied by PowerShell
+id: 73a9dcea-d8bc-4794-aa30-2925c646aaab
+status: experimental
+description: 'Detects a PowerShell script that names the file in which a browser keeps its cookies and that also reads or copies files. It goes by the names of the files and not by a list of browsers. Saved logins have a rule of their own. First check: where the script came from, and what it wrote or sent afterwards.'
+references:
+- https://unit42.paloaltonetworks.com/kimjongrat-stealer-variant-powershell/
+- https://attack.mitre.org/techniques/T1539/
+- https://attack.mitre.org/techniques/T1059/001/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+- attack.credential-access
+- attack.execution
+- attack.t1539
+- attack.t1059.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_file:
+  - ScriptBlockText|contains: cookies.sqlite
+  - ScriptBlockText|re: '(?i)[\\/]Network[\\/]Cookies(\W|$)'
+  - ScriptBlockText|re: '(?i)[\\/](Default|Guest Profile|Profile \d+|Opera( GX)? Stable)[\\/]Cookies(\W|$)'
+  - ScriptBlockText|re: '(?i)User Data[\s\S]{0,400}["''\\]Cookies["'']'   # folder and file put together from pieces
+  selection_read:
+    ScriptBlockText|contains:
+    - Copy-Item
+    - Get-Content
+    - Compress-Archive
+    - ReadAllBytes
+    - OpenRead
+    - File]::Open
+    - File]::Copy
+    - .CopyTo(
+    - FileStream
+    - ZipFile
+    - esentutl
+    - robocopy
+    - xcopy
+    - StreamReader
+    - CopyFile
+    - SQLiteConnection
+  selection_read_short:   # at the start of a command, [^ -~] is a new line. In a comment these are ordinary words
+    ScriptBlockText|re: '(^|[^ -~]|[;|({})&=]|/[cC]\s)\s*([Gg][Cc]|[Cc][Pp]|[Cc][Oo][Pp][Yy]|[Cc][Pp][Ii]|[Cc][Aa][Tt]|[Mm][Vv]|[Mm]ove-[Ii]tem|[Tt][Aa][Rr])(\.exe)?\s'
+  condition: selection_file and 1 of selection_read*
+falsepositives:
+- Scripts that move browser profiles to a new computer
+- Clean-up scripts that delete the cookies and read some other file, such as a list of users
+- Forensic collection
+level: medium

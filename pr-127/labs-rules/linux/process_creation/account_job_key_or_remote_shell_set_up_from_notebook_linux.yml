@@ -1,0 +1,37 @@
+title: Account, Job, Key or Remote Shell Set Up From Notebook - Linux
+id: af750838-6f61-4af4-85ee-5052b178f306
+status: experimental
+description: Detects a cell of a Jupyter notebook that adds an account, a scheduled job or a login key, locks files or opens
+  a remote shell. Notebooks are for calculations. Intruders who find a notebook server without a password type such commands
+  into a cell to stay on the machine, mostly to mine coins.
+references:
+- https://www.aquasec.com/blog/cyber-attacks-data-science-tools/
+- https://www.darktrace.com/blog/qubitstrike-an-emerging-malware-campaign-targeting-jupyter-notebooks
+- https://attack.mitre.org/techniques/T1190/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.initial-access
+- attack.execution
+- attack.persistence
+- attack.t1190
+- attack.t1059.004
+- attack.t1053.003
+- attack.t1098.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_kernel:
+    ParentCommandLine|contains:
+    - ipykernel_launcher
+    - colab_kernel_launcher
+    - 'ipykernel '
+    - -m ipykernel
+  selection_command:
+    CommandLine|re: (^|[\s;|&"\x27(/])(crontab\s|chattr\s+[+-]|useradd\s|adduser\s|usermod\s|chpasswd|insmod\s|ncat\s|nc\s+(-\S+\s+)*[\w.-]+\s+\d)|/dev/tcp/|authorized_keys|/etc/(cron|ld\.so\.preload|sudoers|rc\.local)|systemctl\s+(--\S+\s+)*enable
+  condition: all of selection_*
+falsepositives:
+- Administrators who look after a machine through its notebook server
+- Lessons about system administration held in notebooks
+level: high

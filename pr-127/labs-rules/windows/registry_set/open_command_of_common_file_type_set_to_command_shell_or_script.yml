@@ -1,0 +1,26 @@
+title: Open Command of Common File Type Set to Command Shell or Script
+id: bb6bb1d1-359a-582d-a5bb-68f8ca846d9c
+status: experimental
+description: Detects the open command of programs, documents or pictures set to a command shell or script host.
+  Malware does this to show a message or to run again whenever the user opens a file.
+references:
+- https://www.fortinet.com/blog/threat-research/inside-a-multi-stage-windows-malware-campaign
+- https://attack.mitre.org/techniques/T1546/001/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.impact
+- attack.t1546.001
+- attack.t1491.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|re: (?i)\\(txtfile|jpegfile|pngfile|giffile|exefile|batfile|cmdfile|comfile|docfile|Word\.Document[\w.]*|Excel\.Sheet[\w.]*|AcroExch[\w.]*|inifile|zipfile|CompressedFolder|rtffile|mp3file|htmlfile)\\shell\\open\\command\\\(Default\)$
+    Details|re: (?i)(cmd(\.exe)?"?\s+/|powershell|mshta|wscript|cscript|\\AppData\\|\\ProgramData\\|\\Temp\\)
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

@@ -1,0 +1,33 @@
+title: Public Library for Hiding Processes Prepared - Linux
+id: 33214894-b986-4cae-b850-5fe70203e63c
+status: experimental
+description: Detects work with libprocesshider, or its sample text being replaced by the name of another process. The library
+  hides one program from ps and top. Many mining groups build their hiding tool from this source.
+references:
+- https://securitylabs.datadoghq.com/articles/analysis-of-teamtnt-doppelganger/
+- https://blog.talosintelligence.com/xanthe-docker-aware-miner/
+- https://www.sysdig.com/blog/hiding-linux-processes-for-fun-and-profit
+- https://attack.mitre.org/techniques/T1014/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.stealth
+- attack.t1014
+- attack.t1574.006
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_source:
+    CommandLine|contains:
+    - processhider
+    - process_to_filter
+  selection_sample_name:  # the name in the source that builders replace; not a program that has this name
+    Image|endswith:
+    - /sed
+    - /perl
+    CommandLine|contains: evil_script.py
+  condition: 1 of selection_*
+falsepositives:
+- Security research and teaching
+level: high

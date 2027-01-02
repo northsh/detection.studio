@@ -1,0 +1,23 @@
+title: Google Cloud Project Ownership Invitation Sent
+id: adc627ce-155c-46b3-99ba-5cf2478fd1ea
+status: experimental
+description: "Detects someone being invited to become owner of a Google Cloud project. This event is only written for an outside account, which an intruder uses to keep full rights."
+references:
+    - https://securitylabs.datadoghq.com/cloud-security-atlas/attacks/inviting-external-user
+    - https://attack.mitre.org/techniques/T1098/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+    - attack.persistence
+    - attack.privilege-escalation
+    - attack.t1098.003
+logsource:
+    product: gcp
+    service: gcp.audit
+detection:
+    selection:
+        gcp.audit.method_name: 'InsertProjectOwnershipInvite'
+    condition: selection
+falsepositives:
+    - Contractors or partners who get a project handed over
+level: medium

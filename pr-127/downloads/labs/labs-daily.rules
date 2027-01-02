@@ -1,0 +1,97 @@
+# auditd for daily use, as measured in labs/guide: every program start, and changes to the files that attackers change.
+# Install: cp labs-daily.rules /etc/audit/rules.d/ && augenrules --load. A line for something that the machine does not
+# have is refused and stops the rest: `auditctl -c -R <file>` goes on after it.
+-D
+-b 16384
+-f 1
+-a always,exclude -F msgtype=CWD
+-a always,exit -F arch=b64 -S execve,execveat -k labs_exec
+-a always,exit -F arch=b32 -S execve,execveat -k labs_exec
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k modules
+-a always,exit -F arch=b64 -S ptrace -k tracing
+-w /etc/passwd -p wa -k identity
+-w /etc/shadow -p rwa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/sudoers -p wa -k actions
+-w /etc/sudoers.d -p wa -k actions
+-w /etc/ssh/sshd_config -p wa -k sshd
+-w /etc/ld.so.preload -p wa -k preload
+-w /etc/crontab -p wa -k cron
+-w /etc/cron.d -p wa -k cron
+-w /var/spool/cron -p wa -k cron
+-w /etc/systemd/system -p wa -k systemd
+-w /root/.ssh -p wa -k ssh_keys
+-w /var/log/audit -p wa -k audit_log
+
+# -- what follows is not in labs.rules, the lab's reference
+# Jobs and services
+-w /etc/cron.hourly -p wa -k cron
+-w /etc/cron.daily -p wa -k cron
+-w /etc/cron.weekly -p wa -k cron
+-w /etc/cron.monthly -p wa -k cron
+-w /usr/lib/systemd/system -p wa -k systemd
+-w /etc/systemd/user -p wa -k systemd
+-w /etc/init.d -p wa -k init
+-w /etc/rc.local -p wa -k init
+# What a shell runs at its start. Only root's own: name the folders of other users one by one, watches know no wildcard
+-w /etc/profile -p wa -k shell_profiles
+-w /etc/profile.d -p wa -k shell_profiles
+-w /etc/bash.bashrc -p wa -k shell_profiles
+-w /etc/environment -p wa -k shell_profiles
+-w /root/.profile -p wa -k shell_profiles
+-w /root/.bashrc -p wa -k shell_profiles
+-w /root/.bash_profile -p wa -k shell_profiles
+-w /root/.bash_login -p wa -k shell_profiles
+-w /root/.shrc -p wa -k shell_profiles
+-w /root/.zshrc -p wa -k shell_profiles
+-w /etc/update-motd.d -p wa -k motd
+# Who may sign in, and how
+-w /etc/ssh -p wa -k sshd
+-w /etc/pam.d -p wa -k pam
+-w /etc/security -p wa -k pam
+-w /usr/lib/x86_64-linux-gnu/security -p wa -k pam
+# Firewall, and which addresses are let in or found
+-w /etc/ufw -p wa -k firewall
+-w /etc/default/ufw -p wa -k firewall
+-w /etc/nftables.conf -p wa -k firewall
+-w /etc/iptables -p wa -k firewall
+-w /etc/hosts -p wa -k hosts
+-w /etc/hosts.allow -p wa -k hosts
+-w /etc/hosts.deny -p wa -k hosts
+# Libraries, modules and devices
+-w /etc/ld.so.conf -p wa -k preload
+-w /etc/ld.so.conf.d -p wa -k preload
+-w /etc/modules-load.d -p wa -k module_settings
+-w /etc/modprobe.d -p wa -k module_settings
+-w /etc/udev/rules.d -p wa -k udev
+-w /usr/lib/udev/rules.d -p wa -k udev
+-w /etc/apt/apt.conf.d -p wa -k package_manager
+# The logs themselves: their settings, and a log that is emptied (a2 or a1 with O_TRUNC)
+-w /etc/audit -p wa -k audit_config
+-w /etc/rsyslog.conf -p wa -k logging
+-w /etc/rsyslog.d -p wa -k logging
+-w /etc/systemd/journald.conf -p wa -k logging
+-a always,exit -F arch=b64 -S openat -F dir=/var/log -F a2&512 -k logs_emptied
+-a always,exit -F arch=b64 -S open -F dir=/var/log -F a1&512 -k logs_emptied
+-a always,exit -F arch=b64 -S truncate -F dir=/var/log -k logs_emptied
+-a always,exit -F arch=b64 -S openat -F dir=/var/mail -F a2&512 -k logs_emptied
+-w /root/.bash_history -p wa -k history
+# The kernel's emergency keys, and one program writing into another
+-w /proc/sysrq-trigger -p wa -k sysrq
+-w /proc/sys/kernel/sysrq -p wa -k sysrq
+-a always,exit -F arch=b64 -S process_vm_writev -k tracing
+# Web folders. One has to exist when the rules are loaded, or only its name is watched
+-w /var/www -p wa -k web_files
+-w /srv/www -p wa -k web_files
+# Who reads keys and what was typed. First, what is not logged: each program reading its own file. A rule takes one program
+-a never,exit -F arch=b64 -F dir=/root/.ssh -F perm=r -F exe=/usr/sbin/sshd
+-a never,exit -F arch=b64 -F dir=/root/.ssh -F perm=r -F exe=/usr/bin/ssh
+-a never,exit -F arch=b64 -F dir=/etc/ssl/private -F perm=r -F exe=/usr/sbin/nginx
+-a never,exit -F arch=b64 -F dir=/etc/ssl/private -F perm=r -F exe=/usr/sbin/apache2
+-a never,exit -F arch=b64 -F path=/root/.bash_history -F perm=r -F exe=/usr/bin/bash
+-a never,exit -F arch=b64 -F path=/root/.mysql_history -F perm=r -F exe=/usr/bin/mariadb
+-a always,exit -F arch=b64 -F dir=/root/.ssh -F perm=r -k keys_read
+-a always,exit -F arch=b64 -F dir=/etc/ssl/private -F perm=r -k keys_read
+-a always,exit -F arch=b64 -F path=/root/.bash_history -F perm=r -k history_read
+-a always,exit -F arch=b64 -F path=/root/.mysql_history -F perm=r -k history_read
+-a always,exit -F arch=b64 -F path=/root/.psql_history -F perm=r -k history_read

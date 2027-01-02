@@ -1,0 +1,28 @@
+title: Security Agent of Cloud Provider Removed - Linux
+id: 2c62528f-44c8-5bdd-b2fd-0747b92feb8b
+status: experimental
+description: Detects the monitoring agent of a cloud provider being removed or stopped. Miners do this first on
+  rented servers.
+references:
+- https://unit42.paloaltonetworks.com/malware-used-by-rocke-group-evolves-to-evade-detection-by-cloud-security-products/
+- https://blog.talosintelligence.com/teamtnt-targeting-aws-alibaba-2/
+- https://unit42.paloaltonetworks.com/pgminer-postgresql-cryptocurrency-mining-botnet/
+- https://www.trendmicro.com/vinfo/us/threat-encyclopedia/malware/trojan.sh.hadglider.c
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)((aegis|quartz|yunjing|cloudmonitor|qcloud|aliyun|bcm-agent|hostguard|stargate)\S*uninst|uninstall\S*\.sh.*(aegis|qcloud)|(systemctl|service|chkconfig)\s+.*(stop|disable|off)?.*(aliyun|aegis|cloudmonitor|bcm-agent|YDService|hostguard).*|rm\s+-\w*r\w*\s+.*/(usr/local/(aegis|qcloud|cloudmonitor)))
+  filter_main_state:
+    CommandLine|re: (?i)\s(status|start|restart|enable|is-active|show)(\s|$)
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators who move a server to another provider
+level: high

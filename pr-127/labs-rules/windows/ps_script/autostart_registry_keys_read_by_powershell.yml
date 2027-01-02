@@ -1,0 +1,24 @@
+title: Autostart Registry Keys Read by PowerShell
+id: 8153d4ed-4427-5773-b5a3-a0e8efa41286
+status: experimental
+description: Detects a script that reads several registry keys from which programs start automatically.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1012/T1012.md
+- https://attack.mitre.org/techniques/T1012/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1012
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains|all:
+    - Get-Item
+    - CurrentVersion\Winlogon
+    - CurrentVersion\Run
+  condition: selection
+falsepositives:
+- Inventory scripts
+level: medium

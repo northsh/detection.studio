@@ -1,0 +1,29 @@
+title: Sign-Ins Caught by Local Web Listener in PowerShell
+id: 8c688991-025c-4f6a-b2bb-2fb9379bb29c
+status: experimental
+description: Detects PowerShell opening a web listener of its own and reading the Authorization header of the requests. Attackers use this small server to catch the password hashes that Outlook or Explorer send when they are lured to it.
+references:
+- https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-141a
+- https://attack.mitre.org/techniques/T1187/
+- https://attack.mitre.org/techniques/T1557/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.credential-access
+- attack.collection
+- attack.t1187
+- attack.t1557
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_listener:
+    ScriptBlockText|contains: Net.HttpListener
+  selection_header:
+    ScriptBlockText|re: (?i)(Headers(\.GetValues\(|\.Get\(|\[)\s*["']Authorization["']|GetValues\(\s*["']Authorization["']|-i?match\s+["']Authorization)
+  selection_hash:
+    ScriptBlockText|re: (?i)\b(NTLM|Negotiate|WWW-Authenticate|Basic)\b
+  condition: all of selection_*
+falsepositives:
+- Small web servers written in PowerShell that ask for a sign-in
+level: medium

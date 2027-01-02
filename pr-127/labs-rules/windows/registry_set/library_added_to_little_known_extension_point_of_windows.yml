@@ -1,0 +1,54 @@
+title: Library Added to Little Known Extension Point of Windows
+id: cd51f21c-9fe7-4716-884d-2d87a48cb02c
+status: experimental
+description: 'Detects a library being entered where Windows looks for handwriting recognisers, language modules of the search service, providers for wireless docking stations or checks of device policies. Windows programs load whatever is named there, and few tools that list start points look at these keys, so intruders can use them to come back unnoticed.'
+references:
+- https://www.hexacorn.com/blog/2017/10/21/beyond-good-ol-run-key-part-67/
+- https://www.hexacorn.com/blog/2018/12/30/beyond-good-ol-run-key-part-98/
+- https://www.hexacorn.com/blog/2018/12/30/beyond-good-ol-run-key-part-99/
+- https://www.hexacorn.com/blog/2019/01/05/beyond-good-ol-run-key-part-100/
+- https://raw.githubusercontent.com/persistence-info/persistence-info.github.io/main/Data/naturallanguage6.md
+- https://attack.mitre.org/techniques/T1546/
+- https://attack.mitre.org/techniques/T1112/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_recogniser:
+    TargetObject|contains:
+      - '\Microsoft\TPG\System Recognizers\'
+      - '\Microsoft\TPG\Recognizers\'
+    Details|contains: '.dll'
+  selection_docking:
+    TargetObject|contains: '\CurrentVersion\WirelessDocking\DockingProviderDLLs'
+    Details|contains: '.dll'
+  selection_search:
+    TargetObject|contains: '\Control\ContentIndex\Language\'
+    TargetObject|endswith:
+      - '\DLLOverridePath'
+      - '\WBDLLPathOverride'
+      - '\StemmerDLLPathOverride'
+  selection_policy:
+    TargetObject|contains: '\Microsoft\PolicyManager\'
+    TargetObject|endswith:
+      - '\PreCheckDLLPath'
+      - '\transportDllPath'
+  filter_main_windows_setup:
+    Image|endswith:
+      - ':\Windows\servicing\TrustedInstaller.exe'
+      - '\TiWorker.exe'
+      - ':\Windows\System32\poqexec.exe'
+      - '\SetupHost.exe'
+      - ':\Windows\System32\mighost.exe'
+      - '\SetupPlatform.exe'
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- 'Installation of a language pack, of handwriting recognition or of a word breaker for another language'
+level: high

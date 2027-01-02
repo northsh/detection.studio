@@ -1,0 +1,31 @@
+title: Release Program of Control Group Set From Command Line - Linux
+id: e7842b5f-7f7a-4754-9fac-6b5145c00727
+status: experimental
+description: Detects a program being written into the release setting of a control group, or old control groups being mounted
+  by hand outside their normal place. The kernel starts that program as root on the host, so this breaks out of a container.
+references:
+- https://www.sysdig.com/blog/detecting-mitigating-cve-2022-0492-sysdig
+- https://attack.mitre.org/techniques/T1611/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.privilege-escalation
+- attack.t1611
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_agent:
+    CommandLine|re: (>\s*|\btee\s+(-a\s+)?)["\x27]?\S*/(release_agent|notify_on_release)\b
+  selection_mount:
+    CommandLine|re: \bmount\s+(.*\s)?-t\s*cgroup\s
+  selection_unshare:
+    CommandLine|re: \bunshare\s+(-\S+\s+)*-([a-zA-Z]*U[a-zA-Z]*C|[a-zA-Z]*C[a-zA-Z]*U)
+  filter_main_place:
+    CommandLine|re: \bmount\s.*\s(/host|/rootfs)?/(sys/fs/)?cgroup(/\S*)?\s*($|["\x27;&])
+  filter_main_relative:  # start scripts for containers mount each one by its bare name from inside the usual folder
+    CommandLine|re: \bmount\s.*\scgroup\s+["\x27]?[\w,]+["\x27]?\s*($|[;&|])
+  condition: selection_agent or selection_unshare or (selection_mount and not 1 of filter_main_*)
+falsepositives:
+- Tests of container software
+level: high

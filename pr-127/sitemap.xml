@@ -16,6 +16,7 @@
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/correlation</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/coverage</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/coverage/effectiveness</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/coverage/log-costs</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/coverage/scoping</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/coverage/telemetry</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/crowdstrike</loc></url>
@@ -49,15 +50,18 @@
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/iam-persistence</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/identity-grouping</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/inbox-rules</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/install-scripts</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/iso-lnk-delivery</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/kerberoasting</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/kubernetes-exec</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/launch-agents</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/ld-preload</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/ldap-recon</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/lineage</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/log-tampering</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/lolbin-downloads</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/machine-speed</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/macos-password-prompts</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/masquerading</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/metadata-credentials</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/mfa-fatigue</loc></url>
@@ -79,6 +83,7 @@
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/shadow-copies</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/shadow-credentials</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/silent-hosts</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/snowflake-logins</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/spraying</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/ssh-keys</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/time-tampering</loc></url>
@@ -93,25 +98,46 @@
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/detection-as-code/testing</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/edge/cloudflare</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/elastic</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/enrichment</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/executable-identity</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/field-availability</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/filtering</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/first-detection</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/health</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/labs</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/labs/auditd</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/labs/blind-spots</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/labs/engines</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/labs/kubernetes</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/labs/kubernetes-sensors</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/labs/log-order</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/labs/results</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/labs/sysmon</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/labs/tests</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/loki</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/methodology</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/platforms</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/process-relationships</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/resilience</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/rsigma</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/scoring</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/secops</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sentinel</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sentinelone</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/sign-in-locations</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/active-directory</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/aws</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/entra-id</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/github</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/google-workspace</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/linux-macos</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/microsoft-365</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/okta</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/okta-hardening</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/servers</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/windows</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/windows-channels</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/windows-endpoint</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/splunk</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sqlite</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/studio</loc></url>

@@ -1,0 +1,30 @@
+title: Dotnet Compiler Writes Program to Temporary Folder
+id: b1a1243d-71ba-561a-bec1-c1fe4135994e
+status: experimental
+description: Detects the C# compiler started by hand with an output file in a temporary folder.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1027.004/T1027.004.md
+- https://attack.mitre.org/techniques/T1027/004/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1027.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - \csc.exe
+    - \vbc.exe
+  selection_out:
+    CommandLine|contains:
+    - '/out:'
+    - '-out:'
+  selection_dir:
+    CommandLine|contains:
+    - \Temp\
+  condition: all of selection_*
+falsepositives:
+- Developer scripts
+level: high

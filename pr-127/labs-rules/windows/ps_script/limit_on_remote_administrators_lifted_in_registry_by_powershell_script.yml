@@ -1,0 +1,32 @@
+title: Limit on Remote Administrators Lifted in Registry by PowerShell Script
+id: 3ec8d401-750a-5c0b-b4d4-454871179630
+status: experimental
+description: Detects a PowerShell script that gives local accounts full administrator rights over the network, or shows drives of the user to raised programs. The ransomware BlackByte does both before it spreads.
+references:
+- https://redcanary.com/blog/threat-intelligence/blackbyte-ransomware/
+- https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/user-account-control-and-remote-restriction
+- https://attack.mitre.org/techniques/T1112/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.lateral-movement
+- attack.defense-impairment
+- attack.t1112
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_key:
+    ScriptBlockText|re: (?i)\\Policies\\System\b
+  selection_change:
+    ScriptBlockText|re:
+    - (?i)/v\s+["']?(?:LocalAccountTokenFilterPolicy|EnableLinkedConnections)["']?\s(?:.*\s)?/d\s+["']?(?:0x)?0*1(?:\D|$)
+    - (?i)/d\s+["']?(?:0x)?0*1["']?\s(?:.*\s)?/v\s+["']?(?:LocalAccountTokenFilterPolicy|EnableLinkedConnections)(?:["'\s]|$)
+    - (?i)-Na?m?e?\s+["']?(?:LocalAccountTokenFilterPolicy|EnableLinkedConnections)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*(?:0x)?0*1(?:\D|$)
+    - (?i)-Va?l?u?e?\s+["'(]*(?:0x)?0*1(?:\D|$)[^|;]*-Na?m?e?\s+["']?(?:LocalAccountTokenFilterPolicy|EnableLinkedConnections)(?:["'\s;]|$)
+    - (?i)SetValue\([^)]*["'](?:LocalAccountTokenFilterPolicy|EnableLinkedConnections)["']\s*,\s*["'(]*(?:0x)?0*1(?:\D|$)
+  condition: all of selection_*
+falsepositives:
+- Setup of remote administration in a workgroup
+level: high

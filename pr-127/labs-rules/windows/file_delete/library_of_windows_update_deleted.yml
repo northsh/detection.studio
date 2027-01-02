@@ -1,0 +1,32 @@
+title: Library of Windows Update Deleted
+id: 6dd9b59d-61d8-4c33-a3ce-3a17353955eb
+status: experimental
+description: Detects the libraries of the Windows Update services being deleted by a program that does not belong to the servicing of Windows. Malware does this so that no update or repair undoes its changes.
+references:
+- https://www.fortinet.com/blog/threat-research/mostererat-deployed-anydesk-tightvnc-for-covert-full-access
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: windows
+  category: file_delete
+detection:
+  selection:
+    TargetFilename|re: (?i)^[a-z]:\\Windows\\(System32|SysWOW64)\\(WaaSMedicSvc|WaaSMedicPS|WaaSMedicAgent|wuaueng|wuapi|wuauclt|usosvc|usocoreworker|MoUsoCoreWorker|UsoClient|SIHClient)\.(dll|exe)$
+  filter_main_servicing:
+    Image|endswith:
+    - \TiWorker.exe
+    - \TrustedInstaller.exe
+    - \poqexec.exe
+    - \wuaucltcore.exe
+    - \SetupHost.exe
+    - \SetupPlatform.exe
+  filter_main_system:
+    Image: System
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Tools that users run to stop updates for good
+level: high

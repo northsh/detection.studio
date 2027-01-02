@@ -4,25 +4,25 @@
 
 Source: https://detection.studio/docs/deeper/defender-tampering
 
-> [!TIP] Do this
-> 1. Match `Set-MpPreference` and `Add-MpPreference` with a regex that covers short aliases, abbreviated parameter names and the colon form, and treat any `-Exclusion` parameter as tampering.
-> 2. Back it with events 5001 and 5007 from the Defender operational log, which fire however the setting changed.
-> 3. Allow your deployment tool's exclusions in a [filter file](https://detection.studio/docs/filtering) by parent and exact path.
-> 4. On Linux and macOS, alert on `mdatp` commands that disable a protection or add an exclusion.
+> [!TIP] Page summary
+> - Match `Set-MpPreference` and `Add-MpPreference` with a regex that covers short aliases, abbreviated parameter names and the colon form, and treat any `-Exclusion` parameter as tampering.
+> - Back it with events 5001 and 5007 from the Defender operational log, which fire however the setting changed.
+> - Allow your deployment tool's exclusions in a [filter file](https://detection.studio/docs/filtering) by parent and exact path.
+> - On Linux and macOS, alert on `mdatp` commands that disable a protection or add an exclusion.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
-| Defender Antivirus | The `Microsoft-Windows-Windows Defender/Operational` channel, written by default |
-| Linux and macOS process creation | An EDR sensor on both, or Sysmon for Linux event 1 |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy) |
+| [Defender Antivirus](https://detection.studio/docs/sources/windows-channels#defender-antivirus) | Real-time protection is turned off (5001), or a Defender Antivirus configuration value changes (5007) | The `Microsoft-Windows-Windows Defender/Operational` channel, written by default |
+| [Linux and macOS process creation](https://detection.studio/docs/sources/linux-macos#linux-process-creation) | A process calls `execve` or `execveat` successfully and starts running another program | An EDR sensor on both, or Sysmon for Linux event 1 |
 
 ## Defender on Windows
 
 ### Events tampering leaves behind
 
-An intruder who wants to run a payload on a host with Microsoft Defender has two easy options, turning off real-time protection or excluding the folder the payload is in. Most do it through PowerShell, because it takes one line and administrator rights, but registry edits, Group Policy and WMI reach the same settings without a command line. That split is why you'll end this page with two rules, one for the command and one for the setting change itself.
+Turning off real-time protection or excluding the payload's folder are an intruder's two easy options on a host with Microsoft Defender. PowerShell is the usual route. It takes one line and administrator rights, but registry edits, Group Policy and WMI reach the same settings without a command line. That split is why this section ends with two rules, one for the command and one for the setting change itself.
 
 | Source | What you see | Who did it |
 | --- | --- | --- |
@@ -31,9 +31,11 @@ An intruder who wants to run a payload on a host with Microsoft Defender has two
 | Defender operational log, 5001 | Real-time protection is disabled | Nothing useful |
 | Defender operational log, 5007 | The registry value that changed, old and new | Nothing useful |
 
-SigmaHQ has a rule for each row, namely [Powershell Defender Disable Scan Feature](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_defender_disable_feature.yml), [Powershell Defender Exclusion](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_defender_exclusion.yml), [Real-time Protection Disabled](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_real_time_protection_disabled.yml) and [Exclusions Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_config_change_exclusion_added.yml). This is [T1685](https://attack.mitre.org/techniques/T1685/).
+SigmaHQ covers the first row with [Powershell Defender Disable Scan Feature](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_defender_disable_feature.yml) and [Powershell Defender Exclusion](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_defender_exclusion.yml), and the last two with [Real-time Protection Disabled](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_real_time_protection_disabled.yml) and [Exclusions Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_config_change_exclusion_added.yml). This is [T1685](https://attack.mitre.org/techniques/T1685/).
 
 ### Matching the cmdlet by name
+
+The rule below needs the full cmdlet and switch names, and three attacks test it.
 
 ```sigma live exercise focus="6-10"
 title: Defender real-time monitoring disabled
@@ -57,11 +59,11 @@ level: high
 ]
 ```
 
-You'll see three of the four events come out wrong. Before reading on, try to make the rule catch the alias and the exclusion without alerting on the administrator who turns protection back on.
+Two of the three attacks get through, and the administrator's change alerts. Before reading on, try to make the rule catch the alias and the exclusion without alerting on the administrator who turns protection back on.
 
 ### Aliases, prefixes and exclusions
 
-The rule fails because PowerShell gives an attacker four spellings for one switch, and it only knows one of them.
+The rule only knows one spelling. PowerShell gives an attacker four for the same switch.
 
 | Spelling | Example |
 | --- | --- |
@@ -70,10 +72,10 @@ The rule fails because PowerShell gives an attacker four spellings for one switc
 | Unique prefix | `-DisableRealtime 1` |
 | Colon form | `-DisableRealtimeMonitoring:$true` |
 
-The aliases come from SigmaHQ's [script block rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_tamper_windows_defender_set_mp.yml), which lists each alias with `$true` and `1`. Prefixes are harder to list, because PowerShell accepts any prefix that names one parameter.
+Prefixes are harder to list than aliases, because PowerShell accepts any prefix that names one parameter. The aliases come from SigmaHQ's [script block rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_tamper_windows_defender_set_mp.yml), which lists each one with `$true` and `1`.
 
 > [!SUCCESS]- Show the answer
-> Use a regex with `[a-z]*` after a short stem, which covers every prefix and the full name at once. Keep the value in it as well, as `$false` is the administrator turning protection back on.
+> Use a regex with `[a-z]*` after a short stem, which covers every prefix and the full name at once. Keep the value in it as well. `$false` is the administrator turning protection back on.
 >
 > Exclusions need no value check. Every `-Exclusion` parameter (`Path`, `Process`, `Extension`, `IpAddress`) opens a hole in the scanner whatever its value, and attackers abbreviate those names too.
 
@@ -120,11 +122,11 @@ filter:
   condition: not selection
 ```
 
-The filter for the deployment tool checks both the parent and the whole command line, because anyone who controls Configuration Manager can push a script through it. The last event is that script. If you filtered on the parent alone, you'd hide it.
+The filter for the deployment tool checks both the parent and the whole command line, because anyone who controls Configuration Manager can push a script through it. The last event is that script, and a filter on the parent alone would hide it.
 
 ### Backstop with Defender's own log
 
-However good the regex, encoded commands, registry writes and Group Policy all bypass a command-line rule, so back it with Defender's own log. Defender writes 5001 when real-time protection turns off and 5007 when any setting changes, with the registry path in `NewValue`. Neither event names the user or the process. You should pair them with the process rule, as the Defender events tell you what changed and the process rule tells you who did it.
+However good the regex, encoded commands, registry writes and Group Policy all bypass a command-line rule. Back it with Defender's own log. Defender writes 5001 when real-time protection turns off and 5007 when any setting changes, with the registry path in `New Value`. Sigma rules write `NewValue`, so [map the field](https://detection.studio/docs/sources/windows-channels#defender-antivirus) before you deploy the second rule. Neither event names the user or the process. Pair them with the process rule, which does.
 
 ```sigma live focus="6-13"
 title: Defender protection changed
@@ -152,11 +154,11 @@ level: high
 
 The Microsoft Defender XDR pipeline has no table for the Defender operational log, so this block has no Kusto tab.
 
-Deploy the process rule at `high` with the filter, and the 5001 and 5007 rule at `high` on servers and `medium` on workstations, where users with local administrator rights toggle settings for their own reasons. You should look at an exclusion added through any route within the hour.
+Deploy the process rule at `high` with the filter, and the 5001 and 5007 rule at `high` on servers and `medium` on workstations, where users with local administrator rights toggle settings for their own reasons. Look at an exclusion added through any route within the hour.
 
 ## Defender on Linux and macOS
 
-Defender for Endpoint on Linux and macOS has one command-line tool, `mdatp`, and root can use it to switch off the same protections. Events 5001 and 5007 are Windows only, so alert on the process event.
+Defender for Endpoint on Linux and macOS has one command-line tool, `mdatp`. Root can use it to switch off the same protections. Events 5001 and 5007 are Windows only, so alert on the process event.
 
 | Command | Effect |
 | --- | --- |
@@ -165,7 +167,7 @@ Defender for Endpoint on Linux and macOS has one command-line tool, `mdatp`, and
 | `mdatp exclusion folder add --path /dev/shm` | Skips a folder, as `Add-MpPreference -ExclusionPath` does |
 | `mdatp config tamper-protection enforcement-level --value audit` | On a Mac, logs an uninstall attempt instead of stopping it |
 
-Leave `product` out and one rule covers both systems. It matches the command line and ignores the image path, so `sudo mdatp`, a full path to the binary and a call wrapped in `sh -c` all match, whichever process your sensor reports.
+Leave `product` out and one rule covers both systems. It matches the command line and ignores the image path. That way `sudo mdatp`, a full path to the binary and a call wrapped in `sh -c` all match, whichever process your sensor reports.
 
 ```sigma live focus="6-29"
 title: Defender weakened with mdatp
@@ -222,19 +224,19 @@ filter:
 
 The filter names an exact path and no parent, because anyone who repeats that command adds an exclusion you already have.
 
-Tamper protection on a Mac stops Defender being removed and is in block mode by default. A local administrator can still change the mode, unless a managed profile pushed from Intune or Jamf sets it, and `mdatp health --field tamper_protection` shows you which mode a given Mac is in. Push the profile. If the attacker stops the Linux service instead, the [forwarder rule](https://detection.studio/docs/deeper/silent-hosts#stopping-the-forwarder) on the silent hosts page lists the `mdatp` unit.
+Push tamper protection to Macs in block mode from Intune or Jamf. A local administrator can change the mode unless a managed profile sets it. Block mode stops Defender being removed. The Defender portal setting decides the default, and with that setting off a licensed Mac is in audit mode. `mdatp health --field tamper_protection` shows you which mode a given Mac is in. If the attacker stops the Linux service instead, the [forwarder rule](https://detection.studio/docs/deeper/silent-hosts#stopping-the-forwarder) on the silent hosts page lists the `mdatp` unit.
 
 ## Hunting tips
 
-The regex above expects `$true` or `1` after the switch, and PowerShell accepts any expression that evaluates to true. Micah Babinski's rule for Vice Society's Defender tampering covers values such as `(0 -eq $false)`, which the selection on this page misses, by turning the check around. It matches `-DisableRealtimeMonitoring` with any value and drops only the script blocks where the value is `$false` or `0`. You should do the same, so an unknown value alerts and only a plain re-enable is excluded.
+The regex above expects `$true` or `1` after the switch, and PowerShell accepts any expression that evaluates to true. Micah Babinski's rule for Vice Society's Defender tampering turns the check around, as it matches `-DisableRealtimeMonitoring` with any value and drops script blocks where a later `$false` or `0` follows a space. Copy the approach with a tighter filter, as that regex also drops `(0 -eq $false)`, the example the rule was written for. Exclude only `$false` or `0` directly after the switch.
 
-Tamper protection turns some of these attempts into event 5013 in the same Defender operational log, which records the setting it blocked. SigmaHQ's stable Tamper Protection Trigger rule matches 5013 for real-time, behaviour, IOAV and script scanning values. A blocked change still tells you that someone with administrator rights tried to blind the host, so you should route 5013 at the same severity as a successful 5001.
+Tamper protection turns some of these attempts into event 5013 in the same Defender operational log, which records the setting it blocked. SigmaHQ's stable Tamper Protection Trigger rule matches 5013 for real-time, behaviour, IOAV and script scanning values. A blocked change still tells you that someone with administrator rights tried to blind the host. Route 5013 at the same severity as a successful 5001.
 
-Exclusion paths tell you a lot about intent. Storm-1175 used encoded PowerShell to [exclude the whole `C:\` drive](https://www.microsoft.com/en-us/security/blog/2026/04/06/storm-1175-focuses-gaze-on-vulnerable-web-facing-assets-in-high-tempo-medusa-ransomware-operations/), and Storm-2570 [excluded `C:\PerfLogs`](https://www.microsoft.com/en-us/security/blog/2026/09/24/beyond-ransomware-tracking-storm-2570-consistent-tradecraft-across-deployments/) before deploying ransomware. A drive root, `C:\PerfLogs`, `C:\Users\Public` or `C:\Windows\Temp` in a 5007 `NewValue` deserves a page on any host.
+A drive root, `C:\PerfLogs`, `C:\Users\Public` or `C:\Windows\Temp` in a 5007 `NewValue` deserves a page on any host. Storm-1175 used encoded PowerShell to [exclude the whole `C:\` drive](https://www.microsoft.com/en-us/security/blog/2026/04/06/storm-1175-focuses-gaze-on-vulnerable-web-facing-assets-in-high-tempo-medusa-ransomware-operations/), and Storm-2570 [excluded `C:\PerfLogs`](https://www.microsoft.com/en-us/security/blog/2026/09/24/beyond-ransomware-tracking-storm-2570-consistent-tradecraft-across-deployments/) before deploying ransomware.
 
 ## Prevention and testing
 
-Turn on tamper protection for the whole tenant, which both reports above recommend, push its mode to Macs from a managed profile, and set `DisableLocalAdminMerge` as the Storm-1175 report does, so that exclusions a local administrator adds have no effect.
+Turn on tamper protection for the whole tenant, which both reports above recommend. Push its mode to Macs from a managed profile, and set `DisableLocalAdminMerge` as the Storm-1175 report does, so that exclusions a local administrator adds have no effect.
 
 Two [Atomic Red Team tests](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) cover the two Windows rules. The first uses the `-drtm` alias. The process rule reads the command line, so it should alert even on a host where tamper protection blocks the change. The second adds an exclusion through `wmic`, which only the 5007 rule should catch.
 
@@ -262,9 +264,9 @@ Invoke-AtomicTest T1685 -TestGuids $guid -Cleanup
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Tamper with Windows Defender ATP PowerShell](https://detection.studio/labs/replay?test=T1685-19) | 5, up to high |
-| [Tamper with Windows Defender Command Prompt](https://detection.studio/labs/replay?test=T1685-20) | 9, up to high |
-| [Tamper with Windows Defender Registry](https://detection.studio/labs/replay?test=T1685-21) | 3, up to high |
+| [Tamper with Windows Defender ATP PowerShell](https://detection.studio/labs/replay?test=T1685-19) | 1, up to high |
+| [Tamper with Windows Defender Command Prompt](https://detection.studio/labs/replay?test=T1685-20) | 5, up to high |
+| [Tamper with Windows Defender Registry](https://detection.studio/labs/replay?test=T1685-21), 0:15 video | 1, up to high |
 | [Tamper with Defender ATP on Linux/MacOS](https://detection.studio/labs/replay?test=T1685-50) | 1, up to high |
 
 ## Sigma rules on GitHub
@@ -277,7 +279,7 @@ Invoke-AtomicTest T1685 -TestGuids $guid -Cleanup
 | [Windows Defender Exclusion List Modified](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_windows_defender_exclusions_registry_modified.yml) | SigmaHQ/sigma | Security event 4657 on the exclusions key, which names the process that wrote it |
 | [Disable Tamper Protection on Windows Defender](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_disabled_tamper_protection_on_microsoft_defender.yml) | SigmaHQ/sigma | Registry writes that switch tamper protection off |
 | [Potential Windows Defender Tampering Via Wmic.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmic_namespace_defender.yml) | SigmaHQ/sigma | `wmic` calls into the Defender WMI namespace, the route around `Set-MpPreference` |
-| [Powershell MS Defender Tampering - ScriptBlockLogging](https://github.com/mbabinski/Sigma-Rules/blob/main/2022_ViceSociety_Ransomware/pwsh_ms_defender_tampering_vsociety.yml) | mbabinski/Sigma-Rules | Boolean expressions such as `(0 -eq $false)` passed to `Set-MpPreference` (experimental) |
+| [Powershell MS Defender Tampering - ScriptBlockLogging](https://github.com/mbabinski/Sigma-Rules/blob/main/2022_ViceSociety_Ransomware/pwsh_ms_defender_tampering_vsociety.yml) | mbabinski/Sigma-Rules | Any value passed to `-DisableRealtimeMonitoring`, minus script blocks with a later `$false` or `0` (experimental) |
 | [Deleting Windows Defender scheduled tasks](https://github.com/tsale/Sigma_rules/blob/main/MISC/proc_creation_windows_schtasks_win-def-removal.yml) | tsale/Sigma_rules | `schtasks` deleting Defender's own scheduled tasks (experimental) |
 
 ## References

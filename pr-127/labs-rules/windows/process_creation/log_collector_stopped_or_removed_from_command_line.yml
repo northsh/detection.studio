@@ -1,0 +1,41 @@
+title: Log Collector Stopped or Removed From Command Line
+id: 797e5807-5efc-4eef-b000-b66bc3ea4949
+status: experimental
+description: Detects sc, net, taskkill or wmic stopping, deleting or disabling a program that sends logs to a central
+  place, such as Filebeat, NXLog or the Splunk forwarder. Intruders do this before the noisy part of an attack so
+  that nobody outside the computer sees it.
+references:
+- https://www.huntress.com/blog/mimikatz-credential-dumping-defence-impairment
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \sc.exe
+    - \net.exe
+    - \net1.exe
+    - \taskkill.exe
+    - \wmic.exe
+  - OriginalFileName:
+    - sc.exe
+    - net.exe
+    - net1.exe
+    - taskkill.exe
+    - wmic.exe
+  selection_cli:
+  - CommandLine|re: (?i)\s(stop|delete|pause)\s+["\']?(filebeat|winlogbeat|auditbeat|packetbeat|nxlog|splunkforwarder|splunkd|splunk-winevtlog|wazuh(svc)?|ossec(svc|-agent)?|osqueryd|fluent-?bit|fluentd(winsvc)?|td-agent|promtail|rsyslog|snare|wincollect|AzureMonitorAgent)\b
+  - CommandLine|re: (?i)\sconfig\s+["\']?(filebeat|winlogbeat|auditbeat|packetbeat|nxlog|splunkforwarder|splunkd|splunk-winevtlog|wazuh(svc)?|ossec(svc|-agent)?|osqueryd|fluent-?bit|fluentd(winsvc)?|td-agent|promtail|rsyslog|snare|wincollect|AzureMonitorAgent)["\']?\s.*start\s*=\s*["\']?disabled
+  - CommandLine|re: (?i)[-/]im\s+["\']?(filebeat|winlogbeat|auditbeat|packetbeat|nxlog|splunkforwarder|splunkd|splunk-winevtlog|wazuh(svc)?|ossec(svc|-agent)?|osqueryd|fluent-?bit|fluentd(winsvc)?|td-agent|promtail|rsyslog|snare|wincollect|AzureMonitorAgent)(\.exe|\*)
+  - CommandLine|re: (?i)\b(service|process|product)\s.*\b(filebeat|winlogbeat|auditbeat|packetbeat|nxlog|splunkforwarder|splunkd|splunk-winevtlog|wazuh(svc)?|ossec(svc|-agent)?|osqueryd|fluent-?bit|fluentd(winsvc)?|td-agent|promtail|rsyslog|snare|wincollect|AzureMonitorAgent)\b.*\b(stopservice|delete|terminate|uninstall)
+  condition: all of selection_*
+falsepositives:
+- Administrators who restart or replace the log collector
+- Installers that stop the old version before an update
+level: medium

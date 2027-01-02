@@ -4,31 +4,31 @@
 
 Source: https://detection.studio/docs/deeper/dns-tunnelling
 
-> [!TIP] Do this
-> 1. Alert on any DNS query with a label of 50 or more characters: `QueryName|re: '[^.]{50,}'`.
-> 2. Exclude the few services that put hashes in DNS names with a [filter file](https://detection.studio/docs/filtering) that anchors on the parent domain.
-> 3. Count distinct names per host and process with a `value_count` correlation to catch tunnels that keep labels short.
+> [!TIP] Page summary
+> - Alert on any DNS query with a label of 50 or more characters: `QueryName|re: '[^.]{50,}'`.
+> - Exclude the few services that put hashes in DNS names with a [filter file](https://detection.studio/docs/filtering) that anchors on the parent domain.
+> - Count distinct names per host and process with a `value_count` correlation to catch tunnels that keep labels short.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows DNS queries | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 22, or an EDR sensor |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows DNS queries](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-22-dnsevent-dns-query) | Sysmon event 22: a process runs a DNS query, whether it succeeds, fails or is answered from cache | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 22, or an EDR sensor |
 
 ## DNS tunnel traffic
 
-DNS tunnels work in networks that block other outbound traffic, because almost every network lets its resolvers talk to the internet. The malware encodes data into the labels of names under a domain the attacker controls, and the attacker's name server decodes each query as it arrives. Every name is new, so no cache answers it and the resolver forwards each one. Sigma has no entropy function to measure randomness directly, so detection relies on the two patterns in the table.
+DNS tunnels work in networks that block other outbound traffic, because almost every network lets its resolvers talk to the internet. The malware encodes data into the labels of names under a domain the attacker controls. The attacker's name server decodes each query as it arrives. Every name is new, so no cache answers it and the resolver forwards each one. Sigma has no entropy function to measure randomness directly, so detection relies on the two patterns in the table.
 
 | Shape | Example | Sigma tool |
 | --- | --- | --- |
 | Long labels | `6d7967...f0.t.example.com`, a label near the 63-character limit | `re` on `QueryName` |
 | Many distinct names | Hundreds of short names under one parent in minutes | `value_count` correlation |
 
-SigmaHQ has no generic length rule, so you'll build one on this page. Its closest rules match tool names ([DNS Exfiltration and Tunneling Tools Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_dns_exfiltration_tools_execution.yml)) and padding in base64 ([Suspicious DNS Query with B64 Encoded String](https://github.com/SigmaHQ/sigma/blob/master/rules/network/dns/net_dns_susp_b64_queries.yml)). Splunk's [DNS Query Length With High Standard Deviation](https://github.com/splunk/security_content/blob/develop/detections/network/dns_query_length_with_high_standard_deviation.yml) measures whole-name length against the mean, which needs SPL a Sigma rule cannot express. This is [T1071.004](https://attack.mitre.org/techniques/T1071/004/).
+SigmaHQ has no generic length rule. You'll build one on this page. Its closest rules match tool names ([DNS Exfiltration and Tunneling Tools Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_dns_exfiltration_tools_execution.yml)) and padding in base64 ([Suspicious DNS Query with B64 Encoded String](https://github.com/SigmaHQ/sigma/blob/master/rules/network/dns/net_dns_susp_b64_queries.yml)). Splunk's [DNS Query Length With High Standard Deviation](https://github.com/splunk/security_content/blob/develop/detections/network/dns_query_length_with_high_standard_deviation.yml) measures whole-name length against the mean, which needs SPL a Sigma rule cannot express. This is [T1071.004](https://attack.mitre.org/techniques/T1071/004/).
 
 ## The first try
 
-The first attempt below uses Sysmon event 22 (`dns_query`) and looks for a long lowercase label at the start of the name, which is where most people expect the encoded data to be.
+Encoded data makes for long labels. The first rule to try looks for a long lowercase label at the start of the name. It reads Sysmon event 22 (`dns_query`), which covers lookups made through Windows. A tool that builds its own DNS packets needs the same rule on resolver or Zeek logs.
 
 ```sigma live exercise focus="6-8"
 title: DNS query with a long encoded label
@@ -55,9 +55,9 @@ Two of the three tunnel queries pass unseen. Before reading on, try to change th
 ## Any long label
 
 > [!SUCCESS]- Show the answer
-> There are two problems. The anchor `^` ties the match to the first label, so the encoder only needs one short label in front to step past it, and the class `[a-z0-9]` misses uppercase base32, because the `re` modifier is case-sensitive unless you add `|i`. Both go away with a simpler pattern. A run of 50 characters that are not dots is one label of 50 or more, wherever it is in the name and whatever alphabet it uses.
+> Remove the anchor and the character class. Each one lets a tunnel through. The anchor `^` ties the match to the first label, so the encoder only needs one short label in front to step past it. The class `[a-z0-9]` misses uppercase base32, because the `re` modifier is case-sensitive unless you add `|i`. A run of 50 characters that are not dots is one label of 50 or more, wherever it is in the name and whatever alphabet it uses.
 >
-> Long labels have a few legitimate users. Some security products look up file reputation by encoding a hash into a DNS name, and the filter uses `reputation.example.net` as a stand-in for one, so you should take the real domain from your product's documentation. The filter anchors on the end of the name, so an attacker who copies the vendor's domain into the middle of their own name still alerts.
+> Some security products send long labels too. They look up file reputation by encoding a hash into a DNS name. The filter uses `reputation.example.net` as a stand-in for one, so take the real domain from your product's documentation. The filter anchors on the end of the name. An attacker who copies the vendor's domain into the middle of their own name still alerts.
 
 ```sigma live focus="7-8"
 title: DNS query with a long label
@@ -94,11 +94,11 @@ filter:
   condition: not selection
 ```
 
-It's best to run it over 30 days of your own resolver logs before deploying it. Add each vendor you find to the filter with its parent domain. The label check belongs at `medium`, routed to triage, because a 50-character random label has almost no legitimate use outside those vendors.
+Run the label rule over 30 days of your own resolver logs before deploying it. Add each vendor you find to the filter with its parent domain. Expect some cloud storage names as well, because an S3 bucket name can run to 63 characters and becomes one label. The rule belongs at `medium`, routed to triage.
 
 ## Short labels, many names
 
-A careful tunnel keeps every label short and sends more queries instead, which defeats the length rule. It cannot hide the number of distinct names one process looks up in a short window. The correlation below counts distinct `QueryName` values per host and process. It removes browsers first, because they resolve hundreds of names on a busy page.
+A careful tunnel keeps every label short and sends more queries instead, which defeats the length rule, but it cannot hide the number of distinct names one process looks up in a short window. The correlation below counts distinct `QueryName` values per host and process. It removes browsers first, because a few busy pages can take them past the threshold.
 
 ```sigma live focus="7-14,18-28"
 title: DNS query from a non-browser process
@@ -149,17 +149,17 @@ level: medium
 ]
 ```
 
-You can tune `gte` and `timespan` from a week of your own data. Software updaters and endpoint agents are the usual top talkers, and they belong in `filter_browser` under a better name. The `ecs_windows` pipeline leaves `Computer` unmapped (`winlog.event_data.Computer`), so in Elastic group by `host.name` instead. Sysmon has no field for the parent domain, so this counts per process across all domains. If your DNS source has a registered-domain field, add it to `group-by` so each count covers one parent domain, and lower the threshold to match.
+Tune `gte` and `timespan` from a week of your own data. Software updaters and endpoint agents are the usual top talkers, and they belong in `filter_browser` under a better name. The `ecs_windows` pipeline leaves `Computer` unmapped (`winlog.event_data.Computer`), so in Elastic group by `host.name` instead. Sysmon has no field for the parent domain, so this counts per process across all domains. If your DNS source has a registered-domain field, add it to `group-by` so each count covers one parent domain, and lower the threshold to match.
 
 ## Hunting tips
 
-Tunnel tools pick record types that carry the most data back, and those types are rare in normal traffic. iodine's README names `NULL` and `PRIVATE` (type 65399) as its preferred query types for downstream bandwidth, falling back through `TXT`, `SRV`, `MX`, `CNAME` and `A`. If your resolver logs record the query type, as Zeek's `dns.log` does in `qtype_name`, a count of `NULL`, `TXT` and private-range queries per client is a cheap second rule that doesn't depend on label length.
+Count `NULL`, `TXT` and private-range queries per client as a cheap second rule that doesn't depend on label length. Tunnel tools pick the record types that carry the most data back, and those are rare in normal traffic. The iodine README names `NULL` and `PRIVATE` (type 65399) as its preferred query types for downstream bandwidth, falling back through `TXT`, `SRV`, `MX`, `CNAME` and `A`. Your resolver logs need to record the query type, as Zeek's `dns.log` does in `qtype_name`.
 
-dnscat2 has a direct mode for operators without their own domain. The client sends queries straight to the attacker's server on UDP port 53. Every name starts with the static tag `dnscat.` instead of ending in a registered domain. Those queries bypass your resolver, so they're missing from resolver logs. You should alert on outbound port 53 from any host other than your resolvers in firewall or flow logs, and match the `dnscat.` prefix on any network sensor that parses DNS.
+Queries from dnscat2's direct mode bypass your resolver. They're missing from resolver logs. The mode is for operators without their own domain. The client sends queries straight to the attacker's server on UDP port 53. Every name starts with the static tag `dnscat.` instead of ending in a registered domain. Alert on outbound port 53 from any host other than your resolvers in firewall or flow logs. Match the `dnscat.` prefix on any network sensor that parses DNS.
 
 ## Testing with Atomic Red Team
 
-The first [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) sends TXT queries with labels that grow to 63 characters, and the label rule should alert once they reach 50. The second looks up about a thousand short random names under one domain, which only the distinct-name count should catch. Both use `nip.io`, a public DNS service, so expect the queries to leave your network.
+The first [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) sends TXT queries with labels that grow to 63 characters. The label rule should alert once they reach 50. The second looks up about a thousand short random names under one domain, which only the distinct-name count should catch. Both use `nip.io`, a public DNS service, so expect the queries to leave your network.
 
 ```powershell
 $longLabels = 'fef31710-223a-40ee-8462-a396d6b66978'
@@ -173,9 +173,9 @@ Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [DNS Long Domain Query](https://detection.studio/labs/replay?test=T1071.004-3) | 5, up to medium |
-| [DNS Large Query Volume](https://detection.studio/labs/replay?test=T1071.004-1) | 5, up to medium |
-| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 14, up to high |
+| [DNS Long Domain Query](https://detection.studio/labs/replay?test=T1071.004-3) | 1, up to medium |
+| [DNS Large Query Volume](https://detection.studio/labs/replay?test=T1071.004-1) | 1, up to medium |
+| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 8, up to high |
 
 ## Sigma rules on GitHub
 
@@ -199,3 +199,5 @@ Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
 - [ATT&CK T1071.004: DNS](https://attack.mitre.org/techniques/T1071/004/)
 - [ATT&CK T1048.003: Exfiltration Over Unencrypted Non-C2 Protocol](https://attack.mitre.org/techniques/T1048/003/)
+- [Unit 42: Understanding DNS Tunneling Traffic in the Wild](https://unit42.paloaltonetworks.com/dns-tunneling-in-the-wild/)
+- [Unit 42: Uncovering New Campaigns from Daily Tunneling Detection](https://unit42.paloaltonetworks.com/detecting-dns-tunneling-campaigns/)

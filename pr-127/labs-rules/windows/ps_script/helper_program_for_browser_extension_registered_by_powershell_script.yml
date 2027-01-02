@@ -1,0 +1,24 @@
+title: Helper Program for Browser Extension Registered by PowerShell Script
+id: bf6b24ee-18ca-50d7-b010-96764716f57e
+status: experimental
+description: 'Detects a PowerShell script that registers a program with which a browser extension may talk. Malicious extensions use such a helper to run commands outside the browser. Works without Sysmon: other rules look for this in its registry events.'
+references:
+- https://attack.mitre.org/techniques/T1176/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1176.001
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_key:
+    ScriptBlockText|contains: \NativeMessagingHosts
+  selection_write:
+    ScriptBlockText|re: (?i)(?:\b(?:Set|New)-Item(?:Property)?\b|SetValue\(|\breg(?:\.exe)?[\"']?\s+add\b)
+  condition: all of selection_*
+falsepositives:
+- Installers of password managers and similar programs
+level: medium

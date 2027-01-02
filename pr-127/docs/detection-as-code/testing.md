@@ -4,12 +4,11 @@
 
 Source: https://detection.studio/docs/detection-as-code/testing
 
-Every pull request to a rule repository should answer five questions. Is every rule valid, does each rule still catch its attack, does anything fire on normal activity, does the query your SIEM runs behave like the rule, and what will be deployed? sigma-cli answers the first three on the runner with `sigma match`. The fourth needs the real query engine, so a second job starts one in a container and runs the converted queries against the same events, and the fifth is the build output you read in review.
+Each rule pull request should prove that its rules are valid, catch their attacks, stay quiet on normal activity and behave the same in your SIEM. sigma-cli covers the first three on the runner with `sigma check` and `sigma match`. The fourth needs the real query engine, so a second job starts one in a container and runs the converted queries against the same events. The build output you read in review shows what will be deployed.
 
-> [!TIP] Do this
-> Copy [examples/sigma-ci](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci) into a new repository and push. The workflow below runs as it is, and [runs on every change](https://github.com/northsh/detection.studio/actions/workflows/sigma-example.yml) to that folder in this site's repository.
->
-> A workspace export from the [Studio](https://detection.studio/) writes `rules/`, `pipelines/` and `filters/`, so it unzips straight into this layout.
+Copy [examples/sigma-ci](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci) into a new repository and push. The workflow below runs as it is, and [runs on every change](https://github.com/northsh/detection.studio/actions/workflows/sigma-example.yml) to that folder in this site's repository.
+
+A workspace export from the [Studio](https://detection.studio/) writes `rules/`, `pipelines/` and `filters/`, so it unzips straight into this layout.
 
 <Flow title="Tests on every pull request" :steps="[
   { label: 'Pull request', kind: 'file', sub: 'rules, filters, events', icon: 'github' },
@@ -39,7 +38,7 @@ The first four layers need only the repository. The same rules, events and check
 
 ## Scenario to alert
 
-Each new detection passes through the same nine steps. A failure late in the list goes back to the first test that should have caught it.
+A failure late in the nine steps below goes back to the first test that should have caught it. Each new detection passes through all of them.
 
 1. Choose one attacker behaviour in your scope, such as a web shell running commands under IIS, from [Scoping ATT&CK](https://detection.studio/docs/coverage/scoping).
 2. Name the log source, event and fields that record it, and check them against your [telemetry requirements](https://detection.studio/docs/coverage/telemetry).
@@ -181,7 +180,7 @@ jobs:
 | Convert | A pipeline or filter can't apply, or the backend rejects a rule | |
 | Engines | A converted query misses an attack or matches a benign event in the real engine | One job per engine, [explained here](https://detection.studio/docs/detection-as-code/deployment#run-it-in-the-siem) |
 
-Notice that `sigma match` and `sigma convert` get the same `--filter filters/`. That way the test exercises the exclusions you deploy, and a filter that drops an attack fails the build.
+A filter that drops an attack fails the build, because `sigma match` and `sigma convert` get the same `--filter filters/`. That way the test exercises the exclusions you deploy.
 
 ## Attack check
 
@@ -222,7 +221,7 @@ Before reading on, try to predict what happens when someone adds a web shell run
 
 ## Conversion tests
 
-That repeatability only holds while your versions stay put. pySigma-backend-elasticsearch 2.2.1 converts `CommandLine|contains: 'urlcache'` to ``CommandLine like "*urlcache*"``, and 2.3.0 converts the same rule to ``to_lower(`CommandLine`) like "*urlcache*"``, so one minor release rewrote every ES|QL query in your repository. Pin each backend version, as the workflow's install step does. Commit the generated queries too, so an upgrade shows up as one reviewable diff instead of a change in alert volume.
+A minor backend release can rewrite every ES|QL query in your repository. pySigma-backend-elasticsearch 2.2.1 converts `CommandLine|contains: 'urlcache'` to ``CommandLine like "*urlcache*"``, and 2.3.0 converts the same rule to ``to_lower(`CommandLine`) like "*urlcache*"``. Pin each backend version, as the workflow's install step does. Commit the generated queries too, so an upgrade shows up as one reviewable diff instead of a change in alert volume.
 
 ```diff [.github/workflows/sigma.yml]
        - name: Convert
@@ -235,19 +234,21 @@ That repeatability only holds while your versions stay put. pySigma-backend-elas
 +        run: git add --intent-to-add build/ && git diff --exit-code build/
 ```
 
-Plain `git diff` skips files git does not track yet, so `--intent-to-add` makes a newly generated query file count as a change. With `build/` committed, a pull request that changes a rule, filter, pipeline or backend version fails until its author regenerates the queries. The reviewer then reads the query diff next to the rule diff.
+With `build/` committed, a pull request that changes a rule, filter, pipeline or backend version fails until its author regenerates the queries. The reviewer then reads the query diff next to the rule diff. Plain `git diff` skips files git does not track yet, so `--intent-to-add` makes a newly generated query file count as a change.
 
 ## ATT&CK tags
 
 > [!WARNING] Tags fail when ATT&CK changes
-> `sigma check` validates `attack.*` tags against ATT&CK data that pySigma downloads from GitHub at run time. The current release (20.1) has no Defense Evasion tactic: T1027 now sits under Stealth, so `attack.defense-evasion` fails `--fail-on-issues`. Expect an upstream ATT&CK release to break a build that changed nothing, and fix the tags instead of dropping the flag.
+> Expect an upstream ATT&CK release to break a build that changed nothing, and fix the tags instead of dropping `--fail-on-issues`. `sigma check` validates `attack.*` tags against ATT&CK data that pySigma downloads from GitHub at run time. The current release (20.1) has no Defense Evasion tactic: T1027 now sits under Stealth, so `attack.defense-evasion` fails.
 
 > [!DANGER] No network, every tag invalid
 > On a runner that can't reach GitHub, pySigma loads empty ATT&CK data and reports every `attack.*` tag as invalid, with no download error. If every tag fails at once, check the runner's network before the rules.
 
 ## Events to test with
 
-The checks above are only as good as the attack and benign files. [Testing detections](https://detection.studio/docs/testing#recorded-attacks) covers where recorded attacks come from. For benign events, export a day from a quiet host or use [evtx-baseline](https://github.com/NextronSystems/evtx-baseline), which `sigma match` reads directly as EVTX.
+The checks above are only as good as the attack and benign files. For benign events, export a day from a quiet host or use [evtx-baseline](https://github.com/NextronSystems/evtx-baseline), which `sigma match` reads directly as EVTX.
+
+- [Recorded attacks](https://detection.studio/docs/testing#recorded-attacks): Where recorded attacks come from.
 
 > [!FIELD] SigmaHQ, 2025
 > SigmaHQ stores regression data next to its rules. The [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) carries a `regression_tests_path` pointing at an EVTX sample and the match count it must produce, and every pull request also runs against the evtx-baseline false positive set.

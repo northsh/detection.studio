@@ -1,0 +1,26 @@
+title: BitLocker Policy Deleted From Registry by Command
+id: 1c417b3a-45a1-4d2a-9046-73c6daaf9e92
+status: experimental
+description: Detects a command that deletes the BitLocker policy of the machine from the registry. Extortionists
+  clear it, with rules such as saving the recovery key in the directory, before they encrypt drives on their own
+  terms.
+references:
+- https://www.esentire.com/blog/disrupting-an-active-ransomware-attack
+- https://attack.mitre.org/techniques/T1112/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1112
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_reg:
+    CommandLine|re: (?i)(\breg(\.exe)?"?\s+delete\s|\b(Remove-Item|Remove-ItemProperty|ri|rp|Clear-Item)\s)
+  selection_key:
+    CommandLine|re: (?i)\\Policies\\Microsoft\\FVE\b
+  condition: all of selection_*
+falsepositives:
+- Administrators who move BitLocker settings from group policy to device management
+level: medium

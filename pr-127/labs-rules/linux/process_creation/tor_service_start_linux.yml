@@ -1,0 +1,41 @@
+title: Tor Started - Linux
+id: e4c86b82-f389-5d46-ac60-804dae11ce8d
+status: experimental
+description: Detects the Tor client being started, as a service or directly.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1090.003/T1090.003.md
+- https://attack.mitre.org/techniques/T1090/003/
+author: north.sh Labs
+date: '2026-12-22'
+modified: '2026-12-23'
+tags:
+- attack.t1090.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  filter_main_no_start:
+    Image|endswith: /tor
+    CommandLine|contains:
+    - --verify-config
+    - --version
+    - --help
+    - --hash-password
+    - --list-
+    - --dump-config
+  filter_main_package_service:
+    CommandLine|contains: --defaults-torrc /usr/share/tor/tor-service-defaults-torrc
+  selection_program:
+    Image|endswith: /tor
+  selection_img:
+    Image|endswith:
+    - /systemctl
+    - /service
+    - /invoke-rc.d
+  selection_cli:
+    CommandLine|re: (\s(start|restart|enable)\s(.*\s)?tor(@\S+)?(\.service)?(\s|$)|\stor\s+(start|restart)(\s|$))
+  condition: (selection_program or (selection_img and selection_cli)) and not 1 of filter_main_*
+falsepositives:
+- Privacy tooling allowed by policy
+- Tor relays
+level: medium

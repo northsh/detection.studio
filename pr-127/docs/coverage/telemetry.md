@@ -6,30 +6,33 @@ Source: https://detection.studio/docs/coverage/telemetry
 
 Every detection depends on one log, a few fields in it and a delay it can tolerate. A rule for encoded PowerShell needs the command line in Security 4688 or Sysmon event 1, while a rule on script content needs 4104, which no process creation log carries. Write down the log, the fields and the delay for each detection before writing its logic. The collection path decides all three. [Scoping ATT&CK](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique) maps techniques to the sources that observe them.
 
-> [!TIP] Do this first
-> 1. Turn on 4688 with command lines and script block logging, then install Sysmon.
-> 2. Find your source's path below and note which hop renames the fields.
-> 3. Upload a few hundred real events (JSON Lines, CSV or EVTX) to the [Studio](https://detection.studio/) next to the rule. It lists every rule field the sample doesn't contain.
-> 4. For pulled sources, widen the search window past the polling interval.
-
 ## Source guides
 
-Identity and cloud control planes get their own pages, each pairing collection with the hardening controls an attacker turns off first and the events that show it.
+The Windows pages show how to set up logging and find what goes missing. The others say when a log's events are written and which setting controls them, and list the technique pages whose rules read them. The identity and cloud pages add the hardening controls an attacker turns off first.
 
 | Source | Covers |
 | --- | --- |
+| [Windows logging](https://detection.studio/docs/sources/windows) | Channels, audit policy, log sizes, Splunk, Elastic Agent and event forwarding settings, and time zones |
+| [Domain controller logging](https://detection.studio/docs/sources/active-directory) | Directory audit entries, the certificate authority filter and a check per event |
+| [Sysmon setup](https://detection.studio/docs/sources/windows-endpoint) | Choosing a configuration, what it turns off, and running it beside an endpoint detection and response (EDR) sensor |
+| [Other Windows channels](https://detection.studio/docs/sources/windows-channels) | System log, PowerShell, Defender, firewall, BITS and LDAP client |
+| [Linux and macOS](https://detection.studio/docs/sources/linux-macos) | auditd, Sysmon for Linux, syslog, sshd and Endpoint Security |
+| [Servers and network](https://detection.studio/docs/sources/servers) | Kubernetes, web servers, PostgreSQL, ESXi, vCenter and Zeek |
 | [Okta](https://detection.studio/docs/sources/okta) | System Log polling and streaming, and alerts on policy, zone and admin changes |
 | [Microsoft Entra ID](https://detection.studio/docs/sources/entra-id) | Sign-in and audit logs through diagnostic settings, and Conditional Access, PIM and consent changes |
+| [Microsoft 365](https://detection.studio/docs/sources/microsoft-365) | Unified audit log and Exchange mailbox events |
 | [Google Workspace](https://detection.studio/docs/sources/google-workspace) | Reports API lag, and 2SV, app access, sharing and mail settings |
 | [AWS](https://detection.studio/docs/sources/aws) | CloudTrail, GuardDuty and flow logs, and the calls that weaken an account's guardrails |
 | [GitHub](https://detection.studio/docs/sources/github) | Audit log streaming, and 2FA, token, Actions and branch protection changes |
 
 > [!FIELD] CISA and FBI, 2023
-> In the Storm-0558 intrusion, a US agency caught the attacker through Exchange Online `MailItemsAccessed` audit events, which then needed a premium licence, and [Advisory AA23-193A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-193a) knew of no other log that would have caught it. Check what your licences produce before you count a rule as coverage.
+> One log exposed the Storm-0558 intrusion, the Exchange Online `MailItemsAccessed` audit events, which then needed a premium licence. A US agency caught the attacker there, and [Advisory AA23-193A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-193a) knew of no other log that would have. Check what your licences produce before you count a rule as coverage.
 
 ## Reading the path diagrams
 
-Each diagram below traces one path from source to search. **Push** means the source or its agent sends events, and **pull** means a collector polls on a schedule. The chips on each hop show which ETL (extract, transform, load) stage happens there, because that tells you where field names change and where events can be lost.
+To find out which fields survive your own path, upload a few hundred real events (JSON Lines, CSV or EVTX) to the [Studio](https://detection.studio/) next to the rule. It lists every rule field the sample doesn't contain.
+
+The ETL (extract, transform, load) chips on each hop show where field names change and where events can be lost. Each diagram below traces one path from source to search. **Push** means the source or its agent sends events, and **pull** means a collector polls on a schedule.
 
 | Stage | Action | Effect on a rule |
 | --- | --- | --- |
@@ -40,62 +43,19 @@ Each diagram below traces one path from source to search. **Push** means the sou
 
 Pulled sources add a delay equal to the polling interval. Pushed sources lose events during an outage unless some hop buffers them.
 
-## Windows audit policy
+## Windows hosts
 
-A default Windows install logs little of what detection needs. Security event 4688 leaves `CommandLine` empty until a second policy is set, and PowerShell event 4104 needs script block logging turned on. Set all three through Group Policy so new hosts get them too, and use the commands below to see the exact settings or to fix a single host.
-
-```powershell [Process creation and PowerShell logging]
-# 1. Record process creation (Advanced Audit Policy > Detailed Tracking)
-auditpol /set /subcategory:"Process Creation" /success:enable
-
-# 2. Include the command line in 4688 (Administrative Templates >
-#    System > Audit Process Creation > Include command line in process creation events)
-reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System\Audit" /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1
-
-# 3. Script block logging (event 4104) for Windows PowerShell 5.1
-reg add "HKLM\Software\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging" /v EnableScriptBlockLogging /t REG_DWORD /d 1
-
-# 4. PowerShell 7 reads its own policy key and logs to the PowerShellCore/Operational channel
-reg add "HKLM\Software\Policies\Microsoft\PowerShellCore\ScriptBlockLogging" /v EnableScriptBlockLogging /t REG_DWORD /d 1
-```
-
-> [!WARNING] Event 4688 without command lines
-> Dashboards look healthy while every rule on `CommandLine` matches nothing, because the events still arrive with an empty field. Open one 4688 event by hand after rollout and check the command line is there.
-
-PowerShell 7 writes 4104 to a different channel, so make sure your agent collects `PowerShellCore/Operational` as well as `Microsoft-Windows-PowerShell/Operational`. Microsoft recommends Protected Event Logging alongside script block logging, because script blocks can contain secrets.
+A default Windows install writes process creation without command lines and leaves out script blocks and Sysmon events. Its logs are small enough to overwrite themselves during an agent outage.
 
 | Sigma log source | Produced by | Must be enabled |
 | --- | --- | --- |
-| `windows / process_creation` | Sysmon event 1, or Security 4688 | Sysmon, or 4688 with command lines |
-| `windows / ps_script` | PowerShell event 4104 | Script block logging, per PowerShell version |
-| `windows / security` | The Security channel | The relevant audit subcategories |
-| `windows / sysmon` | The Sysmon channel | Sysmon installed with a configuration |
+| `windows / process_creation` | Sysmon event 1, or Security 4688 | [Sysmon](https://detection.studio/docs/sources/windows-endpoint), or 4688 with [command lines](https://detection.studio/docs/sources/windows#audit-policy) |
+| [`windows / ps_script`](https://detection.studio/docs/sources/windows-channels#powershell-4104-script-blocks) | PowerShell event 4104 | [Script block logging](https://detection.studio/docs/sources/windows#audit-policy), per PowerShell version |
+| `windows / security` | The Security channel | The relevant [audit subcategories](https://detection.studio/docs/sources/windows#audit-policy) |
+| `windows / sysmon` | The Sysmon channel | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) installed with a configuration |
 
-The default logs are also small. Yamato Security, the team behind Hayabusa, estimates that the default Windows audit settings support only about 10 to 20% of Sigma rules. Their README also points out that the classic Security, System and Application logs default to 20 MB and most other channels to 1 MB. If your agent stops for longer than the log takes to wrap, the events it missed are gone. Their [EnableWindowsLogSettings](https://github.com/yamato-security/enablewindowslogsettings) scripts raise the sizes (128 MB or more for most channels) and turn on the audit policy, and you should copy the values into Group Policy rather than run a script per host.
-
-> [!FIELD] Microsoft Threat Intelligence, 2023
-> Volt Typhoon used built-in tools such as `ntdsutil` and `netsh`, and the [hunting queries Microsoft published](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) match on command-line arguments alone. Without command lines, none of them fire.
-
-## Sysmon
-
-Sysmon event 1 adds to 4688 the file hashes, the parent command line and `OriginalFileName`, and later event IDs cover network connections, registry changes and named pipes. No SIEM agent installs it for you, though, and it logs nothing useful without a configuration file.
-
-```powershell [Install or update Sysmon]
-sysmon.exe -accepteula -i sysmonconfig-export.xml   # first install
-sysmon.exe -c sysmonconfig-export.xml               # push a new configuration
-```
-
-Start from one of three public configurations.
-
-| Configuration | Description |
-| --- | --- |
-| [SwiftOnSecurity/sysmon-config](https://github.com/SwiftOnSecurity/sysmon-config) | The original template. Almost every line is commented, so it doubles as a Sysmon tutorial |
-| [Neo23x0/sysmon-config](https://github.com/Neo23x0/sysmon-config) | Florian Roth's fork. It merged the open pull requests of the original and adds coverage such as Cobalt Strike named pipes |
-| [olafhartong/sysmon-modular](https://github.com/olafhartong/sysmon-modular) | One module per technique, merged into a config. Easier to review and maintain |
-
-Both sysmon-config READMEs say to test on a few hosts first and to exclude your own noise, such as your antivirus. The best start is Florian Roth's fork, run on a pilot group for a week. Then add exclusions for the backup agent, endpoint detection and response (EDR) sensor and deployment tooling based on what that week shows.
-
-A model speeds up that tuning. Give it the configuration and a sample of your noisiest events, ask for exclusions that are as narrow as possible (full path plus signer or parent, not a bare process name), and review each one as you would a [filter](https://detection.studio/docs/filtering). Keep the configuration in Git too, so every exclusion has a reviewer and a reason.
+- [Sysmon setup](https://detection.studio/docs/sources/windows-endpoint): The configuration file, and the categories it can turn off.
+- [Windows logging](https://detection.studio/docs/sources/windows): Audit policy, log sizes and the agent settings that lose events.
 
 ## SIEM agents
 
@@ -133,11 +93,11 @@ Each SIEM renames fields at a different hop, so the agent you pick decides which
 
 </details>
 
-The agents also differ in what happens when the SIEM is unreachable. Elastic Agent buffers in memory only, because Fleet doesn't let you configure a [disk queue](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md). If a long outage must not lose events, use Filebeat or Logstash with a disk queue instead.
+Elastic Agent can lose events in a long SIEM outage, as it buffers in memory only. Fleet doesn't let you configure a [disk queue](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md). If a long outage must not lose events, use Filebeat or Logstash with one instead.
 
 ## Filebeat and Logstash
 
-Filebeat allows only one output. Detection in Elasticsearch plus cheap retention in a bucket needs Logstash in the middle to fan the events out.
+Filebeat allows only one output, so detection in Elasticsearch plus cheap retention in a bucket needs Logstash in the middle to fan the events out.
 
 <details>
 <summary>Diagram: Filebeat to two destinations</summary>
@@ -179,14 +139,14 @@ output {
 }
 ```
 
-This layout has two failure modes.
+Putting Logstash in the middle can leave index templates unloaded, or let one output block the other.
 
 - Filebeat loads index templates and ingest pipelines only when it talks to Elasticsearch directly. Run `filebeat setup` once against Elasticsearch.
 - An S3 outage stops the Elasticsearch output too, and detection with it. Give each output its own queue with the [output isolator pattern](https://github.com/elastic/logstash/blob/main/docs/reference/pipeline-to-pipeline.md).
 
 ## Syslog and appliances
 
-Firewalls, proxies, hypervisors and Linux VMs usually send syslog to a central relay, which writes files or forwards to the SIEM. The appliance pushes each message once and rarely retries, so the relay is where you buffer, and the SIEM parser is where field names get decided.
+The central syslog relay is where you buffer, because an appliance pushes each message once and rarely retries. Firewalls, proxies, hypervisors and Linux VMs usually send to it, and it writes files or forwards to the SIEM. The SIEM parser is where field names get decided.
 
 <details>
 <summary>Diagram: appliance to SIEM</summary>
@@ -231,7 +191,7 @@ Set `maxMessageSize` on the receiver as well, as rsyslog's default is 8K and any
 
 ## API and webhook sources
 
-SaaS apps such as Okta, GitHub and Google Workspace expose audit logs through an API, so a collector either polls the API or receives webhooks from it.
+Audit logs from SaaS apps such as Okta, GitHub and Google Workspace arrive by polling or by webhook, and the choice decides what a collector outage costs.
 
 | | Polling | Webhooks |
 | --- | --- | --- |
@@ -252,11 +212,13 @@ Check the polling interval before you set a rule's look-back. Elastic's Okta int
 
 ## Hunting in SaaS logs
 
-The collection path decides an identity provider's field names. Splunk keeps Okta's `eventType`, Elastic renames it to `event.action`, and Loki's built-in pipeline prefixes every field with `event_`. [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting) converts SigmaHQ's MFA reset rule for all three and lists the hunts to run first.
+The collection path decides an identity provider's field names. Splunk keeps Okta's `eventType`, Elastic renames it to `event.action`, and Loki's built-in pipeline prefixes every field with `event_`.
+
+- [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting): SigmaHQ's MFA reset rule for Splunk, Elastic and Loki, and the hunts to run first.
 
 ## Cloud audit logs
 
-Cloud providers write audit logs to their own service first ([AWS](https://detection.studio/docs/sources/aws) has the CloudTrail details), and from there you either push them to the SIEM as a stream or write them to a storage bucket that the SIEM reads.
+Cloud audit logs reach the SIEM as a stream you push, or through a storage bucket that the SIEM reads. The provider writes them to its own service first, and [AWS](https://detection.studio/docs/sources/aws) has the CloudTrail details.
 
 <details>
 <summary>Diagram: CloudTrail through a bucket</summary>
@@ -299,6 +261,8 @@ aws s3api put-object-lock-configuration --bucket security-log-archive \
 
 Keep the bucket in a separate logging account that your workload accounts can write to but not delete from.
 
+- [Log cost and detection value](https://detection.studio/docs/coverage/log-costs): Which logs can live in the bucket alone, and what that costs a detection.
+
 ### Re-ingesting a gap
 
 A broken input, an expired credential or a full queue stops ingestion while files keep arriving in the bucket. Alert on silence for each source, then re-ingest the gap.
@@ -311,9 +275,9 @@ A broken input, an expired credential or a full queue stops ingestion while file
 
 ### Trail settings
 
-Trails record management events by default. Data events such as S3 object reads cost extra and are off until enabled per trail. Console sign-ins are global service events, so use a multi-region trail.
+Data events such as S3 object reads cost extra and are off until enabled per trail. Trails record management events by default. Console sign-ins are global service events, so use a multi-region trail.
 
-A stopped trail looks the same as a quiet account, so pair each cloud rule with a silence alert, such as Loki's `absent_over_time({job="aws/cloudtrail"}[15m])`, and with SigmaHQ's [CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml) rule for `StopLogging` and `DeleteTrail`.
+A stopped trail looks the same as a quiet account, so pair each cloud rule with a silence alert. Loki's is `absent_over_time({job="aws/cloudtrail"}[15m])`. Add SigmaHQ's [CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml) rule for `StopLogging` and `DeleteTrail`.
 
 ## Edge logs
 
@@ -326,7 +290,9 @@ A stopped trail looks the same as a quiet account, so pair each cloud rule with 
   ] },
 ]" />
 
-Edge logs follow the same push pattern. Logpush filters records and pushes them in batches, and field names stay Cloudflare's own, such as `ClientIP`, until your SIEM's integration renames them. To enforce at the edge instead of alerting in the SIEM, the [Cloudflare](https://detection.studio/docs/edge/cloudflare) page converts rules into WAF rules.
+Cloudflare's edge logs keep its own field names, such as `ClientIP`, until your SIEM's integration renames them. Logpush filters the records and pushes them in batches.
+
+- [Cloudflare WAF](https://detection.studio/docs/edge/cloudflare): Convert rules into WAF rules that act at the edge.
 
 ## References
 
@@ -340,15 +306,6 @@ Edge logs follow the same push pattern. Logpush filters records and pushes them 
 - [SigmaHQ: AWS CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml)
 - [Okta: System Log API](https://developer.okta.com/docs/reference/api/system-log/)
 - [SigmaHQ: Okta rules](https://github.com/SigmaHQ/sigma/tree/master/rules/identity/okta)
-- [Olaf Hartong: sysmon-modular](https://github.com/olafhartong/sysmon-modular)
-- [Neo23x0: sysmon-config](https://github.com/Neo23x0/sysmon-config)
-- [SwiftOnSecurity: sysmon-config](https://github.com/SwiftOnSecurity/sysmon-config)
-- [Microsoft: about_Logging_Windows](https://github.com/MicrosoftDocs/PowerShell-Docs/blob/main/reference/7.4/Microsoft.PowerShell.Core/About/about_Logging_Windows.md)
 - [rsyslog: omfwd](https://github.com/rsyslog/rsyslog/blob/main/doc/source/configuration/modules/omfwd.rst)
 - [Microsoft: Expanding cloud logging (2023)](https://www.microsoft.com/en-us/security/blog/2023/07/19/expanding-cloud-logging-to-give-customers-deeper-security-visibility/)
-- [Yamato Security: EnableWindowsLogSettings](https://github.com/yamato-security/enablewindowslogsettings)
-- [NSA Cybersecurity: Event Forwarding Guidance](https://github.com/nsacyber/Event-Forwarding-Guidance)
-- [ASD's ACSC: Windows event logging and forwarding](https://www.cyber.gov.au/business-government/detecting-responding-to-threats/event-logging/windows-event-logging-and-forwarding)
-- [Palantir: Windows Event Forwarding for network defense](https://medium.com/%40palantir/windows-event-forwarding-for-network-defense-cb208d5ff86f)
-- [Microsoft: Volt Typhoon living-off-the-land techniques (2023)](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/)
 - [CISA AA23-193A: Enhanced monitoring to detect APT activity targeting Outlook Online](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-193a)

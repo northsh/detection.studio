@@ -1,0 +1,137 @@
+<!-- Sysmon for daily use, made from what the lab measured: labs/guide/sysmon.md says why each line is here.
+     It logs everything except what is named below, and nothing is left out for a program's name alone: an attacker can
+     take any name, and Windows' own programs do the attacker's work. -->
+<Sysmon schemaversion="4.90">
+  <HashAlgorithms>MD5,SHA256,IMPHASH</HashAlgorithms>
+  <CheckRevocation>False</CheckRevocation>
+  <EventFiltering>
+    <ProcessCreate onmatch="exclude"/>
+    <ProcessTerminate onmatch="include"/>
+    <DriverLoad onmatch="exclude"/>
+    <CreateRemoteThread onmatch="exclude"/>
+    <RawAccessRead onmatch="exclude"/>
+    <NetworkConnect onmatch="exclude"/>
+    <FileCreateStreamHash onmatch="exclude"/>
+    <PipeEvent onmatch="exclude"/>
+    <WmiEvent onmatch="exclude"/>
+    <ProcessTampering onmatch="exclude"/>
+    <FileDelete onmatch="include"/>
+    <ClipboardChange onmatch="include"/>
+    <FileExecutableDetected onmatch="exclude"/>
+
+    <!-- Changed time stamps: the installer sets them on every file it unpacks. -->
+    <RuleGroup groupRelation="or">
+      <FileCreateTime onmatch="exclude">
+        <Rule groupRelation="and">
+          <Image condition="is">C:\Windows\System32\msiexec.exe</Image>
+          <TargetFilename condition="begin with">C:\Program Files</TargetFilename>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="is">C:\Windows\System32\msiexec.exe</Image>
+          <TargetFilename condition="begin with">C:\Windows\</TargetFilename>
+        </Rule>
+      </FileCreateTime>
+    </RuleGroup>
+
+    <!-- Sysmon looks up a name for every connection it logs, and logs the lookup. -->
+    <RuleGroup groupRelation="or">
+      <DnsQuery onmatch="exclude">
+        <Image condition="is">C:\Windows\Sysmon64.exe</Image>
+      </DnsQuery>
+    </RuleGroup>
+
+    <!-- Unsigned or from a user's folder, and libraries that tell what a program is about to do. -->
+    <RuleGroup groupRelation="or">
+      <ImageLoad onmatch="include">
+        <Signed condition="is">false</Signed>
+        <ImageLoaded condition="contains">\Temp\</ImageLoaded>
+        <ImageLoaded condition="contains">\Users\</ImageLoaded>
+        <ImageLoaded condition="contains">\ProgramData\</ImageLoaded>
+        <ImageLoaded condition="end with">\amsi.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\System.Management.Automation.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\System.Management.Automation.ni.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\dbghelp.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\dbgcore.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\comsvcs.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\vaultcli.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\taskschd.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\vbscript.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\jscript.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\jscript9.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\vssapi.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\vsstrace.dll</ImageLoaded>
+      </ImageLoad>
+      <!-- Windows compiles .NET's libraries on the machine itself, so they are unsigned. PowerShell's own is kept. -->
+      <ImageLoad onmatch="exclude">
+        <Rule groupRelation="and">
+          <ImageLoaded condition="begin with">C:\Windows\assembly\NativeImages_</ImageLoaded>
+          <ImageLoaded condition="not end with">\System.Management.Automation.ni.dll</ImageLoaded>
+        </Rule>
+      </ImageLoad>
+    </RuleGroup>
+
+    <!-- Only LSASS. Windows' service host asks for its state all day, with rights that cannot read memory. -->
+    <RuleGroup groupRelation="or">
+      <ProcessAccess onmatch="include">
+        <TargetImage condition="is">C:\Windows\System32\lsass.exe</TargetImage>
+      </ProcessAccess>
+      <ProcessAccess onmatch="exclude">
+        <Rule groupRelation="and">
+          <SourceImage condition="is">C:\Windows\System32\svchost.exe</SourceImage>
+          <GrantedAccess condition="is any">0x1000;0x1400;0x3000;0x101000</GrantedAccess>
+        </Rule>
+      </ProcessAccess>
+    </RuleGroup>
+
+    <!-- New files: installed components and compiled .NET code go to folders that only Windows' own services may write to. -->
+    <RuleGroup groupRelation="or">
+      <FileCreate onmatch="exclude">
+        <TargetFilename condition="begin with">C:\Windows\WinSxS\</TargetFilename>
+        <TargetFilename condition="begin with">C:\Windows\servicing\</TargetFilename>
+        <TargetFilename condition="begin with">C:\Windows\assembly\NativeImages_</TargetFilename>
+        <TargetFilename condition="contains">\Microsoft\Windows\PowerShell\StartupProfileData-</TargetFilename>
+        <Rule groupRelation="and">
+          <Image condition="is">C:\Windows\System32\msiexec.exe</Image>
+          <TargetFilename condition="begin with">C:\Program Files</TargetFilename>
+        </Rule>
+      </FileCreate>
+      <FileDeleteDetected onmatch="exclude">
+        <TargetFilename condition="begin with">C:\Windows\WinSxS\</TargetFilename>
+        <TargetFilename condition="begin with">C:\Windows\servicing\</TargetFilename>
+        <TargetFilename condition="begin with">C:\Windows\assembly\NativeImages_</TargetFilename>
+        <TargetFilename condition="contains">\Microsoft\Windows\PowerShell\StartupProfileData-</TargetFilename>
+      </FileDeleteDetected>
+    </RuleGroup>
+
+    <!-- The registry is nine tenths of the volume. Changed values are kept, new empty keys only where a rule reads them. -->
+    <RuleGroup groupRelation="or">
+      <RegistryEvent onmatch="exclude">
+        <Rule groupRelation="and">
+          <EventType condition="is">CreateKey</EventType>
+          <TargetObject condition="excludes all">\VolumeCaches\;\Services\VSS\;\Control\MiniNt;\SAM\Domains\Account\Users\Names\;\Tracing\;\App Paths\;\Image File Execution Options\;\SilentProcessExit\;\Active Setup\;\CLSID\;\shell\open\;\Policies\Microsoft\Windows Defender;\Terminal Server Client\;\Wbem\CIMOM;\CapabilityAccessManager\;\Office test\;\TaskCache\Tree\;\Winlogon\;\AppCertDlls;\CurrentVersion\Run</TargetObject>
+        </Rule>
+        <TargetObject condition="begin with">HKLM\SECURITY\RXACT\Log</TargetObject>
+        <TargetObject condition="begin with">HKLM\SECURITY\Policy\Accounts\</TargetObject>
+        <TargetObject condition="begin with">HKLM\COMPONENTS\</TargetObject>
+        <TargetObject condition="begin with">HKLM\SOFTWARE\Microsoft\ServerManager\ServicingStorage\</TargetObject>
+        <TargetObject condition="contains">\.NETFramework\v2.0.50727\NGenService\</TargetObject>
+        <TargetObject condition="begin with">HKLM\SOFTWARE\Microsoft\.NETFramework\NGenQueue\</TargetObject>
+        <TargetObject condition="begin with">HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\</TargetObject>
+        <TargetObject condition="begin with">HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Components\</TargetObject>
+        <TargetObject condition="begin with">HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\Folders\</TargetObject>
+        <TargetObject condition="begin with">HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\ClientState</TargetObject>
+        <TargetObject condition="begin with">HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\UsageStats\</TargetObject>
+        <TargetObject condition="begin with">HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\CIT\</TargetObject>
+        <TargetObject condition="begin with">HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileService\References\</TargetObject>
+        <TargetObject condition="begin with">HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Diagnostics\DiagTrack\</TargetObject>
+        <TargetObject condition="contains">\CurrentVersion\DeliveryOptimization\Usage\</TargetObject>
+        <!-- The time of the last sign-in. Written by another program, the same value gives an account the rights of a second one. -->
+        <Rule groupRelation="and">
+          <Image condition="is">C:\Windows\System32\lsass.exe</Image>
+          <TargetObject condition="begin with">HKLM\SAM\SAM\Domains\Account\Users\</TargetObject>
+          <TargetObject condition="end with">\F</TargetObject>
+        </Rule>
+      </RegistryEvent>
+    </RuleGroup>
+  </EventFiltering>
+</Sysmon>

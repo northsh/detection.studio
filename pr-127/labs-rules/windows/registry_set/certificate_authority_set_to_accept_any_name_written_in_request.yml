@@ -1,0 +1,31 @@
+title: Certificate Authority Set to Accept Any Name Written in Request
+id: 1d400e53-9272-41a3-b18f-72560ca2c44b
+status: experimental
+description: Detects a certificate authority being switched to accept alternative names that the requester adds to a request. From then on every user who may ask for a login certificate can get one in the name of an administrator. Some product manuals still recommend this setting.
+references:
+- https://specterops.io/blog/2026/03/24/rtfm-read-the-fatal-manual-when-vendor-documentation-creates-critical-attack-paths/
+- https://specterops.io/blog/2024/09/11/adcs-attack-paths-in-bloodhound-part-3/
+- https://attack.mitre.org/techniques/T1649/
+- https://attack.mitre.org/techniques/T1112/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.privilege-escalation
+- attack.defense-impairment
+- attack.t1649
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains|all:
+    - \Services\CertSvc\Configuration\
+    - \PolicyModules\
+    TargetObject|endswith: \EditFlags
+    Details|re: (?i)^DWORD \(0x[0-9a-f]{3}[4-7c-f][0-9a-f]{4}\)$
+  condition: selection
+falsepositives:
+- Administrators following a product manual that asks for it. The setting is dangerous in this case too
+- Another change to the same value while the option is already on
+level: high

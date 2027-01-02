@@ -1,0 +1,35 @@
+title: Base64 Text Decoded and Written to File by PowerShell
+id: 33284e42-014a-54e7-84e0-7278de1fffba
+status: experimental
+description: Detects PowerShell script text that decodes Base64 data and writes a file in the same script. A payload
+  carried inside a script as Base64 text passes content scanners and only becomes a recognisable file on the target
+  system.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1027.013/T1027.013.md
+- https://attack.mitre.org/techniques/T1027/013/
+- https://attack.mitre.org/techniques/T1140/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.stealth
+- attack.t1027.013
+- attack.t1140
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_decode:
+    ScriptBlockText|contains: ::FromBase64String(
+  selection_write:
+    ScriptBlockText|contains:
+    - Out-File
+    - Set-Content
+    - Add-Content
+    - ::WriteAllBytes(
+    - ::WriteAllText(
+  filter_main_transport:
+    ScriptBlockText|contains: ::ToBase64String(
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Deployment scripts that carry certificates, icons or small tools as Base64 text
+level: low

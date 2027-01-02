@@ -1,0 +1,32 @@
+title: Certificate Template Changed to Give Out Login Certificates
+id: cb450807-40ea-41dd-b643-4bdc5d1c8b9f
+status: experimental
+description: Detects a change to the parts of a certificate template that decide who may be named in a certificate, what it may be used for, and whether somebody has to approve it. Intruders with write rights on a template loosen it, request a certificate in the name of an administrator, and often put the old settings back. Needs the audit setting for directory changes on domain controllers.
+references:
+- https://specterops.io/blog/2025/08/11/certify-2-0/
+- https://attack.mitre.org/techniques/T1649/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.credential-access
+- attack.privilege-escalation
+- attack.t1649
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5136
+    ObjectClass: pKICertificateTemplate
+    OperationType: '%%14674'
+    AttributeLDAPDisplayName:
+    - msPKI-Certificate-Name-Flag
+    - msPKI-Enrollment-Flag
+    - msPKI-Certificate-Application-Policy
+    - pKIExtendedKeyUsage
+    - msPKI-RA-Signature
+    - nTSecurityDescriptor
+  condition: selection
+falsepositives:
+- Template maintenance by the certificate team. Compare with the change plan and look for a request with the same template shortly afterwards
+level: medium

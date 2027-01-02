@@ -1,0 +1,31 @@
+title: GitHub Account Allowed to Bypass Repository Ruleset
+id: acb3ebf2-b2f9-47c0-95f5-fb4876b8fed0
+status: experimental
+description: Detects a ruleset that got a new exception, that is an account, team or app that no longer has to follow the rules for a branch. The ruleset stays in place and looks intact, while the intruder pushes code without review.
+references:
+- https://raw.githubusercontent.com/synacktiv/nord-stream/main/README.md
+- https://www.stepsecurity.io/blog/developer-github-cicd-cloud-attack-path
+- https://raw.githubusercontent.com/github/docs/main/src/audit-logs/data/ghec/organization.json
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: github
+  service: audit
+  definition: 'Requirements: The audit log streaming feature must be enabled to be able to receive such logs. You can enable following the documentation here: https://docs.github.com/en/enterprise-cloud@latest/admin/monitoring-activity-in-your-enterprise/reviewing-audit-logs-for-your-enterprise/streaming-the-audit-log-for-your-enterprise#setting-up-audit-log-streaming'
+detection:
+  selection:
+    action: repository_ruleset.update
+    ruleset_bypass_actors_added|exists: true
+  filter_main_empty:
+    ruleset_bypass_actors_added:
+    - ''
+    - null
+    - '[]'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Owners who let a release robot past the rules
+level: medium

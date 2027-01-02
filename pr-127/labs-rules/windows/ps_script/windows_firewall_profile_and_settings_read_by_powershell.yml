@@ -1,0 +1,23 @@
+title: Windows Firewall Profile and Settings Read by PowerShell
+id: 310ed385-749b-5b36-9ef6-a1b2d5bd2a9e
+status: experimental
+description: Detects a script that reads the profiles and the settings of the Windows firewall.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1518.001/T1518.001.md
+- https://attack.mitre.org/techniques/T1518/001/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1518.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains|all:
+    - Get-NetFirewallProfile
+    - Get-NetFirewallSetting
+  condition: selection
+falsepositives:
+- Inventory scripts
+level: low

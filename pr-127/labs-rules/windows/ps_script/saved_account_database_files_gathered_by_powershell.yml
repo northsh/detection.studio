@@ -1,0 +1,38 @@
+title: Saved Account Database Files Gathered by PowerShell
+id: db52247b-2312-50d8-9d95-b8c80b2122c1
+status: experimental
+description: Detects a script that looks for files with the endings of saved account databases, .sam and .dit, and
+  reads, copies or packs them. After such files were taken from many machines, attackers put them together to carry
+  them off.
+references:
+- https://thedfirreport.com/2026/12/14/crushftp-exploit-leads-to-data-exfiltration-and-inc-ransomware/
+- https://attack.mitre.org/techniques/T1074/001/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.collection
+- attack.t1074.001
+- attack.credential-access
+- attack.t1003.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_files:
+    ScriptBlockText|re: (?i)[*"']\.(sam|dit)(["'\s;,|)]|$)
+  selection_cmdlet:
+    ScriptBlockText|contains:
+    - Get-Content
+    - Copy-Item
+    - Compress-Archive
+    - ReadAllBytes(
+    - ReadAllText(
+    - ReadAllLines(
+    - .CopyTo(
+    - File]::Copy(
+  selection_alias:
+    ScriptBlockText|re: (?i)(^|[\s;{|(=])(gc|cat|type|copy|cpi|cp|move-item|move|mi|mv)\s
+  condition: selection_files and (selection_cmdlet or selection_alias)
+falsepositives:
+- Scripts for sequence alignment files in biology, which end in .sam too
+level: medium

@@ -4,17 +4,20 @@
 
 Source: https://detection.studio/docs/sources/entra-id
 
-> [!TIP] Do this
-> 1. Create a diagnostic setting that sends every sign-in category, `AuditLogs`, the risk logs and `MicrosoftGraphActivityLogs` to your SIEM. Entra keeps 30 days at most, so your SIEM holds the year you'll need.
-> 2. Rewrite SigmaHQ's Conditional Access rules on `OperationName`. They match `properties.message`, a field none of the common collection paths carry.
-> 3. Alert on every Conditional Access, PIM setting, cross-tenant access and authorization policy change, and exclude your policy-as-code service principal with a filter file.
-> 4. Alert on any sign-in by an emergency access account.
+> [!TIP] Page summary
+> - Create a diagnostic setting that sends every sign-in category, `AuditLogs`, the risk logs and `MicrosoftGraphActivityLogs` to your SIEM. Entra keeps 30 days at most, so your SIEM holds the year you'll need.
+> - Rewrite SigmaHQ's Conditional Access rules on `OperationName`. They match `properties.message`, a field none of the common collection paths carry.
+> - Alert on every Conditional Access, PIM setting, cross-tenant access and authorization policy change, and exclude your policy-as-code service principal with a filter file.
+> - Alert on any sign-in by an emergency access account.
 
-Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. An attacker with Global Administrator or Conditional Access Administrator rights can exclude their own account from MFA, add a federated domain, or grant a malicious app tenant-wide consent, and each of those writes a single row to `AuditLogs`. The sign-in logs show the token theft and device code phishing that come first. [Log sources](https://detection.studio/docs/coverage/telemetry) covers the collection problems all SaaS sources share, and [Okta](https://detection.studio/docs/sources/okta) is the same page for the other big identity provider.
+Excluding an account from MFA, adding a federated domain or granting a malicious app tenant-wide consent each writes a single row to Entra's `AuditLogs`. An attacker with Global Administrator or Conditional Access Administrator rights can do all of them, and Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. The sign-in logs show the token theft and device code phishing that come first.
+
+- [Telemetry requirements](https://detection.studio/docs/coverage/telemetry): Collection problems all SaaS sources share.
+- [Okta](https://detection.studio/docs/sources/okta): The same page for the other big identity provider.
 
 ## Collecting the Entra ID logs
 
-Entra writes its logs into separate categories, and you pick each one in a diagnostic setting (Entra ID, Monitoring and health, Diagnostic settings). Creating the setting needs the Security Administrator role, and a tenant with Entra ID P1 or P2 for the sign-in logs.
+Entra sends a log category to your SIEM only once you pick it in a diagnostic setting (Entra ID, Monitoring and health, Diagnostic settings). Creating the setting needs the Security Administrator role, and a tenant with Entra ID P1 or P2 for the sign-in logs.
 
 | Category | Sentinel table | Contains |
 | --- | --- | --- |
@@ -27,23 +30,49 @@ Entra writes its logs into separate categories, and you pick each one in a diagn
 | `RiskyUsers`, `UserRiskEvents`, `RiskyServicePrincipals`, `ServicePrincipalRiskEvents` | `AADRiskyUsers`, `AADUserRiskEvents` and others | ID Protection detections, which need P2 for full detail |
 | `MicrosoftGraphActivityLogs` | `MicrosoftGraphActivityLogs` | Every Graph API request, which shows what a stolen token read |
 
-CISA's SCuBA baseline (MS.AAD.4.1v1) requires all of these except managed identity and provisioning logs, which it adds when you use those features. Follow it, as the non-interactive and Graph activity logs are where an attacker with a stolen refresh token spends most of their time.
+Collect the non-interactive and Graph activity logs too. An attacker with a stolen refresh token spends most of their time there. CISA's SCuBA baseline (MS.AAD.4.1v1) requires every category above except managed identity and provisioning logs, which it adds when you use those features.
 
-Each diagnostic setting sends to one or more destinations.
+The destination you choose for a diagnostic setting depends on your SIEM, and one setting can send to several.
 
 | Path | Use it for | Limits |
 | --- | --- | --- |
-| Log Analytics workspace | Sentinel, and the KQL queries on this page | Ingestion is billed per GB, and non-interactive and Graph activity logs dwarf the rest |
+| Log Analytics workspace | Sentinel, and the KQL queries on this page | Ingestion is billed per GB, and non-interactive and Graph activity logs dwarf the rest. [Decide which ones rules read](https://detection.studio/docs/coverage/log-costs) before you send them |
 | Event Hubs | Splunk's Microsoft Cloud Services add-on (`azure:monitor:aad`), Elastic's Azure integration and other SIEMs | You run and size the hub, and lost consumer checkpoints mean lost or repeated events |
 | Storage account | Cheap long-term archive | Not searchable without another tool |
 | Microsoft Graph API (`/auditLogs/signIns`, `/auditLogs/directoryAudits`) | Small tenants and ad hoc pulls | Microsoft documents HTTP 429 throttling that returns empty results, and tells you to stream to Log Analytics instead |
 | Defender XDR advanced hunting | Joining sign-ins to endpoint data | Its own table and field names, covered on the [Sentinel](https://detection.studio/docs/sentinel) page |
 
-Entra itself keeps audit logs and sign-ins for 7 days on the free tier and 30 days on P1 or P2, and risky sign-ins for 90 days on P2. Upgrading a licence doesn't bring back expired data, and Microsoft says Graph activity logs aren't kept at all unless you route them somewhere. An investigation that starts on day 31 depends on your SIEM's copy.
+An investigation that starts on day 31 depends on your SIEM's copy. Entra itself keeps audit logs and sign-ins for 7 days on the free tier and 30 days on P1 or P2, and risky sign-ins for 90 days on P2. Upgrading doesn't bring back expired data. Microsoft says Graph activity logs aren't kept at all unless you route them somewhere.
+
+## Audit log triggers
+
+| Property | Detail |
+| --- | --- |
+| Written when | A user, admin or app changes a directory object such as an account, role, app, policy or domain, or tries to |
+| Not written when | An account reads the directory through Microsoft Graph, which goes to `MicrosoftGraphActivityLogs` |
+| Setting | `AuditLogs` in the diagnostic setting. Custom security attribute changes have their own category, `CustomSecurityAttributeAuditLogs` |
+
+Filter on `Result` before alerting on a consent or role grant. It is `success`, `failure` or `timeout`. `InitiatedBy` holds either a user or an app, and a rule that reads the user branch alone misses changes made by a service principal. The old and new values in `TargetResources` are present only where they apply. Exchange Online also writes back to the directory as "Microsoft Substrate Management", which Microsoft calls informational.
+
+Rules that read it: [Golden SAML](https://detection.studio/docs/deeper/golden-saml), [Illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent), [Midnight Blizzard OAuth abuse](https://detection.studio/docs/advanced/midnight-blizzard).
+
+## Sign-in log triggers
+
+| Property | Detail |
+| --- | --- |
+| Written when | A user, service principal or managed identity requests a token from Entra ID, including failed and interrupted sign-ins |
+| Not written when | A Microsoft first-party app gets an app-only token for an internal job |
+| Setting | One diagnostic setting category per sign-in type. `SignInLogs` holds the interactive ones |
+
+A `ResultType` other than `0` can be a normal step, such as code 50140 for the stay-signed-in prompt or 50058 for a sign-in the user left unfinished. List the failure codes you want. An interrupted sign-in also shows Conditional Access as not applied.
+
+The IP address on a non-interactive row can be old. For confidential clients, Entra ID shows the address that got the original token instead of the one redeeming it, so a replayed token can appear to come from the user's own network. In Log Analytics, `TimeGenerated` is the arrival time, and `CreatedDateTime` is when the sign-in happened.
+
+Rules that read it: [Device code phishing](https://detection.studio/docs/deeper/device-code-phishing).
 
 ## Fields and the Sigma logsource
 
-Sigma's Entra rules use `product: azure` with `service: signinlogs`, `auditlogs`, `riskdetection` or `pim`. `activitylogs` is the Azure subscription activity log, a different source. No pySigma backend maps these services to field names for you, so the field names in a rule only match the SIEM they were written against.
+No pySigma backend maps Sigma's Entra services to field names for you, so the field names in a rule only match the SIEM they were written against. The rules use `product: azure` with `service: signinlogs`, `auditlogs`, `riskdetection` or `pim`. `activitylogs` is the Azure subscription activity log, a different source.
 
 | Sentinel column | Elastic field | Use it for |
 | --- | --- | --- |
@@ -56,11 +85,11 @@ Sigma's Entra rules use `product: azure` with `service: signinlogs`, `auditlogs`
 | `ConditionalAccessStatus` | `azure.signinlogs.properties.conditional_access_status` | `success`, `failure` or `notApplied` |
 | `SessionId`, `UniqueTokenIdentifier` | `UniqueTokenIdentifier` only, as `azure.signinlogs.properties.unique_token_identifier` | Tying sign-ins and Graph requests to one session |
 
-`SessionId` is the field you'll want first in an incident. It stays the same across interactive and non-interactive sign-ins in one session, so a token replayed from a second country shows up as one session with two locations.
+`SessionId` is the field you'll want first. It stays the same across interactive and non-interactive sign-ins in one session, so a token replayed from a second country shows up as one session with two locations.
 
 ## Hardening controls and their events
 
-Each control comes from CISA's SCuBA Entra ID baseline, ASD's Blueprint or Microsoft's own guidance. The audit operation is how you'll see someone weaken it.
+Someone weakening an Entra control leaves an audit row with the `OperationName` beside it below. The controls come from CISA's SCuBA Entra ID baseline, ASD's Blueprint and Microsoft's own guidance.
 
 | Control | `OperationName` that shows it weakened |
 | --- | --- |
@@ -76,21 +105,19 @@ Each control comes from CISA's SCuBA Entra ID baseline, ASD's Blueprint or Micro
 | No unexpected federated domains, the path to [Golden SAML](https://detection.studio/docs/deeper/golden-saml) | `Set domain authentication`, `Set federation settings on domain` |
 | Application credentials limited and short-lived (MS.AAD.5.5v1 to 5.7v1) | `Add service principal credentials`, `Update application - Certificates and secrets management` |
 
-`Update authorization policy` covers several SCuBA controls at once, so read `TargetResources.modifiedProperties` to see which setting moved. A change to `PermissionGrantPolicyIdsAssignedToDefaultUserRole` reopens user consent, the setting behind [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent).
+`Update authorization policy` covers several SCuBA controls at once. Read `TargetResources.modifiedProperties` to see which setting moved. A change to the property Graph calls `permissionGrantPolicyIdsAssignedToDefaultUserRole` can reopen user consent, the setting behind [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent).
 
-Microsoft's emergency access guidance asks for two or more cloud-only accounts on `*.onmicrosoft.com`, excluded from Conditional Access policies that block sign-in and protected with a FIDO2 key instead. Those exclusions make them the accounts an attacker most wants, so Microsoft tells you to alert on every sign-in by them.
+Emergency access accounts are the ones an attacker most wants. They're excluded from Conditional Access policies that block sign-in. Microsoft tells you to alert on every sign-in by them. Its guidance asks for two or more cloud-only accounts on `*.onmicrosoft.com`, protected with a FIDO2 key instead of those policies.
 
 ## Hardening guides
 
-Start from CISA's SCuBA baseline. Each control has an ID you can put in a rule's `references`, and ScubaGear checks your tenant against it. Use ASD's Blueprint when you want the exact setting value for a policy SCuBA only names.
+Start from CISA's SCuBA baseline, where each control has an ID you can put in a rule's `references`. ScubaGear checks your tenant against it. Use ASD's Blueprint when you want the exact setting value for a policy SCuBA only names.
 
-<Cards>
-<Card title="CISA: SCuBA Entra ID baseline" icon="shield" href="https://github.com/cisagov/ScubaGear/blob/main/PowerShell/ScubaGear/baselines/aad.md">Numbered controls for Conditional Access, MFA, PIM, app consent and guests. Read sections 2, 3 and 7 first, as they cover risky sign-ins, MFA methods and privileged roles.</Card>
-<Card title="ASD Blueprint: Entra ID configuration" icon="shield" href="https://blueprint.asd.gov.au/configuration/entra-id">ASD's as-built settings for an Entra ID tenant on Microsoft 365 E5. Read the protection pages for authentication methods, Identity Protection and Conditional Access.</Card>
-<Card title="ASD Blueprint: Authentication hardening" icon="shield" href="https://blueprint.asd.gov.au/security-and-governance/system-security-plan/system-hardening-authentication/">The authentication controls mapped to the ISM, including legacy auth, phishing-resistant MFA and account lockout. Read the sign-in logging controls first.</Card>
-<Card title="CIS: Microsoft 365 Foundations Benchmark" icon="shield" href="https://www.cisecurity.org/benchmark/microsoft_365">Level 1 and Level 2 recommendations for the whole Microsoft 365 tenant, free as a PDF for non-commercial use. Read the Entra admin center section first.</Card>
-<Card title="Microsoft: Conditional Access templates" icon="shield" href="https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/conditional-access/concept-conditional-access-policy-common.md">Microsoft's ready-made policies, grouped by identity, device and emerging threat. Read the policy list first, then compare it with the policies in your tenant.</Card>
-</Cards>
+- [CISA: SCuBA Entra ID baseline](https://github.com/cisagov/ScubaGear/blob/main/PowerShell/ScubaGear/baselines/aad.md): Numbered controls for Conditional Access, MFA, PIM, app consent and guests. Read sections 2, 3 and 7 first, as they cover risky sign-ins, MFA methods and privileged roles.
+- [ASD Blueprint: Entra ID configuration](https://blueprint.asd.gov.au/configuration/entra-id): ASD's as-built settings for an Entra ID tenant on Microsoft 365 E5. Read the protection pages for authentication methods, Identity Protection and Conditional Access.
+- [ASD Blueprint: Authentication hardening](https://blueprint.asd.gov.au/security-and-governance/system-security-plan/system-hardening-authentication/): The authentication controls mapped to the ISM, including legacy auth, phishing-resistant MFA and account lockout. Read the sign-in logging controls first.
+- [CIS: Microsoft 365 Foundations Benchmark](https://www.cisecurity.org/benchmark/microsoft_365): Level 1 and Level 2 recommendations for the whole Microsoft 365 tenant, free as a PDF for non-commercial use. Read the Entra admin center section first.
+- [Microsoft: Conditional Access templates](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/conditional-access/concept-conditional-access-policy-common.md): Microsoft's ready-made policies, grouped by identity, device and emerging threat. Read the policy list first, then compare it with the policies in your tenant.
 
 Settings the table above doesn't cover:
 
@@ -293,3 +320,6 @@ level: high
 - [Elastic: Azure audit log fields](https://github.com/elastic/integrations/blob/main/packages/azure/data_stream/auditlogs/fields/fields.yml)
 - [Splunk: Azure Active Directory Add member to role data source](https://github.com/splunk/security_content/blob/develop/data_sources/azure_active_directory_add_member_to_role.yml)
 - [SigmaHQ: Azure rules](https://github.com/SigmaHQ/sigma/tree/master/rules/cloud/azure)
+- [Microsoft: Interactive user sign-ins](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-interactive-sign-ins)
+- [Microsoft: Non-interactive user sign-ins](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-noninteractive-sign-ins)
+- [Microsoft: Entra audit logs](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-audit-logs)

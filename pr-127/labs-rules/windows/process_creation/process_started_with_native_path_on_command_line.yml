@@ -1,0 +1,30 @@
+title: Process Started With Native Path on Command Line
+id: 31843076-1f47-59c6-a185-91acc4896965
+status: experimental
+description: Detects a process whose command line begins with the native form of a path, "\??\C:\...". Programs
+  started through the normal Windows functions do not look like this; it is left behind by code that calls NtCreateUserProcess
+  directly, as injected shellcode does to get around monitoring of the normal functions. Windows itself starts conhost.exe
+  and, at boot, autochk.exe this way.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1106/T1106.md
+- https://attack.mitre.org/techniques/T1106/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.execution
+- attack.t1106
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|startswith: \\\?\?\
+  filter_main_conhost:
+    Image: C:\Windows\System32\conhost.exe
+  filter_main_autochk:
+    Image: C:\Windows\System32\autochk.exe
+    ParentImage: C:\Windows\System32\smss.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Security or compatibility software that starts processes through native functions
+level: high

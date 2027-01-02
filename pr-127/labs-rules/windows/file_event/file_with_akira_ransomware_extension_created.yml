@@ -1,0 +1,21 @@
+title: File With Akira Ransomware Extension Created
+id: defe72a2-a904-524d-a461-5c600e8766c4
+status: experimental
+description: Detects a file with the extension that Akira ransomware gives to encrypted files.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1486/T1486.md
+- https://attack.mitre.org/techniques/T1486/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1486
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|endswith: .akira
+  condition: selection
+falsepositives:
+- Unlikely
+level: critical

@@ -1,0 +1,29 @@
+title: Files and Folders Enumerated Through .NET Methods by PowerShell
+id: 38ccbca4-04a5-5fa8-ada5-cac6d4a5c41c
+status: experimental
+description: Detects a script that walks through folders with the methods of System.IO.Directory instead of Get-ChildItem.
+  Attackers do this to search the folders of users for documents, quickly and past detections for the usual commands.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1083/T1083.md
+- https://attack.mitre.org/techniques/T1083/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.discovery
+- attack.t1083
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_files:
+    ScriptBlockText|contains:
+    - IO.Directory]::EnumerateFiles(
+    - IO.Directory]::GetFiles(
+  selection_folders:
+    ScriptBlockText|contains:
+    - IO.Directory]::EnumerateDirectories(
+    - IO.Directory]::GetDirectories(
+  condition: all of selection_*
+falsepositives:
+- Backup, inventory and build scripts written for speed
+level: low

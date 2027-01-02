@@ -1,0 +1,26 @@
+title: Library of Keyboard Layout Set by Command
+id: 57b62f2a-ca49-581a-b28f-1e4ce13d079e
+status: experimental
+description: 'Detects a command that names the library of a keyboard layout. Windows loads it on the logon screen too. Works without Sysmon: other rules look for this in its registry events.'
+references:
+- https://www.security.com/blog-post/daxin-returns-stupig
+- https://attack.mitre.org/techniques/T1547/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1547.004
+- attack.t1112
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_write:
+    CommandLine|re: (?i)\breg(?:\.exe)?["']?\s+add\b
+  selection_value:
+    CommandLine|re: (?i)\\Control\\Keyboard Layouts\\.*\bLayout File\b
+  condition: all of selection_*
+falsepositives:
+- Installers of keyboard layouts that use reg.exe
+level: medium

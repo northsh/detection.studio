@@ -1,0 +1,26 @@
+title: File Uploaded to Dropbox by PowerShell Script
+id: 44a7b004-fb62-4b31-8346-1f0751283d7d
+status: experimental
+description: Detects a script that sends a file to Dropbox through the programming interface. Some groups hand the
+  collected data over this way, as the service is allowed in many companies.
+references:
+- https://asec.ahnlab.com/en/66429/
+- https://asec.ahnlab.com/en/93151/
+- https://attack.mitre.org/techniques/T1567/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.exfiltration
+- attack.t1567.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains:
+    - content.dropboxapi.com/2/files/upload
+    - content.dropboxapi.com/2/files/alpha/upload
+  condition: selection
+falsepositives:
+- Backup scripts that store their archives in Dropbox
+level: medium

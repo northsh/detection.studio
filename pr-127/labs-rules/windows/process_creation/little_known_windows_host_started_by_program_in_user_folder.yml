@@ -1,0 +1,34 @@
+title: Little Known Windows Host Started by Program in User Folder
+id: 4a346f11-13f8-5505-8865-f4cb604aa00c
+status: experimental
+description: Detects the wait tool or another small Windows program that malware uses as a shell, started without
+  its usual arguments by a program in a user or data folder. The malware puts its code into the new process.
+references:
+- https://www.reversinglabs.com/blog/moggyday-hub-the-operation-behind-the-fake-gta-vi-launchers
+- https://asec.ahnlab.com/en/87559/
+- https://www.bitdefender.com/en-us/blog/businessinsights/pendlock-rust-implant-malware-research
+- https://attack.mitre.org/techniques/T1055/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.privilege-escalation
+- attack.t1055
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_child:
+    CommandLine|re: (?i)^"?([a-z]:\\[^"]*\\)?(waitfor|aitstatic|sihost|wsmprovhost|dllhost|RuntimeBroker)\.exe"?\s*$
+  selection_parent:
+    ParentImage|contains:
+    - \AppData\
+    - \ProgramData\
+    - \Users\Public\
+    - \Windows\Temp\
+    - \Temp\
+    - \Downloads\
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: high

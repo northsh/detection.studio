@@ -1,0 +1,43 @@
+title: Token of Another Process Taken by PowerShell
+id: 6bfec2c1-f7d9-5dd1-85b3-73ec216f6163
+status: experimental
+description: Detects a PowerShell script that names the Windows function that opens the token of a process, one
+  that puts a token to use, and the debug privilege or a system process to take it from. Together they let the script
+  act as another user, up to SYSTEM.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1134.001/T1134.001.md
+- https://attack.mitre.org/techniques/T1134/001/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1134.002
+- attack.t1134.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_open:
+    ScriptBlockText|contains:
+    - OpenProcessToken
+    - NtOpenProcessToken
+  selection_use:
+    ScriptBlockText|contains:
+    - ImpersonateLoggedOnUser
+    - DuplicateToken
+    - SetThreadToken
+    - CreateProcessWithToken
+    - CreateProcessAsUser
+  selection_reach:
+    ScriptBlockText|contains:
+    - EnterDebugMode
+    - SeDebugPrivilege
+    - winlogon
+    - lsass
+  filter_installed_module:
+    Path|contains: \Program Files\WindowsPowerShell\Modules\
+  condition: all of selection_* and not filter_installed_module
+falsepositives:
+- Remote administration tools that change the user through PowerShell (Ansible does)
+level: medium

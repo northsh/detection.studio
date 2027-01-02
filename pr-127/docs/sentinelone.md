@@ -4,12 +4,12 @@
 
 Source: https://detection.studio/docs/sentinelone
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Use the `sentinel_one_pq` target, do not add the `sentinelone` pipeline on top of it, and convert in the Studio, because the released backend writes filters that return no rows. Expect to fork about half of the SigmaHQ Windows rules.
 
 SentinelOne has two query languages and pySigma has a backend for each. The [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL 1.0 syntax with `containsCIS` and `endswithCIS`.
 
-Both apply their own field mapping before anything else runs. You don't choose a [pipeline](https://detection.studio/docs/data-quality/field-mapping) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. Your page pipeline can't rename a field before the backend checks it either, so when a rule uses a field the backend doesn't know, you'll have to fix the rule itself.
+Each backend applies its own field mapping before anything else runs, so you don't choose a [pipeline](https://detection.studio/docs/data-quality/field-mapping) in the Studio. If you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. A page pipeline can't rename a field before the backend checks it either, so a rule that uses an unknown field needs an edit in the rule itself.
 
 ## Reading the converted query
 
@@ -40,7 +40,7 @@ level: high
 ]
 ```
 
-PowerQuery's operators disagree with each other about case, and you'll need to know which is which before you edit a converted query by hand. SentinelOne publishes the list in its [syntax reference](https://github.com/Sentinel-One/ai-siem/blob/main/plugins/s1-secops-skills/skills/powerquery/references/syntax-and-operators.md).
+PowerQuery's operators disagree with each other about case, so check the table before you edit a converted query by hand. SentinelOne publishes the list in its [syntax reference](https://github.com/Sentinel-One/ai-siem/blob/main/plugins/s1-secops-skills/skills/powerquery/references/syntax-and-operators.md).
 
 | Sigma | PowerQuery | Case |
 |---|---|---|
@@ -72,7 +72,7 @@ and not src.process.name contains "shell.exe"
 
 ## Twenty SigmaHQ rules
 
-The same twenty SigmaHQ rules were converted with both backends, version 0.1.3 for Deep Visibility and 0.1.6 for PowerQuery. Each backend converted ten and refused the same ten, because both reject any field outside their shared list.
+Each SentinelOne backend converted ten of the same twenty SigmaHQ rules and refused the other ten, because both reject any field outside their shared list. The versions were 0.1.3 for Deep Visibility and 0.1.6 for PowerQuery.
 
 | Field the backend refused | Rules |
 |---|---|
@@ -83,9 +83,9 @@ The same twenty SigmaHQ rules were converted with both backends, version 0.1.3 f
 | `EventID` | `win_security_susp_rc4_kerberos` |
 | `eventSource` | `aws_iam_backdoor_users_keys` |
 
-The `OriginalFileName` row costs the most. SigmaHQ writes almost every process rule as `Image|endswith` or `OriginalFileName`, so the [renamed binary](https://detection.studio/docs/deeper/renamed) branch blocks the whole rule. Delete the `OriginalFileName` item, keep the image check, and store the edited copy in a `sentinelone/` folder of overrides that CI converts in place of the upstream file, so that a [pack upgrade](https://detection.studio/docs/detection-as-code#repository-layout) shows you the diff instead of undoing the edit.
+`OriginalFileName` costs you the most rules, as SigmaHQ writes almost every process rule as `Image|endswith` or `OriginalFileName`. The [renamed binary](https://detection.studio/docs/deeper/renamed) branch then blocks the whole rule. Delete the `OriginalFileName` item, keep the image check, and store the edited copy in a `sentinelone/` folder of overrides that CI converts in place of the upstream file, so that a [pack upgrade](https://detection.studio/docs/detection-as-code#repository-layout) shows you the diff instead of undoing the edit.
 
-When you convert a batch in sigma-cli, the error for each refused rule lists the invalid fields of every rule refused before it in the same run, so `whoami_all_execution` can report `ScriptBlockText` even though it does not use it. Read the first field in each message and ignore the rest.
+Read only the first field in each error when you convert a batch in sigma-cli. The message for each refused rule also lists the invalid fields of every rule refused before it in the same run, so `whoami_all_execution` can report `ScriptBlockText` even though it does not use it.
 
 ## Deploying as custom detection rules
 

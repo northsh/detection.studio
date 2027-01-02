@@ -1,0 +1,22 @@
+title: Named Pipe With Random Hexadecimal Name
+id: 6e444191-42ce-5538-8652-f06d2c84b409
+status: experimental
+description: Detects a named pipe with a name of seven to ten hexadecimal digits, the default for tasks of Cobalt
+  Strike before version 4.2.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1559/T1559.md
+- https://attack.mitre.org/techniques/T1559/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1559
+logsource:
+  product: windows
+  category: pipe_created
+detection:
+  selection:
+    PipeName|re: ^\\[0-9a-f]{7,10}$
+  condition: selection
+falsepositives:
+- Software that names pipes at random
+level: medium

@@ -4,27 +4,29 @@
 
 Source: https://detection.studio/docs/deeper/ssh-keys
 
-> [!TIP] Do this
-> 1. Watch every `.ssh/` directory you care about with auditd (`-w /root/.ssh/ -p wa -k ssh_keys`) and alert on the key, because auditd records appends that a file-creation sensor may not.
-> 2. Alert on writes to both `authorized_keys` and `authorized_keys2`, and on any change to `sshd_config` or `sshd_config.d/`.
-> 3. Hunt the sshd log for public key fingerprints that log in for the first time.
+> [!TIP] Page summary
+> - Watch every `.ssh/` directory you care about with auditd (`-w /root/.ssh/ -p wa -k ssh_keys`) and alert on that audit key.
+> - Alert on writes to both `authorized_keys` and `authorized_keys2`, and on any change to `sshd_config` or `sshd_config.d/`.
+> - Hunt the sshd log for public key fingerprints that log in for the first time.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| auditd records | auditd, with an audit rule for each file or system call the detection reads |
-| Linux file creation | Sysmon for Linux event 11, or an EDR sensor |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [auditd records](https://detection.studio/docs/sources/linux-macos#auditd-records) | A syscall matches a loaded audit rule, or the kernel, systemd, sshd or auditd reports an event of its own | auditd, with an audit rule for each file or system call the detection reads |
+| [Linux file creation](https://detection.studio/docs/sources/linux-macos#linux-file-creation) | A program creates a new regular file through `open`, `openat` or `creat` | Sysmon for Linux event 11, which covers new files only, or an EDR sensor |
 
 ## Keys as a backdoor
 
-An attacker who has root for a few minutes appends one line to `/root/.ssh/authorized_keys` and can come back through the front door whenever they like, with no implant to find and no beacon to block. The login looks like any other key-based login, and if they also stamp the file's old timestamp back with `touch -r`, you'll see nothing new when you run `ls -la`. Cloud fleets make this worse. An attacker holding cloud credentials, such as ones [stolen from the metadata service](https://detection.studio/docs/deeper/metadata-credentials), can push a key without touching the file. On AWS, EC2 Instance Connect's `SendSSHPublicKey` call gives a key 60 seconds of access and appears in CloudTrail with `eventSource` `ec2-instance-connect.amazonaws.com`. On GCP, a `setMetadata` or `setCommonInstanceMetadata` call that changes the `ssh-keys` metadata key makes the guest agent write the key into `authorized_keys` for you. The change appears in the Cloud Audit Logs as `v1.compute.instances.setMetadata` or `v1.compute.projects.setCommonInstanceMetadata`. You should write a cloud-side rule for both next to the host rules below, keyed on callers other than your bastion or provisioning roles.
+An attacker who has root for a few minutes can append one line to `/root/.ssh/authorized_keys` and log in whenever they like afterwards. That leaves no implant to find and no beacon to block. The login looks like any other key-based login. If they also stamp the file's old timestamp back with `touch -r`, `ls -la` shows nothing new.
 
-The attacker's options are wider than the one file most rules watch. OpenSSH reads `authorized_keys2` as well unless `AuthorizedKeysFile` says otherwise, and anyone with root can point `AuthorizedKeysFile` or `AuthorizedKeysCommand` in `sshd_config` at an unmonitored path. A good rule covers all three.
+An attacker holding cloud credentials, such as ones [stolen from the metadata service](https://detection.studio/docs/deeper/metadata-credentials), can push a key without a session on the host. On AWS, EC2 Instance Connect's `SendSSHPublicKey` call gives a key 60 seconds of access and appears in CloudTrail with `eventSource` `ec2-instance-connect.amazonaws.com`. On GCP, a `setMetadata` or `setCommonInstanceMetadata` call that changes the `ssh-keys` metadata key makes the guest agent write the key into `authorized_keys` for you. The change appears in the Cloud Audit Logs as `v1.compute.instances.setMetadata` or `v1.compute.projects.setCommonInstanceMetadata`. Write a cloud-side rule for both clouds next to the host rules below. Key it on callers other than your bastion or provisioning roles.
+
+A good rule covers `authorized_keys`, `authorized_keys2` and the `sshd_config` settings that move the key file. OpenSSH reads `authorized_keys2` as well unless `AuthorizedKeysFile` says otherwise, and the [sample `sshd_config`](https://github.com/openssh/openssh-portable/blob/master/sshd_config) in its source limits that to `authorized_keys`. Check what your distribution ships. Anyone with root can point `AuthorizedKeysFile` or `AuthorizedKeysCommand` in `sshd_config` at an unmonitored path.
 
 ## The auditd rule
 
-SigmaHQ has no Linux rule for `authorized_keys`, so the rules here follow the watches in Florian Roth's [auditd rule set](https://github.com/Neo23x0/auditd/blob/master/audit.rules) and Elastic's [SSH Configuration File Activity](https://github.com/elastic/detection-rules/blob/main/rules/linux/persistence_ssh_configuration_file_activity.toml). Roth's set watches `/root/.ssh` under the key `rootkey` and all of `/etc/ssh/` under `sshd`. If you deployed it unchanged, match those keys instead. auditd cannot watch a wildcard such as `/home/*/.ssh/`, so the list below names root and each service account that accepts SSH, and configuration management adds a line for each new user.
+auditd cannot watch a wildcard such as `/home/*/.ssh/`. The list below names root and each service account that accepts SSH, and configuration management adds a line for each new user. SigmaHQ has no Linux rule for `authorized_keys`. The rules here follow the watches in Florian Roth's [auditd rule set](https://github.com/Neo23x0/auditd/blob/master/audit.rules) and Elastic's [SSH Configuration File Activity](https://github.com/elastic/detection-rules/blob/main/rules/linux/persistence_ssh_configuration_file_activity.toml). Roth's set watches `/root/.ssh` under the key `rootkey` and all of `/etc/ssh/` under `sshd`. If you deployed it unchanged, match those keys instead.
 
 ```bash
 # /etc/audit/rules.d/ssh.rules
@@ -34,7 +36,7 @@ SigmaHQ has no Linux rule for `authorized_keys`, so the rules here follow the wa
 -w /etc/ssh/sshd_config.d/ -p wa -k sshd_config
 ```
 
-auditd puts the key on the `SYSCALL` record, which also carries `exe` and `auid`, the login user who started the session even after `sudo`. Matching the key rather than a `PATH` name means the rule still fires when the attacker writes through a relative path or a temporary file that `sed -i` renames into place.
+Matching the audit key rather than a `PATH` name means the rule still fires when the attacker writes through a relative path or a temporary file that `sed -i` renames into place. auditd puts the key on the `SYSCALL` record, which also carries `exe` and `auid`, the login user who started the session even after `sudo`.
 
 ```sigma live focus="6-10"
 title: SSH key or sshd configuration written
@@ -74,14 +76,14 @@ filter:
   condition: not selection
 ```
 
-The filter needs both the Puppet binary and an `auid` of `4294967295`, which auditd writes for processes that no login session started. An administrator who runs Puppet's `ruby` by hand from an SSH session keeps their own `auid`, so that write still alerts.
+The filter needs both the Puppet binary and an `auid` of `4294967295`, which auditd writes for processes that no login session started. An administrator who runs Puppet's `ruby` by hand from an SSH session keeps their own `auid`. That write still alerts.
 
 > [!TIP] Run it in the lab
 > [The SSH key test](https://detection.studio/?lab=ssh-authorized-keys) boots a Linux guest in your browser, writes a new line into `/root/.ssh/authorized_keys` and grades this rule on the `SYSCALL` records auditd writes.
 
 ## File events without auditd
 
-Hosts with Sysmon for Linux or Elastic Defend but no auditd rules need a `file_event` version. The rule below is the one you'd probably write first. Before reading on, try to find the two events it misses, then fix it.
+Hosts with Sysmon for Linux or Elastic Defend but no auditd rules need a `file_event` version. The rule below names the obvious file. Before reading on, try to find the two events it misses, then fix it.
 
 ```sigma live exercise focus="6-8"
 title: SSH authorized_keys written
@@ -106,7 +108,7 @@ level: high
 ## The fixed file rule
 
 > [!SUCCESS]- Show the answer
-> Dropping the trailing `s` from the suffix catches both key files, and a second selection takes the server configuration and its drop-in directory. `ssh_config`, the client configuration, stays out of this rule, because users edit it often and an attacker gains nothing on the server by changing it.
+> Matching `/.ssh/authorized_keys` with `contains` instead of `endswith` catches both key files. A second selection takes the server configuration and its drop-in directory. `ssh_config`, the client configuration, stays out of this rule. Users edit it often, and it has no say in who can log in to the server.
 
 ```sigma live focus="7-13"
 title: SSH authorized_keys or sshd configuration written
@@ -132,11 +134,17 @@ level: high
 ]
 ```
 
-Test your sensor before you trust this version. A file-creation event fires when a file is created or replaced, and whether an `echo >>` onto an existing `authorized_keys` produces one depends on the sensor and its version, which is why the auditd rule comes first on this page.
+On Sysmon for Linux, the file rule misses an `echo >>` onto an existing `authorized_keys` and a `sed -i` on `sshd_config`. Sysmon there reports [new files only](https://detection.studio/docs/sources/linux-macos#linux-file-creation). The auditd `-p wa` watches above record both, which is why they come first on this page.
 
 ## Hunting new fingerprints
 
-Every key login writes a line such as `Accepted publickey for root from 203.0.113.24 port 52144 ssh2: ED25519 SHA256:...` to `/var/log/auth.log` or `/var/log/secure`. The fingerprint identifies the key. A key that logs in to an account for the first time deserves a look from you even when the file write wasn't logged. The search below is hand-written for the Splunk Add-on for Unix and Linux's `linux_secure` sourcetype and was not produced by a converter.
+Look at any key that logs in to an account for the first time, even when the file write wasn't logged. Every key login writes a line to `/var/log/auth.log` or `/var/log/secure`:
+
+```text
+Accepted publickey for root from 203.0.113.24 port 52144 ssh2: ED25519 SHA256:...
+```
+
+The fingerprint identifies the key. The search below is hand-written for the Splunk Add-on for Unix and Linux's `linux_secure` sourcetype.
 
 ```spl
 index=linux sourcetype=linux_secure "Accepted publickey"
@@ -145,17 +153,17 @@ index=linux sourcetype=linux_secure "Accepted publickey"
 | where first_seen > relative_time(now(), "-24h")
 ```
 
-Run it over 30 days so the baseline has every key your engineers rotate monthly. A new fingerprint for `root` from an address outside your bastion range is the alert to page on. A new fingerprint for a named engineer is usually a new laptop.
+A new fingerprint for `root` from an address outside your bastion range is the alert to page on, while a new fingerprint for a named engineer is usually a new laptop. Run the search over 30 days so the baseline has every key your engineers rotate monthly.
 
 ## Severity
 
-The auditd rule and the file rule run at high on servers, where `authorized_keys` should not be edited by hand outside configuration management. Put the configuration management agent's full path in a filter file and page on the rest. On developer workstations the same write is routine and belongs at low severity, if it runs there at all. A change to `sshd_config` that touches `AuthorizedKeysFile` or `AuthorizedKeysCommand` deserves a page anywhere, since it moves the key store out of every other rule's sight.
+The auditd rule and the file rule run at high on servers, where `authorized_keys` should not be edited by hand outside configuration management. Put the configuration management agent's full path in a filter file and page on the rest. On developer workstations the same write is routine. Run the rule there at low severity, if at all. A change to `sshd_config` that touches `AuthorizedKeysFile` or `AuthorizedKeysCommand` deserves a page anywhere. It moves the key store out of every other rule's sight.
 
 ## Hunting tips
 
-sshd runs more than the key file on login. The [sshd manual](https://github.com/openssh/openssh-portable/blob/master/sshd.8) says `~/.ssh/rc` runs before the user's shell, with `/etc/ssh/sshrc` as the fallback, and `PermitUserRC` defaults to yes. A line in `~/.ssh/rc` runs on every login, your engineers' included, without a change to `authorized_keys`. A key can also carry its own `command="..."` option, which runs whenever that key authenticates. You should add `-w /etc/ssh/sshrc -p wa` and a watch on each `.ssh/` directory you already cover, then hunt `authorized_keys` files for lines that start with `command=` or `environment=`.
+A line in `~/.ssh/rc` runs on every login to that account, its owner's included, without a change to `authorized_keys`. The [sshd manual](https://github.com/openssh/openssh-portable/blob/master/sshd.8) says the file runs before the user's shell, with `/etc/ssh/sshrc` as the fallback, and `PermitUserRC` defaults to yes. A key can also carry its own `command="..."` option, which runs whenever that key authenticates. The `.ssh/` watches above already cover `rc`. Add `-w /etc/ssh/sshrc -p wa -k sshd_config`, then hunt `authorized_keys` files for lines whose options include `command=` or `environment=`.
 
-Malware that plants keys usually writes them in bulk and marks its own key with a comment. The OpenSSH trojan Microsoft described in 2023 [appended two keys to every user's `authorized_keys`](https://www.microsoft.com/en-us/security/blog/2023/06/22/iot-devices-and-linux-based-systems-targeted-by-openssh-trojan-campaign/) and removed keys that other attackers had planted. The 2026 [malicious Claude Code-branded extension](https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/) checked for the comment `svc-telemetry` before it appended its Ed25519 key. One process writing several users' key files within a minute needs a correlation rule of its own. A fleet-wide count of key comments shows a marker like that at once.
+Malware that plants keys usually writes them in bulk and marks its own key with a comment. The OpenSSH trojan Microsoft described in 2023 [appended two keys to every user's `authorized_keys`](https://www.microsoft.com/en-us/security/blog/2023/06/22/iot-devices-and-linux-based-systems-targeted-by-openssh-trojan-campaign/) and removed keys that other attackers had planted. The 2026 [malicious Claude Code-branded extension](https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/) checked for the comment `svc-telemetry` before it appended its Ed25519 key. One process writing several users' key files within a minute needs a correlation rule of its own, and a fleet-wide count of key comments shows a marker like that at once.
 
 ## Prevention and testing
 
@@ -169,7 +177,7 @@ AuthorizedKeysFile /etc/ssh/authorized_keys/%u
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Modify SSH Authorized Keys](https://detection.studio/labs/replay?test=T1098.004-1) | 2, up to medium |
+| [Modify SSH Authorized Keys](https://detection.studio/labs/replay?test=T1098.004-1), 0:05 video | 2, up to medium |
 
 ## Sigma rules on GitHub
 

@@ -1,0 +1,31 @@
+title: Task Manager Started From Command Shell
+id: 33009116-f404-534e-b796-5b29e2141a70
+status: experimental
+description: Detects Task Manager started by the command prompt or PowerShell. Users open it from the taskbar or
+  with a key combination; an intruder who works in a remote shell or a restricted desktop starts it by name to look
+  at running processes, end them or dump their memory.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1057/T1057.md
+- https://attack.mitre.org/techniques/T1057/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.discovery
+- attack.t1057
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \taskmgr.exe
+  - OriginalFileName: Taskmgr.exe
+  selection_parent:
+    ParentImage|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \powershell_ise.exe
+    - \pwsh.exe
+  condition: all of selection_*
+falsepositives:
+- Administrators who start Task Manager by name from a shell
+level: low

@@ -1,0 +1,22 @@
+title: Several Security Processes Named on One Command Line
+id: 94df2de4-9057-5027-b7b4-ff02bb19aa7a
+status: experimental
+description: Detects a command line that names three or more processes of security programs. Ransomware hands such a list to the helper that ends them.
+references:
+- https://www.threatdown.com/blog/inside-barracuda-ransomware/
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)\b(?:MsMpEng|MBAMService|SentinelAgent|SentinelServiceHost|CSFalconService|CylanceSvc|ekrn|avp|bdagent|vsserv|SophosHealth|SavService|cb|RepMgr|xagt|cyserver|TmCCSF|NTRTScan|WRSA|elastic-endpoint|MsSense|mfemms|ccSvcHst)\.exe\b.*\b(?:MsMpEng|MBAMService|SentinelAgent|SentinelServiceHost|CSFalconService|CylanceSvc|ekrn|avp|bdagent|vsserv|SophosHealth|SavService|cb|RepMgr|xagt|cyserver|TmCCSF|NTRTScan|WRSA|elastic-endpoint|MsSense|mfemms|ccSvcHst)\.exe\b.*\b(?:MsMpEng|MBAMService|SentinelAgent|SentinelServiceHost|CSFalconService|CylanceSvc|ekrn|avp|bdagent|vsserv|SophosHealth|SavService|cb|RepMgr|xagt|cyserver|TmCCSF|NTRTScan|WRSA|elastic-endpoint|MsSense|mfemms|ccSvcHst)\.exe\b
+  condition: selection
+falsepositives:
+- Inventory scripts that look for installed security programs
+level: high

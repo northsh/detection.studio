@@ -1,0 +1,31 @@
+title: Master Key of Deployment Server Read or Copied by Command - Linux
+id: 70f68a3c-4943-41a8-9f6a-0232e4bc803e
+status: experimental
+description: Detects a command that reads or copies the key with which AWX, Ansible Tower, Salt, Chef or
+  Puppet protects its stored passwords or signs its orders, or a file with the password of an Ansible vault.
+  With it an intruder opens all stored passwords or commands every managed machine.
+references:
+- https://raw.githubusercontent.com/ansible/awx/24.6.1/docs/docsite/rst/administration/secret_handling.rst
+- https://raw.githubusercontent.com/chef/chef-server/main/docs-chef-io/content/server/server_security.md
+- https://www.tenable.com/blog/cve-2020-11651-cve-2020-11652-critical-salt-framework-vulnerabilities-exploited-in-the-wild
+- https://attack.mitre.org/techniques/T1552/004/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.credential-access
+- attack.t1552.004
+- attack.t1552.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_tool:
+  - Image|re: /(cat|tac|head|tail|less|more|nl|grep|egrep|strings|awk|gawk|mawk|base64|xxd|od|cp|scp|rsync|tar|zip|curl|nc)$
+  - CommandLine|re: (^|[\s;|&"\x27(/])(cat|head|tail|e?grep|strings|awk|base64|xxd|cp|scp|rsync|tar|zip|curl|nc)\s
+  selection_file:
+    CommandLine|re: (/etc/(tower|awx)/(SECRET_KEY|conf\.d/(postgres|credentials)\.py)|/etc/salt/pki/master/master\.pem|/var/cache/salt/master/\.\S*root_key|/etc/opscode/(private-chef-secrets\.json|pivotal\.pem)|/(ssl|puppetserver)/ca/ca_key\.pem|/\.?(ansible_)?vault[_-]pass(word)?(_file)?(\.txt)?([\s"\x27;|&)]|$))
+  condition: all of selection_*
+falsepositives:
+- Backup and upgrade scripts of the deployment server
+- Administrators at work on it
+level: medium

@@ -1,0 +1,35 @@
+title: Windows Kernel Image Loaded by Ordinary Program
+id: ee911f73-3fc3-5c9d-8c9c-1e45aef302ca
+status: experimental
+description: Detects a program outside the Windows and program folders that loads the kernel image ntoskrnl.exe like
+  a library. Exploits and driver loaders do this to find the addresses of kernel functions before they change the memory
+  of the kernel through a vulnerable driver.
+references:
+- https://attack.mitre.org/techniques/T1068/
+- https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.privilege-escalation
+- attack.defense-impairment
+- attack.t1068
+logsource:
+  product: windows
+  category: image_load
+detection:
+  selection:
+    ImageLoaded|endswith:
+    - \ntoskrnl.exe
+    - \ntkrnlmp.exe
+    - \ntkrnlpa.exe
+  filter_main_system:
+    Image: System
+  filter_main_folders:
+    Image|contains:
+    - :\Windows\
+    - :\Program Files\
+    - :\Program Files (x86)\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Portable debuggers and tools for kernel analysis
+level: high

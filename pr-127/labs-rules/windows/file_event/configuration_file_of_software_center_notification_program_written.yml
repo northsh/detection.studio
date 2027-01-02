@@ -1,0 +1,28 @@
+title: Configuration File of Software Center Notification Program Written
+id: af51294f-3153-4d21-91ce-cdfcb64174b2
+status: experimental
+description: Detects the .NET configuration file next to the notification program of the Configuration Manager client being written by something other than the client setup. Intruders replace it, often over the administrative share, so that the program loads their code in the session of every logged-on user.
+references:
+  - https://raw.githubusercontent.com/subat0mik/Misconfiguration-Manager/main/attack-techniques/COERCE/COERCE-2/coerce-2_description.md
+  - https://raw.githubusercontent.com/mandiant/ccmpwn/main/README.md
+  - https://attack.mitre.org/techniques/T1574/014/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1574.014
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection:
+    TargetFilename|endswith: \CCM\SCNotification.exe.config
+  filter_main_client_setup:
+    Image|endswith:
+      - \ccmsetup.exe
+      - \msiexec.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Repair of the client by other tools
+level: high

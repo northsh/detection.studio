@@ -1,0 +1,29 @@
+title: Sleep or Hibernation Disabled Using Powercfg
+id: d7275e9f-48b7-521d-b1db-57a9adc808fb
+status: experimental
+description: Detects powercfg turning off sleep or hibernation, which keeps a computer reachable or busy for an attacker.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1653/T1653.md
+- https://attack.mitre.org/techniques/T1653/
+author: north.sh Labs
+date: '2026-12-22'
+modified: '2026-12-23'
+tags:
+- attack.t1653
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \powercfg.exe
+  - OriginalFileName:
+    - PowerCfg.exe
+  selection_cli:
+  - CommandLine|re: (?i)(standby|hibernate)-timeout-[ad]c"?\s+"?0"?(\s|$)
+  - CommandLine|re: (?i)\s"?[/-](h|hibernate)"?\s+"?off
+  - CommandLine|re: (?i)[/-]set[ad]cvalueindex\s.*(STANDBYIDLE|HIBERNATEIDLE|29f6c1db-86da-48c5-9fdb-f2b67b1f44da|9d7815a6-7ee4-497e-8888-515a05f02364)"?\s+"?0(x0+)?"?(\s|$)
+  condition: all of selection_*
+falsepositives:
+- Configuration of servers, kiosks and build machines
+level: low

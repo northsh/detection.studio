@@ -1,0 +1,23 @@
+title: Raw Socket Limit Changed in Registry
+id: c0d8dc63-8484-5664-8be3-3e4b207470d3
+status: experimental
+description: Detects a change of the TCP/IP setting that controls raw sockets.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1205.002/T1205.002.md
+- https://attack.mitre.org/techniques/T1205/002/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1205.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains:
+    - \Services\Tcpip\Parameters\MaxRawSockets
+    - \Services\Tcpip\Parameters\AllowUserRawAccess
+  condition: selection
+falsepositives:
+- Network testing software
+level: medium

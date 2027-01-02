@@ -1,0 +1,28 @@
+title: Windows Filtering Platform Policy Key Written by PowerShell
+id: 10819a02-79dd-52b8-b2ce-92e2134e9b68
+status: experimental
+description: Detects a script that writes providers or sublayers of the Windows Filtering Platform directly into
+  the registry.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1205.002/T1205.002.md
+- https://attack.mitre.org/techniques/T1205/002/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1205.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_a:
+    ScriptBlockText|contains:
+    - New-Item
+    - Set-ItemProperty
+    - New-ItemProperty
+  selection_b:
+    ScriptBlockText|contains:
+    - \BFE\Parameters\Policy\
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: high

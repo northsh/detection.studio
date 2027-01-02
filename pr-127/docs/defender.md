@@ -4,12 +4,15 @@
 
 Source: https://detection.studio/docs/defender
 
-Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](https://detection.studio/docs/data-quality/field-mapping), but Defender's tables were designed by Microsoft rather than mirrored from Windows event logs, so some converted rules run without an error while asking the wrong question. This page follows the order you hit those problems: how a row is laid out, what the pipeline drops or refuses, and how a hunt becomes a scheduled custom detection.
+Some Sigma rules convert for Microsoft Defender XDR without an error and then test the wrong column, as its tables don't mirror the Windows event logs. Defender keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](https://detection.studio/docs/data-quality/field-mapping).
 
-> [!TIP] Do this
-> 1. Convert with `sigma convert -t kusto -p microsoft_xdr rules/`.
-> 2. Before you deploy, check every Security log rule for a dropped `EventID` and every `cidr` rule for IPv6 ranges.
-> 3. Run each query over 30 days in Advanced Hunting, then promote it with `Timestamp`, `DeviceId` and `ReportId` in the output.
+> [!TIP] Page summary
+> - Convert with the Defender pipeline:
+>   ```bash
+>   sigma convert -t kusto -p microsoft_xdr rules/
+>   ```
+> - Before you deploy, check every Security log rule for a dropped `EventID` and every `cidr` rule for IPv6 ranges.
+> - Run each query over 30 days in Advanced Hunting, then promote it with `Timestamp`, `DeviceId` and `ReportId` in the output.
 
 ## Two processes per row
 
@@ -30,9 +33,9 @@ For process rules, Defender and Sentinel's `SecurityEvent` table name the same f
 | `OriginalFileName` | `ProcessVersionInfoOriginalFileName` | Not available. The pipeline refuses the rule. |
 | `ParentImage` | `InitiatingProcessFolderPath` | `ParentProcessName` |
 
-In `DeviceFileEvents`, [`RequestAccountName`](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/devicefileevents) holds the account that started the activity remotely, so if you write a file rule on a local user, it compares against the wrong column. [Sentinel](https://detection.studio/docs/sentinel) uses the same KQL with other tables and pipelines.
+In `DeviceFileEvents`, [`RequestAccountName`](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/devicefileevents) holds the account that started the activity remotely, so a file rule on a local user compares against the wrong column. [Sentinel](https://detection.studio/docs/sentinel) uses the same KQL with other tables and pipelines.
 
-The trap bites hardest when you write a rule while looking at a process tree in the portal, because the tree shows parent and child together and the row does not. Before reading on, try to fix the rule below so that both Follina launches match. Its author described the attack as "Word runs msdt with the Follina parameters", so you'll want to read which column each condition reads.
+The author of the rule below described the attack as "Word runs msdt with the Follina parameters". Before reading on, check which column each condition reads and try to fix the rule so that both Follina launches match.
 
 ```sigma live tutorial targets="kusto@microsoft_xdr" focus="6-10" [Exercise]
 title: Follina from Word
@@ -82,7 +85,7 @@ detection:
 
 ## Accounts and logon IDs
 
-Defender splits `DOMAIN\user` into `AccountDomain` and `AccountName`, and stores `LogonId` as a number, while Sigma rules written for Sysmon assume neither. You can read the converted query below, a shortened copy of SigmaHQ's [Elevated System Shell Spawned](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_elevated_system_shell.yml), for the two conditions that cannot match.
+Defender splits `DOMAIN\user` into `AccountDomain` and `AccountName`, and stores `LogonId` as a number, while Sigma rules written for Sysmon assume neither. The query below comes from a shortened copy of SigmaHQ's [Elevated System Shell Spawned](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_elevated_system_shell.yml). Two of its conditions cannot match.
 
 ```sigma live targets="kusto@microsoft_xdr" focus="11-15" [System shells]
 title: Elevated system shell
@@ -112,7 +115,7 @@ detection:
 ]
 ```
 
-"NT AUTHORITY" is in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so your Sigma tests alone can't catch this, and for rules like it you'll need to write the hunt in Defender's terms by hand.
+"NT AUTHORITY" is in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so Sigma tests alone can't catch this. Write such a hunt in Defender's terms by hand.
 
 ```kusto [Hand-written: the same hunt in Defender's terms]
 DeviceProcessEvents
@@ -123,7 +126,7 @@ DeviceProcessEvents
 
 ## No EventID
 
-Defender's tables have no Windows Event IDs, so the pipeline drops `EventID` from Security log rules and keeps the rest, without a warning. If your rule's event ID carries the meaning, that changes what your rule detects.
+Defender's tables have no Windows Event IDs, so the pipeline drops `EventID` from Security log rules and keeps the rest, without a warning. When the event ID carries the meaning, the converted rule detects something else.
 
 ```sigma live targets="kusto@microsoft_xdr,kusto@azure_monitor" [Failed network logons]
 title: Failed network logons
@@ -140,11 +143,11 @@ detection:
 > [!DANGER] The converted rule matches every network logon
 > Event 4625 means a failed logon. Without it, the XDR query also returns successful logons. Add `| where ActionType == "LogonFailed"` yourself.
 
-`DeviceLogonEvents` also mixes aggregated reports with real logons. Count `ActionType` values before you filter on them.
+Add `LogonFailedAggregatedReport` to a failed logon rule when your tenant has [aggregated reporting](https://learn.microsoft.com/en-us/defender-endpoint/aggregated-reporting) turned on. `DeviceLogonEvents` then also holds `LogonSuccessAggregatedReport` and `LogonFailedAggregatedReport` rows, each standing for many logons.
 
 ## DeviceEvents
 
-`DeviceEvents` holds antivirus events, named pipes, PowerShell commands and more, each with its own `ActionType` and details in the `AdditionalFields` JSON string. The pipeline sends Sysmon pipe and WMI events there but cannot reach inside `AdditionalFields`, so the rule below fails to convert: `PipeName` is not a column.
+A named pipe rule fails to convert for Defender, because `PipeName` is not a column. `DeviceEvents` holds antivirus events, named pipes, PowerShell commands and more, each with its own `ActionType` and details in the `AdditionalFields` JSON string. The pipeline sends Sysmon pipe and WMI events there but cannot reach inside `AdditionalFields`.
 
 ```sigma live targets="kusto@microsoft_xdr" fails="kusto@microsoft_xdr" focus="6-8" [Named pipe]
 title: PsExec service pipe
@@ -176,7 +179,7 @@ DeviceEvents
 
 ## Rules that fail to convert
 
-Tested with pySigma-backend-kusto 1.0.1 and `microsoft_xdr`:
+Three of the rule features below stop with an error, and an IPv6 range converts into a query that can't match it. These results come from pySigma-backend-kusto 1.0.1 and `microsoft_xdr`:
 
 | Rule uses | Result | What to do |
 | --- | --- | --- |
@@ -217,11 +220,11 @@ level: high
 ]
 ```
 
-The second event matches in KQL, where Microsoft's `InitiatingProcessFileName == "UMWorkerProcess.exe"` missed it. The ES|QL tab has the same trap, as the [Elastic](https://detection.studio/docs/elastic#three-query-languages) page explains. When you tune by hand, prefer `has` and `has_all` for whole terms: they use the term index, and `has_all ("ntdsutil", "create full")` survives reordered arguments.
+The second event matches in KQL, where Microsoft's `InitiatingProcessFileName == "UMWorkerProcess.exe"` missed it. The Splunk and ES|QL queries ignore case too, ES|QL by [lowering both sides](https://detection.studio/docs/elastic#three-query-languages). When you tune by hand, prefer `has` and `has_all` for whole terms: they use the term index, and `has_all ("ntdsutil", "create full")` survives reordered arguments.
 
 ## Hunt to detection
 
-A hunt only runs when you remember to run it. A [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) runs the same query on a schedule, and Defender requires it to return `Timestamp`, `DeviceId` and `ReportId` from the same event so the alert can point at the row. You'll follow these three steps for every converted rule.
+Promote a hunt that finds something to a [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules), which runs the same query on a schedule. Return `Timestamp`, `DeviceId` and `ReportId` from the same event, as an alert without them loses its device group scope and its process tree. Take every converted rule through these three steps.
 
 <Steps>
 
@@ -229,7 +232,7 @@ A hunt only runs when you remember to run it. A [custom detection rule](https://
 
 Paste the converted query into Advanced Hunting with `| summarize count() by DeviceName, ProcessCommandLine`. The noise shows up in the first rows.
 
-For rules on files and processes, summarise by `SHA1` instead and add `| invoke FileProfile(SHA1, 1000)`. The [FileProfile()](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-fileprofile-function) enrichment adds Microsoft's `GlobalPrevalence`, `GlobalFirstSeen` and `Signer` to each row, so a binary seen on millions of machines and signed by your software vendor sorts away from one first seen last week, unsigned. Bert-Jan Pals' [file enrichment query](https://github.com/Bert-JanP/Hunting-Queries-Detection-Rules/blob/main/DFIR/Defender%20For%20Endpoint/MDE%20-%20FileEnrichmentOnSuspiciousFile.md) uses the same pattern and notes that Sentinel doesn't support the function, so keep it in the hunt and out of the rule you share across both.
+For rules on files and processes, summarise by `SHA1` instead and add `| invoke FileProfile(SHA1, 1000)`. The [FileProfile()](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-fileprofile-function) enrichment adds Microsoft's `GlobalPrevalence`, `GlobalFirstSeen` and `Signer` to each row, so a binary seen on millions of machines and signed by your software vendor sorts away from one first seen last week, unsigned. Bert-Jan Pals' [file enrichment query](https://github.com/Bert-JanP/Hunting-Queries-Detection-Rules/blob/main/DFIR/Defender%20For%20Endpoint/MDE%20-%20FileEnrichmentOnSuspiciousFile.md) uses the same pattern. Microsoft lists the function for Defender XDR and for Sentinel in the Defender portal only, so a workspace still used from the Azure portal can't run it.
 
 ### Tune
 
@@ -237,7 +240,7 @@ Add exclusions to the Sigma rule as [filters](https://detection.studio/docs/filt
 
 ### Promote
 
-The pipeline below maps the fields and projects the required columns.
+The pipeline below maps the fields and projects `Timestamp`, `DeviceId` and `ReportId`.
 
 ```sigma live targets="kusto"
 title: Certutil download
@@ -275,9 +278,9 @@ postprocessing:
 
 </Steps>
 
-A `summarize` drops the required columns, so when a rule counts, keep one real event per group with `arg_max`.
+A `summarize` drops the three columns, so when a rule counts, keep one real event per group with `arg_max`.
 
-```kusto [Keep the required columns]
+```kusto [Keep the alert columns]
 DeviceProcessEvents
 | where FileName =~ "certutil.exe" and ProcessCommandLine has "urlcache"
 | summarize arg_max(Timestamp, ReportId, DeviceId), count() by DeviceName
@@ -290,18 +293,24 @@ DeviceProcessEvents
 | Every 3 hours | Past 12 hours |
 | Every 12 hours | Past 48 hours |
 | Every 24 hours | Past 30 days |
+| Custom, 5 minutes to 14 days | A look-back you set, for rules that read only Sentinel tables |
 
-A new rule first checks the past 30 days, so a rule you have not swept floods the queue on day one. You should leave out any `Timestamp` filter, as Defender already limits the data to the frequency and a hand-written `ago()` can cut the window short.
+A new rule first checks the past 30 days, and each run raises at most 150 alerts, so a rule you have not swept floods the queue on day one. Leave out any `Timestamp` filter. Defender picks the rows by `ingestion_time()`, which keeps [late events](https://detection.studio/docs/time#late-events) in the window, and a hand-written `ago()` drops them again.
 
 ## Limits and missing events
 
-Advanced Hunting holds 30 days of data. A query runs for up to 10 minutes and returns at most 100,000 rows and 64 MB, and if your query hits a cap, you get partial results. You should aggregate early, filter on `Timestamp` first in hunts, and stream the tables to [Sentinel](https://detection.studio/docs/sentinel) or another SIEM for long-term rules.
+Advanced Hunting holds [30 days of data](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), or 90 days for supported tables with an eligible licence such as Microsoft 365 E5. A query returns at most 100,000 rows and 64 MB, and stops with an error after 10 minutes. Aggregate early, filter on `Timestamp` first in hunts, and stream the tables to [Sentinel](https://detection.studio/docs/sentinel) or another SIEM for longer history.
 
 > [!FIELD] FalconForce, 2022
-> Olaf Hartong tested what Defender for Endpoint uploads and found [caps and sampling](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x03-mde-telemetry-unreliability-and-log-augmentation-ec6e7e5f406f) on several event types, with DLL loads sampled heavily. Treat an empty result on `DeviceImageLoadEvents` or `DeviceNetworkEvents` as "not seen", and anchor important rules on `DeviceProcessEvents`.
+> Treat an empty result on `DeviceImageLoadEvents` or `DeviceNetworkEvents` as "not seen", and anchor important rules on `DeviceProcessEvents`. Olaf Hartong tested what Defender for Endpoint uploads and found [caps and sampling](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x03-mde-telemetry-unreliability-and-log-augmentation-ec6e7e5f406f) on several event types, with DLL loads sampled heavily.
 
 > [!TIP] Check audit policy before blaming a rule
-> Some Defender for Endpoint telemetry comes from Windows' own event logging, so a Group Policy audit setting on one OU can leave those hosts without rows your rule needs. FalconForce's [audit settings write-up](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x02-audit-settings-and-telemetry-1d0af3ebfb27) compares the required settings with the Windows defaults and shares a script to check them. When a converted rule is silent on one business unit and fires elsewhere, run `DeviceEvents | summarize count() by ActionType, DeviceName` for that OU's hosts against a healthy OU before you touch the Sigma logic.
+> Some Defender for Endpoint telemetry comes from Windows' own event logging, so a Group Policy audit setting on one OU can leave those hosts without rows your rule needs. FalconForce's [audit settings write-up](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x02-audit-settings-and-telemetry-1d0af3ebfb27) compares the required settings with the Windows defaults and shares a script to check them. When a converted rule is silent on one business unit and fires elsewhere, compare that OU's hosts with a healthy OU before you touch the Sigma logic:
+>
+> ```kql
+> DeviceEvents
+> | summarize count() by ActionType, DeviceName
+> ```
 
 ## References
 

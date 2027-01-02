@@ -1,0 +1,33 @@
+title: Program Started From Folder Named Like an Archive
+id: 2bbb700a-ddcf-5d13-825f-b3b1e943aa4b
+status: experimental
+description: Detects a program that runs from a folder whose name ends in an archive extension, or from the temporary
+  folder of an archive tool. Explorer unpacks a program opened inside a ZIP file to such a folder, for example Temp1_invoice.zip,
+  so this shows a program started straight from an archive.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1027/T1027.md
+- https://attack.mitre.org/techniques/T1027/
+- https://attack.mitre.org/techniques/T1027/015/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1027
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|contains:
+    - .zip\
+    - .7z\
+    - .rar\
+    - .cab\
+    - \AppData\Local\Temp\Rar$EX
+    - \AppData\Local\Temp\7zO
+  condition: selection
+falsepositives:
+- Users who start portable tools or installers directly from a downloaded archive
+level: medium

@@ -1,0 +1,22 @@
+title: Network Access Account of Configuration Manager Read by Script
+id: 1a980ede-6f12-4a01-82c9-e3c0e9392d1b
+status: experimental
+description: Detects a script asking for the class in which the client of Microsoft Configuration Manager keeps the network access account. Its name and password are the same on every managed computer, and anyone with administrator rights on one of them can decrypt them.
+references:
+- https://specterops.io/blog/2022/06/28/the-phantom-credentials-of-sccm-why-the-naa-wont-die/
+- https://attack.mitre.org/techniques/T1552/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.credential-access
+- attack.t1552
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains: CCM_NetworkAccessAccount
+  condition: selection
+falsepositives:
+- Audit scripts of the client management team that look for left-over accounts
+level: high

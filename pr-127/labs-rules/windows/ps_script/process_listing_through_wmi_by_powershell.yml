@@ -1,0 +1,27 @@
+title: Process Listing Through WMI by PowerShell
+id: faa6f9d0-2535-5386-800f-48af840814af
+status: experimental
+description: Detects a script that reads all processes through WMI.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1057/T1057.md
+- https://attack.mitre.org/techniques/T1057/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1057
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_a:
+    ScriptBlockText|contains:
+    - Get-WmiObject
+    - Get-CimInstance
+    - 'gwmi '
+  selection_b:
+    ScriptBlockText|contains:
+    - Win32_Process
+  condition: all of selection_*
+falsepositives:
+- Inventory scripts
+level: low

@@ -1,0 +1,55 @@
+title: Windows Account Disabled or Deleted
+id: 6d4baa5a-4324-51ab-b508-605de6096892
+name: windows_account_disabled_or_deleted
+status: experimental
+description: 'Detects an account that is disabled or deleted. It happens in ordinary work and is only counted.'
+references:
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4725
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4726
+- https://attack.mitre.org/techniques/T1531/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.impact
+- attack.t1531
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID:
+    - 4725
+    - 4726
+  filter_main_computers:
+    TargetUserName|endswith: $
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Ordinary work
+level: informational
+---
+title: Many Windows Accounts Disabled or Deleted by One User
+id: 6d611301-58a3-5484-855c-fc783c35870b
+status: experimental
+description: 'Detects one user who disables or deletes five or more accounts within 15 minutes. Intruders do this to keep the owners out while they work or encrypt data. First check: whether accounts of people who left were due to be cleared, and what else the user did.'
+references:
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4725
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4726
+- https://attack.mitre.org/techniques/T1531/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.impact
+- attack.t1531
+correlation:
+  type: value_count
+  rules:
+  - windows_account_disabled_or_deleted
+  group-by:
+  - SubjectUserSid
+  timespan: 15m
+  condition:
+    field: TargetSid
+    gte: 5
+falsepositives:
+- Accounts cleared by the personnel system or at the end of a course
+level: medium

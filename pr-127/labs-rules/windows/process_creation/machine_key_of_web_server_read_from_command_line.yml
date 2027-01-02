@@ -1,0 +1,36 @@
+title: Machine Key of Web Server Read From Command Line
+id: 4997c171-bdd9-56c8-b16c-b7b6222eb84e
+status: experimental
+description: Detects a command line tool searching for or decrypting the machine key of ASP.NET, in the settings
+  files or in the registry. Whoever has it can run code on the web server again, even after the hole was closed.
+references:
+- https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+- https://www.zscaler.com/blogs/security-research/cve-2026-142748-pre-authentication-remote-code-execution-iis-and-asp-net
+- https://attack.mitre.org/techniques/T1552/001/
+author: north.sh Labs
+date: '2026-12-25'
+tags:
+- attack.credential-access
+- attack.t1552.001
+- attack.t1552.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_tool:
+    Image|endswith:
+    - \aspnet_regiis.exe
+    - \findstr.exe
+    - \find.exe
+    - \reg.exe
+    - \cmd.exe
+    - \certutil.exe
+    - \powershell.exe
+    - \pwsh.exe
+  selection_text:
+  - CommandLine|re: (?i)(-pd[f]?\s+"?(system\.web/)?machineKey|findstr.*machineKey|find\s+.*"machineKey|select-string.*machineKey|Get-WebConfiguration.*machineKey)
+  - CommandLine|contains: \AutoGenKey
+  condition: all of selection_*
+falsepositives:
+- Administrators of a group of web servers
+level: high

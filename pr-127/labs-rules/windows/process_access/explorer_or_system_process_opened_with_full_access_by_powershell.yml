@@ -1,0 +1,38 @@
+title: Explorer or System Process Opened With Full Access by PowerShell
+id: 4bac4979-aed7-59db-9204-a8a16b62d96d
+status: experimental
+description: Detects PowerShell that opens Explorer, the logon process or the service control manager with full access.
+  Scripts need this to start a program with a false parent process, to take over the token of the process or to put code
+  into it.
+references:
+- https://attack.mitre.org/techniques/T1134/004/
+- https://attack.mitre.org/techniques/T1134/001/
+- https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1134.004
+- attack.t1134.001
+logsource:
+  product: windows
+  category: process_access
+detection:
+  selection:
+    SourceImage|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \powershell_ise.exe
+    TargetImage|endswith:
+    - \explorer.exe
+    - \winlogon.exe
+    - \services.exe
+    GrantedAccess:
+    - '0x1f3fff'
+    - '0x1fffff'
+    - '0x1f1fff'
+  condition: selection
+falsepositives:
+- Scripts that read the property Handle of all processes, or print all properties of Get-Process
+level: medium

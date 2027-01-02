@@ -4,18 +4,18 @@
 
 Source: https://detection.studio/docs/deeper/coercion
 
-> [!TIP] Do this
-> 1. Turn on "Detailed File Share" auditing on your domain controllers and AD CS servers, and alert on event 5145 for the `efsrpc`, `netdfs`, `spoolss` and `Fssagentrpc` pipes plus anonymous `lsarpc`.
-> 2. Allow your admin jump hosts by IP in a [filter file](https://detection.studio/docs/filtering), not by account.
-> 3. On the AD CS servers, alert when a domain controller's computer account logs on with NTLM. That catches the relay whichever coercion method started it.
-> 4. Block the coercion interfaces with RPC filters on your domain controllers and audit what still gets through.
+> [!TIP] Page summary
+> - Turn on "Detailed File Share" auditing on your domain controllers and AD CS servers, and alert on event 5145 for the `efsrpc`, `netdfs`, `spoolss` and `Fssagentrpc` pipes plus anonymous `lsarpc`.
+> - Allow your admin jump hosts by IP in a [filter file](https://detection.studio/docs/filtering), not by account.
+> - On the AD CS servers, alert when a domain controller's computer account logs on with NTLM. That catches the relay whichever coercion method started it.
+> - Block the coercion interfaces with RPC filters on your domain controllers and audit what still gets through.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4624 | Audit "Logon" for success |
-| Security 5145 | Audit "Detailed File Share" for success |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 5145](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5145) | A client asks for access to a file, folder or named pipe over a share and Windows checks the request | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Detailed File Share" for success |
+| [Security 4624](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624) | Windows creates a logon session on this computer for a user, computer or service | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Logon" for success |
 
 ## Forced authentication to a relay
 
@@ -28,13 +28,13 @@ Coercion tricks a server into authenticating to a host the attacker picks. The a
 | DFSCoerce | MS-DFSNM | `netdfs` | `4fc742e0-4a10-11cf-8273-00aa004ae673` |
 | ShadowCoerce | MS-FSRVP | `Fssagentrpc` | `a8e0653c-2744-4389-a61d-7373df8b2292` |
 
-The UUIDs and pipe names come from the [Coercer](https://github.com/p0dalirius/Coercer) source, which tries each method it knows in turn. PetitPotam's README says it prefers `lsarpc` as that pipe is more common, and that it needs no credentials against a domain controller. Microsoft's August 2021 fix for CVE-2021-36942 is reported to block the anonymous call. The README calls that patch incomplete, as an authenticated domain user can still make it.
+PetitPotam's README calls Microsoft's August 2021 fix for CVE-2021-36942 incomplete. An authenticated domain user can still make the call. The patch is reported to block the anonymous one. The README also says the tool prefers `lsarpc` as that pipe is more common, and that it needs no credentials against a domain controller. The UUIDs and pipe names in the table come from the [Coercer](https://github.com/p0dalirius/Coercer) source, which tries each method it knows in turn.
 
-Symantec reported in August 2021 that LockFile ransomware operators got in through Exchange servers, then used PetitPotam to take over a domain controller, and copied the ransomware into SYSVOL so clients ran it when they next authenticated. Coercion went from proof of concept to ransomware playbook within weeks.
+Coercion went from proof of concept to ransomware playbook within weeks. Symantec reported in August 2021 that LockFile ransomware operators got in through Exchange servers, then used PetitPotam to take over a domain controller, and copied the ransomware into SYSVOL so clients ran it when they next authenticated.
 
 ## Common rule failures
 
-The first public rules for [T1187](https://attack.mitre.org/techniques/T1187/) came out within weeks of PetitPotam and matched the original proof of concept, an anonymous bind to `lsarpc`. SigmaHQ and Splunk still ship it. It reads event 5145, which Windows writes when a client opens a named pipe on the `IPC$` share.
+The first public rules for [T1187](https://attack.mitre.org/techniques/T1187/) matched PetitPotam's original proof of concept, an anonymous bind to `lsarpc`. They came out within weeks, and SigmaHQ and Splunk still ship that match. It reads event 5145, which Windows writes when a client opens a named pipe on the `IPC$` share.
 
 ```sigma live exercise focus="6-12"
 title: PetitPotam anonymous pipe access
@@ -118,11 +118,11 @@ filter:
 
 Allow the jump hosts by IP and not by account. An attacker who coerces a domain controller often does it with a stolen admin account. The last event above shows that account calling from a box it has no reason to use. Your print servers' admins may need the same treatment for `spoolss`, so add their hosts to the list as you find them.
 
-The pipe rule has a blind spot. EFSRPC answers on more than `lsarpc` and `efsrpc`. Coercer's MS-EFSR methods also bind through `samr`, `netlogon` and `lsass`, and an authenticated call on any of those looks like normal traffic in 5145, so you need a second signal that doesn't care which pipe started it.
+An authenticated EFSRPC call over `lsarpc`, `samr`, `netlogon` or `lsass` gets past the pipe rule. It looks like normal traffic in 5145. Coercer's MS-EFSR methods bind through those pipes too, so you need a second signal that doesn't care which pipe started it.
 
 ### The relayed logon on AD CS
 
-Whatever coercion method the attacker uses, the domain controller's NTLM authentication ends up on the relay target. On an AD CS server that's event 4624 for `DC01$` with `AuthenticationPackageName` set to `NTLM`, and `IpAddress` set to the relay box, not the domain controller. Domain controllers talk Kerberos to member servers, so an NTLM network logon by one should alert.
+An NTLM network logon by a domain controller should alert. Domain controllers talk Kerberos to member servers. Whatever coercion method the attacker uses, that logon ends up on the relay target. On an AD CS server that's event 4624 for `DC01$` with `AuthenticationPackageName` set to `NTLM`, and `IpAddress` set to the relay box, not the domain controller.
 
 ```sigma live focus="7-13"
 title: Domain controller account logs on with NTLM
@@ -153,10 +153,12 @@ Generate the domain controller list the way the [DCSync page](https://detection.
 
 ## Hunting tips
 
-- Detailed File Share auditing on a domain controller logs each SYSVOL and NETLOGON read by domain members. Keep only events whose `ShareName` ends in `IPC$` in your Windows Event Forwarding subscription or forwarder config, and the cost drops to a fraction.
+- Keep only 5145 events whose `ShareName` ends in `IPC$` in your Windows Event Forwarding subscription or forwarder config, and the cost drops to a fraction. Detailed File Share auditing on a domain controller also logs each SYSVOL and NETLOGON read by domain members.
 - A coerced domain controller opens SMB (445) or, through the WebClient service, HTTP (80) to the listener. Domain controllers rarely start SMB sessions to workstation subnets, so a firewall or Sysmon event 3 rule for that direction catches coercion methods you haven't heard of yet.
 - Zeek's `dce_rpc.log` records the operation name, so `operation` starting with `efs` against a domain controller names the call even when it came over `lsarpc`.
-- After an ESC8 relay (NTLM relayed to AD CS web enrollment) the attacker asks for a TGT with the stolen certificate, which shows up as event 4768 for a computer account with a `CertThumbprint`. SigmaHQ's PetitPotam TGT rule below covers that step. See [AS-REP roasting](https://detection.studio/docs/deeper/asrep-roasting) for more on reading 4768.
+- After an ESC8 relay (NTLM relayed to AD CS web enrollment) the attacker asks for a TGT with the stolen certificate, which shows up as event 4768 for a computer account with a `CertThumbprint`. SigmaHQ's PetitPotam TGT rule below covers that step.
+
+- [AS-REP roasting](https://detection.studio/docs/deeper/asrep-roasting): More on reading event 4768.
 
 ## Prevention and testing
 
@@ -167,7 +169,7 @@ RPC filters stop the call itself. Add a `netsh rpc filter` rule that blocks each
 > [!WARNING] Patching leaves the methods open
 > The 2021 fix targeted the anonymous EFSRPC call. Coercer still lists authenticated methods for all four protocols in the table, so plan on them working for any domain user until you block them with RPC filters or turn off the service.
 
-The rule reads pipe names, so opening the pipe is enough to test it. Nothing is coerced. Run this from an ordinary workstation, and the rule should alert with `RelativeTargetName` set to `netdfs`.
+Opening the pipe is enough to test the first rule. It reads pipe names, and nothing is coerced. Run this from an ordinary workstation, and the rule should alert with `RelativeTargetName` set to `netdfs`.
 
 ```powershell
 $pipe = [IO.Pipes.NamedPipeClientStream]::new('dc01.contoso.com', 'netdfs')
@@ -181,7 +183,7 @@ The PetitPotam test in Atomic Red Team won't alert on a patched domain controlle
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [PetitPotam](https://detection.studio/labs/replay?test=T1187-1) | 6, up to critical |
+| [PetitPotam](https://detection.studio/labs/replay?test=T1187-1) | 3, up to critical |
 
 ## Sigma rules on GitHub
 

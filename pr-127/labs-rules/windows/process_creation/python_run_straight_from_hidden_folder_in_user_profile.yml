@@ -1,0 +1,25 @@
+title: Python Run Straight From Hidden Folder in User Profile
+id: 6aa4703a-a900-4204-9ef3-2ea6440b4484
+status: experimental
+description: Detects Python that lies directly in a folder starting with a dot in the profile of a user. Backdoors from fake job interviews unpack their
+  own copy of Python there, so that they work on machines without it.
+references:
+  - https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/
+  - https://attack.mitre.org/techniques/T1059/006/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.execution
+  - attack.stealth
+  - attack.t1059.006
+  - attack.t1564.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|re: (?i)\\Users\\[^\\]+\\\.[^\\]+\\pythonw?\.exe$
+  condition: selection
+falsepositives:
+  - Developers who keep an unpacked Python in such a folder by hand
+level: medium

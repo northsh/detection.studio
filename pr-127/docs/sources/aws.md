@@ -4,21 +4,23 @@
 
 Source: https://detection.studio/docs/sources/aws
 
-> [!TIP] Do this
-> 1. Create one multi-region organization trail from a separate logging account, deliver it to an S3 bucket with Object Lock, and read that bucket into your SIEM through SQS.
-> 2. Protect the trail, GuardDuty and Config with service control policies (SCPs), then alert on every call that would weaken them, as an SCP doesn't stop the management account or a service-linked role.
-> 3. Alert on account and bucket changes to S3 Block Public Access. SigmaHQ's rule only sees one of the four calls, so use the fixed rule below.
-> 4. Add data events, VPC Flow Logs and Route 53 Resolver query logs only where you'll write rules for them, since you pay for each event.
+> [!TIP] Page summary
+> - Create one multi-region organization trail from a separate logging account, deliver it to an S3 bucket with Object Lock, and read that bucket into your SIEM through SQS.
+> - Protect the trail, GuardDuty and Config with service control policies (SCPs), then alert on every call that would weaken them, as an SCP doesn't stop the management account or a service-linked role.
+> - Alert on account and bucket changes to S3 Block Public Access. SigmaHQ's rule only sees one of the four calls, so use the fixed rule below.
+> - Add data events, VPC Flow Logs and Route 53 Resolver query logs only where you'll write rules for them, since you pay for each event.
 
-An attacker with AWS keys works through the same API your engineers use, so CloudTrail is the only place most of the intrusion shows up. The other AWS logs fill in what CloudTrail leaves out: GuardDuty's findings, network flows, DNS queries and S3 object reads. Stopping the trail itself has its own page, [CloudTrail and GuardDuty tampering](https://detection.studio/docs/deeper/cloudtrail-stopped).
+An attacker with AWS keys works through the same API your engineers use, so CloudTrail is the only place most of the intrusion shows up. The other AWS logs fill in what CloudTrail leaves out: GuardDuty's findings, network flows, DNS queries and S3 object reads.
+
+- [CloudTrail and GuardDuty tampering](https://detection.studio/docs/deeper/cloudtrail-stopped): Attackers who stop the trail itself.
 
 ## Collecting the AWS logs
 
-Start from what's on by default. CloudTrail Event history keeps 90 days of management events in each region with no setup, and you can't turn it off. It's your fallback when your trail breaks, but it's per region, has no data events and only takes one filter attribute per search. You'll want a trail.
+CloudTrail Event history is only a fallback for when your trail breaks, as it's per region, has no data events and takes one filter attribute per search. It's on by default, keeps 90 days of management events and can't be turned off. You'll want a trail.
 
 | Log | Default | Delay | Cost and limits |
 | --- | --- | --- | --- |
-| CloudTrail management events | Event history only, 90 days | About 5 minutes on average, with no guarantee | The first copy of management events in a trail is free, and each extra copy is billed |
+| CloudTrail management events | Event history only, 90 days | See [event triggers](#cloudtrail-event-triggers) | The first copy of management events in a trail is free, and each extra copy is billed |
 | CloudTrail data events (S3 object reads, Lambda invokes) | Off | Same as management events | Billed per 100,000 events, with no free copy |
 | CloudTrail Insights | Off | Up to 36 hours for the first Insights event | Billed per event analyzed, single region |
 | CloudTrail Lake | Off | Minutes | Billed for ingestion and per query, with retention up to 2,557 days (7 years) |
@@ -36,7 +38,7 @@ aws cloudtrail create-trail --name org-trail --s3-bucket-name example-org-cloudt
 aws cloudtrail start-logging --name org-trail
 ```
 
-AWS's docs say member accounts can see it but can't remove or change it, and only the management account or delegated administrator can. That's the control that stops an attacker with administrator rights in one workload account from going dark, so put the trail's bucket in a logging account the workload accounts can't delete from. The bucket retention and re-ingest steps are on [Cloud audit logs](https://detection.studio/docs/coverage/telemetry#cloud-audit-logs).
+An organization trail stops an attacker with administrator rights in one workload account from going dark. AWS's docs say member accounts can see it but can't remove or change it, and only the management account or delegated administrator can. Put the trail's bucket in a logging account the workload accounts can't delete from. The bucket retention and re-ingest steps are on [Cloud audit logs](https://detection.studio/docs/coverage/telemetry#cloud-audit-logs).
 
 Treat S3 server access logs as a backup and use data events for detection. AWS calls their delivery best effort, so a rule over them can miss the one `GetObject` you care about. Data events for every S3 bucket in a busy account cost more than the rest of CloudTrail combined, so turn them on with advanced event selectors for the buckets that hold secrets, backups and customer data.
 
@@ -52,6 +54,22 @@ Every SIEM reads the trail's bucket the same way: S3 sends an event notification
 | Amazon Security Lake | Native source | OCSF in Parquet, queried with Athena, see [Data lakes](https://detection.studio/docs/datalake) |
 
 GuardDuty findings arrive through EventBridge or Security Hub, so collect them separately and keep them even if a CloudTrail pipeline breaks. GuardDuty only reads CloudTrail, VPC Flow Logs and DNS logs from AWS's own feeds, so its findings keep coming when you've turned your own flow logs off.
+
+## CloudTrail event triggers
+
+| Property | Detail |
+| --- | --- |
+| Written when | An identity or AWS service calls a supported API, or someone signs in to the AWS console, whether or not it succeeds |
+| Not written when | The call is a data event, such as S3 `GetObject` or Lambda `Invoke`, and no event selector covers it |
+| Written on | The Region of the call. IAM, CloudFront and global-endpoint STS calls go to `us-east-1`, and regional STS calls stay in their Region |
+| Setting | A multi-Region trail for management events. Add event selectors for data events |
+| Volume | High for KMS, where `Encrypt`, `Decrypt` and `GenerateDataKey` are over 99% of KMS events. [Drop them by name](https://detection.studio/docs/coverage/log-costs#dropping-by-name) |
+
+CloudTrail delivers an event about 5 minutes after the call on average, with no guarantee. A single-Region trail outside `us-east-1` misses new IAM users and access keys.
+
+A failed API call keeps its `eventName` and adds an `errorCode`, so `CreateAccessKey` alone also matches denied attempts. A failed `ConsoleLogin` has no `errorCode`. It sets `errorMessage` to `Failed authentication` and `responseElements.ConsoleLogin` to `Failure`, so a filter on `errorCode` keeps the failed sign-ins.
+
+Rules that read it: [CloudTrail and GuardDuty tampering](https://detection.studio/docs/deeper/cloudtrail-stopped), [Group by identity](https://detection.studio/docs/deeper/identity-grouping), [Honey credentials and canaries](https://detection.studio/docs/deeper/honeytokens), [IAM user backdoors](https://detection.studio/docs/deeper/iam-persistence).
 
 ## Fields and the Sigma logsource
 
@@ -69,11 +87,13 @@ SigmaHQ's AWS rules use `product: aws` and `service: cloudtrail`, with field nam
 | `requestParameters`, `responseElements` | The call's input and output, with a shape that varies by API |
 | `recipientAccountId` | The account the event belongs to, the field to group an organization trail by |
 
-Match the role by `sessionIssuer.arn`, not `userIdentity.arn`. An attacker who assumes your Terraform role picks the session name, so a filter on the session name is a filter the attacker controls. [IAM user backdoors](https://detection.studio/docs/deeper/iam-persistence) explains why you should compare `responseElements` instead of `requestParameters` for key creation.
+Match the role by `sessionIssuer.arn`, not `userIdentity.arn`. An attacker who assumes your Terraform role picks the session name, so a filter on the session name is a filter the attacker controls.
+
+- [IAM user backdoors](https://detection.studio/docs/deeper/iam-persistence): Why key creation rules compare responseElements instead of requestParameters.
 
 ## Hardening controls and their events
 
-Each control below comes from AWS's Foundational Security Best Practices (FSBP), the CIS AWS Foundations Benchmark, or ASD's guidance on event logging. The event names are how you'll see someone weaken it.
+You'll see someone weaken an AWS control by the `eventName` beside it in the table. The controls come from AWS's Foundational Security Best Practices (FSBP), the CIS AWS Foundations Benchmark and ASD's guidance on event logging.
 
 | Control | CloudTrail `eventName` that weakens it |
 | --- | --- |
@@ -88,21 +108,19 @@ Each control below comes from AWS's Foundational Security Best Practices (FSBP),
 | AWS Config recording (FSBP, CIS) | `StopConfigurationRecorder`, `DeleteDeliveryChannel` |
 | VPC Flow Logs and DNS query logging (CIS, ASD) | `DeleteFlowLogs`, `DeleteResolverQueryLogConfig`, `DisassociateResolverQueryLogConfig` |
 
-ASD's event logging guidance asks you to log control plane operations, including reads, writes, admin changes and sign-ins. That's a trail with management events for reads and writes. A trail that only records write events misses the `List*` and `Get*` calls attackers make while they look around.
+A trail that only records write events misses the `List*` and `Get*` calls attackers make while they look around. ASD's event logging guidance asks you to log control plane operations, including reads, writes, admin changes and sign-ins, so record management events for reads and writes.
 
 ## Hardening guides
 
-Start with the AWS Security Reference Architecture. It decides which account holds the trail, GuardDuty and Security Hub, and the controls above assume that layout. Then turn on FSBP in Security Hub CSPM to track drift, and use CIS when an auditor asks for it.
+Start with the AWS Security Reference Architecture, as it decides which account holds the trail, GuardDuty and Security Hub. The controls above assume that layout. Then turn on FSBP in Security Hub CSPM to track drift, and use CIS when an auditor asks for it.
 
-<Cards>
-<Card title="AWS: Security Reference Architecture" icon="shield" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/">The multi-account layout for AWS security services. Read the Log Archive and Security Tooling account sections first, since they decide where your detections run.</Card>
-<Card title="AWS: Foundational Security Best Practices" icon="shield" href="https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-standards-fsbp.html">The control list Security Hub CSPM scores your accounts against. Start with the CloudTrail, GuardDuty and IAM controls, which map to the table above.</Card>
-<Card title="CIS: AWS Foundations Benchmark" icon="shield" href="https://cisecurity.org/benchmark/amazon_web_services">The consensus benchmark auditors ask for, free as a PDF for non-commercial use. Its logging and monitoring sections list the CloudTrail calls to alert on.</Card>
-<Card title="ASD: Cloud computing security for tenants" icon="shield" href="https://www.cyber.gov.au/business-government/protecting-devices-systems/cloud-computing/cloud-computing-security-for-tenants">ASD's risk table and mitigations for cloud tenants. Read the mitigations on administration and logging first.</Card>
-<Card title="AWS: SRA examples on GitHub" icon="shield" href="https://github.com/aws-samples/aws-security-reference-architecture-examples">CloudFormation and Terraform that deploy the reference architecture across an organization. Read it to see which delegated administrator each service gets.</Card>
-</Cards>
+- [AWS: Security Reference Architecture](https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/): The multi-account layout for AWS security services. Read the Log Archive and Security Tooling account sections first, since they decide where your detections run.
+- [AWS: Foundational Security Best Practices](https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-standards-fsbp.html): The control list Security Hub CSPM scores your accounts against. Start with the CloudTrail, GuardDuty and IAM controls, which map to the table above.
+- [CIS: AWS Foundations Benchmark](https://cisecurity.org/benchmark/amazon_web_services): The consensus benchmark auditors ask for, free as a PDF for non-commercial use. Its logging and monitoring sections list the CloudTrail calls to alert on.
+- [ASD: Cloud computing security for tenants](https://www.cyber.gov.au/business-government/protecting-devices-systems/cloud-computing/cloud-computing-security-for-tenants): ASD's risk table and mitigations for cloud tenants. Read the mitigations on administration and logging first.
+- [AWS: SRA examples on GitHub](https://github.com/aws-samples/aws-security-reference-architecture-examples): CloudFormation and Terraform that deploy the reference architecture across an organization. Read it to see which delegated administrator each service gets.
 
-These settings go beyond the table above, and each one adds CloudTrail events to write rules for.
+Five more AWS settings are worth turning on, and each one adds CloudTrail events to write rules for.
 
 - Attach resource control policies that deny access to S3 buckets, KMS keys and STS roles from principals outside your organization. They cap what a resource policy can grant, so a careless bucket policy can't open data to an outside account. See [AWS: Resource control policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html).
 - Set the EC2 IMDS defaults with a declarative policy from the management account. Account administrators can't change the value, which closes the `ModifyInstanceMetadataDefaults` path in the table. See [AWS: Declarative policy syntax and examples](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative_syntax.html).
@@ -145,7 +163,7 @@ Before reading on, try to make the second and third events alert. Removing the s
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Add the account-level put and both delete calls, and drop failed calls, which carry an `errorCode`. The fixed rule catches every change, including the public website bucket your Terraform role opens on purpose. Exclude that role in a [filter file](https://detection.studio/docs/filtering) by its role ARN and the buckets it's allowed to open, so a person using the same role on any other bucket still alerts.
+> Add the account-level put and both delete calls, and drop failed calls, which carry an `errorCode`. Change the setting once on a test account and check that the account-level put nests its four settings under the same path as the bucket call. The fixed rule catches every change, including the public website bucket your Terraform role opens on purpose. Exclude that role in a [filter file](https://detection.studio/docs/filtering) by its role ARN and the buckets it's allowed to open, so a person using the same role on any other bucket still alerts.
 
 ```sigma live focus="7-24"
 title: AWS S3 Block Public Access weakened or removed
@@ -198,7 +216,7 @@ filter:
   condition: not terraform
 ```
 
-The denied call in the test events gets its own alert at low severity. An SCP that blocks a weakening call is working, but the caller who tried it is still someone you'll want to look at.
+Write a second rule at `low` for the denied calls, which this one drops. An SCP that blocks a weakening call is working, but the caller who tried it is still someone you'll want to look at.
 
 ## Hunting tips
 
@@ -243,3 +261,5 @@ Every rule on this page fires only while the trail delivers. Pair them with a [s
 - [ASD: Best practices for event logging and threat detection](https://www.cyber.gov.au/business-government/detecting-responding-to-threats/event-logging/best-practices-for-event-logging-and-threat-detection)
 - [Wiz: Using service control policies to protect security baselines](https://www.wiz.io/blog/using-service-control-policies-to-protect-security-baselines)
 - [SigmaHQ: AWS CloudTrail rules](https://github.com/SigmaHQ/sigma/tree/master/rules/cloud/aws/cloudtrail)
+- [AWS: CloudTrail concepts](https://github.com/awsdocs/aws-cloudtrail-user-guide/blob/master/doc_source/cloudtrail-concepts.md)
+- [AWS: Console sign-in events](https://github.com/awsdocs/aws-cloudtrail-user-guide/blob/master/doc_source/cloudtrail-event-reference-aws-console-sign-in-events.md)

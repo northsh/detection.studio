@@ -1,0 +1,29 @@
+title: Domain Group Search Using Ldapsearch - Linux
+id: f52a6e05-d62a-5011-b3b1-9179f41bba36
+status: experimental
+description: Detects ldapsearch asking a directory for group objects or group membership, which attackers do from
+  a Linux host to find the privileged groups of a domain.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1069.002/T1069.002.md
+- https://attack.mitre.org/techniques/T1069/002/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.discovery
+- attack.t1069.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith: /ldapsearch
+  selection_filter:
+    CommandLine|contains:
+    - objectClass=group
+    - objectCategory=group
+    - objectClass=posixGroup
+    - memberOf
+  condition: all of selection_*
+falsepositives:
+- Administrators and scripts that query group membership
+level: medium

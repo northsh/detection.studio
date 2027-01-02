@@ -1,0 +1,28 @@
+title: Script Run by ScreenConnect Client From Its Folder for Received Files
+id: 85f94e81-10e9-4f84-98de-2e516d3f33d7
+status: experimental
+description: Detects the window client of ScreenConnect starting a script from the folder where it puts files received from the other side. A guest could make unpatched clients of technicians run such files without a question (CVE-2026-84869), and stolen consoles are used to push scripts the same way.
+references:
+- https://www.huntress.com/blog/cve-2026-84869-screenconnect-technician-exploitation
+- https://www.huntress.com/blog/fake-crypto-exchange-sessions-screenconnect
+- https://attack.mitre.org/techniques/T1203/
+- https://attack.mitre.org/techniques/T1219/002/
+author: north.sh Labs
+date: '2026-12-26'
+tags:
+- attack.execution
+- attack.lateral-movement
+- attack.t1203
+- attack.t1219.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith: .WindowsClient.exe
+  selection_script:
+    CommandLine|re: (?i)\\Documents\\[^"]*\\Temp\\[^"\\]+\.(bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta)\b
+  condition: all of selection_*
+falsepositives:
+- Technicians who send a script to the other computer and run it there with the file transfer of ScreenConnect
+level: medium

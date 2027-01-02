@@ -1,0 +1,41 @@
+title: Steganography Tool Execution - Linux
+id: 5f19b388-8ef3-5951-9c9c-15d3fd2aaea9
+status: experimental
+description: Detects programs that hide files inside pictures, sound or text, or take them out again, by their name
+  or, for steghide, by its options under any name.
+references:
+- https://attack.mitre.org/techniques/T1027/003/
+author: north.sh Labs
+date: '2026-12-23'
+tags:
+- attack.stealth
+- attack.t1027.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /steghide
+    - /stegseek
+    - /outguess
+    - /stegsnow
+    - /stegosuite
+    - /openstego
+    - /jphide
+    - /jpseek
+  selection_script:
+    CommandLine|re: ^(\S*/)?(java\s(.*\s)?-jar\s+\S*(openstego|stegosuite)\S*\.jar|(ruby|python)[\d.]*\s+(-[^\sc]+\s+)*\S*/(zsteg|stegcracker|stegoveritas))(\s|$)
+  selection_embed:
+    CommandLine|contains|all:
+    - ' embed '
+    - ' -cf '
+    - ' -ef '
+  selection_extract:
+    CommandLine|contains|all:
+    - ' extract '
+    - ' -sf '
+  condition: 1 of selection_*
+falsepositives:
+- Security training and capture the flag exercises
+level: medium

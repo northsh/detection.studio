@@ -1,0 +1,31 @@
+title: Data of PostgreSQL Opened to All Accounts
+id: 769687ba-b9ba-4f40-99b8-286eef96e14e
+status: experimental
+description: 'Detects tables, whole schemas or future tables that every account of the database may read or change from now on (PUBLIC), and an account that gets the built-in right to read or write all data. An intruder with a weak account then needs no other. The right to use a function or a schema alone is left out, because applications give it often. First check: what is in the table, and who gave the right.'
+references:
+- https://github.com/postgres/postgres/blob/REL_17_STABLE/doc/src/sgml/ddl.sgml
+- https://github.com/postgres/postgres/blob/REL_17_STABLE/doc/src/sgml/user-manag.sgml
+- https://attack.mitre.org/techniques/T1098/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098
+logsource:
+  product: postgresql
+  service: server
+  definition: Needs log_statement = ddl. Written for the fields of log_destination = jsonlog, from PostgreSQL 15
+detection:
+  to_everybody:
+    message|re: (?is)^(statement|execute\s[^:]*):\s(.*[;\s])?grant\s[^;]*\b(select|insert|update|delete|all)\b[^;]*\son\s[^;]*\sto\s([^;]*,\s*)?"?public"?\s*(;|,|with\s|$)
+  all_data:
+    message|re: (?is)^(statement|execute\s[^:]*):\s(.*[;\s])?grant\s[^;]*\bpg_(read|write)_all_data\b[^;]*\sto\s
+  filter_main_not_data:
+    message|re: (?is)\bgrant\s[^;]*\son\s+(all\s+)?(function|functions|procedure|procedures|routine|routines|type|types|domain|language|sequence|sequences|foreign)\s
+  condition: (to_everybody or all_data) and not 1 of filter_main_*
+falsepositives:
+- Applications with one table that everybody may read
+- Accounts for backup or reports that may read everything
+- A dump played back
+level: medium

@@ -1,0 +1,27 @@
+title: Several Security Agents Searched in One Grep - Linux
+id: 371d1185-33a9-45b9-9ae3-5e8efbad2e37
+status: experimental
+description: Detects grep looking for the names of two or more endpoint, scanning or log shipping agents at
+  once. A health check knows which agent it looks for, while an intruder tries a list of products to learn
+  what is watching the host.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1518.001/T1518.001.md
+- https://attack.mitre.org/techniques/T1518/001/
+author: north.sh Labs
+date: '2026-12-24'
+tags:
+- attack.discovery
+- attack.t1518.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    Image|endswith:
+    - /grep
+    - /egrep
+    CommandLine|re: (?i)(falcon|crowdstrike|nessus|cbagent|cbdaemon|wazuh|ossec|osquery|sentinel(one|d|ctl)|mdatp|auditbeat|packetbeat|filebeat|td-agent|elastic-agent|sophos|ds_agent|xagt|clamd|splunkd).*(\||\s-e\s*).*(falcon|crowdstrike|nessus|cbagent|cbdaemon|wazuh|ossec|osquery|sentinel(one|d|ctl)|mdatp|auditbeat|packetbeat|filebeat|td-agent|elastic-agent|sophos|ds_agent|xagt|clamd|splunkd)
+  condition: selection
+falsepositives:
+- Compliance scripts that check for several agents
+level: medium

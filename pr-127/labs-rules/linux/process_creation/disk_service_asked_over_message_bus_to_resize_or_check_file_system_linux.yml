@@ -1,0 +1,26 @@
+title: Disk Service Asked Over Message Bus to Resize or Check File System - Linux
+id: c990bb34-517a-448e-8a7c-c27cde756fec
+status: experimental
+description: Detects a command line tool for D-Bus asking the disk service udisks to resize, check or repair a file
+  system. The service mounts it for a moment without the usual limits, so a prepared image with a root shell in it
+  gives root (CVE-2025-6019). Desktops ask through a library and not with these tools.
+references:
+- https://cdn2.qualys.com/2025/06/17/suse15-pam-udisks-lpe.txt
+- https://attack.mitre.org/techniques/T1068/
+- https://attack.mitre.org/techniques/T1548/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.t1068
+- attack.t1548.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (gdbus|busctl|dbus-send|qdbus\S*)\s.*org\.freedesktop\.UDisks2\.Filesystem["\'\s.]+(Resize|Check|Repair)
+  condition: selection
+falsepositives:
+- Developers who test udisks
+level: high

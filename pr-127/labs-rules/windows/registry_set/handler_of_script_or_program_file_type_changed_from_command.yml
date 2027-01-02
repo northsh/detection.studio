@@ -1,0 +1,47 @@
+title: Handler of Script or Program File Type Changed From Command Line
+id: e38b8bae-a951-5947-9eb2-73d9d18ea2a0
+status: experimental
+description: Detects a command line tool that changes which file type a program or script extension belongs to,
+  and with it what opens the file.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1546.001/T1546.001.md
+- https://attack.mitre.org/techniques/T1546/001/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1546.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_type:
+    TargetObject|endswith:
+    - \.exe\(Default)
+    - \.com\(Default)
+    - \.bat\(Default)
+    - \.cmd\(Default)
+    - \.ps1\(Default)
+    - \.hta\(Default)
+    - \.js\(Default)
+    - \.jse\(Default)
+    - \.vbs\(Default)
+    - \.vbe\(Default)
+    - \.wsf\(Default)
+    - \.scr\(Default)
+    - \.reg\(Default)
+    - \.msi\(Default)
+    - \.lnk\(Default)
+    - \.txt\(Default)
+  selection_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \reg.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+  condition: all of selection_*
+falsepositives:
+- Hardening that opens script files in a text editor
+level: medium

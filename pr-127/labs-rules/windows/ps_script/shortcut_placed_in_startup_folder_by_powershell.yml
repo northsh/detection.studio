@@ -1,0 +1,28 @@
+title: Shortcut Placed in Startup Folder by PowerShell
+id: 061d55dd-525b-52dc-b6d5-8916f1aba22d
+status: experimental
+description: Detects a script that creates a shortcut in a startup folder, which runs its target at every logon.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1547.001/T1547.001.md
+- https://attack.mitre.org/techniques/T1547/001/
+author: north.sh Labs
+date: '2026-12-22'
+tags:
+- attack.t1547.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_make:
+    ScriptBlockText|contains:
+    - CreateShortcut(
+  selection_folder:
+    ScriptBlockText|contains:
+    - \Start Menu\Programs\Startup
+    - \Programs\StartUp
+    - GetFolderPath('Startup')
+    - GetFolderPath("Startup")
+  condition: all of selection_*
+falsepositives:
+- Software installation scripts
+level: medium

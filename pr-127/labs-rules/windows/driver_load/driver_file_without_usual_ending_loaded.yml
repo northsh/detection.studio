@@ -1,0 +1,32 @@
+title: Driver File Without Usual Ending Loaded
+id: cbfe632b-f850-428e-aa7c-71a1e8cbf53b
+status: experimental
+description: Detects a kernel driver loaded from a file that does not end in sys, dll or exe. Tools that stop security
+  programs write their driver to disk under a harmless name, sometimes with no ending at all, so that it is not
+  noticed as a driver.
+references:
+- https://trustedsec.com/blog/technical-analysis-killer-ultra-malware-targeting-edr-products-in-ransomware-attacks
+- https://attack.mitre.org/techniques/T1685/
+- https://attack.mitre.org/techniques/T1036/008/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.stealth
+- attack.t1685
+- attack.t1036.008
+logsource:
+  product: windows
+  category: driver_load
+detection:
+  selection:
+    ImageLoaded|contains: \
+  filter_main_usual:
+    ImageLoaded|endswith:
+    - .sys
+    - .dll
+    - .exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Rare system tools and copy protection programs that name their driver differently
+level: high

@@ -1,0 +1,34 @@
+title: Files of PostgreSQL Server Copied From Command Line
+id: a06133b6-0cd9-4b7f-b750-569673c5ed90
+status: experimental
+description: 'Detects a copy of the data folder of PostgreSQL made with an archive or copy command, or with the program that copies a running server file by file. Such a copy holds every table and every password hash, and no question to the database shows it. Known backup programs run other commands. First check: where the copy went, and whether a backup or a second server was planned.'
+references:
+- https://github.com/postgres/postgres/blob/REL_17_STABLE/doc/src/sgml/ref/pg_basebackup.sgml
+- https://attack.mitre.org/techniques/T1005/
+author: north.sh Labs
+date: '2026-12-30'
+tags:
+- attack.collection
+- attack.t1005
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  base_backup:
+    CommandLine|re: (^|[\s/;&|"'])pg_basebackup\s(.*\s)?(-[DdhUFXR]|--pgdata|--dbname|--host|--format|--username)
+  copy_command:
+    CommandLine|re: (^|[\s/;&|"'])(tar|cp|rsync|zip|7za?|7zz|cpio|dd|cat|pax|bsdtar|mksquashfs|install|mv)\s[^;&|]*(/var/lib/postgres(ql)?(/|\s|$)|/var/lib/pgsql(/|\s|$)|\spostgresql/\d+/|/pgdata(/|\s|$))
+  filter_main_not_data:
+    CommandLine|re: (/|\s)(postmaster\.(pid|opts)|PG_VERSION|\.bash\w*|\.psql_history|\.pgpass|\.ssh\S*|[\w.-]+\.conf|[\w.-]+\.log|(pg_)?log/\S*)["']?(\s|$)
+  filter_main_wal:   # the server keeps its journal through a shell
+    CommandLine|contains:
+    - /pg_wal/
+    - ' pg_wal/'
+  filter_main_second_server:   # Patroni and repmgr set up a second server
+    ParentImage|re: /(patroni|repmgrd?|pg_autoctl)$
+  condition: (base_backup or copy_command) and not 1 of filter_main_*
+falsepositives:
+- Backups with a script of your own
+- Setting up a second server by hand
+- Moving the data folder to another disk
+level: medium
