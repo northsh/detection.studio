@@ -118,6 +118,9 @@
 
   /* Legacy alias consumed by @theme inline --color-sidebar */
   --sidebar: oklch(0.975 0.008 281);
+
+  /* A faint highlight along the top inner edge of bordered surfaces */
+  --shine: oklch(1 0 0 / 0.85);
 }
 
 .dark {
@@ -179,6 +182,8 @@
 
   --editor__bg-highlight: transparent;
   --sidebar: oklch(0.175 0.012 281);
+
+  --shine: oklch(1 0 0 / 0.1);
 }
 
 @theme inline {
@@ -278,6 +283,49 @@
     height: 0;
     opacity: 0;
   }
+}
+
+/*
+  Top shine: a hairline of light inside the top edge of cards, buttons,
+  tab bars and floating surfaces. It rides on the same box-shadow stack
+  as Tailwind's shadow and ring utilities, so existing depth stays.
+*/
+:where(
+  [data-slot="card"],
+  [data-slot="input"],
+  [data-slot="tabs-list"],
+  [data-slot="tabs-trigger"][data-state="active"],
+  [data-slot="select-trigger"],
+  [data-slot="select-content"],
+  [data-slot="combobox-trigger"],
+  [data-slot="combobox-list"],
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="context-menu-content"],
+  [data-slot="context-menu-sub-content"],
+  [data-slot="dialog-content"],
+  [data-slot="dialog-scroll-content"],
+  [data-slot="sheet-content"],
+  [data-slot="drawer-content"],
+  [data-slot="command-input-wrapper"],
+  [data-slot="alert"],
+  [data-slot="toggle"],
+  [data-slot="checkbox"],
+  [data-slot="badge"],
+  [data-slot="button"]:is([class~="bg-primary"], [class~="bg-secondary"], [class~="bg-background"], [class~="bg-destructive"], [class~="border"]),
+  [class~="border"]:is([class~="bg-card"], [class~="bg-background"], [class~="bg-popover"], [class~="bg-secondary"], [class~="bg-muted"]),
+  button[class~="border"],
+  a[class~="border"],
+  [role="tab"][class~="border"]
+) {
+  box-shadow:
+    inset 0 1px 0 0 var(--shine),
+    var(--tw-inset-shadow, 0 0 #0000),
+    var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow, 0 0 #0000);
 }
 
 @layer base {
