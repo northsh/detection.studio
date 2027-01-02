@@ -55,16 +55,18 @@ function readRule(text: string): any {
   return correlation ? { ...docs.find((d) => d.logsource), ...correlation } : docs[0];
 }
 
-async function readRules(root: string, prefix: string) {
+async function readRules(root: string, prefix: string, ignore?: (where: string) => boolean) {
   const files = (await readdir(root, { recursive: true }))
     .map(String)
-    .filter((f) => /\.ya?ml$/.test(f))
+    .filter((f) => /\.ya?ml$/.test(f) && !f.split(path.sep).some((part) => part.startsWith(".")))
     .sort();
   const rules: { where: string; rule: any }[] = [];
   for (const file of files) {
+    const where = path.posix.join(prefix, file.split(path.sep).join("/"));
+    if (ignore?.(where)) continue;
     try {
       const rule = readRule(await readFile(path.join(root, file), "utf8"));
-      if (rule?.title && rule.logsource) rules.push({ where: path.posix.join(prefix, file.split(path.sep).join("/")), rule });
+      if (rule?.title && rule.logsource) rules.push({ where, rule });
     } catch (error) {
       console.error(`Error processing rule file ${file}:`, error);
     }
@@ -170,9 +172,10 @@ export async function buildSigmaIndex(repo: string, publicDir = "public", source
     const root = checkout(sourcesDir!, source);
     if (!existsSync(root)) continue;
     const skip = new Set(source.skip);
+    const excluded = (where: string) => source.exclude?.some((dir) => where === dir || where.startsWith(`${dir}/`)) ?? false;
     for (const dir of source.dirs) {
-      for (const { where, rule } of await readRules(path.join(root, dir), dir)) {
-        if (skip.has(where) || ids.has(rule.id) || titles.has(String(rule.title).toLowerCase())) continue;
+      for (const { where, rule } of await readRules(path.join(root, dir), dir, (where) => skip.has(where) || excluded(where))) {
+        if (ids.has(rule.id) || titles.has(String(rule.title).toLowerCase())) continue;
         ids.add(rule.id);
         rules.push({ ...entry(`${source.id}/${where}`, tidy(rule)), source: source.id });
       }
@@ -186,7 +189,7 @@ export async function writeSigmaIndex(repo: string, outDir = "public", sourcesDi
   const { rules, facts } = await buildSigmaIndex(repo, "public", sourcesDir);
   await mkdir(path.join(outDir, "rule-licenses"), { recursive: true });
   for (const source of RULE_SOURCES) {
-    const license = path.join(checkout(sourcesDir, source), "LICENSE");
+    const license = path.join(checkout(sourcesDir, source), source.licenseFile ?? "LICENSE");
     if (existsSync(license)) await copyFile(license, path.join(outDir, "rule-licenses", `${source.id}.txt`));
   }
   await writeFile(path.join(outDir, "sigma-rules-index.json"), JSON.stringify(rules));
