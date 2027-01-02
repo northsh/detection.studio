@@ -114,7 +114,7 @@ export const NAV: NavGroup[] = [
     flat: true,
     icon: "labs",
     accent: "#db2777",
-    pages: ["labs", "labs/kubernetes", "labs/results", "labs/tests"],
+    pages: ["labs", "labs/kubernetes", "labs/results", "labs/tests", "labs/decision-models"],
   },
   {
     title: "Measured in Labs",
