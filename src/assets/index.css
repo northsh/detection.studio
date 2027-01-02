@@ -121,6 +121,7 @@
 
   /* A faint highlight along the top edge of bordered surfaces */
   --shine: oklch(1 0 0 / 0.6);
+  --shine-mix: 35%;
 }
 
 .dark {
@@ -184,6 +185,7 @@
   --sidebar: oklch(0.175 0.012 281);
 
   --shine: oklch(1 0 0 / 0.07);
+  --shine-mix: 7%;
 }
 
 @theme inline {
@@ -286,85 +288,101 @@
 }
 
 /*
-  Top shine: a faint wash of light over the top edge of cards, buttons,
-  tab bars and floating surfaces. It only tints the existing border and
-  fades out down the sides, adding no thickness.
+  Top shine: a faint wash of light along the top edge of cards, buttons,
+  tab bars and floating surfaces. It only tints colour and adds no line
+  inside the edge.
 */
-:where(
-  [data-slot="card"],
-  [data-slot="tabs-list"],
-  [data-slot="tabs-trigger"][data-state="active"],
-  [data-slot="select-trigger"],
-  [data-slot="select-content"],
-  [data-slot="combobox-trigger"],
-  [data-slot="combobox-list"],
-  [data-slot="popover-content"],
-  [data-slot="dropdown-menu-content"],
-  [data-slot="dropdown-menu-sub-content"],
-  [data-slot="context-menu-content"],
-  [data-slot="context-menu-sub-content"],
-  [data-slot="dialog-content"],
-  [data-slot="dialog-scroll-content"],
-  [data-slot="sheet-content"],
-  [data-slot="drawer-content"],
-  [data-slot="command-input-wrapper"],
-  [data-slot="alert"],
-  [data-slot="toggle"],
-  [data-slot="checkbox"],
-  [data-slot="badge"],
-  [data-slot="button"]:is([class~="bg-primary"], [class~="bg-secondary"], [class~="bg-background"], [class~="bg-destructive"], [class~="border"]),
-  [class~="border"]:is([class~="bg-card"], [class~="bg-background"], [class~="bg-popover"], [class~="bg-secondary"], [class~="bg-muted"]),
-  button[class~="border"],
-  a[class~="border"],
-  [role="tab"][class~="border"]
-):not([class~="fixed"], [class~="absolute"], [class~="relative"], [class~="sticky"]) {
-  position: relative;
-}
+@layer utilities {
+  /* Bordered surfaces: lighten the top edge of the existing border */
+  :where(
+    [data-slot="card"],
+    [data-slot="tabs-trigger"][data-state="active"],
+    [data-slot="select-trigger"],
+    [data-slot="select-content"],
+    [data-slot="combobox-list"],
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="context-menu-content"],
+    [data-slot="context-menu-sub-content"],
+    [data-slot="dialog-content"],
+    [data-slot="dialog-scroll-content"],
+    [data-slot="sheet-content"],
+    [data-slot="drawer-content"],
+    [data-slot="alert"],
+    [data-slot="toggle"],
+    [data-slot="checkbox"],
+    [data-slot="button"]:is([class~="border"]),
+    :where([class~="border"]:is([class~="bg-card"], [class~="bg-background"], [class~="bg-popover"], [class~="bg-secondary"], [class~="bg-muted"])),
+    button[class~="border"],
+    a[class~="border"],
+    [role="tab"][class~="border"]
+  ):where(:not(:focus-visible):not([aria-invalid="true"])) {
+    border-top-color: color-mix(in oklab, var(--border), white var(--shine-mix));
+  }
 
-:where(
-  [data-slot="card"],
-  [data-slot="tabs-list"],
-  [data-slot="tabs-trigger"][data-state="active"],
-  [data-slot="select-trigger"],
-  [data-slot="select-content"],
-  [data-slot="combobox-trigger"],
-  [data-slot="combobox-list"],
-  [data-slot="popover-content"],
-  [data-slot="dropdown-menu-content"],
-  [data-slot="dropdown-menu-sub-content"],
-  [data-slot="context-menu-content"],
-  [data-slot="context-menu-sub-content"],
-  [data-slot="dialog-content"],
-  [data-slot="dialog-scroll-content"],
-  [data-slot="sheet-content"],
-  [data-slot="drawer-content"],
-  [data-slot="command-input-wrapper"],
-  [data-slot="alert"],
-  [data-slot="toggle"],
-  [data-slot="checkbox"],
-  [data-slot="badge"],
-  [data-slot="button"]:is([class~="bg-primary"], [class~="bg-secondary"], [class~="bg-background"], [class~="bg-destructive"], [class~="border"]),
-  [class~="border"]:is([class~="bg-card"], [class~="bg-background"], [class~="bg-popover"], [class~="bg-secondary"], [class~="bg-muted"]),
-  button[class~="border"],
-  a[class~="border"],
-  [role="tab"][class~="border"]
-)::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  padding: 1px;
-  border-radius: inherit;
-  background: linear-gradient(to bottom, var(--shine), transparent min(50%, 48px));
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
+  /* The same, where the border is --input (including dark:border-input) */
+  [class*="border-input"]:where(
+    :is(
+        [data-slot="card"],
+        [data-slot="tabs-trigger"][data-state="active"],
+        [data-slot="select-trigger"],
+        [data-slot="combobox-list"],
+        [data-slot="popover-content"],
+        [data-slot="dropdown-menu-content"],
+        [data-slot="dropdown-menu-sub-content"],
+        [data-slot="context-menu-content"],
+        [data-slot="context-menu-sub-content"],
+        [data-slot="dialog-content"],
+        [data-slot="sheet-content"],
+        [data-slot="drawer-content"],
+        [data-slot="alert"],
+        [data-slot="toggle"],
+        [data-slot="checkbox"],
+        [data-slot="button"],
+        [class~="bg-card"],
+        [class~="bg-background"],
+        [class~="bg-popover"],
+        [class~="bg-secondary"],
+        [class~="bg-muted"]
+      ):not(:focus-visible):not([aria-invalid="true"])
+  ),
+  [data-slot="input"]:where(:not(:focus-visible):not([aria-invalid="true"])),
+  [data-slot="select-trigger"]:where(:not(:focus-visible):not([aria-invalid="true"])),
+  [data-slot="tabs-trigger"][data-state="active"]:where(:not(:focus-visible)),
+  [data-slot="toggle"]:where(:not(:focus-visible):not([aria-invalid="true"])),
+  [data-slot="checkbox"]:where(:not(:focus-visible):not([aria-invalid="true"])) {
+    border-top-color: color-mix(in oklab, var(--input), white var(--shine-mix));
+  }
+
+  /* Borderless filled surfaces: a 1px inner highlight on the top edge */
+  :where([data-slot="tabs-list"], [data-slot="button"]:is([class~="bg-primary"], [class~="bg-secondary"], [class~="bg-destructive"]))::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(to bottom, var(--shine), transparent min(50%, 48px));
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  :where([data-slot="tabs-list"], [data-slot="button"]:is([class~="bg-primary"], [class~="bg-secondary"], [class~="bg-destructive"])):not(
+    [class~="fixed"],
+    [class~="absolute"],
+    [class~="relative"],
+    [class~="sticky"]
+  ) {
+    position: relative;
+  }
 }
 
 @layer base {
