@@ -41,6 +41,8 @@ jobs:
 
             - name: Prepare the workspace
               uses: ./.github/actions/prepare
+              with:
+                  labs_deploy_key: ${{ secrets.LABS_DEPLOY_KEY }}
 
             # Social preview PNGs, one per docs page, cached by content: a card is
             # rendered again only when its text or the renderer changes
@@ -102,6 +104,8 @@ jobs:
 
             - name: Prepare the workspace
               uses: ./.github/actions/prepare
+              with:
+                  labs_deploy_key: ${{ secrets.LABS_DEPLOY_KEY }}
 
             # House style for the docs (.vale/docs.ini): errors such as em dashes and
             # filler words fail the build; warnings such as long sentences are
@@ -277,6 +281,8 @@ jobs:
 
             - name: Prepare the workspace
               uses: ./.github/actions/prepare
+              with:
+                  labs_deploy_key: ${{ secrets.LABS_DEPLOY_KEY }}
 
             - name: Write what changed to BunnyCDN
               run: bun scripts/rule-pages.ts

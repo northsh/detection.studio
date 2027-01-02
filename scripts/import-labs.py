@@ -30,6 +30,7 @@ def main(copy: Path) -> None:
         if old.is_dir():
             shutil.rmtree(old)
     shutil.copytree(copy / "rules", rules, dirs_exist_ok=True)
+    shutil.copy(copy / "LICENSE", rules / "LICENSE")
     shutil.copy(source / "fired.json", rules / "fired.json")
     print(f"{len(list((labs / 'techniques').iterdir()))} techniques, {len(list(rules.rglob('*.yml')))} rules")
 

@@ -4,6 +4,10 @@ description: >-
     pysigma-node package and the lab guest image: everything both the site
     build and the checks need. The WASM build and the lab image come from the
     cache unless their sources changed.
+inputs:
+    labs_deploy_key:
+        description: Read-only deploy key for northsh/labs-private, for Labs' rules
+        required: false
 runs:
     using: composite
     steps:
@@ -14,6 +18,28 @@ runs:
 
         - name: Install dependencies
           run: bun install --frozen-lockfile
+          shell: bash
+
+        # Labs' rules come from a pinned public copy of the private Labs repository
+        # (scripts/fetch-labs-rules.py); the cache keeps them between builds.
+        - name: Restore Labs rules
+          id: labs-rules-cache
+          uses: actions/cache@v4
+          with:
+              path: public/labs-rules
+              key: labs-rules-${{ hashFiles('scripts/fetch-labs-rules.py') }}
+
+        - name: Install uv
+          if: steps.labs-rules-cache.outputs.cache-hit != 'true' && inputs.labs_deploy_key != ''
+          uses: astral-sh/setup-uv@v5
+          with:
+              enable-cache: true
+
+        - name: Fetch Labs rules
+          if: steps.labs-rules-cache.outputs.cache-hit != 'true' && inputs.labs_deploy_key != ''
+          run: python3 scripts/fetch-labs-rules.py
+          env:
+              LABS_DEPLOY_KEY: ${{ inputs.labs_deploy_key }}
           shell: bash
 
         # The rules browser reads this index; the Vite plugin that builds it
