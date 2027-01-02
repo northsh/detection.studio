@@ -129,6 +129,16 @@ function macEvents(records: Fields[]): Fields[] {
 const isAudit = (e: Fields) => typeof e.type === "string" && "serial" in e;
 const isMac = (e: Fields) => !!e.event && !!e.process && "mach_time" in e;
 
+/** Whether the first line is a record of auditd or eslogger as Labs stores it */
+export function isRawLog(text: string): boolean {
+  try {
+    const first = JSON.parse(text.trimStart().split("\n", 1)[0]);
+    return isAudit(first) || isMac(first);
+  } catch {
+    return false;
+  }
+}
+
 /** One raw event per line in, one flat event per line out */
 export function flattenRawLog(text: string): string {
   const raw: Fields[] = text

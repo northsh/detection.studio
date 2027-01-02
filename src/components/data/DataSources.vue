@@ -34,7 +34,7 @@ const events = (n: number) => `${n} event${n === 1 ? "" : "s"}`;
       <Button variant="outline" size="sm" :disabled="reading" @click="upload()">
         <LoaderCircle v-if="reading" class="size-4 animate-spin" /><Upload v-else class="size-4" />{{ reading ? "Reading the file" : "Upload events" }}
       </Button>
-      <p class="text-xs text-muted-foreground">JSON, NDJSON, CSV or EVTX. Files stay in the browser.</p>
+      <p class="text-xs text-muted-foreground">JSON, NDJSON, CSV or EVTX, also as .gz. Files stay in the browser.</p>
     </div>
 
     <section v-if="hasOwnTest" class="border-b py-2">

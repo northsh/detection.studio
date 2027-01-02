@@ -31,7 +31,7 @@ const rows = computed(() => {
     {
       icon: PhUploadSimple,
       title: reading.value ? "Reading the file" : "Upload events",
-      note: "JSON, NDJSON, CSV or EVTX. Files stay in the browser",
+      note: "JSON, NDJSON, CSV or EVTX, also as .gz. Files stay in the browser",
       run: () => upload(),
     },
     { icon: PhMonitorPlay, title: "Use an attack recording", note: "Events from Atomic Red Team tests in Labs", to: { path: "/labs" } },

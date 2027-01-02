@@ -12,7 +12,7 @@ export function useDataUpload() {
   const workspace = useWorkspaceStore();
   const reading = ref(false);
   const { open, onChange } = useFileDialog({
-    accept: "application/json,.json,.ndjson,.jsonl,text/csv,.csv,application/x-evtx,.evtx",
+    accept: "application/json,.json,.ndjson,.jsonl,text/csv,.csv,application/x-evtx,.evtx,application/gzip,application/x-gzip,.gz",
     directory: false,
     // The same file can be picked again after an edit
     reset: true,

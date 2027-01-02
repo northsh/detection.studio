@@ -1,4 +1,5 @@
 import { flattenWindowsJson } from "@/lib/windowsEvents";
+import { flattenRawLog, isRawLog } from "@/lib/rawLog";
 import type { EvtxEvents } from "@/lib/evtx";
 
 /** EVTX files start with this signature, whatever their name. */
@@ -21,6 +22,19 @@ export function decodeText(bytes: Uint8Array): string {
 /** JSON that keeps the shape of a Windows event's XML, as evtx_dump writes it */
 const NESTED = /^\s*\[?\s*\{\s*"Event"\s*:\s*\{/;
 
+/** The name of a log downloaded from a test's page, whose events get the same fields as through Open in Studio */
+const LABS_LOG = /^T\d{4}(\.\d{3})?-\d+-.+-[0-9a-f]{8}\b.*\.jsonl$/;
+
+const isGzip = (bytes: Uint8Array) => bytes[0] === 0x1f && bytes[1] === 0x8b;
+
+async function gunzip(buffer: ArrayBuffer): Promise<ArrayBuffer> {
+  try {
+    return await new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  } catch {
+    throw new Error("This .gz file is damaged and cannot be unpacked.");
+  }
+}
+
 export interface DataFile {
   text: string;
   /** Damaged EVTX records, which are left out */
@@ -29,14 +43,23 @@ export interface DataFile {
 
 /** The events of a file as text the evaluator reads. Throws with the reason when there are none to read. */
 export async function handleDataFile(file: File, readEvtx?: (bytes: ArrayBuffer) => Promise<EvtxEvents>): Promise<DataFile> {
-  const buffer = await file.arrayBuffer();
+  let buffer = await file.arrayBuffer();
+  if (isGzip(new Uint8Array(buffer))) buffer = await gunzip(buffer);
   const bytes = new Uint8Array(buffer);
+  const name = file.name.replace(/\.gz$/i, "");
   if (isEvtx(bytes)) {
     const log = await (readEvtx ?? (await import("@/lib/evtx")).readEvtx)(buffer);
     if (!log.text) throw new Error(log.records ? "None of the records in this event log can be read." : "This event log holds no events.");
     return { text: log.text, unreadable: log.unreadable };
   }
-  if (/\.evtx$/i.test(file.name)) throw new Error("This file is named .evtx and holds something else.");
+  if (/\.evtx$/i.test(name)) throw new Error("This file is named .evtx and holds something else.");
   const text = decodeText(bytes);
+  if (LABS_LOG.test(name) || isRawLog(text)) {
+    try {
+      return { text: flattenRawLog(text), unreadable: 0 };
+    } catch {
+      // A line that is no JSON: the evaluator says which
+    }
+  }
   return { text: NESTED.test(text.slice(0, 200)) ? flattenWindowsJson(text) : text, unreadable: 0 };
 }

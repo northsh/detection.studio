@@ -128,3 +128,49 @@ describe("handleDataFile EVTX content", () => {
     expect(await read(new File([text], "x.txt", { type: "text/plain" }))).toBe(text);
   });
 });
+
+describe("handleDataFile gzip", () => {
+  const gz = (content: string | Uint8Array<ArrayBuffer>, name = "events.json.gz") => new File([Bun.gzipSync(content)], name, { type: "application/gzip" });
+  const lines = (...events: object[]) => events.map((e) => JSON.stringify(e)).join("\n") + "\n";
+
+  it.each([
+    ["events.json.gz", '[{"EventID":1}]'],
+    ["events.jsonl.gz", '{"EventID":1}\n{"EventID":2}\n'],
+    ["events.csv.gz", "EventID,Image\n1,whoami.exe\n"],
+    ["renamed.json", '{"User":"Jürgen"}'],
+  ])("unpacks %s", async (name, text) => {
+    expect(await read(gz(text, name))).toBe(text);
+  });
+
+  it("unpacks an event log", async () => {
+    const log = new Uint8Array([...new TextEncoder().encode("ElfFile"), 0, 1, 2]);
+    const file = await handleDataFile(gz(log, "Security.evtx.gz"), async (bytes) => ({ text: `{"size":${bytes.byteLength}}`, records: 1, unreadable: 0 }));
+    expect(file.text).toBe('{"size":10}');
+  });
+
+  it("says when the file is damaged", async () => {
+    const whole = Bun.gzipSync(lines({ EventID: 1 }));
+    await expect(handleDataFile(new File([whole.slice(0, 12)], "events.json.gz"))).rejects.toThrow("damaged");
+  });
+
+  const execve = [
+    { type: "SYSCALL", serial: 7, timestamp: 1, success: "yes", exe: "/usr/bin/id", pid: 5, ppid: 4 },
+    { type: "EXECVE", serial: 7, timestamp: 1, argc: 2, a0: "id", a1: "-u" },
+  ];
+  it("reads a raw log of Labs as Open in Studio does, packed or not", async () => {
+    const text = lines(...execve);
+    for (const file of [gz(text, "T1033-2-ubuntu-24.04-labs-audit-05a765ef.jsonl.gz"), mockFile("audit.jsonl", "", text)]) {
+      const events = (await read(file)).split("\n").map((l) => JSON.parse(l));
+      expect(events).toContainEqual(expect.objectContaining({ Image: "/usr/bin/id", CommandLine: "id -u" }));
+    }
+    const started = { Event: { System: { EventID: 4688, Channel: "Security" }, EventData: { NewProcessName: "C:\\whoami.exe" } } };
+    const name = "T1033-1-windows-11-audit-05a765ef.jsonl.gz";
+    expect(JSON.parse(await read(gz(lines(started), name))).Image).toBe("C:\\whoami.exe");
+    expect(JSON.parse(await read(gz(lines(started), "mine.jsonl.gz"))).Image).toBeUndefined();
+  });
+
+  it("keeps a raw log with a broken line as it is", async () => {
+    const text = `${JSON.stringify(execve[0])}\n{"type":`;
+    expect(await read(mockFile("audit.jsonl", "", text))).toBe(text);
+  });
+});
