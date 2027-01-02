@@ -248,7 +248,7 @@ Invoke-AtomicTest T1036.005 -TestGuids $guid -Cleanup
 | --- | --- |
 | [Masquerade as a built-in system executable](https://detection.studio/labs/replay?test=T1036.005-2) | 10, up to high |
 | [Masquerading cmd.exe as VEDetector.exe](https://detection.studio/labs/replay?test=T1036.005-3) | 6, up to high |
-| [Execute a process from a directory masquerading as the current parent directory](https://detection.studio/labs/replay?test=T1036.005-1), 0:05 video | 3, up to high |
+| [Execute a process from a directory masquerading as the current parent directory](https://detection.studio/labs/replay?test=T1036.005-1), 0:05 video | 4, up to high |
 
 ## Sigma rules on GitHub
 

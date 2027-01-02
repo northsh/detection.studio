@@ -1,0 +1,29 @@
+title: List of Apps Reopened at Login Written by Other Program - macOS
+id: ea19053a-1c7c-43f6-94fd-507cb8abbf57
+status: experimental
+description: Detects a new list of the apps that macOS opens again after a login, written by something other than macOS. An added entry starts a program at each login and does not appear among the login items.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1547.007/T1547.007.md
+- https://attack.mitre.org/techniques/T1547/007/
+author: north.sh Labs
+date: '2026-12-31'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1547.007
+logsource:
+  product: macos
+  category: file_event
+detection:
+  selection:
+    TargetFilename|contains: /Library/Preferences/ByHost/com.apple.loginwindow.
+  filter_main_system:
+    Image|startswith:
+    - /System/Library/
+    - /usr/libexec/
+    - /usr/sbin/cfprefsd
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Backup and migration programs that restore a home folder
+- Administrators who clear the list by replacing the file
+level: medium

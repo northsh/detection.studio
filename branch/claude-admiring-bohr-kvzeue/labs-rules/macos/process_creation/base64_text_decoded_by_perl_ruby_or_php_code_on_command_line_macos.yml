@@ -1,0 +1,36 @@
+title: Base64 Text Decoded by Perl, Ruby or PHP Code on Command Line - macOS
+id: b5b02c59-0fd2-4929-8438-fbd33ff1758f
+status: experimental
+description: Detects a short Perl, Ruby or PHP program on the command line that decodes base64 text. It does the work of the base64 command without starting it.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1140/T1140.md
+- https://perldoc.perl.org/MIME::Base64
+- https://attack.mitre.org/techniques/T1140/
+author: north.sh Labs
+date: '2026-12-31'
+tags:
+- attack.stealth
+- attack.t1140
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_perl:
+    Image|contains: /perl
+    CommandLine|contains:
+    - decode_base64
+    - decode_base64url
+  selection_ruby:
+    Image|contains: /ruby
+    CommandLine|contains:
+    - Base64.decode64
+    - Base64.strict_decode64
+    - Base64.urlsafe_decode64
+  selection_php:
+    Image|contains: /php
+    CommandLine|contains: base64_decode(
+  condition: 1 of selection_*
+falsepositives:
+- Scripts of developers and administrators that decode settings or tokens
+- Installers that have to work on several systems
+level: low

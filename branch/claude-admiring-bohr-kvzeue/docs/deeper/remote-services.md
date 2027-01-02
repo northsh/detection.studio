@@ -152,7 +152,7 @@ Invoke-AtomicTest T1569.002 -TestGuids $guid -Cleanup
 | --- | --- |
 | [Execute a Command as a Service](https://detection.studio/labs/replay?test=T1569.002-1) | 7, up to high |
 | [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 8, up to high |
-| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 2, up to high |
+| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5), 0:10 video | 2, up to high |
 
 ## Sigma rules on GitHub
 

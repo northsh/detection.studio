@@ -173,7 +173,7 @@ Invoke-AtomicTest T1053.005 -TestGuids $encoded, $calc -Cleanup
 | --- | --- |
 | [Scheduled Task Executing Base64 Encoded Commands From Registry](https://detection.studio/labs/replay?test=T1053.005-7) | 4, up to high |
 | [Powershell Cmdlet Scheduled Task](https://detection.studio/labs/replay?test=T1053.005-4) | 1, up to medium |
-| [Scheduled Task ("Ghost Task") via Registry Key Manipulation](https://detection.studio/labs/replay?test=T1053.005-10) | 8, up to high |
+| [Scheduled Task ("Ghost Task") via Registry Key Manipulation](https://detection.studio/labs/replay?test=T1053.005-10), 0:47 video | 8, up to high |
 
 ## Sigma rules on GitHub
 

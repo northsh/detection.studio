@@ -1,0 +1,2 @@
+import{dr as e,ur as t}from"./app-DO-Okalz.js";function n(n,r={},i=e()){let{message:a,name:o,email:s,url:c,source:l,associatedEventId:u,tags:d}=n,f={contexts:{feedback:{contact_email:s,name:o,message:a,url:c,source:l,associated_event_id:u}},type:`feedback`,level:`info`,tags:d},p=i?.getClient()||t();return p&&p.emit(`beforeSendFeedback`,f,r),i.captureEvent(f,r)}export{n as t};
+//# sourceMappingURL=feedback-D_khmWAS.js.map

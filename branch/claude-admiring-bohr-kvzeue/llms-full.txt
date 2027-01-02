@@ -15682,7 +15682,7 @@ Invoke-AtomicTest T1036.005 -TestGuids $guid -Cleanup
 | --- | --- |
 | [Masquerade as a built-in system executable](https://detection.studio/labs/replay?test=T1036.005-2) | 10, up to high |
 | [Masquerading cmd.exe as VEDetector.exe](https://detection.studio/labs/replay?test=T1036.005-3) | 6, up to high |
-| [Execute a process from a directory masquerading as the current parent directory](https://detection.studio/labs/replay?test=T1036.005-1), 0:05 video | 3, up to high |
+| [Execute a process from a directory masquerading as the current parent directory](https://detection.studio/labs/replay?test=T1036.005-1), 0:05 video | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -16095,7 +16095,7 @@ The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the c
 | --- | --- |
 | [DLL Side-Loading using the Notepad++ GUP.exe binary](https://detection.studio/labs/replay?test=T1574.001-4) | 1, up to high |
 | [DLL Search Order Hijacking - amsi.dll](https://detection.studio/labs/replay?test=T1574.001-1), 0:11 video | 9, up to high |
-| [DLL Search Order Hijacking,DLL Sideloading Of KeyScramblerIE.DLL Via KeyScrambler.EXE](https://detection.studio/labs/replay?test=T1574.001-6) | 5, up to high |
+| [DLL Search Order Hijacking,DLL Sideloading Of KeyScramblerIE.DLL Via KeyScrambler.EXE](https://detection.studio/labs/replay?test=T1574.001-6), 0:15 video | 5, up to high |
 
 ## Sigma rules on GitHub
 
@@ -16706,7 +16706,7 @@ Invoke-AtomicTest T1053.005 -TestGuids $encoded, $calc -Cleanup
 | --- | --- |
 | [Scheduled Task Executing Base64 Encoded Commands From Registry](https://detection.studio/labs/replay?test=T1053.005-7) | 4, up to high |
 | [Powershell Cmdlet Scheduled Task](https://detection.studio/labs/replay?test=T1053.005-4) | 1, up to medium |
-| [Scheduled Task ("Ghost Task") via Registry Key Manipulation](https://detection.studio/labs/replay?test=T1053.005-10) | 8, up to high |
+| [Scheduled Task ("Ghost Task") via Registry Key Manipulation](https://detection.studio/labs/replay?test=T1053.005-10), 0:47 video | 8, up to high |
 
 ## Sigma rules on GitHub
 
@@ -17277,7 +17277,7 @@ Invoke-AtomicTest T1569.002 -TestGuids $guid -Cleanup
 | --- | --- |
 | [Execute a Command as a Service](https://detection.studio/labs/replay?test=T1569.002-1) | 7, up to high |
 | [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 8, up to high |
-| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 2, up to high |
+| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5), 0:10 video | 2, up to high |
 
 ## Sigma rules on GitHub
 
@@ -20163,9 +20163,9 @@ The rule should alert once, with three different keys. The Atomic Red Team tests
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Find AWS credentials](https://detection.studio/labs/replay?test=T1552.001-1) | 2, up to medium |
-| [Find GCP credentials](https://detection.studio/labs/replay?test=T1552.001-16) | 3, up to medium |
-| [Find HashiCorp Vault token files](https://detection.studio/labs/replay?test=T1552.001-22) | 3, up to medium |
+| [Find AWS credentials](https://detection.studio/labs/replay?test=T1552.001-1), 0:07 video | 2, up to medium |
+| [Find GCP credentials](https://detection.studio/labs/replay?test=T1552.001-16), 0:08 video | 4, up to medium |
+| [Find HashiCorp Vault token files](https://detection.studio/labs/replay?test=T1552.001-22), 0:06 video | 3, up to medium |
 
 ## Sigma rules on GitHub
 
@@ -23395,7 +23395,7 @@ Invoke-AtomicTest T1490 -TestGuids $vssadmin, $wmi
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Windows - Delete Volume Shadow Copies via WMI with PowerShell](https://detection.studio/labs/replay?test=T1490-5) | 1, up to high |
-| [Windows - wbadmin Delete Windows Backup Catalog](https://detection.studio/labs/replay?test=T1490-3) | 1, up to high |
+| [Windows - wbadmin Delete Windows Backup Catalog](https://detection.studio/labs/replay?test=T1490-3), 0:47 video | 1, up to high |
 | [Windows - Disable Windows Recovery Console Repair](https://detection.studio/labs/replay?test=T1490-4), 0:10 video | 2, up to high |
 
 ## Sigma rules on GitHub
@@ -23635,7 +23635,7 @@ The alert should name a public GitHub address. If your endpoints reach the inter
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Rundll32 execute JavaScript Remote Payload With GetObject](https://detection.studio/labs/replay?test=T1218.011-1) | 4, up to high |
+| [Rundll32 execute JavaScript Remote Payload With GetObject](https://detection.studio/labs/replay?test=T1218.011-1), 0:47 video | 4, up to high |
 
 ## Sigma rules on GitHub
 
@@ -29970,7 +29970,7 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 | Atomic Red Team test | Rules matched |
 | --- | --- |
 | [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 8, up to high |
-| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 2, up to high |
+| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5), 0:10 video | 2, up to high |
 
 ## Sigma rules on GitHub
 

@@ -1,0 +1,46 @@
+title: Right to Run as Owner or Group Given to File Using Chmod - macOS
+id: a7b1be2b-c173-43d5-b39e-6e00413ff4d3
+status: experimental
+description: Detects chmod setting the bit that lets a program run with the rights of its owner or group. On a program that belongs to root it keeps a way back to full control, and hardly any software for the Mac needs it.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1548.001/T1548.001.md
+- https://attack.mitre.org/techniques/T1548/001/
+author: north.sh Labs
+date: '2026-12-31'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.t1548.001
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /chmod
+    - /gchmod
+  selection_mode:
+    CommandLine|contains:
+    - '+rs '
+    - '+rsx '
+    - '+rxs '
+    - '+s '
+    - '+srx '
+    - '+sx '
+    - '+xs '
+    - '+rwxs '
+    - 'u=rwxs '
+    - ' 4511 '
+    - ' 4555 '
+    - ' 4711 '
+    - ' 4750 '
+    - ' 4755 '
+    - ' 4777 '
+    - ' 6755 '
+    - ' 6777 '
+    - ' 04755 '
+  condition: all of selection_*
+falsepositives:
+- Installers of virtual machine, network and backup programs with a helper that runs as root
+- Shared folders that hand their group on to new files
+level: medium

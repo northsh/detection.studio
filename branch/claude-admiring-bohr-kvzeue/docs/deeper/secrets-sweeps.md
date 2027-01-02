@@ -191,9 +191,9 @@ The rule should alert once, with three different keys. The Atomic Red Team tests
 
 | Atomic Red Team test | Rules matched |
 | --- | --- |
-| [Find AWS credentials](https://detection.studio/labs/replay?test=T1552.001-1) | 2, up to medium |
-| [Find GCP credentials](https://detection.studio/labs/replay?test=T1552.001-16) | 3, up to medium |
-| [Find HashiCorp Vault token files](https://detection.studio/labs/replay?test=T1552.001-22) | 3, up to medium |
+| [Find AWS credentials](https://detection.studio/labs/replay?test=T1552.001-1), 0:07 video | 2, up to medium |
+| [Find GCP credentials](https://detection.studio/labs/replay?test=T1552.001-16), 0:08 video | 4, up to medium |
+| [Find HashiCorp Vault token files](https://detection.studio/labs/replay?test=T1552.001-22), 0:06 video | 3, up to medium |
 
 ## Sigma rules on GitHub
 
