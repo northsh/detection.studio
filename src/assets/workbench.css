@@ -50,9 +50,6 @@
   overflow: hidden;
   border-radius: 3px;
   background: var(--background);
-  box-shadow:
-    inset 0 1px 0 0 var(--shine),
-    inset 0 0 0 1px var(--border);
 }
 /* The Studio's alone: the rule browser and Labs keep the tighter corner */
 .chassis .pane {
@@ -60,14 +57,22 @@
   box-shadow: none;
 }
 /* Drawn over the title bar and the editor, which would cover the pane's own outline */
-.chassis .pane::after {
+.pane::after {
   content: "";
   position: absolute;
   z-index: 10;
   inset: 0;
-  border: 1px solid var(--border);
+  padding: 1px;
   border-radius: inherit;
-  box-shadow: inset 0 1px 0 0 var(--shine);
+  background: linear-gradient(to bottom, var(--shine), transparent min(50%, 48px)), var(--border);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
   pointer-events: none;
 }
 /* A step above the frame, for sticky headings and lines inside a pane too */
@@ -185,9 +190,7 @@
   padding: 0 7px;
   font-weight: 500;
   color: var(--foreground);
-  box-shadow:
-    inset 0 1px 0 0 var(--shine),
-    0 1px 2px rgb(0 0 0 / 0.08);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
 .dark .pane-button-raised:not(:hover) {
   background: color-mix(in oklab, var(--foreground) 8%, transparent);
