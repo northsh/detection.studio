@@ -14,6 +14,7 @@ key as LABS_DEPLOY_KEY.
 from __future__ import annotations
 
 import argparse
+import base64
 import os
 import shutil
 import subprocess
@@ -35,8 +36,10 @@ def clone_labs(dest: Path) -> None:
     env = os.environ.copy()
     key = env.get("LABS_DEPLOY_KEY")
     if key:
+        if "BEGIN" not in key:
+            key = base64.b64decode(key).decode()
         key_file = dest.parent / "labs_deploy_key"
-        key_file.write_text(key)
+        key_file.write_bytes(key.encode().rstrip(b"\n") + b"\n")
         key_file.chmod(0o600)
         env["GIT_SSH_COMMAND"] = f"ssh -i {key_file} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
     run("git", "init", "-q", str(dest))
