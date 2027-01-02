@@ -61,6 +61,7 @@ const selectedSiem = computed(() => {
 
 <template>
   <Popover v-model:open="open">
+    <!-- The violet border is on purpose: it points newcomers to the control that matters most -->
     <PopoverTrigger as-child>
       <Button
         variant="outline"
@@ -68,8 +69,8 @@ const selectedSiem = computed(() => {
         :aria-expanded="open"
         :class="
           props.fluid
-            ? 'w-full! h-8 justify-between bg-background px-3 font-normal hover:bg-background'
-            : 'w-50! h-8 justify-between bg-background px-3 font-normal hover:bg-background'
+            ? 'w-full! h-8 border-primary justify-between bg-background px-3 font-normal hover:bg-background'
+            : 'w-50! h-8 border-primary justify-between bg-background px-3 font-normal hover:bg-background'
         "
       >
         <template v-if="selectedSiem">
