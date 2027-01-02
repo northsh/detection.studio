@@ -28,7 +28,8 @@
     "lint:fix": "bun lint --fix",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
-    "check": "bun run --parallel lint format:check typecheck test:unit lint:prose"
+    "check": "bun run --parallel lint format:check typecheck test:unit lint:prose",
+    "audit:mcp": "npx --yes agent-config-guard@0.1.2 scan .mcp.json --fail-on warning"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
