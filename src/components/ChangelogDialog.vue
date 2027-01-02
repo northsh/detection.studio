@@ -86,6 +86,7 @@ function closeDialog() {
 // Expose openDialog method for parent components
 defineExpose({
   openDialog,
+  hasNewRelease,
 });
 </script>
 

@@ -213,7 +213,10 @@ const showRawError = ref(false);
       ><div v-show="workbench.output === 'query'" ref="panelRef" class="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
         <!-- Loading overlay -->
         <Transition name="fade">
-          <div v-if="!isReady && !sigma.siem_conversion_error" class="absolute inset-0 flex items-center justify-center z-10 bg-(--code-tab)/85">
+          <div
+            v-if="!isReady && !sigma.siem_conversion_error"
+            class="absolute inset-0 flex items-center justify-center z-10 bg-white/85 dark:bg-(--code-tab)/85"
+          >
             <div class="text-center flex items-center gap-3 px-4">
               <div class="size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary"></div>
               <div class="text-xs text-muted-foreground">
@@ -270,7 +273,7 @@ const showRawError = ref(false);
           :model-value="sigma.siem_query"
           :read-only="true"
           :word-wrap="true"
-          class="h-full w-full text-xs md:text-sm overflow-y-auto overflow-x-hidden bg-[#0D1118]"
+          class="h-full w-full text-xs md:text-sm overflow-y-auto overflow-x-hidden bg-white dark:bg-[#0D1118]"
           :language="outputLanguage"
         /></div
     ></CommandMenu>

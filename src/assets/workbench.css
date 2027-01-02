@@ -22,6 +22,14 @@
 .dark .chassis {
   background: linear-gradient(160deg in oklab, oklch(0.155 0.024 281), var(--chassis) 60%);
 }
+/* Neutral greys around the neutral frame. The handbook keeps its own */
+:root:not(.dark) .app-shell {
+  --border: oklch(0.905 0.002 281);
+  --secondary: oklch(0.915 0.002 281);
+  --sidebar-background: oklch(0.985 0.001 281);
+  --sidebar-accent: oklch(0.95 0.002 281);
+  --sidebar-border: oklch(0.915 0.002 281);
+}
 /* The sidebar lets the shell's gradient through. On a phone it is a sheet outside the shell, and stays opaque */
 .dark .app-shell {
   background: linear-gradient(160deg in oklab, oklch(0.172 0.031 281), var(--sidebar-background) 55%);

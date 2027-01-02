@@ -98,10 +98,7 @@ useShellCommands(openChangelog);
             <SidebarMenuButton class="relative" tooltip="Changelog" @click="openChangelog">
               <PhNewspaper weight="duotone" />
               <span>Changelog</span>
-              <div class="relative flex size-3">
-                <div class="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75"></div>
-                <div class="relative inline-flex size-3 rounded-full bg-sky-500"></div>
-              </div>
+              <span v-if="changelogDialogRef?.hasNewRelease" class="size-2! shrink-0 rounded-full bg-primary"><span class="sr-only">New release</span></span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
