@@ -55,3 +55,6 @@ examples/sqlite-hunt/hunt.db
 
 # The lab guest image (lab/vm/build.sh) and rule pack (scripts/generate-lab-rules.ts)
 public/lab/
+
+# Local Pyodide cross-build output (the shipped wheels live in packages/pysigma-node/src/wheels)
+pyodide-packages/
