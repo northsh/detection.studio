@@ -43,7 +43,7 @@ import Pane from "@/components/workbench/Pane.vue";
 import MenuBar from "@/components/workbench/MenuBar.vue";
 import StatusBar from "@/components/workbench/StatusBar.vue";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { PhMagnifyingGlassPlus, PhMonitorPlay, PhUploadSimple } from "@phosphor-icons/vue";
+import { PhMagnifyingGlassPlus, PhMonitorPlay, PhUpload } from "@phosphor-icons/vue";
 import { provideProblems } from "@/composables/useProblems";
 import { layoutVersion, moveLayout, restoreWorkbench, setPane, togglePane, workbench, type PaneId } from "@/composables/useWorkbench";
 import { useStudioCommands } from "@/composables/useStudioCommands";
@@ -554,7 +554,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
             <div v-else-if="!hasData && fs?.openFiles.length" class="mt-1 flex h-9 shrink-0 gap-px text-[13px] font-medium" data-test-id="upload-data">
               <button
                 v-for="[label, icon, act] in [
-                  ['Upload events to match', PhUploadSimple, openDataUpload],
+                  ['Upload events to match', PhUpload, openDataUpload],
                   ['Use an attack recording', PhMonitorPlay, chooseData],
                 ] as const"
                 :key="label"

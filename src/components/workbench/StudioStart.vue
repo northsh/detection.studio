@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The editor with no file open: events to match against, a rule from the browser, or a new one */
 import { computed } from "vue";
-import { PhBooks, PhCaretRight, PhDatabase, PhFilePlus, PhMonitorPlay, PhUploadSimple } from "@phosphor-icons/vue";
+import { PhBooks, PhCaretRight, PhDatabase, PhFilePlus, PhMonitorPlay, PhUpload } from "@phosphor-icons/vue";
 import { useDataUpload } from "@/composables/useDataUpload";
 import { useNewFile } from "@/composables/useNewFile";
 import { logsIn } from "@/lib/insights/logsIn";
@@ -29,7 +29,7 @@ const rows = computed(() => {
   if (text.value) return [{ icon: PhBooks, ...browse }, rule];
   return [
     {
-      icon: PhUploadSimple,
+      icon: PhUpload,
       title: reading.value ? "Reading the file" : "Upload events",
       note: "JSON, NDJSON, CSV or EVTX, also as .gz. Files stay in the browser",
       run: () => upload(),
