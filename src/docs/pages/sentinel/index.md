@@ -5,7 +5,9 @@ description: Pick the right Kusto pipeline for Sentinel, then schedule, tune and
 badges: ["kusto", "sentinel_asim", "analytics rules"]
 ---
 
-Your Sigma rule needs a different pipeline for Microsoft Sentinel and for [Defender XDR](/docs/defender). Their tables, retention, cost and schedules differ. Sentinel queries a Log Analytics workspace that holds whatever you connect to it, while Defender XDR queries Defender's own telemetry. You query both in KQL (Kusto Query Language) from the same portal.
+Before converting a rule, check whether the events are in Microsoft Sentinel or [Defender XDR](/docs/defender). Both use KQL (Kusto Query Language) in the same portal, but you'll need a different Sigma pipeline for each.
+
+Sentinel queries a Log Analytics workspace containing the sources you connect. Defender XDR queries Defender's own telemetry. The tables available to your rule differ, as do retention, costs and schedules.
 
 > [!TIP] Page summary
 > - Convert with the pipeline that fits the tables. `sentinel_asim` is for mixed EDR (endpoint detection and response) data:
@@ -28,7 +30,7 @@ Your Sigma rule needs a different pipeline for Microsoft Sentinel and for [Defen
 | Rule types | Custom detection rules, from continuous to every 24 hours, or every 5 minutes to 14 days on Sentinel tables | Scheduled rules (every 5 minutes to every 14 days) and NRT rules (every minute) |
 | Sigma pipeline | `microsoft_xdr` | `sentinel_asim` or `azure_monitor`, or `microsoft_xdr` for streamed Defender tables |
 
-Microsoft now [recommends custom detections](https://learn.microsoft.com/en-us/azure/sentinel/compare-analytics-rules-custom-detections) for new rules on both stores, and existing analytics rules keep running. Sentinel leaves the Azure portal after [31 March 2027](https://www.helpnetsecurity.com/2026/01/30/microsoft-transitioning-sentinel-to-defender-timeline/). The [data lake tier](https://learn.microsoft.com/en-us/azure/sentinel/datalake/sentinel-lake-overview) is cheap, but analytics rules can't read it. Decide on detections before you trim tables. A table you drop to save on ingest takes the rules that read it with it.
+Microsoft now [recommends custom detections](https://learn.microsoft.com/en-us/azure/sentinel/compare-analytics-rules-custom-detections) for new rules on both stores, and existing analytics rules keep running. Sentinel leaves the Azure portal after [31 March 2027](https://www.helpnetsecurity.com/2026/01/30/microsoft-transitioning-sentinel-to-defender-timeline/). The [data lake tier](https://learn.microsoft.com/en-us/azure/sentinel/datalake/sentinel-lake-overview) is cheap, but analytics rules can't read it. Before you drop a table to save on ingestion, check which rules depend on it. They'll lose their source of events.
 
 Before you drop an event ID with an ingestion-time [filter transformation](https://learn.microsoft.com/en-us/azure/sentinel/transformation-filter-split), ask your rule folder which IDs it needs. The hand-written command below converts every rule and counts the IDs in the output, single values and lists alike, so a reviewer can see which rules stop working without 5156 from `SecurityEvent`.
 

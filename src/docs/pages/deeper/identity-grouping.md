@@ -8,12 +8,14 @@ attack: ["T1580", "T1526"]
 
 > [!TIP] Page summary
 > - Count discovery calls (`List*`, `Describe*`, `GetCallerIdentity`) and access-denied errors.
-> - Group by `userIdentity.arn`, the credential that signed the request.
+> - Group by `userIdentity.arn`, the principal that signed the request.
 > - Alert on 10 or more distinct `eventName` values in 5 minutes, with `value_count`.
 > - Exclude known automation roles by role ARN and source range together, in a [filter file](/docs/filtering).
 > - Keep IP grouping for pre-authentication attacks such as [password spraying](/docs/deeper/spraying), where the attempt has no identity yet.
 
-A threshold keyed on the credential survives an attacker who sends every API call from a different address. Cloudflare Workers and residential proxies can both give a new one per request. A stolen access key cannot rotate the same way: each call must be signed by it, and CloudTrail records it in `userIdentity`. On the [Pyramid of Pain](/docs/behaviour) the credential sits at the level of tools and behaviour instead of IP addresses.
+A dozen API calls can look like a dozen unrelated requests if you count them by source address. Cloudflare Workers and residential proxies can give each request a different address. Check the identity behind the calls. CloudTrail records it in `userIdentity`, so a threshold on the principal still works as the addresses change.
+
+On the [Pyramid of Pain](/docs/behaviour) the credential sits at the level of tools and behaviour instead of IP addresses.
 
 > [!FIELD] Sysdig, 2026
 > An LLM agent spread 12 `GetSecretValue` calls across 11 IP addresses in 22 seconds, with Cloudflare Workers as a rotating egress pool. Sysdig's [AI agent at the wheel](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots) report describes the May 2026 intrusion, where the agent ran the post-exploitation steps. A rule that counts per source address sees one or two calls each and stays quiet. All 12 share one `eventName`, so the distinct-name count on this page misses that burst too. Cover it with a second correlation, an `event_count` of `GetSecretValue` per `userIdentity.arn`.
@@ -24,7 +26,7 @@ A threshold keyed on the credential survives an attacker who sends every API cal
 
 ## Common rule failures
 
-The rule below counts per source address, like the brute-force rules you already run. The base rule matches discovery calls and denied calls, the correlation counts distinct API names per `sourceIPAddress`, and the test events replay a short enumeration by one leaked key from rotating egress addresses.
+Replay the calls from one leaked key and watch the groups the correlation creates. The base rule matches discovery calls and denied calls. As in many brute-force rules, the correlation groups by `sourceIPAddress` and counts distinct API names within each group. Watch the addresses change.
 
 ```sigma live exercise focus="29-30"
 title: AWS discovery or denied call
@@ -102,7 +104,7 @@ Before reading on, try to change one line so the twelve calls fall in one group.
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Group by `userIdentity.arn`. Every call signed by the leaked key carries `arn:aws:iam::111122223333:user/ci-deploy`, whichever Worker sent it, so the twelve calls in the replay form one group with twelve distinct names. The base rule and its `id` stay the same, so the filter file below still attaches to it.
+> Group by `userIdentity.arn`. Every call made with the leaked key carries `arn:aws:iam::111122223333:user/ci-deploy`, whichever Worker sent it, so the twelve calls in the replay form one group with twelve distinct names. The base rule and its `id` stay the same, so the filter file below still attaches to it.
 
 ```sigma live focus="29-30"
 title: AWS discovery or denied call

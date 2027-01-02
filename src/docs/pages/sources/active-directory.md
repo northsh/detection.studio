@@ -4,11 +4,11 @@ title: Domain controller logging
 description: Set up domain controllers and certificate authorities so DCSync, Kerberoasting and directory changes reach your SIEM, with a check for each setting.
 ---
 
-Set up [Windows logging](/docs/sources/windows) first. Domain controllers then need more, because some events depend on settings stored outside the audit policy. Nothing warns you when they are missing, and attacks such as [DCSync](/docs/deeper/dcsync) can then leave no trace.
+Even after you've set up [Windows logging](/docs/sources/windows), a domain controller can still miss the events you need to detect [DCSync](/docs/deeper/dcsync). Some of those events depend on settings outside the audit policy. Missing settings raise no warning.
 
 ## Finding what is missing
 
-Microsoft's Defender for Identity PowerShell module compares a domain with the settings its sensor needs. They suit any SIEM. The report covers the audit policy, NTLM auditing and the settings in the sections below.
+Use Microsoft's Defender for Identity PowerShell module to compare your domain settings with those its sensor needs. The report checks the audit policy and NTLM auditing along with the settings below. Those checks are useful whichever SIEM you use.
 
 ```powershell [Report on the domain's audit settings]
 Install-Module DefenderForIdentity

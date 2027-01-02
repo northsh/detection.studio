@@ -4,7 +4,9 @@ title: Sysmon setup
 description: Choose a Sysmon configuration, roll it out, find what it excludes and check that its events reach your SIEM beside or instead of an endpoint sensor.
 ---
 
-Sysmon adds to Security 4688 the file hashes, the parent command line and `OriginalFileName`, and its other event IDs cover network connections, registry changes and named pipes. No SIEM agent installs it for you, and it writes only what its configuration asks for. A correct rule stays quiet when one line of XML excludes the event it reads. Check the configuration before you tune the rule.
+If a Sysmon rule stays quiet, check the host before tuning the rule. You'll need to install Sysmon separately from your SIEM agent, and one line in its XML configuration can exclude the event your rule reads.
+
+Compared with Security 4688, Sysmon gives you file hashes, the parent's command line and `OriginalFileName`. Other Sysmon event IDs cover network connections, registry changes and named pipes.
 
 ## Choosing a configuration
 
@@ -14,7 +16,7 @@ Sysmon adds to Security 4688 the file hashes, the parent command line and `Origi
 | [Neo23x0/sysmon-config](https://github.com/Neo23x0/sysmon-config) | Florian Roth's fork. It merged the open pull requests of the original and adds coverage such as Cobalt Strike named pipes |
 | [olafhartong/sysmon-modular](https://github.com/olafhartong/sysmon-modular) | One module per technique, merged into a config. Easier to review and maintain |
 
-The best start is Florian Roth's fork. After the pilot week, add exclusions for the programs that week shows to be noisy, which are usually the backup agent, the deployment tooling and the endpoint detection and response (EDR) sensor you already run on the same hosts.
+Start with Florian Roth's fork and use the pilot week to find out which programs generate the most noise. Base your exclusions on what you see that week. Common candidates include the backup agent, deployment tools and the endpoint detection and response (EDR) sensor on the same hosts.
 
 ```powershell [Install, update and read back]
 sysmon.exe -accepteula -i sysmonconfig-export.xml   # first install

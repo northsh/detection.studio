@@ -4,11 +4,13 @@ title: Telemetry requirements
 description: Decide which log each detection needs and which fields it reads, then collect Windows, syslog, API, SaaS, cloud and edge logs with those fields intact.
 ---
 
-Every detection depends on one log, a few fields in it and a delay it can tolerate. A rule for encoded PowerShell needs the command line in Security 4688 or Sysmon event 1, while a rule on script content needs 4104, which no process creation log carries. Write down the log, the fields and the delay for each detection before writing its logic. The collection path decides all three. [Scoping ATT&CK](/docs/coverage/scoping#choosing-sources-by-technique) maps techniques to the sources that observe them.
+PowerShell logging depends on what you're trying to detect. For an encoded command, look for the command line in Security 4688 or Sysmon event 1. For script content you'll need 4104. A process creation log doesn't carry that event.
+
+Before you write the rule, trace the collection path and record which log arrives, which fields survive and how much delay the rule can tolerate. [Scoping ATT&CK](/docs/coverage/scoping#choosing-sources-by-technique) maps techniques to the sources that observe them.
 
 ## Source guides
 
-The Windows pages show how to set up logging and find what goes missing. The others say when a log's events are written and which setting controls them, and list the technique pages whose rules read them. The identity and cloud pages add the hardening controls an attacker turns off first.
+If you're setting up Windows logging or tracing a missing event, start with the Windows guides. For other sources, look up when the source writes each event, which setting controls it and which technique pages use it. The identity and cloud guides also cover the hardening controls an attacker turns off first.
 
 | Source | Covers |
 | --- | --- |

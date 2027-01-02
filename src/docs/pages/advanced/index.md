@@ -5,7 +5,7 @@ description: Break nation-state and infrastructure tradecraft into rules you can
 badges: ["labs"]
 ---
 
-Each page here follows a whole intrusion by a named actor or crew, from first access to the systems that run your estate, because the detections for each step only work when read together. The other [technique pages](/docs/deeper/clickfix) take one technique each.
+Where else could you catch an intrusion if you missed the first sign? Follow a named actor or crew from initial access to the systems that run your estate, looking for points where the evidence from one step helps you make sense of the next. The other [technique pages](/docs/deeper/clickfix) cover one technique at a time.
 
 > [!NOTE] Labs
 > Until a page's lab has run, treat its test data as a sketch of what the logs should contain. A separate Labs project will run each plan in an isolated lab and publish the recordings here, so these pages get tested against real attack telemetry instead of hand-written samples.
@@ -33,7 +33,7 @@ Each page here follows a whole intrusion by a named actor or crew, from first ac
 
 ## Using a lab plan
 
-You can run a lab plan yourself before the Labs results arrive. Each one lists the steps, the telemetry each step should write and the rule on the page that should fire. Record the events from your own lab. Put them next to the rule as true positives, and gate merges on them as [Testing in CI](/docs/detection-as-code/testing#events-to-test-with) shows.
+You can test the rules before Labs publishes its results. Start with your own lab. Each step in the plan tells you which events to expect and which rule should fire. Save those events as true positives beside the rule so that CI can block a merge if the rule misses them, as shown in [Testing in CI](/docs/detection-as-code/testing#events-to-test-with).
 
 <Cards>
 <Card href="/docs/testing#recorded-attacks" title="Recorded attacks">Why recorded attacks beat hand-written events as test data.</Card>

@@ -4,11 +4,13 @@ title: Detection resilience
 description: Block a technique where a control exists, keep the rule as the check that the control still holds, and tell a blocked attempt from a success and a disabled control.
 ---
 
-Keep the rule for a technique you already block. A match means the control failed on that host or was turned off. Each technique below has a setting that blocks it. The rule behind it is only as good as the record of where that control is enforced.
+Keep the detection rule even after you've blocked a technique. If the rule matches on a host where you expected a preventive control to stop the activity, you'll want to know whether that control failed or someone turned it off.
+
+For each technique below, check the setting that blocks it against your record of where it's enforced.
 
 ## Outcomes behind a control
 
-A host with a preventive control produces three kinds of signal, and each needs a different response.
+Before you respond, check which of these three signals the host sent. A blocked attempt calls for a different response from a failure of the control itself.
 
 | Outcome | Signal | Example |
 | --- | --- | --- |

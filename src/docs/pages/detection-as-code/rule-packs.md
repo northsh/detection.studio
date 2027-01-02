@@ -4,7 +4,9 @@ title: Managing rule packs
 description: Start from a pinned SigmaHQ package, promote rules by status, fork without losing upgrades, and vet every rule from anywhere else.
 ---
 
-A SigmaHQ rule that's quiet in one network can fire hundreds of times a day in the next over a single management tool. With more than 3,000 rules in the [SigmaHQ repository](https://github.com/SigmaHQ/sigma), start with a release package in Git, tune it without editing it, and put every rule from anywhere else through the same tests before it can page anyone.
+A single management tool can turn a SigmaHQ rule that was quiet elsewhere into hundreds of alerts a day on your network. With more than 3,000 rules in the [SigmaHQ repository](https://github.com/SigmaHQ/sigma), it helps to start with a release package you can track in Git.
+
+Tune the package without editing the upstream rules. Before you let a rule from another source page anyone, put it through the same tests.
 
 > [!TIP] Page summary
 > - Pin `sigma_core.zip` from the [latest release](https://github.com/SigmaHQ/sigma/releases/latest) in `rules/upstream/`, minus log sources you don't collect, and leave its files unedited.
@@ -151,7 +153,9 @@ git diff --stat r2026-04-01 r2026-07-01 -- rules/ rules-emerging-threats/
 git diff --name-status r2026-04-01 r2026-07-01 -- deprecated/
 ```
 
-Run each new release against your stored [test events](/docs/first-detection#prove-it-with-events) before you deploy it. Rules with a new `modified` date may match more than before. Rules promoted to `test` enter Core and your status gate without review on your side.
+Before deploying a new release, run it against your stored [test events](/docs/first-detection#prove-it-with-events). Check rules with a new `modified` date for events they didn't match before.
+
+A change in status can affect your deployment too. Promotion to `test` can bring a rule into Core and through your status gate without anyone on your team reviewing it.
 
 To find what replaced a deprecated rule, search for its `id`, since the replacement usually lists it with `type: obsolete`. Deprecated rules move to `deprecated/` with the same `id`, and their own `related` entries are inconsistent.
 

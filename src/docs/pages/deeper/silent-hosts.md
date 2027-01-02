@@ -17,7 +17,7 @@ attack: ["T1686", "T1685"]
 
 ## Ways to stop log delivery
 
-An attacker can stop log delivery on the host, in the agent or on the network. Each route leaves different evidence. The examples use `siem.example.com` at 192.0.2.10 as the collector, listening on 9997 (Splunk forwarder) and 5044 (Beats).
+Your SIEM stops hearing from a host. To decide where to investigate, compare the evidence you'd expect if someone interrupted delivery on the host itself, in the agent or on the network. The example collector is `siem.example.com` at 192.0.2.10, listening on 9997 for the Splunk forwarder and 5044 for Beats.
 
 | Where | Example | Evidence left behind |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ level: high
 ]
 ```
 
-Event 2004 may not reach your SIEM. The host forwards it over the path the new rule has closed. It arrives only if the forwarder read it before the block, or after the attacker removes the rule. Run it alongside the silence check.
+Run a silence check too. If the new firewall rule blocks the path the host uses to send event 2004, you'll see the event only if the forwarder read it before the block or after the attacker removes the rule.
 
 ### Matching the collector address
 

@@ -4,7 +4,9 @@ title: Correlation and sequencing
 description: Count events, distinct values or rule matches per entity within a time window, chain quiet rules into one alert, and check which backends convert each correlation type.
 ---
 
-A pattern across events separates an intrusion from noise, where one failed logon or one `| head -n 30` says little. Examples are one source failing against many accounts, or one host showing several attacker habits. Sigma expresses these patterns as [correlation rules](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md). A correlation rule refers to base rules by their `name` and groups matches by one or more fields within a `timespan`.
+One failed logon may mean little until you see the same address trying many accounts. A single `| head -n 30` can also be hard to interpret until you see other signs of an intrusion on the same host.
+
+Sigma expresses these patterns as [correlation rules](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md). A correlation rule refers to base rules by their `name` and groups matches by one or more fields within a `timespan`.
 
 | Type | Fires when | Example on these docs |
 | --- | --- | --- |
@@ -18,7 +20,9 @@ A correlation can name another correlation in its `rules`, so a spray count can 
 
 ## Windows and thresholds
 
-The `timespan`, the threshold and the way the backend cuts time into windows decide which bursts alert. The timeline below shows an hour of failed logons from three addresses, counted as a `value_count` of accounts per source. Start the explorer with its defaults. Then switch to a sliding window, lengthen the timespan and lower the threshold to see which sources each choice catches.
+Start with the default settings and watch how the timeline groups an hour of failed logons from three addresses. The `timespan` sets the length of each window. Within it, the rule uses a `value_count` to count distinct accounts per source.
+
+Switch to a sliding window to see how the backend's choice of boundaries affects which bursts trigger an alert. Try a longer window and then a lower threshold, checking which addresses you catch after each change.
 
 <CorrelationExplorer />
 

@@ -17,11 +17,13 @@ attack: ["T1685"]
 
 ## Blocking the sensor's traffic
 
-[EDRSilencer](https://github.com/netero1010/EDRSilencer) leaves the EDR agent running and blocks its outbound traffic, which is quieter than killing it. Tamper protection blocks the obvious attempts to kill an agent, and the service stop raises an alert of its own. EDRSilencer walks the process list for about 50 hardcoded agent binaries, from `MsSense.exe` to `SentinelAgent.exe`. For each one it finds, it adds a Windows Filtering Platform (WFP) filter that blocks the binary's outbound connections on IPv4 and IPv6. The agent keeps running and can still block a known hash locally, but nothing it sees reaches the console, so your alerts and your hunting data stop together.
+An endpoint can still block a known hash locally even after alerts and hunting data stop reaching your console. If the sensor is running, check whether it can connect.
+
+[EDRSilencer](https://github.com/netero1010/EDRSilencer) leaves the EDR agent running and blocks its outbound traffic, which is quieter than killing it. Tamper protection blocks the obvious attempts to kill an agent, and the service stop raises an alert of its own. EDRSilencer walks the process list for about 50 hardcoded agent binaries, from `MsSense.exe` to `SentinelAgent.exe`. For each one it finds, it adds a Windows Filtering Platform (WFP) filter that blocks the binary's outbound connections on IPv4 and IPv6.
 
 EDRSilencer hardcodes its filter's name, layers and provider, so the stock tool leaves the same values in your logs on each host. Each filter is called `Custom Outbound Filter` and goes on the ALE Connect v4 and v6 layers with the maximum weight. It carries the `FWPM_FILTER_FLAG_PERSISTENT` flag, so it survives a reboot, and belongs to a provider named `Microsoft Corporation` with the description `Microsoft Windows WFP Built-in custom provider.`
 
-You can see the same filter on a live host with `netsh wfp show filters`, which writes every filter to `filters.xml`.
+To compare the values in your logs with the filters still on the host, run `netsh wfp show filters`. It writes the full list to `filters.xml`.
 
 <Screenshot src="/images/docs/edr-silencing/wfp-filters.png" alt="A PowerShell terminal running netsh wfp show filters, then an excerpt of filters.xml showing a persistent block filter named Custom Outbound Filter on the ALE connect v4 layer with an application ID condition on msmpeng.exe" caption="The stock name (1), the persistent flag (2), the application ID condition on the sensor's path (3) and the block action (4) are the values event 5447 reports as FilterName, the ALE Connect v4 layer, the d78e1e87 condition GUID and %%16389." />
 

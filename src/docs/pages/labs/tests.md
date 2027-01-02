@@ -4,7 +4,7 @@ title: Writing a Labs test
 description: Test a rule with three ways of doing the same thing and one harmless look-alike, so that it learns the behaviour and not one command.
 ---
 
-A rule that matches one recorded command may know only that command. Labs tries each new rule on three different ways to reach the same goal, and on harmless work that looks similar.
+After a rule matches a recorded command, try to find out how much it depends on that particular command. Labs tests each new rule against three different ways to reach the same goal. It also checks whether the rule picks up harmless work that looks similar.
 
 <Flow title="A trial" :steps="[
   { label: 'Behaviour', kind: 'concept', sub: 'read the system language' },
@@ -17,7 +17,7 @@ A rule that matches one recorded command may know only that command. Labs tries 
   { label: 'Rule', kind: 'file', sub: 'matches or stays quiet', via: 'read by', accent: true, icon: 'rule' },
 ]" />
 
-Vary the route. Another spelling of the same command doesn't count as a new way, so each one should use another tool, such as Python in place of a shell script, or reach the goal through a different part of the system.
+Changing the spelling won't do. To check whether the rule recognises the activity when the original command is missing, try using Python in place of a shell script or doing the work through another part of the system.
 
 ## Describe the attack
 

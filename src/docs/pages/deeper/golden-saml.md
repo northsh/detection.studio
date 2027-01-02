@@ -18,9 +18,11 @@ attack: ["T1606.002", "T1552.004", "T1484.002"]
 
 ## Forged tokens from AD FS
 
-An attacker who steals your AD FS token-signing certificate can mint a token for any user, with any claims and any lifetime, on their own laptop. Your farm signs every SAML token it hands to Microsoft 365 and other federated apps with that one certificate. The forged token passes signature checks, skips the user's password and MFA prompt, and doesn't touch your AD FS servers again. CyberArk named this Golden SAML, and AADInternals and ADFSDump turned it into a couple of commands.
+A federated app can accept a valid signature even when your AD FS farm has no record of issuing the token. The farm uses the same certificate to sign every SAML token it sends to Microsoft 365 and other federated apps. If someone steals that token-signing certificate, they can issue tokens on their own laptop for any user, with any claims and lifetime.
 
-Theft means reading two things, the encrypted certificate and the Distributed Key Management (DKM) secret. Each read leaves a trace somewhere you can log. The certificate sits encrypted in the AD FS configuration database. Mandiant explains that the symmetric key that decrypts it is derived from DKM, stored in an Active Directory container that the AD FS service account can read.
+The forged token passes signature checks, skips the user's password and MFA prompt, and doesn't touch your AD FS servers again. CyberArk named this Golden SAML, and AADInternals and ADFSDump turned it into a couple of commands.
+
+Look for evidence of two reads, one for the encrypted certificate and another for the Distributed Key Management (DKM) secret. The certificate sits encrypted in the AD FS configuration database. Mandiant explains that the symmetric key that decrypts it is derived from DKM, stored in an Active Directory container that the AD FS service account can read.
 
 > [!FIELD] Mandiant, 2021
 > UNC2452, the SolarWinds intruders, stole the AD FS token-signing certificate to forge tokens for arbitrary users without their password or MFA. It was the first of five techniques Mandiant saw them use to move from on-premises networks into Microsoft 365. Another was adding a federated identity provider the attacker controls to Azure AD, which gives the same power without touching AD FS at all. Microsoft later found NOBELIUM's FoggyWeb backdoor on AD FS servers, serving the decrypted token-signing certificate to anyone who requested a fake image URL.

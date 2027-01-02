@@ -4,7 +4,9 @@ title: auditd for daily use
 description: Load a tested set of auditd rules that logs program starts and the files attackers change, and know what it still can't see.
 ---
 
-Logging program starts isn't enough on Linux, because a shell can change a file without starting one. File watches close much of that gap. In a test on Ubuntu 24.04, these rules caught 18 of 31 attacks that a shorter list of watches had missed, for 3% more events.
+A Linux shell can change a file without starting another program. If you only log program starts, you can miss the change. Which files matter?
+
+On Ubuntu 24.04, the watches below caught 18 of the 31 attacks a shorter list had missed. They added 3% to the event volume.
 
 ```mermaid [Two ways to add a cron job]
 flowchart TD
@@ -25,7 +27,7 @@ augenrules --load
 auditctl -l | wc -l    # compare with the number of rules in the file
 ```
 
-Compare the counts. auditd stops at the first line it refuses, such as a watch on a folder that doesn't exist, and then the lines after it aren't loaded even though the service looks healthy. `auditctl -c -R /etc/audit/rules.d/labs-daily.rules` carries on past a refused line.
+If the counts differ, check which rules auditd loaded even if the service looks healthy. If one line asks auditd to watch a folder that doesn't exist, it stops reading the file at that point and skips the rules that follow. Run `auditctl -c -R /etc/audit/rules.d/labs-daily.rules` to continue past a line it refuses.
 
 ## Files it watches
 
@@ -41,7 +43,7 @@ Compare the counts. auditd stops at the first line it refuses, such as a watch o
 | `/var/www`, `/srv/www` | A page added to the web server |
 | Reads of `/root/.ssh` and `/etc/ssl/private` | Keys collected by an unexpected program |
 
-The log wipe rule needs a trick. Watching `/var/log` for every write would record each new log line, so this rule asks for the flag that empties a file.
+Watching every write to `/var/log` would also record each new log line. To spot a log wipe, the rule below checks for the flag that truncates the file.
 
 ```text [labs-daily.rules]
 -a always,exit -F arch=b64 -S openat -F dir=/var/log -F a2&512 -k logs_emptied

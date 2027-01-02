@@ -19,7 +19,7 @@ attack: ["T1574.006"]
 
 The glibc loader reads `/etc/ld.so.preload` before it starts any dynamically linked program, and loads every library listed there into that process. A rootkit such as libprocesshider or Jynx2 needs one path in that file and from then on runs inside `ls`, `ps`, `netstat` and `sshd`. Depending on the family, it hooks `readdir` to hide its own files and processes and hides its own line when something reads `/etc/ld.so.preload`. Symbiote, another preloaded library, also filters the attacker's connections out of `/proc/net/tcp`.
 
-The detection has to come from below userland, and auditd records the write in the kernel before the rootkit is active. Forward the record off the host as it is written, since root can edit the local log afterwards. An endpoint detection and response (EDR) agent that reads files through libc on an infected host sees what the rootkit allows it to see, so the kernel's record of the write is the evidence to trust.
+If your endpoint detection and response (EDR) agent reads files through libc, the rootkit can hide the change from it too. Look for the write that auditd recorded in the kernel before the rootkit became active. Forward that record off the host as soon as it's written, while you still have a copy that root hasn't had a chance to edit.
 
 ## Matching the PATH record
 
@@ -97,7 +97,7 @@ filter:
 
 Some APM and monitoring agents install themselves through this file, so Elastic's [Modification of Dynamic Linker Preload Shared Object](https://github.com/elastic/detection-rules/blob/main/rules/linux/privilege_escalation_ld_preload_shared_object_modif.toml) excludes Dynatrace's `oneagentinstallaction`. Find yours in a week of audit logs and put it in the filter by full `exe` path and the unset `auid` of `4294967295`, which marks a process that no login session started. 
 
-The filter can only remove `SYSCALL` records, so the `PATH` record of a legitimate install still alerts unless you drop `selection_path` on hosts where the watch key is deployed. Accept one extra alert per agent upgrade.
+Even a legitimate install can still trigger an alert. The filter removes only `SYSCALL` records. The `PATH` record still matches. On hosts with the watch key you could drop `selection_path`, but keeping it costs you only one extra alert per agent upgrade.
 
 > [!TIP] Run it in the lab
 > [The ld.so.preload test in the lab](/?lab=ld-preload) writes the file through an absolute and a relative path in a Linux guest in your browser, then grades this rule on the records auditd writes, and the write is harmless there because the guest's loader is musl, which doesn't read `/etc/ld.so.preload`.

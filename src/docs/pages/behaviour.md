@@ -4,13 +4,15 @@ title: Behavioural detection
 description: Match what the attacker has to do on the host, so a recompiled or renamed tool still fires the rule, and pick the behaviours to cover from real intrusion reports.
 ---
 
-A hash rule breaks on a recompile and a tool-name rule on a rename. The sections below follow LSASS credential dumping ([T1003.001](https://attack.mitre.org/techniques/T1003/001/)) up David Bianco's [Pyramid of Pain](https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html), from a hash to the access every dumper needs, then shows how to choose which behaviours to cover from threat reports. [Baselining](/docs/baselining) takes the behaviour rule from a hunt to an alert.
+If someone recompiles a tool, the hash changes. If they rename it, a rule that looks for the tool by name can miss it too. For LSASS credential dumping ([T1003.001](https://attack.mitre.org/techniques/T1003/001/)), use David Bianco's [Pyramid of Pain](https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html) to compare a hash with the access every dumper needs.
+
+Threat reports can help you choose which behaviours to cover. [Baselining](/docs/baselining) takes the behaviour rule from a hunt to an alert.
 
 ## The pyramid
 
 <PyramidExplorer />
 
-Each level up costs the attacker more to change. Hashes, IP addresses and domains go stale within weeks, faster against an [agent-driven intrusion](/docs/deeper/machine-speed) that rebuilds its tools.
+As you move up the pyramid, consider how much more work it takes an attacker to change what your rule matches. Hashes, IP addresses and domains go stale within weeks, faster against an [agent-driven intrusion](/docs/deeper/machine-speed) that rebuilds its tools.
 
 ## Matching the hash
 

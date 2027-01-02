@@ -4,9 +4,9 @@ title: Detection health
 description: Prove in production that sources arrive, rules run and alerts reach a person, with canary rules, markers traced through the pipeline and a weekly rerun.
 ---
 
-A rule that stops matching raises no error, and on a dashboard it looks the same as a quiet week. CI proves a rule's logic at merge time. Production needs its own checks, run on a schedule and owned by the rule's [owner](/docs/detection-as-code#ownership-and-review).
+A week without alerts could mean the rule has stopped matching. The tests you ran in CI tell you how the rule behaved when you merged it. To find out whether it still works in production, schedule regular checks and put the rule's [owner](/docs/detection-as-code#ownership-and-review) in charge of following up.
 
-The failures below are invisible from a rule's own output, so each needs a scheduled check. A rule that worked six months ago needs evidence that it works today.
+For each failure below, look for evidence outside the rule's own output. That gives you a way to spot a problem even when the rule itself reports nothing.
 
 | Failure | Check | Page |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ The failures below are invisible from a rule's own output, so each needs a sched
 
 ## A canary on a managed platform
 
-You have to time CrowdStrike, Defender and SentinelOne from outside, as they don't expose their pipeline. Deploy this rule as a detection.
+CrowdStrike, Defender and SentinelOne don't expose their pipelines. To measure the delay from outside, deploy the following rule as a detection and time how long it takes to receive the canary alert.
 
 ```sigma live targets="kusto@microsoft_xdr,log_scale@crowdstrike_falcon,splunk" focus="7-9"
 title: Detection canary command

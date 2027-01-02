@@ -6,6 +6,8 @@ badges: ["wmi_event", "Sysmon 20", "T1546.003", "filters"]
 attack: ["T1546.003"]
 ---
 
+A program keeps starting after a reboot, but you can't find a scheduled task or a startup entry for it. Check the WMI repository for a subscription that runs the program when a condition is met.
+
 > [!TIP] Page summary
 > - Log Sysmon events 19, 20 and 21, and alert on every event 20 (a new consumer) at high severity.
 > - Allow your own management software in a [filter file](/docs/filtering) by the creating account and the full consumer command.
@@ -27,7 +29,7 @@ A permanent WMI event subscription runs an operator's code as SYSTEM, while Run 
 | 20 | Event consumer | `Name`, `Type` (`Command Line` or `Script`), `Destination` |
 | 21 | Binding | `Consumer`, `Filter` |
 
-Alert on event 20 alone. A new subscription writes all three events, and 20 holds the part that runs, which gives you one alert per consumer.
+A new subscription produces all three events in the table. To get one alert per consumer, alert on event 20 alone. It shows you the part of the subscription that runs.
 
 ## Common rule failures
 

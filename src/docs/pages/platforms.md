@@ -4,7 +4,7 @@ title: Detection architectures
 description: Compare search-driven, schema-driven, endpoint-native, metric-driven, data lake and stream-driven platforms by where fields resolve, how rules run and how a converted rule fails.
 ---
 
-A broken rule fails at conversion on some platforms, and on others it deploys and returns nothing. The difference comes from the stage where each platform resolves field names and the scheduler that runs the query.
+A field name that stops conversion on one platform can leave you with a deployed rule that returns nothing without warning on another. To choose a test, find out when the platform resolves field names and how its scheduler runs the query.
 
 ## Six architectures
 
@@ -25,7 +25,7 @@ A broken rule fails at conversion on some platforms, and on others it deploys an
   { label: 'Count', kind: 'query', sub: 'metric-driven, after the query runs', icon: 'loki' },
 ]" />
 
-Test each source the way its own architecture fails. Many teams run two of these, such as Defender on laptops and Splunk for firewall and cloud logs.
+If you use Defender on laptops and Splunk for firewall and cloud logs, you'll need checks for each. Start with the failures each system can hide.
 
 ### Search-driven
 

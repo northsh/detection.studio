@@ -11,14 +11,16 @@ badges: ["impossible travel", "ASN", "sessions", "pipelines"]
 > - If a log only has an address, look for a network that is new to the user and to the company.
 > - Treat a familiar location as no proof of safety, as attackers rent residential proxies.
 
-Impossible travel compares two sign-ins and asks whether a person could have covered the distance. VPNs and phone networks break it daily, and an attacker who rents an address near the victim passes. In the [Midnight Blizzard](/docs/advanced/midnight-blizzard) intrusion, the password spray came from residential proxies. A session that changes network is a stronger sign, because a browser cookie should stay on the device it was issued to.
+Two sign-ins minutes apart can place the same person in different countries when they use a VPN or a phone network. An impossible travel check compares the distance with the time available, so it can flag those sign-ins and miss an attacker using an address near the victim.
+
+In the [Midnight Blizzard](/docs/advanced/midnight-blizzard) intrusion, the password spray came from residential proxies. A stronger signal is a change of network within one session, since a browser cookie should stay on the device it was issued to.
 
 > [!NOTE] Test the queries on your own data
 > The Splunk and ES|QL queries on this page haven't been run on a live system. Try each one over a week of sign-ins before you schedule it.
 
 ## Location fields in SaaS logs
 
-Check what the log already carries before you add a lookup. Okta and Entra ID resolve the address themselves.
+Before adding a location lookup, inspect a sign-in event. Okta and Entra ID already resolve the address for you.
 
 | Log | Address | Network | Coordinates | Session or credential |
 | --- | --- | --- | --- | --- |

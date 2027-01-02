@@ -4,7 +4,9 @@ title: Source and field validation
 description: Confirm each log source arrives on time with the fields your rules read, and alert when a source drops, lags or loses a field.
 ---
 
-A rule matches nothing, with no error from the SIEM, once its source stops arriving or the parser stops filling a field it reads. The rule still runs on schedule. The diagram follows one Sysmon event through Elastic Agent, Logstash and an ingest pipeline to a rule, and the ingest pipeline is where a field changes shape while the Logstash queue is where lag builds during an outage.
+A scheduled rule can run without errors long after its source stops sending events. You'll see the same silence if a parser stops filling a field the rule reads.
+
+Follow the Sysmon event below from Elastic Agent through Logstash and the ingest pipeline to the rule. During an outage, events can back up in the Logstash queue. Once they reach the ingest pipeline, watch how a field changes shape.
 
 <Flow title="One Sysmon event on its way to a rule" :steps="[
   { label: 'Sysmon event 1', kind: 'event', sub: 'field User', group: 'Windows host', icon: 'microsoft' },
@@ -15,7 +17,7 @@ A rule matches nothing, with no error from the SIEM, once its source stops arriv
   { label: 'Detection rule', kind: 'query', sub: 'every 5 minutes', via: 'scheduled search', accent: true },
 ]" />
 
-A rule needs its source to arrive, with its fields filled, before the search window closes.
+The event must arrive before the search window closes, with a value in each field the rule reads.
 
 | Property | Failure | Check |
 | --- | --- | --- |

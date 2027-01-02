@@ -4,15 +4,15 @@ title: Kubernetes sensors
 description: Compare what the audit log, Tetragon, Falco and Hubble record when a cluster is attacked, and pick two to start with.
 ---
 
-Start with the Kubernetes audit log and Tetragon. Together they recorded all seven attacks in a Labs test, because each covers what the other can't see. The audit log has the requests to the cluster, and Tetragon has the programs inside its pods.
+A request to the Kubernetes cluster appears in the audit log. To see which programs ran inside a pod, you'll need another source. Start with Tetragon alongside the audit log. Between them, they recorded all seven attacks in a Labs test.
 
 <LabsSensors />
 
-The test was small. None of the seven attacked over the network, which is Hubble's strength, and none broke out of a pod, so treat the table as a first choice of sensors and not as a ranking of them.
+Treat the results as a starting point. These seven tests are too narrow a sample to rank the sensors, since they included neither a pod escape nor an attack over the network, where Hubble is strongest.
 
 ## API and pod activity
 
-An attacker can ask the cluster for something, or do something inside a pod. Those are different logs.
+As you read the results, distinguish the request to the cluster from what happened inside the pod. Each leaves evidence in a different log.
 
 <Flow title="Where each sensor listens" :steps="[
   { label: 'Attacker', kind: 'account', sub: 'stolen credentials' },

@@ -4,11 +4,13 @@ title: Methodology
 description: The question behind every page of this handbook, and the testing discipline from software engineering that answers it.
 ---
 
-A rule that converts, deploys without an error and returns zero results proves little, so how do you know your detections work? Software engineers answer the same question about code with tests. Unit tests check one function in isolation, integration tests check that components work together, regression tests stop fixed bugs from coming back, and a CI server runs all three automatically on every commit to the main branch. Detection engineering needs the same discipline.
+Your rule converted and deployed without an error. Now it returns zero results. How would you tell whether it could still catch the activity you wrote it for?
+
+Software teams face much the same question when they change code. They use unit tests to check one function in isolation and integration tests to check that the parts work together. When they fix a bug, they add a regression test to catch it if it comes back. A CI server runs those tests on each commit to the main branch. You can apply the same discipline to detections.
 
 ## Zero results prove little
 
-Silence can come from any stage between the host and the alert, from a stopped forwarder to a renamed field.
+Follow an event from the host to the alert. A stopped forwarder can cut off the whole stream, while a renamed field may silence only the rules that read it.
 
 <Flow title="Silent failure points between host and alert" :steps="[
   { label: 'Activity on the host', kind: 'action', sub: 'may not have happened in the search window', group: 'Endpoint' },

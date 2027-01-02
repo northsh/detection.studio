@@ -4,7 +4,7 @@ title: Labs on Kubernetes
 description: Follow a Labs run through Kubernetes, from a short file to a fresh machine, saved logs and a clean cluster.
 ---
 
-Labs uses Kubernetes as its control room. Kubernetes keeps a list of the runs you asked for, and a small program called an operator works through that list. The attacks happen on separate virtual machines.
+When you ask Labs to run a test, Kubernetes keeps track of the request. A small program called an operator works through the list of runs. Each attack takes place on a separate virtual machine.
 
 <LabsRun />
 
@@ -51,7 +51,7 @@ spec:
 
 ## From file to logs
 
-The operator and the Job share the work. The operator looks after the machine's life, and the Job talks to the machine.
+Follow the handover from the operator to the Job. The operator manages the lifetime of the virtual machine, while the Job talks to it during the test.
 
 ```mermaid [Who talks to whom]
 sequenceDiagram

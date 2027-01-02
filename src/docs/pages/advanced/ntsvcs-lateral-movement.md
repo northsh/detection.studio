@@ -26,7 +26,7 @@ Service creation over `ntsvcs` moves laterally like PsExec does, and changes thr
 | Staged binary | Copies the payload over SMB as `WinRTService.abc`, then renames it to `checkupdate.exe` with `CIM_DataFile.Rename` over DCOM or WinRM | Correlations of an `.exe` written over SMB followed by a service that runs it |
 | Timing | Waits about two minutes between steps, through a custom RPC client that can also add unrelated calls | Sequence rules with short windows |
 
-The author reports no Defender for Endpoint alert two hours after the run, while the service creation and the `ntsvcs` access were both logged.
+The author could see both the service creation and the `ntsvcs` access in the logs. Two hours after the run, the author reported that Defender for Endpoint still hadn't raised an alert.
 
 <Flow title="Staged copy, rename, then a service over ntsvcs" :steps="[
   { label: 'Operator host', kind: 'host', sub: 'custom RPC client' },
@@ -108,7 +108,9 @@ Kopecký's article shows `ntsvcs REG_MULTI_SZ svcctl` from this key.
 
 ### Matching the RPC interface
 
-Zeek logs a service created over `ntsvcs` as `endpoint: svcctl`, because `dce_rpc.log` names the RPC interface the client binds to, while a rule on the pipe name follows whatever name the client picks. SMB encryption hides the call from Zeek. This rule follows the `selection_svcctl` part of SigmaHQ's [DCE-RPC remote execution rule](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml), narrowed to service creation.
+Zeek can identify the operation even when the pipe name changes. For a service created over `ntsvcs`, look for `endpoint: svcctl` in `dce_rpc.log`. Zeek records the RPC interface the client binds to. SMB encryption hides the call from Zeek.
+
+This rule follows the `selection_svcctl` part of SigmaHQ's [DCE-RPC remote execution rule](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml), narrowed to service creation.
 
 ```sigma live focus="8-12"
 title: Service created over the network from any pipe

@@ -4,7 +4,9 @@ title: Detection as code
 description: Keep rules, filters and pipelines in Git with owners, tiers and review, plan the first 90 days, and route threat reports and model drafts through the same gate.
 ---
 
-A rule edited in a SIEM console skips history, review and tests, so the team can't tell why it changed or whether it still fires. Keep every rule, exclusion and field mapping in a repository, and let a pull request be the only way into production.
+If someone edits a rule in the SIEM console, how will the next person know why it changed or whether it still fires? A console edit skips your repository's history, review and tests.
+
+Keep the rules alongside their exclusions and field mappings in a repository. Require a pull request for every change that goes into production.
 
 > [!TIP] Page summary
 > - Keep rules in Git, gate every merge in [CI](/docs/detection-as-code/deployment), and [test](/docs/testing) each rule against a recorded attack before it pages anyone.
@@ -16,7 +18,7 @@ Make the closing reason a required dropdown on every alert. Its values are true 
 
 ## Repository layout
 
-Separate folders show a reviewer at a glance which kind of change a pull request makes. Upstream rules change when you upgrade, your own rules when your team tunes them, and filters and pipelines when your environment changes.
+As you review a pull request, the folder names should tell you what prompted the change. An upgrade replaces upstream rules. Tuning changes your own rules, while changes in your environment usually affect filters and pipelines.
 
 ```text
 detections/
@@ -41,7 +43,9 @@ Exclusions go in `filters/` and changed logic in a [fork](/docs/detection-as-cod
 
 ## Rule metadata
 
-Give every rule a fresh UUID in `id`. Filters, tuning notes and tickets all refer to that `id`, so keep it fixed for the rule's whole life. Keep `high` and `critical` in `level` for the alerts that should wake someone up at night.
+Give each new rule a fresh UUID in `id`. Once a filter, tuning note or ticket refers to that `id`, changing it breaks the connection. Keep it for the life of the rule.
+
+Reserve `high` and `critical` in `level` for alerts that should wake someone up at night.
 
 `author` often names SigmaHQ or someone who has left, so write the owner and tier into keys of their own. pySigma keeps unknown keys as custom attributes, which a [pipeline](/docs/data-quality/field-mapping#settings-per-rule) can route on.
 

@@ -4,7 +4,9 @@ title: Deployment validation
 description: Prove the SIEM runs what CI tested, by running converted queries in the real engine and checking that each rule is enabled, executed and raised an alert.
 ---
 
-A rule that passes [automated testing](/docs/detection-as-code/testing) can still fail in the SIEM. The SIEM runs a converted query on the platform's parsed fields, under a schedule, as an object anyone with console access can edit or disable. [Ship each rule](#ship-to-each-siem) in the format its platform loads, then check each link between the merged rule and an alert in the queue an analyst reads.
+A rule can pass [automated testing](/docs/detection-as-code/testing) and still leave the analyst's queue empty. In production, your SIEM runs the converted query on a schedule against fields it parsed itself. Anyone with console access can edit or disable that search.
+
+[Ship each rule](#ship-to-each-siem) in the format your platform loads. Then follow the merged change through to the queue where an analyst should see the alert.
 
 | Check | Fails when | Section |
 | --- | --- | --- |
@@ -169,7 +171,9 @@ A run that succeeds can still miss events that arrived after its look-back windo
 
 ## Alert arrived
 
-Search for the alert in the triage queue analysts read, instead of in the rule's own output. A rule can match while the alert still fails to reach them. An Enterprise Security correlation search with no notable action, a Sentinel rule that creates alerts but no incident, or an expired webhook token each drop the result after the rule has done its part. The canary loop below does this for real techniques on real hosts.
+Look for the alert in the triage queue your analysts read. If the rule matched but the queue is empty, check what should have happened after the match.
+
+In Enterprise Security, a correlation search may be missing its notable action. In Sentinel, a rule can create an alert without opening an incident. If you rely on a webhook, its token may have expired. The canary loop below checks delivery using real techniques on real hosts.
 
 ## Run one atomic by hand
 

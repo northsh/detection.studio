@@ -17,7 +17,9 @@ attack: ["T1204.002", "T1566.001", "T1218"]
 
 ## Office as a parent process
 
-`WINWORD.EXE` starting `powershell.exe` is rare enough on most estates to justify a high severity. The cheapest way for a macro to run something is `Shell` or `CreateObject("WScript.Shell").Run`, and both make the Office process the parent of whatever runs next. Red teams put a lot of effort into breaking that parent link.
+On most networks, `WINWORD.EXE` starting `powershell.exe` is unusual enough to warrant a high-severity alert. A macro can run a program directly with `Shell` or `CreateObject("WScript.Shell").Run`. In either case, Office appears as the parent.
+
+Red teams often try to break that link. Follow the parent column down the table to see when a rule that looks for Office will stop matching.
 
 | Operator's launch method | Parent of the payload | What still catches it |
 | --- | --- | --- |
@@ -171,7 +173,7 @@ level: low
 ]
 ```
 
-The `wbemdisp.dll` hunt needs image loads from the Office binaries, and many Sysmon configurations only log them for a short list of processes, as they are expensive to collect. Without them, the WMI rule is your only coverage.
+Before relying on the `wbemdisp.dll` hunt, check whether Sysmon records image loads for the Office binaries. Many configurations limit collection to a few processes because of the cost. Without those events, you're relying on the WMI rule alone.
 
 ## Severity and blocking
 

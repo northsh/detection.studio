@@ -6,6 +6,8 @@ badges: ["registry_set", "process_creation", "T1548.002", "filters"]
 attack: ["T1548.002"]
 ---
 
+If a Windows program starts an unexpected child with elevated privileges, check for a recent registry change by the same user. You may find evidence of a User Account Control bypass even after the registry entry has gone.
+
 > [!TIP] Page summary
 > - Alert on writes to `ms-settings\shell\open\command` and to `ms-settings\CurVer` under the user's classes.
 > - Alert on any child of `fodhelper.exe` or `ComputerDefaults.exe`, which catches the bypass whichever key the operator used.
@@ -88,7 +90,9 @@ An operator who writes through the registry API from their own process still pro
 
 ## The elevated child
 
-Whatever key the operator writes, the payload ends up as a child of the auto-elevating binary. SigmaHQ's [Bypass UAC via Fodhelper.exe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_uac_bypass_fodhelper.yml) matches that child, and `ComputerDefaults.exe` belongs in the same rule. Neither binary starts other programs in normal use, so the only expected noise is Windows Error Reporting when one of them crashes, which the filter removes by its full path.
+The registry path can vary, but the payload still runs as a child of the auto-elevating binary. SigmaHQ's [Bypass UAC via Fodhelper.exe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_uac_bypass_fodhelper.yml) looks for that child. Include `ComputerDefaults.exe` in the same rule.
+
+You wouldn't normally expect either program to start another process. One exception is Windows Error Reporting after a crash, which the filter excludes by its full path.
 
 ```sigma live focus="7-9"
 title: Child of an auto-elevating settings binary

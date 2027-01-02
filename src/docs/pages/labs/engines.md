@@ -4,7 +4,9 @@ title: Sigma on Elasticsearch
 description: See where a converted Sigma rule behaves differently in ES|QL, EQL and Lucene, and which mistakes give no error.
 ---
 
-Use ES|QL or EQL for Sigma rules on Elasticsearch, with `keyword` fields. Labs converted rules to all three query languages and ran them on recorded events where the right answer was known from rsigma, the evaluator that Detection Studio uses. Lucene did worst.
+For Sigma rules on Elasticsearch, use ES|QL or EQL with `keyword` fields. To see why, compare the events each query matched with those the original rule matched in rsigma, Detection Studio's evaluator.
+
+Labs converted the same rules to all three query languages and ran the queries against recorded events. Lucene came furthest from the expected results.
 
 <LabsEngines />
 
@@ -19,7 +21,7 @@ The run used Elasticsearch 9.6.0 in December 2026. Newer versions of the [pySigm
 
 ## Wrong without an error
 
-These matter most, because the rule is deployed, looks healthy and misses events.
+Start with the cases where Elasticsearch accepts the query. A deployed rule can look healthy while it misses the events in the table.
 
 | Language | Trap | Way out |
 | --- | --- | --- |

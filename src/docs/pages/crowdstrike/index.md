@@ -8,9 +8,11 @@ badges: ["windows / process_creation", "Terraform"]
 > [!TIP] Page summary
 > Convert with `crowdstrike_falcon`, rewrite path conditions on parent images into file names, and treat any converted query without `#event_simpleName` in it as broken. Deploy with the `crowdstrike_correlation_rule` Terraform resource.
 
-Use Sigma in a Falcon tenant for what CrowdStrike can't know about. Falcon already ships thousands of behavioural detections. Good candidates are the admin tool only your helpdesk runs, the service account that shouldn't spawn a shell, and last month's SigmaHQ rule for a new intrusion. Next-Gen SIEM keeps your sensors' raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns your Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
+Only your helpdesk should run a particular admin tool. Falcon ships thousands of behavioural detections, but CrowdStrike can't know that restriction. It's a good reason to write a Sigma rule, as is a service account that should not start a shell. You can also bring in last month's SigmaHQ rule for a new intrusion.
 
-The `crowdstrike_falcon` [pipeline](/docs/data-quality/field-mapping) translates Sysmon's fields into Falcon's, within the limits below. In Falcon a process start is a `ProcessRollup2` event, the image path is in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and you only get the parent's file name.
+Next-Gen SIEM keeps your sensors' raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns your Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
+
+The `crowdstrike_falcon` [pipeline](/docs/data-quality/field-mapping) translates Sysmon field names into Falcon's, but the events differ in what they record. Look at a process start in Falcon. The `ProcessRollup2` event gives you the path in `ImageFileName` in the form `\Device\HarddiskVolume3\...`. For the parent, you get only the file name.
 
 ## Converting with the Falcon pipeline
 

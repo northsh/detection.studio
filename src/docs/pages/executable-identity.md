@@ -4,11 +4,13 @@ title: Executable identity
 description: Decide which program an event is about from its name, path, version resource, signature, hash or behaviour, and know which of those an attacker writes.
 ---
 
-A rule keyed on the wrong identity field either misses the attacker's renamed copy or excludes the attacker's binary along with the vendor's. An event offers several answers to "which program is this", from the file name to the code signer, and they differ in how often they change and in who can forge them. Every process rule names a program, and every exclusion trusts one.
+If someone renames a program, will your rule still recognise it? The same question matters when you exclude a vendor's software. A name you trust could belong to someone else's copy.
+
+A process event gives you several ways to identify a program, from its file name to its code signer. Before you choose a field, check how often it changes and who could forge it.
 
 ## An exclusion by name
 
-Endpoint detection and response (EDR) sensors open LSASS legitimately, so a rule that flags any process reading its memory has to exclude them. The one below excludes Contoso's sensor.
+Endpoint detection and response (EDR) sensors routinely open LSASS. If your rule flags any process that reads its memory, you'll need a way to recognise the sensor. Look at which events the exclusion for Contoso's sensor removes below.
 
 ```sigma live exercise focus="10-11"
 title: LSASS opened for memory read
@@ -65,7 +67,7 @@ An exact path breaks when the vendor moves its install folder, which is the cost
 
 ## Choosing the key
 
-How far you can trust a field depends on whether it stays stable across the fleet and whether anyone who runs code on the host can produce it.
+Compare how often each field changes across your fleet and whether someone running code on the host could supply the same value.
 
 | Key | Stable across the fleet | Attacker can produce it |
 | --- | --- | --- |

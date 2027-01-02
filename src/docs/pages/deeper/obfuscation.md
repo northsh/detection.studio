@@ -6,6 +6,8 @@ badges: ["|re", "|re|i"]
 attack: ["T1027.010"]
 ---
 
+If the process tree shows a program running but a search for its name in the parent command line comes up empty, compare the two process events. The shell can change the text before it starts the child.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -72,7 +74,7 @@ level: medium
 ]
 ```
 
-Keep the `Image` selection beside the regular expression, so the expensive match only runs on `cmd.exe` events. Each backend applies the pattern differently, which sets the rule's running cost.
+Limit the expensive regular expression check to the events that need it. Keep the `Image` selection alongside the pattern so you only check `cmd.exe` events. Compare how the backends apply the pattern below to judge what the rule will cost to run.
 
 | Backend | Pattern handling | What to watch |
 | --- | --- | --- |
@@ -86,7 +88,9 @@ Whatever your backend, keep to the regular expression subset the [Sigma specific
 
 ## Layers behind the command line
 
-With [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) on, PowerShell writes the decoded script to event 4104, where rules such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml) match plain text. Matching obfuscated text is a workaround for fleets without that log. Keep the process creation rule too. Many fleets don't enable the logging, and an administrator can turn it off.
+For PowerShell, check whether you already collect the decoded script. With [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) enabled, PowerShell writes it to event 4104, where rules such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml) can match plain text.
+
+Keep the process creation rule as well. Matching obfuscated text gives you a fallback on machines where script block logging was off from the start or an administrator turned it off.
 
 > [!FIELD] Mandiant, 2016
 > Matthew Dunwoody's [Greater Visibility Through PowerShell Logging](https://cloud.google.com/blog/topics/threat-intelligence/greater-visibility) pointed out that script block logging records de-obfuscated code as it runs, including commands passed with `-EncodedCommand` and code hidden with XOR or Base64. It is still the cheapest way to see what an encoded command did.

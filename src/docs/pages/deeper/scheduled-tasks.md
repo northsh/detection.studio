@@ -6,6 +6,8 @@ badges: ["4698", "4702", "T1053.005", "filters"]
 attack: ["T1053.005"]
 ---
 
+A task you recognise from yesterday's maintenance run can start a different program today. Check the task's history to see whether someone changed its action, then look for evidence that it ran.
+
 > [!TIP] Page summary
 > - Turn on "Audit Other Object Access Events" and alert on Security event 4698 when the task XML points at a user-writable folder or a script host.
 > - Match the unexpanded forms too (`%LocalAppData%`, `%Temp%`, `%ComSpec%`), because PowerShell and the COM API store them as typed.
@@ -28,7 +30,7 @@ Security events 4698 and 4702 record a task whichever API made it. The Task Sche
 | TaskScheduler operational | 106, 140, 141 | Registered, updated and deleted, by name only |
 | TaskScheduler operational | 129 | The task started a process, with its `Path` |
 
-You should turn on the TaskScheduler operational log as well. Its event 129 tells you the task ran, which 4698 can't. The log is off by default, as SigmaHQ's [execution from suspicious locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/taskscheduler/win_taskscheduler_execution_from_susp_locations.yml) rule notes.
+Seeing event 4698 tells you someone registered the task. To confirm it ran, enable the TaskScheduler operational log and look for event 129. As SigmaHQ's [execution from suspicious locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/taskscheduler/win_taskscheduler_execution_from_susp_locations.yml) rule notes, that log is off by default.
 
 ## Common rule failures
 

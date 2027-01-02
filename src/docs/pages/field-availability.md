@@ -10,7 +10,7 @@ badges: ["fields", "process_access"]
 > - Check each target's handling of a missing field under `not`. Splunk keeps the event, while ES|QL and SQL drop the row.
 > - Read packed values such as `GrantedAccess` as the log writes them, and test the bits with a pattern instead of comparing whole values.
 
-A rule assumes the event holds a usable value in each field it names. A missing, unmapped, empty or misread value breaks that assumption. Each fails in its own way on each engine.
+The same exclusion can let an event through in Splunk and drop it in ES|QL. Before changing the rule, check whether the event contains a usable value for the field you're testing.
 
 | State | Example | The event holds |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ A rule assumes the event holds a usable value in each field it names. A missing,
 | Empty | 4688 with command-line auditing turned off | `CommandLine` present, with an empty string |
 | Misread | Sysmon's `GrantedAccess`, a hexadecimal bit mask stored as a string | The value, which a whole-value comparison misreads |
 
-The sections below cover what the query does when the field is still missing, unreachable, empty or misread at run time.
+Even after conversion succeeds, the query may be unable to reach a value you can see in the raw event. Start by distinguishing a missing field from an unmapped one, then check for empty values and values the rule misreads.
 
 <Cards>
 <Card href="/docs/data-quality/field-mapping#ways-a-field-goes-wrong" title="Ways a field goes wrong">Catch names the pipeline doesn't know at conversion time.</Card>
@@ -104,7 +104,7 @@ Comparing a bit mask as a whole value misreads it. The mask packs several facts 
 | `0x101400` | `SYNCHRONIZE`, `QUERY_LIMITED_INFORMATION`, `QUERY_INFORMATION` | Clear |
 | `0x14c0` | `QUERY_LIMITED_INFORMATION`, `QUERY_INFORMATION`, `CREATE_PROCESS`, `DUP_HANDLE` | Clear |
 
-The read bit is set whenever the second-to-last hex digit is odd. Sigma has no bitwise operator. A regex tests that digit instead. Toggle rights below to compare it with a rule written from one tool's mask.
+Look at the second-to-last hex digit. An odd digit means the read bit is set. Since Sigma has no bitwise operator, the rule uses a regex to check that digit. Toggle the rights below and compare the results with a rule based on one tool's mask.
 
 <AccessMaskExplorer />
 

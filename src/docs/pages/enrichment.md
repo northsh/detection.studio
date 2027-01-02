@@ -4,7 +4,9 @@ title: Context and enrichment
 description: Join asset, identity and indicator data to a match, choose when the join runs, and keep hosts and accounts missing from the lookup in the results.
 ---
 
-`CreateAccessKey` by `role/orders-api` is an ordinary CloudTrail event until you know that the role belongs to a web service. CloudTrail records the role and leaves out who owns it and what it is for. Enrichment adds both from a lookup. The lookup can be stale, incomplete or empty, and none of those raises an error on the schedule that runs the rule.
+Would you investigate a CloudTrail event showing a `CreateAccessKey` call by `role/orders-api`? The role belongs to a web service. CloudTrail gives you its name, but to find out who owns the role and what the service is supposed to do, you'll need to look it up in your inventory.
+
+Adding that context to the event is called enrichment. Your scheduled rule can keep running without an error even if the lookup is out of date, incomplete or empty.
 
 <Flow title="Context joined to one CloudTrail event" :steps="[
   { label: 'CreateAccessKey', kind: 'event', sub: 'role ARN and source address', icon: 'aws' },
@@ -86,7 +88,7 @@ postprocessing:
 
 ## Entities missing from the lookup
 
-A role created this morning isn't in last night's inventory, and an attacker's new role won't be in it either. Some joins keep that event. Others drop it.
+Try a recent event. If you join this morning's events to last night's inventory, any role created since the export will be missing, whether your team created it or an attacker did. Check which joins keep the event when the lookup finds nothing.
 
 | Join | Event with no match | Safer form |
 | --- | --- | --- |
@@ -114,7 +116,7 @@ Unlisted entities also deserve a daily count of their own. A jump from 5 to 400 
 
 ## Join time
 
-The same join gives different answers at ingest and at search. Which one is right depends on how fast the fact changes, and on whether the analyst needs the value from the time of the event or the value today.
+If a role changes hands after an alert, an analyst may need to know who owned it at the time or who owns it today. How often that information changes and which answer you need will help you decide whether to join at ingest or at search time.
 
 | Context | Changes | Join | Failure if joined at the other time |
 | --- | --- | --- | --- |
@@ -145,7 +147,7 @@ Put the answers to the analyst's first questions in the alert. For the credentia
 | Which key now exists? | `responseElements.accessKey.accessKeyId` | The event |
 | What else did the session do? | A saved search on `userIdentity.accessKeyId` | Link in the alert |
 
-Closed alerts show which field to add next. When you close one, record what you had to look up outside the SIEM, such as the role's owner or a change ticket. Count those notes per rule each month, and add the most frequent answer to the alert. Anton Chuvakin writes that missing context [makes triage harder](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) and adds to the load on people. The count shows how often.
+Let closed alerts guide the next change. If you have to leave the SIEM to find out who owns a role or look up the change ticket that explains why someone created a key, record what you needed when you close the alert. Count those notes by rule each month and add the most frequent answer to the alert. Anton Chuvakin writes that missing context [makes triage harder](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) and adds to the load on people. The count shows how often.
 
 ## Checking the lookup
 

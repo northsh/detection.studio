@@ -20,7 +20,9 @@ attack: ["T1685"]
 
 ### Events tampering leaves behind
 
-Turning off real-time protection or excluding the payload's folder are an intruder's two easy options on a host with Microsoft Defender. PowerShell is the usual route. It takes one line and administrator rights, but registry edits, Group Policy and WMI reach the same settings without a command line. That split is why this section ends with two rules, one for the command and one for the setting change itself.
+If Microsoft Defender stops scanning a folder, the setting change and the command behind it can show up in different logs. An intruder with administrator rights can exclude the payload's folder or turn off real-time protection with one line of PowerShell. That's the usual route, but registry edits, Group Policy and WMI can change those settings without leaving a command line.
+
+Compare what each source tells you about who made the change. You'll need one rule for the command and another for the change itself.
 
 | Source | What you see | Who did it |
 | --- | --- | --- |
@@ -33,7 +35,7 @@ SigmaHQ covers the first row with [Powershell Defender Disable Scan Feature](htt
 
 ### Matching the cmdlet by name
 
-The rule below needs the full cmdlet and switch names, and three attacks test it.
+Check which of the three attacks the rule catches when it requires both the cmdlet and the switch to appear in full.
 
 ```sigma live exercise focus="6-10"
 title: Defender real-time monitoring disabled

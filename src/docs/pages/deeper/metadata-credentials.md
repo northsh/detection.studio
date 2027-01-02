@@ -6,7 +6,9 @@ badges: ["T1552.005", "IMDS", "SSRF", "filters"]
 attack: ["T1552.005"]
 ---
 
-Every cloud VM can ask a link-local metadata service for the temporary credentials of its attached role. An attacker with a shell on the workload, or an SSRF bug in its web app, asks the same question and walks away with keys that usually work from any network until they expire. ATT&CK files this as [T1552.005 Cloud Instance Metadata API](https://attack.mitre.org/techniques/T1552/005/).
+A request to a cloud VM's metadata service can be part of a routine boot or an attempt to steal credentials. The VM uses that link-local service to fetch temporary credentials for its attached role. An attacker with a shell on the workload or an SSRF bug in its web app can make the same request.
+
+The stolen keys usually work from any network until they expire. ATT&CK tracks this as [T1552.005 Cloud Instance Metadata API](https://attack.mitre.org/techniques/T1552/005/).
 
 > [!TIP] Page summary
 > - On process logs, match the credential paths from the table below. SDKs and agents talk to `169.254.169.254` all day, and almost nothing legitimate puts a credential path on a command line.
@@ -26,7 +28,7 @@ Every cloud VM can ask a link-local metadata service for the temporary credentia
 
 ## The naive rule
 
-The obvious rule looks for the metadata address. Run it against a morning on a web server fleet.
+Start with a morning's activity across a fleet of web servers. See which requests you pick up if you match the metadata address alone.
 
 ```sigma live exercise focus="6-7"
 title: Metadata service request
@@ -144,7 +146,9 @@ level: high
 ]
 ```
 
-A hit in the web log tells you someone tried, and you need other logs to see whether it worked. The process side shows that only if the app shelled out, and the cloud side shows it once the keys are used elsewhere. The encodings come from Elastic's [web server SSRF rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml), which lists more, including octal and IPv4-mapped IPv6.
+A match in the web log tells you someone tried. To find out whether it worked, check the process logs if the application started a shell. If the keys were used elsewhere, look for that activity in the cloud logs.
+
+The encodings in this example come from Elastic's [web server SSRF rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml), which also lists octal and IPv4-mapped IPv6.
 
 Don't limit the web log rule to status 200. Mandiant reproduced the Adminer SSRF (CVE-2021-21311) that UNC2903 used, and the [access log](https://cloud.google.com/blog/topics/threat-intelligence/cloud-metadata-abuse-unc2903) recorded a 302 redirect or a 403 although the attack had worked.
 

@@ -6,7 +6,9 @@ badges: ["base64offset", "wide", "filters"]
 attack: ["T1027", "T1059.001"]
 ---
 
-Base64-encoding a command keeps the URL or tool name you wrote your rule around out of the log, and the command still runs. A rule that looks for the literal string sees nothing. Sigma's `base64` modifier looks like the fix, but it encodes the string at one of three possible alignments, padding included, so it misses most real commands. `base64offset` covers all three.
+A URL you can read in a decoded command may be missing from the command line in your log. Base64 can hide the URL or tool name from a literal search without stopping the command from running.
+
+Sigma's `base64` modifier encodes the string with padding at only one of three possible alignments. That misses most real commands. The `base64offset` modifier covers all three.
 
 ## Logs to collect
 
@@ -18,7 +20,7 @@ Base64 encodes three bytes at a time, so the same word comes out differently dep
 
 <Base64Explorer text="http" :offsets="false" />
 
-A rule with `contains: 'http'` cannot match, as the original string is absent from the encoded text. Each output character also mixes bits from neighbouring bytes, so a rule has to allow for that shift.
+Try tracing the letters back to their bits. A rule with `contains: 'http'` won't match because the encoded text doesn't contain the original string. Each output character can draw bits from neighbouring bytes, so the rule has to allow for the shift.
 
 ## The naive rule
 

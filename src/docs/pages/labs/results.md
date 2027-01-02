@@ -4,11 +4,11 @@ title: Reading a Labs result
 description: Tell a rule that matched from an attack that was detected, and find out why a rule stayed quiet.
 ---
 
-A result in Labs joins the attack that ran, the events it caused and the rules that matched them. You should read them in that order, as the name of a rule doesn't tell you whether it saw the attack.
+A rule can match something the machine did in the background while a test was running. To check whether it caught the attack, start with the action in the Labs result. Follow it to the events it caused, then look at which rules matched those events.
 
 ## Events that belong to the test
 
-A machine logs its own work while a test runs, so Labs first sorts the events. It follows the processes the test started and compares the times.
+To separate the test from background activity, Labs follows the processes the test started and compares the times of the events.
 
 ```mermaid [Sorting one event]
 flowchart TD

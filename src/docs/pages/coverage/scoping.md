@@ -4,11 +4,13 @@ title: Scoping ATT&CK
 description: Scope ATT&CK to the systems you run, the threats against them and the trust boundaries between them, then count which techniques your rules and logs reach.
 ---
 
-A coverage score against the whole ATT&CK matrix misleads, because your systems can host only some of its 706 techniques and sub-techniques. It punishes a Kubernetes platform team for having no Office macro rules and rewards a Windows team for rules on log sources it doesn't collect. Neither number tells either team which gaps to close first. Scope the matrix to the systems you run, the threats against them and the trust boundaries an attacker crosses, and measure coverage against that scope.
+If you score against the whole ATT&CK matrix, a Kubernetes team gets a lower coverage score for missing Office macro rules. A Windows team gets credit for rules that depend on logs it doesn't collect. Neither score helps the team decide what to fix first.
+
+The problem is counting all 706 ATT&CK techniques and sub-techniques when only some apply to your systems. Before you measure coverage, narrow the matrix to the systems you run, the threats they face and the trust boundaries an attacker could cross.
 
 ## Systems, threats and boundaries
 
-Each environment brings its own techniques, its own boundary to cross and its own telemetry. Each row shows three example techniques for its segment, and step 3 below produces the full list.
+Find the row closest to your environment and follow it from the boundary an attacker crosses to the telemetry you'd need. Each row gives three example techniques for that segment. Step 3 below produces the full list.
 
 | Environment | Techniques in scope (examples) | Trust boundary an attacker crosses | Telemetry the scope needs |
 | --- | --- | --- | --- |

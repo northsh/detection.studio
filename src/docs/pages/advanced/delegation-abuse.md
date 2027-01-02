@@ -18,7 +18,7 @@ attack: ["T1098", "T1136.002", "T1558", "T1550.003"]
 
 ## Delegation types
 
-Each of the three kinds of Kerberos delegation changes a different attribute, so each leaves a different event. All of them let a service act as a user towards another service.
+A service can use Kerberos delegation to act on a user's behalf when it contacts another service. To work out which kind of delegation changed, look at the attribute in the event. Each of the three kinds uses a different one.
 
 | Type | Configured on | Attribute or flag | Change event | Attacker use |
 | --- | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ KrbRelayUp, released in 2022, packaged the whole chain into one binary. Its READ
 > [!FIELD] Microsoft 365 Defender Research Team, 2022
 > Microsoft describes four stages that turn a computer account into a SYSTEM service. The attacker acquires a resource (usually a new computer account), modifies `msDS-AllowedToActOnBehalfOfOtherIdentity` through a Kerberos relay to LDAP, requests S4U2Self and S4U2Proxy tickets as an administrator for the host SPN, and asks the Service Control Manager for the service. `ms-DS-MachineAccountQuota` is 10 by default. Defender for Identity raises "Suspicious edit of the Resource Based Constrained Delegation Attribute by a machine account (KrbRelayUp)".
 
-Microsoft's own alert name tells you the writer is a machine account. That's the detail most home-grown RBCD rules filter away.
+Before you exclude routine updates from machine accounts, look at the writer in Microsoft's alert name. The machine account that made the change is the account many home-grown RBCD rules would ignore.
 
 ## Attack chain
 

@@ -9,6 +9,8 @@ attack: ["T1558.003", "T1552.001"]
 > [!TIP] Page summary
 > Create a user account with a believable SPN, a random password of 30 or more characters and no rights. Alert on any service ticket for it (event 4769, `ServiceName` is the decoy) and on any logon with it. Use no threshold and no allowlist, because no service uses that ticket.
 
+
+Compare the two service accounts in the test events. Both look like SQL accounts, but only one serves an application. Watch what happens when someone requests a ticket for the decoy using a different encryption type.
 ```sigma live focus="6-16"
 title: Kerberos activity for a decoy account
 id: 7e3a9c51-2f4b-4d8e-a1c6-0b9d5e2f7a13
@@ -39,7 +41,7 @@ level: high
 ]
 ```
 
-The `esql@ecs_windows` tab shows that the Elastic pipeline maps `ServiceName` to `service.name`.
+If you run Elastic, open the `esql@ecs_windows` tab to see where the account name ends up. The pipeline maps `ServiceName` to `service.name`.
 
 ## Logs to collect
 

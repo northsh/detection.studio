@@ -12,7 +12,7 @@ attack: ["T1003.006"]
 
 ## Event 4662 during DCSync
 
-DCSync gets an attacker every hash in the domain without touching `ntds.dit` on disk. It pretends to be a second domain controller and asks a real one to replicate password data. That only works for an account holding the replication extended rights on the domain object.
+Watching for access to `ntds.dit` on disk won't tell you whether someone has used DCSync. An attacker can obtain every hash in the domain by posing as another domain controller and requesting replication of password data. Check which accounts hold the replication extended rights on the domain object. DCSync needs those rights.
 
 Event 4662 records each use of those rights, but only for accounts that an auditing ACE on the domain root covers. The [default ACEs](/docs/sources/active-directory#audit-entries-on-objects) stop at Administrators and Domain Users, so check them before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, an ACE for `Everyone` on the domain root covering the first two rights in the table. Add the third by hand.
 
@@ -50,7 +50,7 @@ level: high
 ]
 ```
 
-The backup server's computer account replicates secrets without anyone seeing it. The attack from a user account alerts and the harmless read stays quiet. Before reading on, try to exclude the domain controllers without hiding every other computer account along with them.
+Compare the two attacks in the test results. The attack from a user account raises an alert, but the backup server's computer account replicates secrets unnoticed. The harmless read stays quiet. Before reading on, try to exclude only the domain controllers while keeping other computer accounts in view.
 
 ## Allow named accounts
 

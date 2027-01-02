@@ -11,7 +11,9 @@ attack: ["T1564.008", "T1114.003"]
 > - Alert on `Set-Mailbox` with `ForwardingSmtpAddress` or `ForwardingAddress`, and allow your offboarding automation by account in a [filter file](/docs/filtering).
 > - Key the rule on what the inbox rule does, and drop keyword lists such as "invoice" and "payment". An attacker can match on the sender's domain instead, as in the case below.
 
-An inbox rule lets an attacker who holds a mailbox read the finance threads and keep "did you send this?" warnings and the real supplier's replies out of the victim's sight. It runs server-side in Exchange Online. It keeps working after you reset the password and revoke the attacker's sessions. ATT&CK files it under [T1564.008 Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/) and the forwarding variant under [T1114.003](https://attack.mitre.org/techniques/T1114/003/).
+If a supplier's replies still go missing after a password reset, check the mailbox's inbox rules. Exchange Online runs them on the server, so they keep working even after you revoke the intruder's sessions.
+
+An intruder with access to the mailbox can read finance threads and use a rule to hide the real supplier's replies and warnings such as "did you send this?" ATT&CK files it under [T1564.008 Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/) and the forwarding variant under [T1114.003](https://attack.mitre.org/techniques/T1114/003/).
 
 > [!FIELD] Microsoft Threat Intelligence, 2022
 > In an adversary-in-the-middle phishing campaign, the attacker started payment fraud as little as five minutes after stealing the session cookie. They created an inbox rule that moved every message from the fraud target's domain to Archive and marked it as read. They added domains to the rule as they found new targets.

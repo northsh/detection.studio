@@ -4,7 +4,9 @@ title: Other Windows channels
 description: Exact triggers, settings and gaps for the System, PowerShell, Defender, Windows Firewall, BITS and LDAP client events that Sigma rules read.
 ---
 
-Each Windows component below writes to its own channel, so the audit policy behind the [Security log](/docs/sources/windows#audit-policy) doesn't switch it on or off. Most of them need no setting on the host. Your agent only has to collect the channel. PowerShell needs a policy for full coverage, and the LDAP client needs a debug trace. Yamato Security lists 1 MB as the default size of the Defender, BITS and firewall logs, so [raise the sizes](/docs/sources/windows#log-size-and-overwriting) before you rely on them.
+Changing the audit policy for the [Security log](/docs/sources/windows#audit-policy) won't switch on the Windows channels below. For most of them, you only need to tell your agent which channel to collect. Full PowerShell coverage also needs a policy, and the LDAP client needs a debug trace.
+
+Check how much each channel can hold. Yamato Security lists a default of 1 MB for the Defender, BITS and firewall logs, so [raise the sizes](/docs/sources/windows#log-size-and-overwriting) before you rely on them.
 
 ## System 104 log cleared
 
@@ -14,7 +16,7 @@ Each Windows component below writes to its own channel, so the audit policy behi
 | Written on | The host, in the System log |
 | Setting | None. Collect the System log |
 
-Clearing the Security log writes [its own event, 1102](/docs/deeper/log-tampering#the-cleared-log-events) to that log, so you need the System and Security channels to see every clear. The event log service writes 104 itself.
+Collect both System and Security to see which logs someone cleared. Clearing Security writes [its own event, 1102](/docs/deeper/log-tampering#the-cleared-log-events) to that log. The event log service itself writes 104.
 
 The cleared log's name is in a `Channel` field under `UserData`. The event header has a `Channel` field too, which reads `System` on every 104. SigmaHQ's 104 rules compare `Channel` with names such as `Microsoft-Windows-PowerShell/Operational`, so they need the first one. Check that your agent keeps it. Windows 11 24H2 and Server 2025 define a second version of the event that adds `ClientProcessId`, the process that asked for the clear.
 

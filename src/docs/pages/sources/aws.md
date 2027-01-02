@@ -11,7 +11,7 @@ badges: ["aws", "CloudTrail", "hardening", "filters"]
 > - Alert on account and bucket changes to S3 Block Public Access. SigmaHQ's rule only sees one of the four calls, so use the fixed rule below.
 > - Add data events, VPC Flow Logs and Route 53 Resolver query logs only where you'll write rules for them, since you pay for each event.
 
-An attacker with AWS keys works through the same API your engineers use, so CloudTrail is the only place most of the intrusion shows up. The other AWS logs fill in what CloudTrail leaves out: GuardDuty's findings, network flows, DNS queries and S3 object reads.
+If someone uses stolen AWS keys, their calls go through the same API your engineers use. CloudTrail may hold the only record of much of the intrusion. For the rest, look at GuardDuty findings, network flows, DNS queries and records of S3 object reads.
 
 <Cards>
 <Card href="/docs/deeper/cloudtrail-stopped">Attackers who stop the trail itself.</Card>
@@ -19,7 +19,7 @@ An attacker with AWS keys works through the same API your engineers use, so Clou
 
 ## Collecting the AWS logs
 
-CloudTrail Event history is only a fallback for when your trail breaks, as it's per region, has no data events and takes one filter attribute per search. It's on by default, keeps 90 days of management events and can't be turned off. You'll want a trail.
+Set up a trail and keep CloudTrail Event history as a fallback. Event history is on by default and can't be switched off. It retains 90 days of management events, but you'll have to search one region at a time with a single filter attribute, and you won't find data events there.
 
 | Log | Default | Delay | Cost and limits |
 | --- | --- | --- | --- |

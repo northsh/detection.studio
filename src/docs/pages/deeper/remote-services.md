@@ -12,7 +12,9 @@ attack: ["T1021.002", "T1569.002"]
 
 ## Events on the target
 
-PsExec, Impacket and Cobalt Strike all leave event 7045 in the target's System log, with `Provider_Name` `Service Control Manager`. They copy a payload over the `ADMIN$` share, or put a command line straight into the service definition, and then ask the Service Control Manager to create and start the service. That request is what you detect, because the event is written whichever tool made the request. [T1569.002](https://attack.mitre.org/techniques/T1569/002/) and [T1021.002](https://attack.mitre.org/techniques/T1021/002/) cover the pair.
+To check for a service installed remotely, look in the target's System log for event 7045 with `Provider_Name` set to `Service Control Manager`. You'll find the same event for PsExec, Impacket and Cobalt Strike.
+
+These tools copy a payload over the `ADMIN$` share or put a command line straight into the service definition. Whichever route they take, they ask the Service Control Manager to create and start the service. That request gives you a common point of detection. ATT&CK covers the pair under [T1569.002](https://attack.mitre.org/techniques/T1569/002/) and [T1021.002](https://attack.mitre.org/techniques/T1021/002/).
 
 | Tool | `ServiceName` | `ImagePath` |
 | --- | --- | --- |
@@ -116,7 +118,9 @@ filter:
   condition: not selection
 ```
 
-Your deployment tooling will trip this rule, because tools like [PDQ Deploy](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_pdqdeploy_runner.yml) use the same mechanism as PsExec and install a `PDQDeployRunner-<n>` service on each target. The filter allows it only when both the name and the install folder match, so the last event, an attacker who copied the name into the Windows root, still alerts.
+Your deployment software may create the same pattern. [PDQ Deploy](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_pdqdeploy_runner.yml) uses the same mechanism as PsExec to install a `PDQDeployRunner-<n>` service on each target.
+
+Look at the last event. Someone copied the service name but installed it in the Windows root. The rule still alerts because the filter checks the install folder as well as the name.
 
 ## Severity and deployment
 

@@ -96,7 +96,7 @@ filter:
   condition: not selection
 ```
 
-On Elastic, the filter compares whatever your Winlogbeat or Elastic Agent integration writes to the ECS fields for `TargetUserName` and `IpAddress`. Look at the `esql@ecs_windows` tab for the names before you deploy.
+Before you deploy the filter on Elastic, check how Winlogbeat or Elastic Agent maps `TargetUserName` and `IpAddress` into ECS. Compare the field names in the `esql@ecs_windows` tab with the ones your integration fills in.
 
 ## Turning the flag on first
 
@@ -121,7 +121,7 @@ level: high
 ]
 ```
 
-The 4738 rule belongs at `high` with no filter at all. A modern domain should not need pre-authentication turned off. Each hit is either an attacker or a change request that ought to be challenged.
+Keep the 4738 rule at `high` and leave it unfiltered. A modern domain should have little reason to turn off pre-authentication. If you can trace an alert to a change request, challenge that request. Otherwise, treat the change as a possible intrusion.
 
 ## Severity and blind spots
 

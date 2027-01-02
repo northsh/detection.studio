@@ -17,7 +17,9 @@ attack: ["T1490"]
 
 ## The ransomware precursor
 
-Before encrypting, most ransomware deletes local snapshots, the backup catalog and the recovery environment, so the victim cannot roll back. These commands run on every host the payload reaches, often from a script pushed out in the same minute, before the encryption does. That ordering gives you a last chance to isolate hosts before the files are encrypted. The commands below come from [Atomic Red Team T1490](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1490/T1490.yaml).
+A sudden wave of snapshot deletions may give you time to isolate hosts before ransomware encrypts their files. Most ransomware first removes local snapshots, the backup catalogue and the recovery environment to prevent a rollback.
+
+Look for the commands below on each host the payload reaches. They often come from a script pushed to several hosts in the same minute. These examples come from [Atomic Red Team T1490](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1490/T1490.yaml).
 
 | Tool | Command line |
 | --- | --- |
@@ -32,7 +34,7 @@ Before encrypting, most ransomware deletes local snapshots, the backup catalog a
 
 ## Common rule failures
 
-Most ransomware reports quote the `vssadmin` line. This first rule matches that and nothing else.
+Start with the `vssadmin` command quoted in most ransomware reports. Check which attempts to prevent recovery the rule picks up.
 
 ```sigma live exercise focus="6-10"
 title: Shadow copies deleted

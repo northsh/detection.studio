@@ -4,11 +4,13 @@ title: Measuring effectiveness
 description: Record a detection's evidence state from Applicable to Monitored, and report a technique as covered only when its alert reached the SIEM this week.
 ---
 
-A dashboard that reports 150 techniques covered is counting `attack.t*` tags on rules in a repository. The figure says nothing about whether the logs arrive, whether the rules match an attack, or whether an analyst ever sees the alert a matching event on a production host should raise. Rule counts and ATT&CK mappings describe intent. They are not verified protection.
+Your dashboard says you cover 150 techniques. If that figure comes from counting `attack.t*` tags in your rule repository, it tells you what the rules were written to catch.
+
+Pick one technique. Did the logs arrive from the production host? Check whether the rule matched the attack and whether an analyst received the alert.
 
 ## Evidence states
 
-Each state needs its own evidence, and each can fail while every state before it passes. A technique counts as covered only when it reaches Verified, and it stays covered only while Monitored keeps passing.
+Look for the last state you can support with evidence. A check can fail even when all the earlier ones passed. Count the technique as covered once it reaches Verified, and keep counting it only while Monitored continues to pass.
 
 | State | Evidence | Failure that leaves the earlier states green | Check |
 | --- | --- | --- | --- |
@@ -21,7 +23,7 @@ Each state needs its own evidence, and each can fail while every state before it
 | Verified | A canary atomic on a production host raised an alert in the queue an analyst reads | The alert doesn't reach the queue | [Canary atomics](/docs/detection-as-code/deployment#atomics-on-canary-hosts) |
 | Monitored | Source volume, rule execution and alert volume pass their scheduled checks | A parser change renames the field, or the search errors on schedule | [Detection health](/docs/health) |
 
-Verified needs a canary atomic, the only check that exercises the enabled rule, its production run and alert delivery together. A fixture that passes and a source that arrives reach Tested, and a green CI run stops at Validated.
+A green CI run gets you to Validated. A passing fixture and a source that arrives take you to Tested. To reach Verified, run a canary atomic on a production host so you can check the enabled rule, its scheduled run and delivery of the resulting alert to the analyst's queue in a single test.
 
 ## Evidence names what was tested
 

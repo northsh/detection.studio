@@ -14,7 +14,9 @@ attack: ["T1609", "T1611"]
 
 Exec and privileged pods are two quick routes to more access for an attacker with a stolen kubeconfig, or a service account token lifted from a compromised pod. `kubectl exec` drops them into an existing container with whatever secrets and network reach it has. Creating a pod with `privileged: true`, `hostPID` or a `hostPath` mount of `/` gets them root on the node, and from there every pod on it. Both are in Microsoft's [Threat Matrix for Kubernetes](https://microsoft.github.io/Threat-Matrix-for-Kubernetes/), and ATT&CK files them as [T1609 Container Administration Command](https://attack.mitre.org/techniques/T1609/) and [T1611 Escape to Host](https://attack.mitre.org/techniques/T1611/).
 
-The API server's audit log records both routes, with the fields below. If you run a managed cluster, it ships to CloudWatch Logs (EKS), Cloud Logging (GKE) or a diagnostic setting (AKS). EKS and AKS need it turned on.
+Look for both operations in the API server's audit log. The table shows which fields distinguish them.
+
+On a managed cluster, look in CloudWatch Logs for EKS, Cloud Logging for GKE or the diagnostic setting for AKS. You'll need to enable audit logging on EKS and AKS.
 
 | Field | Exec | Privileged pod |
 | --- | --- | --- |
@@ -158,7 +160,7 @@ transformations:
       requestObject.: kubernetes.audit.requestObject.
 ```
 
-On Splunk, the privileged half of the rule matches nothing, and raises no error, until you map its array fields. The converter's field name and the one Splunk's JSON extraction gives differ by a pair of braces:
+If the rule picks up exec sessions in Splunk but misses privileged workloads, check how Splunk extracted the arrays. Compare the two field names below. A pair of braces is enough to stop the privileged half of the rule matching without raising an error.
 
 ```text
 requestObject.spec.containers.securityContext.privileged    # converter

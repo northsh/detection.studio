@@ -5,7 +5,9 @@ description: The path from Elastic Agent to an alert in Kibana, then Sigma rules
 badges: ["windows / process_creation", "windows / security", "look-back", "exceptions", "elastalert"]
 ---
 
-Elastic fixes field names and types when an event is stored, and Kibana detects by querying the stored events on a schedule. So a converted rule's matches depend on the data stream it reads, the type of each field and the query language you convert to. The sections below follow an event from the agent to an alert, then ship Sigma rules along the same path.
+If a converted Sigma rule misses an event in Elastic, start with the data stream the rule searches. Elastic sets the field names and types when it stores the event. Whether the scheduled query in Kibana matches it also depends on the language you convert to.
+
+Follow one event from the agent to the alert, then check those choices as you deploy your Sigma rules.
 
 > [!TIP] Page summary
 > - Detections run in Kibana as scheduled queries. Elastic Defend is the exception and detects on the host.
@@ -17,7 +19,7 @@ Elastic fixes field names and types when an event is stored, and Kibana detects 
 
 ## Elastic architecture
 
-Kibana's detection engine runs each rule as a query against Elasticsearch, then writes the matches to an alerts index. Elastic Agent only collects and sends, an ingest pipeline renames the fields on arrival, and a connector sends alerts on.
+Look for the step in the diagram that renames fields. Elastic Agent collects and sends events, and an ingest pipeline renames the fields on arrival. Kibana's detection engine queries Elasticsearch on a schedule and writes the matches to an alerts index. A connector sends alerts on.
 
 <Flow title="From a host to an alert" mode="push" :steps="[
   { label: 'Elastic Agent', kind: 'service', sub: 'integration policy', etl: ['extract', 'buffer'], group: 'Host', icon: 'elastic' },
@@ -287,7 +289,9 @@ level: medium
 
 ### Interval and look-back
 
-A rule needs a window wider than its interval, plus a timestamp override for events that arrive late. One that **runs every** 5 minutes with 1 minute of **additional look-back time** searches the last 6 minutes, and the overlap doesn't produce duplicate alerts. That covers a rule that starts late, but an agent that was offline for 20 minutes sends events with an old `@timestamp` that only an override on `event.ingested` finds ([late events](/docs/time#late-events)).
+A late search and a late event need different settings. A rule that **runs every** 5 minutes with 1 minute of **additional look-back time** searches the last 6 minutes. The overlap gives the rule time to start late without producing duplicate alerts.
+
+Now suppose an agent comes back online after 20 minutes. Its events still carry an old `@timestamp` outside that window. To pick them up, override the timestamp with `event.ingested` (see [late events](/docs/time#late-events)).
 
 | Situation | What goes wrong | Fix |
 |---|---|---|
@@ -307,7 +311,7 @@ Raise **Max alerts per run** (`max_signals`, default 100) for the few rules that
 
 ## Shipping Sigma rules
 
-Convert to `siem_rule_ndjson`, finish the file with `jq`, and import it from CI, because an edit made in Kibana is overwritten at the next import.
+The next import overwrites any edits you make in Kibana. Keep those changes in the build by converting to `siem_rule_ndjson`, finishing the file with `jq` and importing it from CI.
 
 ### Indices, override and actions
 

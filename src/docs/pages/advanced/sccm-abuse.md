@@ -18,7 +18,7 @@ attack: ["T1072", "T1187", "T1557.001", "T1552"]
 
 ## The campaign
 
-Configuration Manager runs code as SYSTEM on every managed host, and its service accounts often hold far more rights than they need. SpecterOps' Misconfiguration Manager project catalogues the attacks. `CRED-2` and `ELEVATE-2` need no more than a domain user account:
+Before you investigate a compromised Configuration Manager account, check what it can do across your estate. Configuration Manager runs code as SYSTEM on every managed host, and its service accounts often have more rights than they need. SpecterOps' Misconfiguration Manager project lists two attacks, `CRED-2` and `ELEVATE-2`, that require only a domain user account.
 
 | ID | Attack | What the attacker gets |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Configuration Manager runs code as SYSTEM on every managed host, and its service
 | `ELEVATE-2` | Send a discovery record naming a relay host, so the site server pushes the client to it | NTLM authentication from the push account and the site server's computer account |
 | `EXEC-1`, `EXEC-2` | Deploy an application or script to a collection | Code running as SYSTEM on every member |
 
-A stolen NAA or client push account can turn a phishing foothold into domain compromise. SpecterOps says it commonly finds NAAs that are members of `Full Administrator` and `Domain Admins`, and that many organisations give the push account Domain Admin rights for convenience.
+Those extra rights explain how a stolen NAA or client push account can turn a phishing foothold into domain compromise. SpecterOps says it commonly finds NAAs that are members of `Full Administrator` and `Domain Admins`, and reports that many organisations give the push account Domain Admin rights for convenience.
 
 The SCCMVNC tool rewrites a client's remote control settings so sessions start without the user's consent. Mandiant's November 2025 report describes its use by UNC1549, an Iran-nexus actor targeting aerospace and defence.
 

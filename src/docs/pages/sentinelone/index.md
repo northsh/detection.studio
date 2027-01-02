@@ -8,9 +8,9 @@ badges: ["windows / process_creation", "PowerQuery"]
 > [!TIP] Page summary
 > Use the `sentinel_one_pq` target, do not add the `sentinelone` pipeline on top of it, and convert in the Studio, because the released backend writes filters that return no rows. Expect to fork about half of the SigmaHQ Windows rules.
 
-SentinelOne has two query languages and pySigma has a backend for each. The [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL 1.0 syntax with `containsCIS` and `endswithCIS`.
+Choose the pySigma backend that speaks the query language your SentinelOne deployment uses. The [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL 1.0 syntax with `containsCIS` and `endswithCIS`.
 
-Each backend applies its own field mapping before anything else runs, so you don't choose a [pipeline](/docs/data-quality/field-mapping) in the Studio. If you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. A page pipeline can't rename a field before the backend checks it either, so a rule that uses an unknown field needs an edit in the rule itself.
+Since both backends map fields before any other steps run, the Studio doesn't ask you to select a [pipeline](/docs/data-quality/field-mapping). If you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. A page pipeline can't rename a field before the backend checks it either, so a rule that uses an unknown field needs an edit in the rule itself.
 
 ## Reading the converted query
 

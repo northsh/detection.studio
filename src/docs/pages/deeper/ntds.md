@@ -17,7 +17,9 @@ attack: ["T1003.003"]
 
 ## Three ways to copy it
 
-Copying `ntds.dit` takes a tool that reads it through a snapshot. Windows keeps the file locked while the domain controller runs. It holds every password hash in the domain, so an attacker with domain admin rights goes for it first. The three routes below each leave a process creation event with a command line you can recognise. The commands below come from [Atomic Red Team T1003.003](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.003/T1003.003.yaml).
+If you're looking for a copy of `ntds.dit` on a running domain controller, start with the tools that read snapshots. Windows keeps the live file locked. It's an early target for attackers with domain admin rights because it contains every password hash in the domain.
+
+Compare the command lines in the process creation events for the three [Atomic Red Team T1003.003](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.003/T1003.003.yaml) examples below.
 
 | Route | Command line |
 | --- | --- |
@@ -104,7 +106,9 @@ filter:
   condition: not selection
 ```
 
-The filter allows a scheduled `ntdsutil ifm` backup by checking both the account and the output folder. You'll have such a job if your team pre-stages new domain controllers or keeps offline AD copies. The last event shows why the folder matters. An attacker who has stolen the backup account still writes the dump somewhere else, unless they read the filter first. Keep the backup volume's ACLs as tight as the domain controller's.
+If your team pre-stages new domain controllers or keeps offline AD copies, you may recognise the scheduled `ntdsutil ifm` backup. The filter checks where the job writes its output as well as which account it uses.
+
+Look at the last event. Someone using the stolen backup account writes the dump to a different folder, so the rule still matches. Someone who has read the filter might choose the approved folder too. Keep the backup volume's ACLs as tight as the domain controller's.
 
 Check the account field in the converted filter before you deploy. It differs per backend. The Defender tab splits `CONTOSO\svc_adbackup` into `AccountName` and `AccountDomain`, while the ES|QL tab compares `user.name` with the whole string, so on Elastic you should write the account without the domain.
 

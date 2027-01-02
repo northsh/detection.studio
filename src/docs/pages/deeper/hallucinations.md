@@ -9,9 +9,11 @@ attack: ["T1110", "T1213.006"]
 > [!TIP] Page summary
 > Alert on failures that someone with real knowledge of your environment wouldn't produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`). Put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
 
-An LLM agent often guesses where a human operator with a foothold checks first. Each wrong guess leaves an error in a log. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials".
+If you see failed logons for accounts that don't exist, look at the names someone tried. An LLM agent may guess where a human intruder would check first, and each wrong guess leaves an error in a log. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials".
 
-The rules on this page are this site's own. Neither Anthropic's report nor Sysdig's write-up below publishes detections for these errors. The traces are high on the [Pyramid of Pain](/docs/behaviour). An attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
+Neither Anthropic nor Sysdig publishes detections for these errors in the reports discussed here. The rules below are original to this handbook.
+
+These errors sit high on the [Pyramid of Pain](/docs/behaviour). An attacker can change tools and infrastructure in minutes, but learning your environment takes time and leaves traces of its own.
 
 ## Logs to collect
 

@@ -4,7 +4,7 @@ title: Field mapping and normalisation
 description: Map rule fields to the names your SIEM stores, fail the build on fields it does not hold, and set per-rule options in processing pipelines.
 ---
 
-A processing pipeline translates a Sigma rule's generic field names into the ones your SIEM stores. Each rule also needs an index, a schedule and triage columns before it runs. The pipeline holds all of these as YAML outside the rules.
+Your Sigma rule converts successfully, but the query finds nothing. First check whether the names in the query match the fields your SIEM stores. A processing pipeline translates Sigma's generic names into those fields. It also gives you a place to set the index, schedule and triage columns in YAML outside the rule.
 
 > [!TIP] Page summary
 > - Export your SIEM's field list and have a model draft the `field_name_mapping` from it. Review the diff like any other code.
@@ -13,7 +13,7 @@ A processing pipeline translates a Sigma rule's generic field names into the one
 
 ## Ways a field goes wrong
 
-A converted query runs without an error whether or not the index holds its fields with the values the rule expects. Each failure below converts and matches nothing, and each has its own check.
+Even when the field names agree, the index may hold different values from the ones the rule expects. Each example below converts but returns no matches. Use the check alongside it to narrow down the cause.
 
 | Failure | Example | Caught by |
 | --- | --- | --- |

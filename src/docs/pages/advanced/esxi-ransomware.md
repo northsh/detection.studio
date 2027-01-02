@@ -46,7 +46,7 @@ Membership of `ESX Admins` gave several crews full admin on domain-joined ESXi h
   ] },
 ]" />
 
-Each step leaves a record on a domain controller, in vCenter or on the ESXi host, if you collect it:
+Use the table to check whether you collect the record for each step. You may need to follow the same incident from a domain controller through vCenter to the ESXi host.
 
 | Step | Log | Evidence |
 | --- | --- | --- |
@@ -59,7 +59,9 @@ Each step leaves a record on a domain controller, in vCenter or on the ESXi host
 
 ## Common rule failures
 
-SigmaHQ's nine `esxcli` rules read Linux process events that an ESXi host doesn't produce. They all use `product: linux` and `category: process_creation`, and ESXi runs no auditd and no EDR. The attacker's commands arrive as lines in `shell.log`. The events below are `shell.log` lines your syslog parser has split into `host`, `user` and `command`.
+If you already run SigmaHQ's nine `esxcli` rules, check which events they expect. All nine specify `product: linux` and `category: process_creation`. ESXi doesn't run auditd or EDR, so it doesn't produce those Linux process events.
+
+On ESXi the commands appear in `shell.log`. Compare the fields in the rule with the ones your syslog parser has extracted from `shell.log` below, namely `host`, `user` and `command`.
 
 ```sigma live exercise
 title: ESXi VM kill via esxcli

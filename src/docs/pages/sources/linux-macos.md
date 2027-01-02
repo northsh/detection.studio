@@ -5,7 +5,9 @@ description: The syscalls, daemon messages and sensor hooks behind Linux and mac
 badges: ["auditd", "Sysmon for Linux", "Aurora Linux", "sshd", "Endpoint Security"]
 ---
 
-A fresh Linux server writes sshd logins and system messages, and records no process, file or network events until you install a sensor or load auditd rules. On a Mac those events come from an endpoint sensor built on Apple's Endpoint Security framework. The sections below follow the sensors' source code where it differs from what the event name suggests. Sysmon for Linux borrows its event IDs from [Sysmon on Windows](/docs/sources/windows-endpoint), but some of them fire on different conditions.
+You can see sshd logins and system messages on a fresh Linux server without being able to tell which programs ran after sign-in. To record process, file and network events, install a sensor or load auditd rules. On a Mac, look for an endpoint sensor built on Apple's Endpoint Security framework.
+
+Check what makes the sensor write each event before you reuse a rule. Sysmon for Linux borrows event IDs from [Sysmon on Windows](/docs/sources/windows-endpoint), yet the same ID can fire under different conditions. Where a name is misleading, the examples below follow the sensor's source code.
 
 ## Linux process creation
 

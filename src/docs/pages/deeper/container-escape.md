@@ -27,7 +27,7 @@ docker run --privileged -v /:/host -it alpine chroot /host
 docker run --privileged --pid=host -it alpine nsenter -t 1 -m -u -i -n sh
 ```
 
-Host process creation is the right source, whichever runtime started the container. These commands run as ordinary processes on the host kernel, so Sysmon for Linux, auditd and Elastic Defend on the host record them, including the `nsenter` that runs inside the new container.
+Look for process creation on the host, whichever runtime started the container. The processes run on the host kernel, so Sysmon for Linux, auditd and Elastic Defend on the host record them. That includes the `nsenter` process running inside the new container.
 
 ## Common rule failures
 
@@ -58,7 +58,7 @@ level: high
 ]
 ```
 
-Four of the five escapes get through. The rule names one flag and one binary. Before reading on, try to list every flag that gives a container the host, then add the two paths that skip the Docker CLI.
+The rule checks one binary for one flag and misses four of the five escapes. Before reading on, compare the flags in the events and list those that give a container access to the host. Then account for the two cases that bypass the Docker CLI.
 
 ## How to fix it
 

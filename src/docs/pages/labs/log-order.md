@@ -4,11 +4,11 @@ title: Logs to enable first
 description: Put log sources in order by the attack tests they add, for Windows, Linux and macOS.
 ---
 
-Start with process starts and their full command lines. On Windows, Linux and macOS alike, rules on that log match more of Labs' recorded tests than rules on any other log. Switch logs off below to see what the others make up for.
+If you can collect only one log to begin with, record process starts with full command lines. On Windows, Linux and macOS, rules that read this log matched more of the tests recorded by Labs than rules on any other log. Switch a source off below to see which tests the remaining logs still cover.
 
 <LabsLogOrder />
 
-Each bar shows the tests that no log above it had matched. The order is worked out again with every import, from the tests and rules published in [Labs](/labs).
+Read the bars from the top down. Each bar adds only the tests that the logs above it missed. The order can change with each import of the tests and rules published in [Labs](/labs).
 
 > [!NOTE] A small bar can still matter to you
 > The bars count tests, and some attacks have more tests than others. A log that adds five tests may be the only one that shows an attack you care about.

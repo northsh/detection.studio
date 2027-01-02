@@ -10,14 +10,16 @@ badges: ["okta", "System Log", "filters"]
 > - Alert on every policy, policy rule, network zone, identity provider and admin role change. SigmaHQ's policy rules miss `deactivate`, so use the fixed rule below.
 > - Alert when your log stream or event hook stops. It's the first control an attacker with admin rights will switch off.
 
-Okta is the front door to most of your SaaS apps, so an attacker who becomes an Okta admin owns all of them. In August 2023 Okta warned that attackers had talked help desks into resetting the MFA of super administrators, then added a second identity provider and used it to sign in as any user they liked. Two months later, an attacker took HAR files from Okta's own support system and replayed the session tokens inside them against customer tenants. In both cases, the attacker's work shows up in the System Log as admin activity.
+If someone takes over an Okta admin account, they can gain access to the SaaS apps that rely on it. In the System Log, the changes they make can look like routine administration.
+
+In August 2023, Okta warned that attackers had persuaded help desks to reset MFA for super administrators. They then added a second identity provider and signed in as other users. Two months later, an attacker took HAR files from Okta's support system and replayed the session tokens they contained against customer tenants. Both incidents left traces in the System Log.
 
 > [!FIELD] Okta Security, 2023
 > The support system attacker reached files linked to 134 customers and hijacked the sessions of 5 with session tokens from those files. Okta's root cause analysis dates the access from 28 September to 17 October 2023.
 
 ## Collecting the System Log
 
-You've got three ways to get events out of Okta, and they fail in different ways.
+As you compare the three ways to collect Okta events, check how each can lose events.
 
 | Path | Delay | Failure mode |
 | --- | --- | --- |

@@ -6,6 +6,8 @@ badges: ["5136", "4768", "PKINIT", "filters"]
 attack: ["T1556"]
 ---
 
+An account can look unchanged even after someone has added a sign-in key and used it. To investigate, check the domain controller's events alongside the account's current settings.
+
 > [!TIP] Page summary
 > - Add an audit entry for writes to `msDS-KeyCredentialLink` on the domain root, so event 5136 covers user and computer objects.
 > - Alert on every 5136 that adds a value to `msDS-KeyCredentialLink`, and allow your Entra Connect and AD FS accounts by exact name in a [filter file](/docs/filtering).
@@ -21,7 +23,7 @@ Anyone who can write `msDS-KeyCredentialLink` on an account can add their own ke
 
 GenericWrite or GenericAll over the object is enough to add a key. So is the narrower right that BloodHound draws as the `AddKeyCredentialLink` edge. An NTLM relay of a computer account to LDAP can add a credential to that computer's own object. From the TGT, the attacker can recover the account's NT hash and carry on with [pass-the-hash](/docs/deeper/pass-the-hash), or, with a domain controller's computer account, run [DCSync](/docs/deeper/dcsync).
 
-Certipy's `shadow auto` puts the old attribute value back. Only the 5136 events and the certificate 4768 remain as evidence. Its [source](https://github.com/ly4k/Certipy/blob/main/certipy/commands/shadow.py) adds a key, authenticates with it, prints the NT hash and writes the old value back in one run. The attribute looks untouched an hour later.
+The timing matters with Certipy's `shadow auto`. Its [source](https://github.com/ly4k/Certipy/blob/main/certipy/commands/shadow.py) shows how a single run adds a key, authenticates with it, prints the NT hash and restores the previous value. An hour later, the attribute looks untouched. That leaves only the 5136 events and the certificate logon in event 4768.
 
 ## Common rule failures
 

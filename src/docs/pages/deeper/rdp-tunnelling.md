@@ -6,6 +6,8 @@ badges: ["4624", "plink", "ssh", "filters"]
 attack: ["T1572", "T1021.001"]
 ---
 
+An RDP logon can appear to come from the workstation the user signed in to. Check the logon type alongside the source address before you decide whether the logon came through a tunnel.
+
 > [!TIP] Page summary
 > - Alert on event 4624 with `LogonType` `10` from `127.0.0.0/8` or `::1`. It fires whatever tool built the tunnel, provided the tunnel forwards to loopback.
 > - Add a process rule for `plink` and `ssh` with a remote forward to port 3389 or a reverse SOCKS forward, matching plink by `OriginalFileName`.
@@ -101,7 +103,7 @@ filter:
   condition: not selection
 ```
 
-Prefer event 4624 to the firewall's event 5156. It carries the account, and most domains audit logons already. SigmaHQ's [RDP over Reverse SSH Tunnel WFP](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_rdp_reverse_tunnel.yml) reaches the same conclusion from 5156, for connections between loopback and port 3389, but that event records every connection the filtering platform permits.
+Start with event 4624. It identifies the account, and most domains already audit logons. SigmaHQ's [RDP over Reverse SSH Tunnel WFP](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_rdp_reverse_tunnel.yml) detects the same pattern in firewall event 5156 by looking for connections between loopback and port 3389. Collecting 5156 means taking in a record for every connection the filtering platform permits.
 
 ## The tunnel command
 

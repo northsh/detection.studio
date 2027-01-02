@@ -12,9 +12,11 @@ badges: ["Linux servers", "log pipelines"]
 > - Keep a file of detections next to the webhook, which can drop alerts.
 > - Test the rule folder with `rsigma rule backtest` on each pull request.
 
-[RSigma](https://github.com/timescale/rsigma) evaluates Sigma rules on events as they arrive, with no query language in between. It suits logs that stay out of your SIEM, such as high-volume sources you can't afford to index, and teams that have no SIEM. Events aren't stored. Send the same logs to object storage or a [data lake](/docs/datalake), or you'll have an alert and nothing to investigate it with. The Studio and the test events in this handbook run on the same engine.
+If a log is too expensive to index in your SIEM, you can still check each event as it arrives. [RSigma](https://github.com/timescale/rsigma) evaluates Sigma rules directly, without translating them into a query language. It's the engine behind the Studio and the test events in this handbook, and you can run it without a SIEM.
 
-Every command here ran on RSigma 0.31.0. Pin the version and read the changelog before you upgrade, as recent releases changed defaults such as the listening address.
+RSigma doesn't store the events. Send a copy to object storage or a [data lake](/docs/datalake) so you have the evidence to investigate an alert.
+
+The commands here ran on RSigma 0.31.0. Pin that version for the examples and read the changelog before upgrading. Recent releases changed defaults including the listening address.
 
 ## Log shipper to alert
 

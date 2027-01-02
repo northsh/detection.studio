@@ -11,7 +11,9 @@ attack: ["T1543.001", "T1543.004"]
 > - Compare new daemons with the packages you deploy, because a `.pkg` writes its files through Apple's installer.
 > - Ask for background task events, which name the program a launch item starts.
 
-Mac malware starts again after a reboot by leaving a property list for `launchd`, the process that runs background jobs. A daemon in `/Library/LaunchDaemons` runs as root and takes root to install, while an agent in `~/Library/LaunchAgents` runs as the user who logs in and needs only that user's rights to create.
+A new property list for `launchd` can tell you whose privileges a program will have after a Mac restarts. Malware uses this background job manager to start again after a reboot.
+
+Check where the file appeared. A daemon in `/Library/LaunchDaemons` runs as root and takes root to install. An agent in `~/Library/LaunchAgents` runs as the user who logs in, and that user can create it.
 
 | Malware | Property list | Starts |
 | --- | --- | --- |
@@ -132,7 +134,7 @@ Names such as `com.google.` need a signature check, because Google's updater wri
 
 ## Packages and trusted writers
 
-A `.pkg` hides its real author, because Apple's installer does the writing. The writer rule stays quiet, and the name rule helps only when the package borrows an Apple name. For the rest, compare new daemons with the packages you deploy.
+When software arrives in a `.pkg`, the file event names Apple's installer as the writer. That tells you little about who supplied the package. The writer rule stays quiet, and the name rule helps only if the package borrows an Apple name. Compare the remaining new daemons with the packages you deploy.
 
 Packages that copy a daemon from a script are the noise in the writer rule. Filter each one on its full path. Homebrew's entry is weaker, because its folders belong to the user who installed it and malware that runs as that user can put its own `ruby` there, so leave the entry out on Macs without Homebrew.
 

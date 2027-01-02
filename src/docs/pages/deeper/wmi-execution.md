@@ -6,6 +6,8 @@ badges: ["process_creation", "Impacket", "windash", "filters"]
 attack: ["T1047"]
 ---
 
+If you suspect a command ran remotely through WMI, start with the process tree on the target. The parent can tell you how the command ran even if its arguments look unfamiliar.
+
 > [!TIP] Page summary
 > - Alert on a shell whose parent is `WmiPrvSE.exe`, matched with `endswith` so both the 64-bit and 32-bit provider hosts count.
 > - Alert on `wmic` with `/node:` and `call create`, with `windash` on the switch.
@@ -121,7 +123,7 @@ filter:
   condition: not selection
 ```
 
-Put the management agent's exclusion in a filter. Pin both the service account and the exact script, so that an attacker who steals that account and runs anything else still alerts.
+For your management agent, put the service account and the exact script together in a filter. A different command should still trigger an alert even if someone runs it with the stolen account.
 
 ## Severity and deployment
 

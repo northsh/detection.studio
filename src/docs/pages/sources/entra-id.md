@@ -11,7 +11,9 @@ badges: ["azure / auditlogs", "azure / signinlogs", "hardening", "filters"]
 > - Alert on every Conditional Access, PIM setting, cross-tenant access and authorization policy change, and exclude your policy-as-code service principal with a filter file.
 > - Alert on any sign-in by an emergency access account.
 
-Excluding an account from MFA, adding a federated domain or granting a malicious app tenant-wide consent each writes a single row to Entra's `AuditLogs`. An attacker with Global Administrator or Conditional Access Administrator rights can do all of them, and Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. The sign-in logs show the token theft and device code phishing that come first.
+A change that exempts an account from MFA can be easy to miss in Entra's `AuditLogs`. It takes up a single row, as does adding a federated domain or granting a malicious app consent across the tenant.
+
+The stakes extend to Microsoft 365, Azure and every app you've federated to Entra ID. An attacker with Global Administrator rights can make these changes, and policy changes need only Conditional Access Administrator. Look in the sign-in logs for evidence of the token theft and device code phishing that can precede them.
 
 <Cards>
 <Card href="/docs/coverage/telemetry">Collection problems all SaaS sources share.</Card>
@@ -20,7 +22,7 @@ Excluding an account from MFA, adding a federated domain or granting a malicious
 
 ## Collecting the Entra ID logs
 
-Entra sends a log category to your SIEM only once you pick it in a diagnostic setting (Entra ID, Monitoring and health, Diagnostic settings). Creating the setting needs the Security Administrator role, and a tenant with Entra ID P1 or P2 for the sign-in logs.
+To send a log category to your SIEM, select it under Entra ID, Monitoring and health, Diagnostic settings. You'll need the Security Administrator role to create the setting. For sign-in logs, the tenant also needs Entra ID P1 or P2.
 
 | Category | Sentinel table | Contains |
 | --- | --- | --- |

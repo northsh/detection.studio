@@ -8,9 +8,11 @@ badges: ["windows / process_creation", "YARA-L"]
 > [!TIP] Page summary
 > Convert with the `secops_udm` pipeline in the [Studio](/), and export the `yara_l` format for deployment. Give every rule an `id`. Before you push the rules with Content Manager from CI, run each one once in UDM search and look for an event it must not match.
 
-Sigma maps to one schema in Google Security Operations. Every log you ingest is normalised into the Unified Data Model (UDM). A process start from Sysmon, Defender or CrowdStrike ends up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. Many people still call the product Chronicle.
+You can search for a command line in Google Security Operations without writing a different query for each endpoint sensor. Google Security Operations, still widely known as Chronicle, normalises incoming logs into the Unified Data Model (UDM).
 
-The [SecOps backend](https://github.com/AttackIQ/pySigma-backend-secops) gives you two output formats. The default writes a UDM search query for the search bar. The `yara_l` format wraps the same logic in a YARA-L 2.0 rule for the detection engine. The `secops_udm` [pipeline](/docs/data-quality/field-mapping) maps your Sysmon-style Sigma fields to UDM paths and adds the `metadata.event_type` that matches the rule's log source.
+Whether a process start comes from Sysmon, Defender or CrowdStrike, your Sigma rule can use the same schema because all three produce a `PROCESS_LAUNCH` event with the command line in `target.process.command_line`.
+
+The [SecOps backend](https://github.com/AttackIQ/pySigma-backend-secops) gives you two output formats. Keep the default UDM search format to try a query in the search bar, then switch to `yara_l` to wrap the same logic in a YARA-L 2.0 rule for the detection engine. The `secops_udm` [pipeline](/docs/data-quality/field-mapping) maps your Sysmon-style Sigma fields to UDM paths and adds the `metadata.event_type` that matches the rule's log source.
 
 ## Converting to UDM
 
@@ -125,7 +127,7 @@ python -m content_manager rules update
 
 Keep new rules at `alerting: false` in `rule_config.yaml` for their first week. Matches are recorded without a page. Switch alerting on once the [baseline](/docs/baselining#baselining-a-behaviour-rule) looks right.
 
-Your [filter files](/docs/filtering) turn into `!=` conditions inside each YARA-L rule. Every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. Keep a long allowlist, such as your admin jump hosts, in one list and write the exclusion by hand once per rule. A rule can hold 10 `in` statements, with at most five using regex and five using CIDR, and a search query gets seven, with four and two.
+Your [filter files](/docs/filtering) turn into `!=` conditions inside each YARA-L rule. Changing one host on the allowlist means shipping a new version of every affected rule. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. Keep a long allowlist, such as your admin jump hosts, in one list and write the exclusion by hand once per rule. Check the limits before you convert a search to a rule. A rule can hold 10 `in` statements, with at most five using regex and five using CIDR. A search query allows seven in total, including up to four for regex and two for CIDR.
 
 ## References
 
