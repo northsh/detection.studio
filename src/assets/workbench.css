@@ -1,9 +1,9 @@
 /* The Studio's panes: a dark frame, flush panels with a title bar each, and one hue per kind of pane */
 :root {
-  --chassis: oklch(0.925 0.012 281);
-  --pane-bar: oklch(0.968 0.007 281);
-  --pane-bar-active: oklch(0.992 0.003 281);
-  --code-tab: #f6f8fa;
+  --chassis: oklch(0.955 0.002 281);
+  --pane-bar: oklch(0.982 0.001 281);
+  --pane-bar-active: oklch(1 0 0);
+  --code-tab: #f8f8f9;
   --pane-l: 0.55;
   --pane-c: 0.16;
 }
@@ -43,6 +43,10 @@
   border-radius: 3px;
   background: var(--background);
   box-shadow: inset 0 0 0 1px var(--border);
+}
+/* The Studio's alone: the rule browser and Labs keep the tighter corner */
+.chassis .pane {
+  border-radius: 4.5px;
 }
 /* A step above the frame, for sticky headings and lines inside a pane too */
 .dark .pane {

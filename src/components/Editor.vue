@@ -83,7 +83,7 @@ watch(
   },
 );
 
-const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f6f8fa"));
+const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f8f8f9"));
 </script>
 
 <template>
