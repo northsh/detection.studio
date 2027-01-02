@@ -1,7 +1,12 @@
 // Writes sitemap.xml and robots.txt into the build output (vite-ssg onFinished)
 import path from "path";
-import { readdir, writeFile } from "fs/promises";
+import { copyFile, readdir, writeFile } from "fs/promises";
 import { buildRobots, buildSitemap, sitemapPaths, SITE_ORIGIN } from "../sitemap.ts";
+
+/** Bunny's storage zone serves this file for a missing path, with the 404 status and the original address in the browser. */
+export async function writeNotFoundPage(outDir = "dist") {
+  await copyFile(path.join(outDir, "404", "index.html"), path.join(outDir, "404.html"));
+}
 
 export async function writeSiteFiles(outDir = "dist", pagesDir = "src/docs/pages", base = "/", origin = SITE_ORIGIN) {
   const files = (await readdir(pagesDir, { recursive: true })).map(String);

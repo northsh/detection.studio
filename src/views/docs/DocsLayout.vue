@@ -2,6 +2,7 @@
 /** The docs shell: header with search, nav, the page, "on this page" and prev / next. */
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useHead } from "@unhead/vue";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Menu, Moon, Search, Sun } from "lucide-vue-next";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import "@/assets/docs.css";
@@ -20,12 +21,26 @@ import LastUpdated from "@/components/docs/LastUpdated.vue";
 import DocsPageEnhancements from "@/components/docs/DocsPageEnhancements.vue";
 import { useDocsHead, type Crumb } from "@/lib/useDocsHead";
 import { prefetchWhenIdle, useDocsPrefetch } from "@/lib/prefetch";
-import { ORDER, pageFor } from "@/docs/nav";
+import { ORDER, pageFor, type DocPage } from "@/docs/nav";
 import { useAppColorMode } from "@/composables/useAppColorMode";
 import { reportBug } from "@/lib/reportBug";
 
 const route = useRoute();
-const page = computed(() => pageFor(route.path));
+const notFound = computed(() => route.matched.some((r) => r.meta.notFound));
+// The layout only reads these fields from a page, so a small stand-in gives the 404 the docs header
+const NOT_FOUND_PAGE = {
+  path: "404",
+  url: "/404",
+  file: "",
+  load: async () => ({ default: {} }),
+  frontmatter: {
+    icon: "hunt",
+    title: "Page not found",
+    description: "The address does not match a page in the handbook or the app.",
+    badges: ["404"],
+  },
+} as unknown as DocPage;
+const page = computed(() => (notFound.value ? NOT_FOUND_PAGE : pageFor(route.path)));
 const index = computed(() => ORDER.findIndex((p) => p.url === page.value?.url));
 const prev = computed(() => (index.value > 0 ? ORDER[index.value - 1] : undefined));
 const next = computed(() => (index.value >= 0 ? ORDER[index.value + 1] : undefined));
@@ -51,7 +66,11 @@ const crumbs = computed(() => {
   }
   return out;
 });
-useDocsHead(page, crumbs);
+useDocsHead(
+  computed(() => (notFound.value ? undefined : page.value)),
+  crumbs,
+);
+useHead(computed(() => (notFound.value ? { title: "Page not found · Detection Studio docs", meta: [{ name: "robots", content: "noindex" }] } : {})));
 
 const searchOpen = ref(false);
 const navOpen = ref(false);
@@ -134,7 +153,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
     <div class="relative mx-auto flex max-w-[90rem] px-4 lg:px-6">
       <!-- Nav -->
       <aside class="sticky top-14 -ml-2 hidden h-[calc(100vh-3.5rem)] w-62 shrink-0 overflow-y-auto py-6 pr-5 pl-2 lg:block" data-test-id="docs-nav">
-        <DocsNav :current="page?.url" />
+        <DocsNav :current="notFound ? undefined : page?.url" />
         <router-link to="/docs/changelog" class="mt-6 block border-t pt-4 text-[13px] text-muted-foreground hover:text-foreground">Changelog</router-link>
         <button type="button" class="mt-2 block text-[13px] text-muted-foreground hover:text-foreground" @click="report">Report a bug</button>
         <KeyboardShortcuts class="mt-3" :container="content" :prev="prev?.url" :next="next?.url" @search="searchOpen = true" />
@@ -143,7 +162,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
       <Sheet v-model:open="navOpen">
         <SheetContent side="left" class="w-72 overflow-y-auto p-6">
           <SheetTitle class="sr-only">Navigation</SheetTitle>
-          <DocsNav :current="page?.url" />
+          <DocsNav :current="notFound ? undefined : page?.url" />
           <router-link to="/docs/changelog" class="mt-5 block border-t pt-4 text-[13px] text-muted-foreground hover:text-foreground">Changelog</router-link>
           <button type="button" class="mt-2 block text-[13px] text-muted-foreground hover:text-foreground" @click="report">Report a bug</button>
         </SheetContent>
@@ -168,22 +187,22 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
               <span v-if="page.frontmatter.minutes && page.url !== '/docs'" class="text-xs text-muted-foreground tabular-nums" data-test-id="docs-minutes"
                 >{{ page.frontmatter.minutes }} min read</span
               >
-              <PagePlatforms v-if="page.section !== 'Platforms'" :path="page.path" class="ml-auto" />
+              <PagePlatforms v-if="!notFound && page.section !== 'Platforms'" :path="page.path" class="ml-auto" />
             </div>
             <div class="flex items-start justify-between gap-4">
               <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl" data-test-id="docs-title">{{ page.frontmatter.title }}</h1>
-              <PageActions :page="page" class="mt-2" />
+              <PageActions v-if="!notFound" :page="page" class="mt-2" />
             </div>
             <p v-if="page.frontmatter.description" class="mt-3 text-lg text-muted-foreground text-pretty">{{ page.frontmatter.description }}</p>
           </header>
 
-          <DocsToc :container="content" inline class="xl:hidden" />
+          <DocsToc v-if="!notFound" :container="content" inline class="xl:hidden" />
 
           <router-view />
 
-          <LastUpdated v-if="page" :path="page.path" />
+          <LastUpdated v-if="page && !notFound" :path="page.path" />
 
-          <PageFeedback v-if="page" :path="page.url" />
+          <PageFeedback v-if="page && !notFound" :path="page.url" />
 
           <nav v-if="prev || next" class="mt-16 grid gap-3 border-t pt-8 sm:grid-cols-2" aria-label="Previous and next page">
             <router-link v-if="prev" :to="prev.url" class="group rounded-xl border p-4 transition-colors hover:border-primary/40">
@@ -203,7 +222,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
       </main>
 
       <!-- On this page -->
-      <aside class="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-56 shrink-0 overflow-y-auto py-10 xl:block">
+      <aside v-if="!notFound" class="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-56 shrink-0 overflow-y-auto py-10 xl:block">
         <DocsToc :container="content" />
       </aside>
     </div>

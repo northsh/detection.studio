@@ -97,6 +97,19 @@ const routes = [
     component: () => import("@/views/Settings.vue"),
   },
   {
+    // The custom 404 page, served by Bunny for missing files and by the router for unknown paths
+    path: "/404",
+    component: () => import("@/views/docs/DocsLayout.vue"),
+    meta: { docs: true, notFound: true },
+    children: [{ path: "", component: () => import("@/views/docs/NotFound.vue") }],
+  },
+  {
+    path: "/:pathMatch(.*)*",
+    component: () => import("@/views/docs/DocsLayout.vue"),
+    meta: { docs: true, notFound: true },
+    children: [{ path: "", component: () => import("@/views/docs/NotFound.vue") }],
+  },
+  {
     // One prerendered route per markdown page (src/docs/pages)
     path: "/docs",
     component: () => import("@/views/docs/DocsLayout.vue"),

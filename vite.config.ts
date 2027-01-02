@@ -12,7 +12,7 @@ import sigmaRepoPlugin from "./src/lib/plugins/sigmaRepoPlugin.ts";
 import docsMarkdownPlugin from "./src/lib/plugins/docsMarkdownPlugin.ts";
 import docsOgPlugin from "./src/lib/plugins/docsOgPlugin.ts";
 import docsGitPlugin from "./src/lib/plugins/docsGitPlugin.ts";
-import { dropWorkerPreloads, writeSiteFiles } from "./src/lib/plugins/siteFiles.ts";
+import { dropWorkerPreloads, writeNotFoundPage, writeSiteFiles } from "./src/lib/plugins/siteFiles.ts";
 import { writeServiceWorker } from "./src/lib/plugins/offline.ts";
 import { labsFiguresPlugin } from "./src/lib/plugins/labsFiguresPlugin.ts";
 import { recordedEventsPlugin } from "./src/lib/plugins/recordedEventsPlugin.ts";
@@ -132,6 +132,8 @@ export default defineConfig({
     onFinished: async () => {
       // sitemap.xml and robots.txt
       await writeSiteFiles("dist", "src/docs/pages", base);
+      // 404.html: the docs page served for a missing path, at the storage zone's root
+      await writeNotFoundPage("dist");
       // sw.js: the Studio without a connection
       await writeServiceWorker("dist");
     },

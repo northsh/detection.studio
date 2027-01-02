@@ -219,6 +219,7 @@ jobs:
                   sparse-checkout: |
                       scripts/bunny-prune.mjs
                       scripts/bunny-edge-rules.mjs
+                      scripts/bunny-custom-404.mjs
                   sparse-checkout-cone-mode: false
 
             # Before the upload, whose purge clears any copy cached with the old headers
@@ -229,6 +230,14 @@ jobs:
               env:
                   STORAGE_KEY: ${{ secrets.STORAGE_KEY }}
                   ZONE_ID: ${{ secrets.ZONE_ID }}
+
+            # The storage zone serves this file for a missing path, with the 404 status
+            - name: Link the custom 404 page
+              continue-on-error: true
+              run: node repo/scripts/bunny-custom-404.mjs
+              env:
+                  STORAGE_KEY: ${{ secrets.STORAGE_KEY }}
+                  STORAGE_NAME: ${{ secrets.STORAGE_NAME }}
 
             - name: Deploy to BunnyCDN
               uses: ayeressian/bunnycdn-storage-deploy@v2.2.5
