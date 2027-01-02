@@ -22,7 +22,7 @@ export const RULE_SOURCES: RuleSource[] = [
     id: "threatdefence",
     name: "ThreatDefence",
     repo: "ThreatDefence/agentic-attack-detections",
-    ref: "19e7f5e98dc23261f237b7686ea1fdb6b0b34855",
+    ref: "41c75f4ec09af0c175f1f1d879c3dff3ae0a30da",
     license: "MIT",
     // generated/ repeats every rule, and retired/ holds those they withdrew
     dirs: ["behaviors", "frameworks", "general"],
