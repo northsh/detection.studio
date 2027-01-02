@@ -111,6 +111,7 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
   "labs/kubernetes": null,
   "labs/results": null,
   "labs/tests": null,
+  "labs/overlap": null,
   "labs/log-order": mapped("Choosing what Windows, Linux and macOS log, which an EDR vendor's sensor decides for you on its own platform"),
   "labs/sysmon": windowsLog("Sysmon events, which a SIEM collects and an EDR sensor replaces with its own"),
   "labs/auditd": collected("auditd records, which a team collects and maps itself"),

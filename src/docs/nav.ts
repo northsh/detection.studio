@@ -120,7 +120,7 @@ export const NAV: NavGroup[] = [
     title: "Measured in Labs",
     icon: "test",
     accent: "#db2777",
-    pages: ["labs/log-order", "labs/sysmon", "labs/auditd", "labs/kubernetes-sensors", "labs/blind-spots", "labs/engines"],
+    pages: ["labs/overlap", "labs/log-order", "labs/sysmon", "labs/auditd", "labs/kubernetes-sensors", "labs/blind-spots", "labs/engines"],
   },
   {
     section: "Platforms",

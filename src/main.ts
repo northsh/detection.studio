@@ -57,6 +57,7 @@ const LabsTactics = defineAsyncComponent(() => import("@/components/docs/explora
 const LabsSysmon = defineAsyncComponent(() => import("@/components/docs/explorables/LabsSysmon.vue"));
 const LabsSensors = defineAsyncComponent(() => import("@/components/docs/explorables/LabsSensors.vue"));
 const LabsEngines = defineAsyncComponent(() => import("@/components/docs/explorables/LabsEngines.vue"));
+const LabsOverlap = defineAsyncComponent(() => import("@/components/docs/explorables/LabsOverlap.vue"));
 const LabsRun = defineAsyncComponent(() => import("@/components/docs/explorables/LabsRun.vue"));
 
 const routes = [
@@ -198,6 +199,7 @@ export const createApp = ViteSSG(
     app.component("LabsSensors", LabsSensors);
     app.component("LabsEngines", LabsEngines);
     app.component("LabsRun", LabsRun);
+    app.component("LabsOverlap", LabsOverlap);
     app.component("DocsMap", DocsMap);
     app.component("TechniqueIndex", TechniqueIndex);
     app.component("ThreeCirclesExplorer", ThreeCirclesExplorer);
