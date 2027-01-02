@@ -34,6 +34,10 @@ A selection across two auditd record types matches nothing until your collector 
 
 `auid` is the account that logged in. PAM sets it for sshd and cron sessions, `sudo` leaves it alone, and daemons show `4294967295`, meaning unset. A `-p wa` watch counts a file opened for writing even if nothing is written. Many systems ship the `never,task` rule, so check `auditctl -l` on a quiet host.
 
+<Cards>
+<Card href="/docs/labs/auditd">A tested set of rules to load, and the attacks it still can't see.</Card>
+</Cards>
+
 <RulesReading source="linux//auditd" />
 
 ## Linux file creation

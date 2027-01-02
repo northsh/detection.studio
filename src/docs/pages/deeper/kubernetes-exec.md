@@ -30,6 +30,10 @@ The API server's audit log records both routes, with the fields below. If you ru
 
 <LogsToCollect />
 
+<Cards>
+<Card href="/docs/labs/kubernetes-sensors">The audit log beside Tetragon, Falco and Hubble, in seven recorded attacks.</Card>
+</Cards>
+
 ## SigmaHQ's exec rule
 
 SigmaHQ's [Potential Remote Command Execution In Pod Container](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_exec_into_container.yml) matches `create` on `pods/exec`. Run it against an attacker who uses an old kubectl and then a current one.

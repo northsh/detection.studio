@@ -114,6 +114,11 @@ A lab recording has the fields the agent wrote, where a hand-typed event has the
 sigma match -q --filter filters/ -e tests/recorded/T1003.001/atomic-comsvcs-minidump.evtx rules/
 ```
 
+<Cards>
+<Card href="/docs/labs">Recorded attacks on Windows, Linux and macOS, with every event they logged.</Card>
+<Card href="/docs/labs/tests">Three ways to act out one behaviour, and a harmless look-alike.</Card>
+</Cards>
+
 ## Regression tests
 
 Every bug found after merge becomes a line in a test file before it is fixed. A missed attack goes into the rule's attack file. False positives belong in the benign file, and a backend bug into the attack file of the rule that exposed it. The [attack check](/docs/detection-as-code/testing#attack-check) shows a web shell under nginx added this way, and the line records why the rule lists `nginx.exe` for whoever trims the list next.

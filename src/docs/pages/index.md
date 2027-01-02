@@ -51,6 +51,12 @@ Once you have more than a few rules, [coverage](/docs/coverage), data quality, [
 
 <DocsMap section="Detection engineering" />
 
+## Labs
+
+Labs runs attacks on throwaway machines and keeps what they log. Start with [the overview](/docs/labs), or go straight to [the logs to enable first](/docs/labs/log-order).
+
+<DocsMap section="Labs" />
+
 ## Platforms
 
 Compare the [detection architectures](/docs/platforms) first, then open the guide for your SIEM and the setup pages for the logs it collects.

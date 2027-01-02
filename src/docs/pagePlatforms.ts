@@ -106,6 +106,18 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
   health: scheduled("Canary rules and alert volume on a platform that alerts"),
   scoring: scheduled("Scoring and routing alerts"),
 
+  // Labs
+  labs: null,
+  "labs/kubernetes": null,
+  "labs/results": null,
+  "labs/tests": null,
+  "labs/log-order": mapped("Choosing what Windows, Linux and macOS log, which an EDR vendor's sensor decides for you on its own platform"),
+  "labs/sysmon": windowsLog("Sysmon events, which a SIEM collects and an EDR sensor replaces with its own"),
+  "labs/auditd": collected("auditd records, which a team collects and maps itself"),
+  "labs/kubernetes-sensors": collected("Kubernetes audit logs and cluster sensors, which a team collects itself"),
+  "labs/blind-spots": mapped("What Windows and Linux logs leave out before a SIEM receives them"),
+  "labs/engines": only(["elastic"], "ES|QL, EQL and Lucene, the query languages of Elasticsearch"),
+
   // Initial access
   "deeper/office-child-processes": windows("Windows process events"),
   "deeper/iso-lnk-delivery": windows("Windows process and file events"),

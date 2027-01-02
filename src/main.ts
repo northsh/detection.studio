@@ -51,6 +51,13 @@ const DocsMap = defineAsyncComponent(() => import("@/components/docs/DocsMap.vue
 const TechniqueIndex = defineAsyncComponent(() => import("@/components/docs/TechniqueIndex.vue"));
 const ThreeCirclesExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/ThreeCirclesExplorer.vue"));
 const CoverageExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CoverageExplorer.vue"));
+const LabsLogOrder = defineAsyncComponent(() => import("@/components/docs/explorables/LabsLogOrder.vue"));
+const LabsVolumes = defineAsyncComponent(() => import("@/components/docs/explorables/LabsVolumes.vue"));
+const LabsTactics = defineAsyncComponent(() => import("@/components/docs/explorables/LabsTactics.vue"));
+const LabsSysmon = defineAsyncComponent(() => import("@/components/docs/explorables/LabsSysmon.vue"));
+const LabsSensors = defineAsyncComponent(() => import("@/components/docs/explorables/LabsSensors.vue"));
+const LabsEngines = defineAsyncComponent(() => import("@/components/docs/explorables/LabsEngines.vue"));
+const LabsRun = defineAsyncComponent(() => import("@/components/docs/explorables/LabsRun.vue"));
 
 const routes = [
   {
@@ -184,6 +191,13 @@ export const createApp = ViteSSG(
     app.component("DocsChangelog", DocsChangelog);
     app.component("StudioCta", StudioCta);
     app.component("CoverageExplorer", CoverageExplorer);
+    app.component("LabsLogOrder", LabsLogOrder);
+    app.component("LabsVolumes", LabsVolumes);
+    app.component("LabsTactics", LabsTactics);
+    app.component("LabsSysmon", LabsSysmon);
+    app.component("LabsSensors", LabsSensors);
+    app.component("LabsEngines", LabsEngines);
+    app.component("LabsRun", LabsRun);
     app.component("DocsMap", DocsMap);
     app.component("TechniqueIndex", TechniqueIndex);
     app.component("ThreeCirclesExplorer", ThreeCirclesExplorer);

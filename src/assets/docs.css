@@ -715,3 +715,51 @@
   vertical-align: 0.1em;
   white-space: nowrap;
 }
+
+/* ```mermaid fences, drawn when the page is compiled (src/docs/mermaid.ts) */
+.docs-mermaid {
+  --_text: var(--foreground);
+  --_text-sec: var(--muted-foreground);
+  --_text-muted: var(--muted-foreground);
+  --_line: color-mix(in oklab, var(--foreground) 45%, var(--card));
+  --_arrow: color-mix(in oklab, var(--foreground) 65%, var(--card));
+  --_node-fill: color-mix(in oklab, var(--primary) 9%, var(--card));
+  --_node-stroke: color-mix(in oklab, var(--primary) 50%, var(--card));
+  --_group-fill: color-mix(in oklab, var(--foreground) 3%, var(--card));
+  --_group-hdr: color-mix(in oklab, var(--foreground) 6%, var(--card));
+  --_inner-stroke: transparent;
+  --bg: var(--card);
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  border-radius: 1rem;
+  background: var(--card);
+}
+.docs-mermaid figcaption {
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.docs-mermaid-scroll {
+  overflow-x: auto;
+}
+.docs-mermaid svg {
+  display: block;
+  margin: 0 auto;
+  max-width: none;
+}
+.docs-mermaid svg text {
+  font-family: var(--font-sans);
+}
+.docs-mermaid .node rect,
+.docs-mermaid .actor rect,
+.docs-mermaid .subgraph rect:first-of-type {
+  rx: 8px;
+  ry: 8px;
+}
+
+/* A table inside an interactive figure draws its own lines */
+.docs-prose .explorable :is(th, td) {
+  border: 0;
+  background: none;
+}

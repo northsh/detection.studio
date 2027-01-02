@@ -32,6 +32,12 @@ declare module "virtual:docs-git" {
   export default dates;
 }
 
+declare module "virtual:labs-figures" {
+  /** What the Labs diagrams in the docs draw (src/docs/labsFigures.ts) */
+  const figures: Pick<import("@/docs/labsFigures").LabsFigures, "order" | "tactics" | "volumes">;
+  export default figures;
+}
+
 declare module "virtual:app-releases" {
   /** The app's release notes from public/changelogs, newest first */
   const releases: import("@/lib/plugins/docsGitPlugin").AppRelease[];

@@ -46,6 +46,10 @@ const BLURBS: Record<string, string> = {
   resilience: "Rules that check a preventive control still holds.",
   health: "Canary rules, traced markers and a weekly rerun.",
   scoring: "Severity, measured precision and asset criticality.",
+  labs: "Real attacks, the events they log and the rules that match.",
+  "labs/kubernetes": "One run through the cluster, step by step.",
+  "labs/results": "Matched, detected, and why a rule stayed quiet.",
+  "labs/tests": "Three ways to do it, and a harmless look-alike.",
 };
 
 const RULE_LINES = ["selection:", "  eventName: ConsoleLogin", "  userIdentity.type: Root", "condition: selection"];
@@ -142,7 +146,11 @@ const attackUrl = (id: string) => `https://attack.mitre.org/techniques/${id.repl
     </div>
 
     <!-- Half or third width cards -->
-    <div v-else-if="loose.length && !isTechniques" class="grid gap-3" :class="[thirds ? 'sm:grid-cols-3' : 'sm:grid-cols-2', { 'order-last': titled.length }]">
+    <div
+      v-else-if="loose.length && !isTechniques"
+      class="grid gap-3"
+      :class="[thirds ? 'sm:grid-cols-3' : 'sm:grid-cols-2', { 'order-last': titled.length > 1 }]"
+    >
       <RouterLink v-for="page in loose" :key="page.path" :to="page.url" class="docs-card map-card flex flex-col gap-1.5 p-4">
         <span class="flex items-center gap-2.5">
           <IconTile :name="page.frontmatter.icon" size="sm" />
@@ -159,7 +167,7 @@ const attackUrl = (id: string) => `https://attack.mitre.org/techniques/${id.repl
           <RouterLink v-if="group.parent" :to="group.parent.url" class="docs-card hover:text-primary">{{ group.title }}</RouterLink>
           <template v-else>{{ group.title }}</template>
         </div>
-        <div class="grid gap-x-4 gap-y-2" :class="{ 'grid-cols-2 sm:grid-cols-3': group.logos }">
+        <div class="grid gap-x-4 gap-y-2" :class="{ 'grid-cols-2 sm:grid-cols-3': group.logos, 'sm:grid-cols-2': titled.length === 1 }">
           <RouterLink
             v-for="page in group.items"
             :key="page.path"

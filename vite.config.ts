@@ -14,6 +14,7 @@ import docsOgPlugin from "./src/lib/plugins/docsOgPlugin.ts";
 import docsGitPlugin from "./src/lib/plugins/docsGitPlugin.ts";
 import { dropWorkerPreloads, writeSiteFiles } from "./src/lib/plugins/siteFiles.ts";
 import { writeServiceWorker } from "./src/lib/plugins/offline.ts";
+import { labsFiguresPlugin } from "./src/lib/plugins/labsFiguresPlugin.ts";
 import { recordedEventsPlugin } from "./src/lib/plugins/recordedEventsPlugin.ts";
 import { transformHtmlTemplate } from "@unhead/vue/server";
 import tailwindcss from "@tailwindcss/vite";
@@ -22,6 +23,7 @@ import anchor from "markdown-it-anchor";
 import type { PluginWithOptions } from "markdown-exit";
 import { expandLogs } from "./src/docs/logsToCollect.ts";
 import { expandRecordings } from "./src/docs/recordings.ts";
+import { expandLabsFigures } from "./src/docs/labsFigures.ts";
 import { createDocsHighlighter, docsFrontmatterPlugin, docsMarkdown, slugify, tocScript } from "./src/docs/markdown.ts";
 
 const highlighter = await createDocsHighlighter();
@@ -59,7 +61,7 @@ export default defineConfig({
     // Docs pages: markdown compiled to Vue components (see src/docs/markdown.ts)
     Markdown({
       headEnabled: false,
-      transforms: { before: (markdown) => expandRecordings(expandLogs(markdown)), extraScripts: (_frontmatter, id) => [tocScript(id)] },
+      transforms: { before: (markdown) => expandLabsFigures(expandRecordings(expandLogs(markdown))), extraScripts: (_frontmatter, id) => [tocScript(id)] },
       wrapperClasses: "docs-prose",
       markdownItOptions: { html: true, linkify: true, typographer: true },
       markdownItSetup(md) {
@@ -82,6 +84,7 @@ export default defineConfig({
       cacheDir: path.resolve(import.meta.dirname, "node_modules/.cache/docs-og"),
     }),
     // Labs' recorded events by log, for the Studio's Data pane
+    labsFiguresPlugin(),
     recordedEventsPlugin(path.resolve(import.meta.dirname, "public/labs/techniques")),
     tailwindcss(),
     sigmaRepoPlugin(),

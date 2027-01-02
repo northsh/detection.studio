@@ -20,7 +20,7 @@ export interface Frontmatter {
 }
 
 export interface NavGroup {
-  /** Starts one of the six top-level sections, with this heading above it */
+  /** Starts one of the seven top-level sections, with this heading above it */
   section?: string;
   /** The section heading's icon, on the group that starts the section */
   sectionIcon?: string;
@@ -45,7 +45,7 @@ export interface NavGroup {
 }
 
 /**
- * Six sections, at most two levels below each.
+ * Seven sections, at most two levels below each.
  * Paths with no markdown file yet are left out of the nav until the page exists.
  */
 export const NAV: NavGroup[] = [
@@ -107,6 +107,21 @@ export const NAV: NavGroup[] = [
     pages: ["detection-as-code/rule-packs", "detection-as-code/testing", "detection-as-code/deployment"],
   },
   { title: "Detection engineering", flat: true, icon: "target", accent: "#0d9488", pages: ["health", "scoring"] },
+  {
+    section: "Labs",
+    sectionIcon: "labs",
+    title: "Labs",
+    flat: true,
+    icon: "labs",
+    accent: "#db2777",
+    pages: ["labs", "labs/kubernetes", "labs/results", "labs/tests"],
+  },
+  {
+    title: "Measured in Labs",
+    icon: "test",
+    accent: "#db2777",
+    pages: ["labs/log-order", "labs/sysmon", "labs/auditd", "labs/kubernetes-sensors", "labs/blind-spots", "labs/engines"],
+  },
   {
     section: "Platforms",
     sectionIcon: "platforms",

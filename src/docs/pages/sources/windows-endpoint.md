@@ -26,6 +26,10 @@ Pass a file. Without one, Sysmon hashes images with SHA1 and leaves network moni
 
 Keep the file in Git, with a reviewer and a reason for each exclusion. Raise the Sysmon channel [above its default size](/docs/sources/windows#log-size-and-overwriting) in the same rollout.
 
+<Cards>
+<Card href="/docs/labs/sysmon">Six configurations compared by volume and by attack tests matched.</Card>
+</Cards>
+
 ## Categories a configuration turns off
 
 Compare the logs your rules read with the configuration before you count a rule as coverage.

@@ -31,6 +31,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { headingText, parseInfo, slugify } from "./syntax.ts";
+import { renderMermaid } from "./mermaid.ts";
 import { ASKS, extractExamples, type ExampleCatalog } from "../lib/docsExamples.ts";
 import { defaultTargets, missingPlatforms, pagePath } from "./liveTargets.ts";
 import { rawRuleUrl, studioRuleLink } from "../lib/githubRule.ts";
@@ -449,6 +450,7 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
     const info = parseInfo(token.info);
     const title = info.title ?? info.attrs.title ?? "";
     if (info.lang === "diff") return renderDiff(highlighter, token.content, title, info.attrs.lang);
+    if (info.lang === "mermaid") return renderMermaid(token.content, title);
     const lang = info.lang || "text";
     const mapped = ALIASES[lang] ?? lang;
     const shikiLang = LANGS.includes(mapped) ? mapped : "text";
