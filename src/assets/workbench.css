@@ -47,6 +47,17 @@
 /* The Studio's alone: the rule browser and Labs keep the tighter corner */
 .chassis .pane {
   border-radius: 4.5px;
+  box-shadow: none;
+}
+/* Drawn over the title bar and the editor, which would cover the pane's own outline */
+.chassis .pane::after {
+  content: "";
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  border: 1px solid var(--border);
+  border-radius: inherit;
+  pointer-events: none;
 }
 /* A step above the frame, for sticky headings and lines inside a pane too */
 .dark .pane {
