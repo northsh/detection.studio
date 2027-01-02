@@ -21,7 +21,9 @@ Source: https://detection.studio/docs/deeper/time-tampering
 
 ## Event time and search windows
 
-Winding the clock back is a cheap way to hide from scheduled searches. An attacker sets the clock back a day, dumps credentials and installs a service, then sets it forward again. Windows stamps every event in between with the false time. The Splunk forwarder or Elastic Agent sends them straight away, so they arrive on time but carry yesterday's timestamp. The table shows what that does to a rule that runs every 15 minutes.
+Your SIEM can receive an event immediately and still file it under yesterday's date. Suppose an attacker rolls the clock back a day, dumps credentials and installs a service before restoring the time. Windows stamps the intervening events with the wrong date even though the Splunk forwarder or Elastic Agent sends them straight away.
+
+Compare real time with event time. Which events fall inside the window of the search that runs every 15 minutes?
 
 | Real time | Host clock | What happens | Event time |
 | --- | --- | --- | --- |
@@ -81,7 +83,7 @@ filter:
 
 The filter carries SigmaHQ's optional exclusions as full paths, so the copy in `C:\Users\Public` still alerts. `msoobe.exe` sets the clock during Windows setup. SigmaHQ lists Hyper-V as a false positive without naming its binary. Read the 4616 events from a Hyper-V guest for the process name before adding it.
 
-Let the rule alert on the forward reset as well as the rollback. If the rollback's 4616 is stamped with the false time, a window over event time misses it like the other events, while the reset carries the real time and a `PreviousTime` hours or days behind.
+Keep the forward reset alert too. If the rollback's 4616 carries the false timestamp and falls outside your search window, you still have a chance to spot the reset, which carries the real time and a `PreviousTime` hours or days behind.
 
 ### Clock commands in process creation
 

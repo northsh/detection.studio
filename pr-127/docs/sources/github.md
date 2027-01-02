@@ -10,11 +10,13 @@ Source: https://detection.studio/docs/sources/github
 > - Alert on every change that weakens 2FA, SSO, push protection, branch protection or Actions policy. SigmaHQ's push protection rule misses the repository-level switch, so use the fixed rule below.
 > - Alert when the audit log stream is paused, changed or deleted.
 
-GitHub's audit log shows you who weakened the settings that protect your source, your build pipelines and the secrets those pipelines use. An attacker with an owner's session or a stolen token can ship code to production. In March 2025 a popular third-party action, tj-actions/changed-files, was compromised. The CVE record says versions before 46 let attackers read secrets from Actions logs, and public repositories that ran it printed their secrets in build logs anyone could read. The settings on this page would have contained that.
+If someone weakens a safeguard on your repository, GitHub's audit log can tell you who changed it. Check the settings that protect your code, the pipelines that build it and the secrets they use. Someone with an owner's session or a stolen token could ship code to production.
+
+In March 2025, attackers compromised the popular third-party action tj-actions/changed-files. According to the CVE record, versions before 46 let attackers read secrets from Actions logs. Public repositories that ran the action printed secrets in build logs anyone could read. The settings below would have contained that exposure.
 
 ## Collecting the audit log
 
-You need GitHub Enterprise Cloud to get the audit log into a SIEM. The REST API, the GraphQL API and streaming all require it. Owners can read the organisation audit log in the web interface on every plan. A Free or Team organisation has to upgrade to collect it.
+Organisation owners can read the audit log in the web interface on any plan. To collect it in a SIEM through the REST API, GraphQL API or streaming, you need GitHub Enterprise Cloud. Organisations on Free or Team will need to upgrade.
 
 | Path | Web events | Git events | Limits |
 | --- | --- | --- | --- |

@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/studio
 
-The Studio at [detection.studio](https://detection.studio/) converts Sigma rules with the same pySigma backends you'd run in CI, and evaluates them against sample events in your browser. Every live block in these docs comes from it. Other pages link here for the buttons.
+To try a Sigma rule against your own sample events, open the Studio at [detection.studio](https://detection.studio/). It evaluates the rule in your browser and converts it with the same pySigma backends you'd run in CI. The live examples throughout the handbook use this editor. If you arrived from one of them, use this guide to find the controls you need.
 
 <Screenshot capture src="https://detection.studio/images/docs/studio/overview.png" alt="The Studio with a workspace holding a filters folder with docs_filter.yml and a rules folder with the domain admin enumeration rule, the rule in the editor, the Splunk query below it with the filter's NOT clause, a sample data summary of 3 events, 2 matched and 3/3 as expected, and the Inspector on the right with field use and similar SigmaHQ rules" caption="The filtering page's first example opened in the Studio. The filter file sits beside the rule, the Splunk query carries its NOT clause, and the sample data pane compares the matches with the page's expected results. The Inspector sets the rule beside SigmaHQ's." />
 
@@ -46,9 +46,9 @@ In Chrome and Edge, "Open a folder" in the workspace menu works on a rule reposi
 
 ## Problems in rules and folders
 
-The status bar counts the errors and warnings in every file of the workspace. In a folder workspace it covers the whole folder, with your unsaved edits. Click the count to open the Problems pane, and a problem to go to its line.
+If the status bar shows an error or warning, click the count to open the Problems pane. Select a problem to jump to its line. The count covers every file in the workspace, including the whole folder and your unsaved edits in a folder workspace.
 
-An error is something pySigma refuses, such as `|contains: 443` without quotes or a CIDR with host bits set. A warning converts and is probably a mistake:
+pySigma refuses to convert a rule with an error, such as `|contains: 443` without quotes or a CIDR with host bits set. A rule with a warning still converts. Check for mistakes like these.
 
 - a selection missing from the condition
 - an id or name that two files share

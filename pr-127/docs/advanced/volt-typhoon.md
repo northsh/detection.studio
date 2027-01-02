@@ -18,7 +18,9 @@ Source: https://detection.studio/docs/advanced/volt-typhoon
 
 ## The campaign
 
-Volt Typhoon works by hand with the tools Windows ships on a domain controller and brings almost no malware. It gets in through an internet-facing appliance and signs in with valid accounts. Each command looks like a busy administrator. A rule per binary either fires all day or gets tuned away. CISA, the NSA and the FBI say the People's Republic of China (PRC) state-sponsored group has been pre-positioning in US critical infrastructure networks for disruptive attacks on operational technology.
+A busy administrator on a domain controller can look much like Volt Typhoon if you only see one command at a time. The group gets in through an internet-facing appliance, signs in with valid accounts and works by hand with the tools Windows supplies. It brings almost no malware. A separate rule for each binary can fire so often that you end up tuning it away.
+
+CISA, the NSA and the FBI say the People's Republic of China (PRC) state-sponsored group has been pre-positioning in US critical infrastructure networks for disruptive attacks on operational technology.
 
 > [!FIELD] CISA AA24-038A, 2024
 > The actor moved laterally to the domain controller over RDP with a domain administrator account. It ran `vssadmin` to create volume shadow copies and enumerated accounts with `net user` and `quser`. It used `netsh` to add a PortProxy entry on a server running PRTG. It kept a keylogger output file named `rult3uil.log` on domain controllers and selectively cleared Windows event logs to remove evidence. Its traffic left through end-of-life Cisco and NETGEAR SOHO routers running the KV botnet malware.

@@ -24,7 +24,9 @@ Midnight Blizzard (APT29, NOBELIUM) reached Microsoft's corporate email through 
 > [!FIELD] Microsoft Threat Intelligence, 2024
 > A password spray from residential proxies, with few attempts per account, succeeded against "a legacy, non-production test tenant account that did not have multifactor authentication (MFA) enabled". The actor compromised "a legacy test OAuth application that had elevated access to the Microsoft corporate environment", created more OAuth apps and "a new user account to grant consent", then used the test app to grant them "the Office 365 Exchange Online full_access_as_app role, which allows access to mailboxes". Microsoft says the proxy rotation "makes traditional indicators of compromise (IOC)-based detection infeasible".
 
-Your tenant can catch this intrusion at the app layer, where the consent, role grant and mailbox reads each leave an audit event. The spray before them was slow enough to miss. CISA's Emergency Directive 24-02 followed in April 2024, after stolen mail turned out to hold credentials US agencies had shared with Microsoft.
+Even if the password spray was too slow for your rules to catch, you can still follow the app's activity in your tenant. Look for the audit events that record consent, the role grant and subsequent mailbox reads.
+
+CISA's Emergency Directive 24-02 followed in April 2024, after stolen mail turned out to hold credentials US agencies had shared with Microsoft.
 
 | Stage | Log | Event or field |
 | --- | --- | --- |
@@ -232,7 +234,7 @@ level: high
 ]
 ```
 
-Your mail backup and journaling apps will cross five mailboxes every run. Add their `ClientAppId` values to a filter file on the base rule, by ID and not by name, so the correlation skips them.
+Your mail backup and journaling apps can read five or more mailboxes on each run. To keep those jobs out of the correlation, put their `ClientAppId` values in a filter file on the base rule. Another app can share the same name, so use the IDs.
 
 ## Hunting tips
 

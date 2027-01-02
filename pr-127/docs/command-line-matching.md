@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/command-line-matching
 
-A rule that searches for one exact phrase assumes the attacker typed the command line the way the threat report did. The program reads a list of arguments. Your SIEM stores one string, free text written by whoever started the process. The sections below show where that assumption fails and how to write values that keep matching when the spelling changes.
+A command copied from a threat report can still work when the spelling changes. Will your rule pick it up? The program reads a list of arguments, but your SIEM stores the whole command line as one string. If you search for an exact phrase, you're relying on whoever started the process to type it as it appeared in the report.
 
 - [Windash switches](https://detection.studio/docs/deeper/windash): A slash or a Unicode dash in place of the hyphen.
 - [Base64 offsets](https://detection.studio/docs/deeper/encoded): Encoded text at each of its three offsets.
@@ -12,7 +12,7 @@ A rule that searches for one exact phrase assumes the attacker typed the command
 
 ## A fixed phrase
 
-Copied word for word from a report, the `certutil` rule below matches the report's spelling and few others.
+Compare the phrase in this `certutil` rule with the command lines in the test events. The rule follows the report word for word, leaving little room for variation.
 
 ```sigma live focus="9-10"
 title: Certutil downloads a file

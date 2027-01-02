@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/deeper/renamed
 
-Copying `rundll32.exe` to `notepad.exe` is enough to get past a rule keyed on the image path alone. The rename only changes the path. The version resource compiled into the file still says `RUNDLL32.EXE`, and the rules below build on that field.
+If someone copies `rundll32.exe` to `notepad.exe`, a rule that checks only the image path can miss it. Compare that path with the name in the file's version resource. It still reads `RUNDLL32.EXE`.
 
 ## Logs to collect
 
@@ -108,7 +108,9 @@ For production, deploy the broader SigmaHQ rule. The Defender tab shows `Origina
 
 A broader rule fires on the rename itself, whatever comes after it, where the comsvcs rule only covers one thing a renamed `rundll32` might do. It looks for an original name of `RUNDLL32.EXE` on a path that does not end in `rundll32.exe`. SigmaHQ's [Rename Of Highly Relevant Binaries](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_binary_highly_relevant.yml) does this for about twenty tools. Deploy it alongside the specific rules.
 
-Exclude legitimate renamed software by install path and parent. A hash exclusion would also cover every attacker who copies the same file. Here a Contoso support tool ships `rundll32.exe` as `contoso-helper.exe`, and its hash is identical to the real `rundll32.exe`. The filter below pins the exact install path and parent, which an attacker cannot reuse without writing to Program Files.
+Suppose your Contoso support tool ships `rundll32.exe` as `contoso-helper.exe`. Its hash is identical to that of the real `rundll32.exe`, so a hash exclusion would apply to anyone else's copy too.
+
+Look at the install path and parent in the filter below. Both must match, and reusing that path would require write access to Program Files.
 
 ```sigma live focus="6-18"
 title: Renamed system binary

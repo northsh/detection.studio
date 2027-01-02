@@ -25,7 +25,7 @@ A web shell running as `www-data` can install its own way back in. Every user ma
 
 A more careful operator writes a systemd user timer instead. `systemctl --user enable` plus `loginctl enable-linger` keeps it running after logout, and fewer teams look in `~/.config/systemd/user/` than in `crontab -l`.
 
-Cron jobs and systemd timers leave the same trace on disk, a new file in a directory the scheduler reads. That makes `file_event` from Sysmon for Linux or Elastic Defend the source to build on. One rule catches the `crontab` command, a new file in `/etc/cron.d/` and a dropped timer unit, while a process rule has to guess every command that might write those files.
+Cron jobs and systemd timers give you a common starting point. Both leave a file in a directory the scheduler reads. Use `file_event` from Sysmon for Linux or Elastic Defend to watch those directories. One rule catches the `crontab` command, a new file in `/etc/cron.d/` and a dropped timer unit, while a process rule has to guess every command that might write those files.
 
 Lines appended to an existing file need a second source. Sysmon for Linux reports [new files only](https://detection.studio/docs/sources/linux-macos#linux-file-creation). Put an auditd `-p wa` watch on `/etc/crontab`, `/etc/cron.d/` and the other cron directories that your configuration management rarely touches, and alert on the watch's key next to this rule.
 
@@ -38,7 +38,7 @@ Lines appended to an existing file need a second source. Sysmon for Linux report
 
 ## Common rule failures
 
-SigmaHQ's [New Cron File Created](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/file_event/file_event_lnx_susp_cron_file_created.yml), trimmed to its selections below, was written on Debian. The test events come from a mixed fleet of Ubuntu web servers and Red Hat database hosts.
+SigmaHQ's [New Cron File Created](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/file_event/file_event_lnx_susp_cron_file_created.yml), trimmed to its selections below, was written on Debian. Check how those selections fare on a mixed fleet by comparing the events from Ubuntu web servers with those from Red Hat database hosts.
 
 ```sigma live exercise focus="7-18"
 title: New cron file created

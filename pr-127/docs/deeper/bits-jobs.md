@@ -18,7 +18,9 @@ Source: https://detection.studio/docs/deeper/bits-jobs
 
 ## Downloads that outlive the process
 
-A Background Intelligent Transfer Service (BITS) job gives an operator a download that `svchost.exe` makes for them and that survives reboots. Windows Update, Edge, Chrome and Office download through the same service. A proxy log shows Microsoft's BITS user agent from a system service instead of a loader. The job also keeps retrying. With `/SetNotifyCmdLine` it becomes a persistence mechanism that runs a program each time the job completes or fails.
+A download in your proxy log can look like Windows Update even when an intruder requested it. With the Background Intelligent Transfer Service (BITS), `svchost.exe` makes the request and the proxy sees Microsoft's BITS user agent. Edge, Chrome and Office also use the service.
+
+A BITS job keeps retrying even after a reboot. With `/SetNotifyCmdLine` it can also provide persistence by running a program whenever the job completes or fails.
 
 The obvious rules look for `bitsadmin.exe /transfer` in process creation, which catches the copy-paste version and nothing else. `Start-BitsTransfer` in PowerShell creates the job without `bitsadmin`. An implant can call the BITS COM interfaces from its own process, which leaves no interesting command line anywhere. The BITS client log records the job whichever way it was made.
 
@@ -149,7 +151,7 @@ level: high
 ]
 ```
 
-The parent rule sees nothing where Windows runs BITS inside a shared `netsvcs` host. That command line carries no `-s BITS`. On those hosts, the job list from `bitsadmin /list /allusers /verbose` is the fallback.
+If Windows runs BITS in a shared `netsvcs` host, the parent's command line won't include `-s BITS`. The parent rule will miss those jobs. On these hosts, check the job list with `bitsadmin /list /allusers /verbose`.
 
 ## Severity and noise
 

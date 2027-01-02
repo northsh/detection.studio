@@ -4,7 +4,9 @@
 
 Source: https://detection.studio/docs/sources/windows
 
-Windows logs through several independent routes, and an agent that reads one of them reports itself healthy while the others go uncollected. An event can go missing before Windows writes it, while it waits in the log, or between the agent and your SIEM. Each hop has a check below. For the meaning of a single event ID, use [Microsoft's reference and the other guides](#guides-to-follow) at the end of the page, which cover far more events than this site does.
+A Windows agent can report that it's healthy while it collects only one of the logs you need. Pick an event you're missing and follow its route. Did Windows write it, did it stay in the log long enough for the agent to read it, and did it reach your SIEM?
+
+For the meaning of an individual event ID, [Microsoft's reference and the other guides](#guides-to-follow) cover many more events than this handbook does.
 
 <Flow title="Four places a Windows event goes missing" mode="push" :steps="[
   { label: 'Audit policy', kind: 'decision', sub: 'event switched off', icon: 'microsoft', group: 'Windows host' },
@@ -22,7 +24,7 @@ Windows logs through several independent routes, and an agent that reads one of 
 
 ## Channels, sensors and files
 
-A program or driver registers as a provider and writes each event to a channel. Most channels are backed by an `.evtx` file under `C:\Windows\System32\winevt\Logs`, which agents read through the Windows Event Log API. Several useful logs skip that system.
+Start with the provider, the program or driver that writes an event to a channel. Most channels store events in an `.evtx` file under `C:\Windows\System32\winevt\Logs`. Agents read them through the Windows Event Log API. Check the exceptions below before assuming your agent can collect a log that way.
 
 | Route | Examples | Watch for |
 | --- | --- | --- |

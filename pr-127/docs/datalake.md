@@ -7,9 +7,11 @@ Source: https://detection.studio/docs/datalake
 > [!TIP] Page summary
 > Alert from the SIEM and retro-hunt in the lake. Set the table with a pipeline, write case-insensitive regexes with an inline `(?i)`, and expect ClickHouse to compare plain values and lists with their case.
 
-The data lake holds a year or more of logs, while the SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. Most teams search both. The lake stores logs as Parquet in S3 or as Delta tables, bills by the byte scanned, and often includes high-volume sources that don't go to the SIEM, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports.
+SigmaHQ has published a rule for a technique you hadn't covered. Would it have matched anything last spring? Your SIEM may keep only 30 to 90 days of the sources you use for alerts because indexing is expensive. A data lake can give you a year or more to search.
 
-Keep alerting in the SIEM. It has the scheduler, the case queue and the suppression logic. Take Sigma to the lake for the hunts that need history. When SigmaHQ publishes a rule for a technique you hadn't covered, the lake shows whether it would have fired last spring. pySigma has a backend for each of the three common engines, and they disagree about case.
+Most teams search both. The lake stores logs as Parquet in S3 or as Delta tables, bills by the byte scanned, and often includes high-volume sources that don't go to the SIEM, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports.
+
+Keep alerts in the SIEM, where you already have a scheduler, a case queue and suppression logic. For a hunt that needs older events, convert your Sigma rule for the engine you use to search the lake. Each of the three common engines has a pySigma backend. Check how yours handles case.
 
 ## One rule in three dialects
 

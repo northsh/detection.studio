@@ -17,9 +17,9 @@ Source: https://detection.studio/docs/deeper/dll-sideloading
 
 ## Signed hosts and planted DLLs
 
-Sideloading runs the attacker's code inside a signed vendor binary, which is what your endpoint detection and response (EDR) agent sees start up. Unless a library is on the KnownDLLs list, Windows looks for it in the executable's own folder before it searches `System32`. The attacker copies a signed program into a folder they can write to, drops a library the program imports next to it, and runs the program.
+Your endpoint detection and response (EDR) agent shows a signed vendor program starting. To tell whether it's running someone else's code, check where it loaded its DLLs from. Unless a library is on the KnownDLLs list, Windows looks for it in the executable's own folder before it searches `System32`. The attacker copies a signed program into a folder they can write to, drops a library the program imports next to it, and runs the program.
 
-Search your repository for both `t1574.002` and `t1574.001` to measure [coverage](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique). Older detections still carry the revoked ID. ATT&CK merged DLL Side-Loading (T1574.002) into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL", which covers sideloading, search order hijacking and phantom DLLs together.
+Search your repository for both `t1574.002` and `t1574.001` to measure [coverage](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique). If you search only for the current ID, you'll miss older detections that still carry the revoked one. ATT&CK merged DLL Side-Loading (T1574.002) into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL", which covers sideloading, search order hijacking and phantom DLLs together.
 
 > [!FIELD] Google Threat Intelligence Group, 2025
 > UNC6384 sideloaded PlugX through a Canon printer tool. Its MSI held `cnmpaui.exe`, described as the Canon IJ Printer Assistant Tool, and a loader named `cnmpaui.dll` that GTIG tracks as CANONSTAGER. Running the tool loaded CANONSTAGER, which deployed SOGU.SEC, also known as PlugX, in memory. A Run key value named `CanonPrinter` pointed at `%APPDATA%\cnmpaui.exe` to start it again at logon.

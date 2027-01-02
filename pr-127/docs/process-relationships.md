@@ -9,11 +9,13 @@ Source: https://detection.studio/docs/process-relationships
 > - Join processes on `ProcessGuid` or a PID plus its start time. A bare PID can name two different processes within an hour.
 > - Write a separate rule for each brokered launch route (WMI, DCOM, scheduled tasks), because each one hands the payload a different parent.
 
-A process creation event records which process created the child, and the process that asked for it can be a different one. Treating the two as the same makes a rule miss the activity it was written for. Sysmon event 1 gives the child's `Image`, `CommandLine` and `ProcessGuid` and the parent's `ParentImage`, `ParentCommandLine` and `ParentProcessGuid`. Windows Security event 4688 gives less, with the creator's name in `ParentProcessName` (shown as Creator Process Name, and only on Windows 10 and Server 2016 or later) and its ID in `ProcessId`.
+A process creation event names the process that created the child. If a different process asked for the work, a rule that looks for it in the parent field can miss the activity.
+
+In Sysmon event 1, compare the child's `Image`, `CommandLine` and `ProcessGuid` with the parent's `ParentImage`, `ParentCommandLine` and `ParentProcessGuid`. Windows Security event 4688 gives you less to work with. Look for the creator's name in `ParentProcessName` (shown as Creator Process Name, available only on Windows 10 and Server 2016 or later) and its ID in `ProcessId`.
 
 ## A rule that misses one hop
 
-Alerting when `w3wp.exe` starts a reconnaissance tool misses most web shells, because they call the tool through `cmd.exe /c`. The rule looks reasonable, as web shells on Internet Information Services (IIS) run inside `w3wp.exe`, the application pool worker.
+A rule that looks for `w3wp.exe` starting a reconnaissance tool directly misses most web shells. They usually run the tool through `cmd.exe /c`. The direct relationship is tempting because web shells on Internet Information Services (IIS) run inside `w3wp.exe`, the application pool worker.
 
 <Flow title="Web shell process chain in Sysmon event 1" :steps="[
   { label: 'w3wp.exe', kind: 'process', sub: 'IIS application pool, runs the web shell' },

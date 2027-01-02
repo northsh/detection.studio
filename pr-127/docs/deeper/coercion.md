@@ -28,7 +28,9 @@ Coercion tricks a server into authenticating to a host the attacker picks. The a
 | DFSCoerce | MS-DFSNM | `netdfs` | `4fc742e0-4a10-11cf-8273-00aa004ae673` |
 | ShadowCoerce | MS-FSRVP | `Fssagentrpc` | `a8e0653c-2744-4389-a61d-7373df8b2292` |
 
-PetitPotam's README calls Microsoft's August 2021 fix for CVE-2021-36942 incomplete. An authenticated domain user can still make the call. The patch is reported to block the anonymous one. The README also says the tool prefers `lsarpc` as that pipe is more common, and that it needs no credentials against a domain controller. The UUIDs and pipe names in the table come from the [Coercer](https://github.com/p0dalirius/Coercer) source, which tries each method it knows in turn.
+Check whether the call came from an authenticated user before you draw conclusions about the patch. PetitPotam's README describes Microsoft's August 2021 fix for CVE-2021-36942 as incomplete. The patch reportedly blocks the anonymous call, but an authenticated domain user can still make it.
+
+The README also says the tool prefers `lsarpc` as that pipe is more common, and that it needs no credentials against a domain controller. The UUIDs and pipe names in the table come from the [Coercer](https://github.com/p0dalirius/Coercer) source, which tries each method it knows in turn.
 
 Coercion went from proof of concept to ransomware playbook within weeks. Symantec reported in August 2021 that LockFile ransomware operators got in through Exchange servers, then used PetitPotam to take over a domain controller, and copied the ransomware into SYSVOL so clients ran it when they next authenticated.
 
@@ -149,7 +151,7 @@ level: high
 ]
 ```
 
-Generate the domain controller list the way the [DCSync page](https://detection.studio/docs/deeper/dcsync#allow-named-accounts) does, from `Get-ADDomainController` in CI. Run the rule on each server that accepts NTLM from domain controllers, as the relay can also target LDAP on another domain controller or an SMB server without signing.
+Keep the list of domain controllers up to date in CI by following the [DCSync page](https://detection.studio/docs/deeper/dcsync#allow-named-accounts) and using `Get-ADDomainController`. Run the rule on each server that accepts NTLM from those controllers. That includes potential relay targets such as LDAP on another domain controller or an SMB server without signing.
 
 ## Hunting tips
 

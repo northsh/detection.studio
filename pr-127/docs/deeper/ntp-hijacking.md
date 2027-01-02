@@ -21,7 +21,7 @@ Source: https://detection.studio/docs/deeper/ntp-hijacking
 
 An attacker can persist through the Windows Time service by registering a DLL as a time provider. Providers live under `HKLM\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\`, and the service loads every enabled one at startup, so a new subkey with a `DllName` pointing at a payload runs it inside `svchost.exe` as Local Service. That's [T1547.003](https://attack.mitre.org/techniques/T1547/003), and Metasploit ships a module for it. ATT&CK lists no procedure examples for it, so the rule has to stand on the registry data alone.
 
-Repointing a host or a domain at a time server the attacker controls shifts its clock without a single `Set-Date`. Every consumer of time on that host follows along:
+A change to the time server can also shift the clock on a host or across a domain without a single `Set-Date`. The table shows which systems will follow a clock that now takes its time from a server the attacker controls.
 
 | Consumer | What a shifted clock does |
 | --- | --- |
@@ -30,7 +30,9 @@ Repointing a host or a domain at a time server the attacker controls shifts its 
 | TOTP codes | Codes drift out of the accepted window, or an old captured code falls back inside it |
 | SIEM scheduled searches | Events carry the false time and fall outside the search window |
 
-A changed time source is quieter than a direct clock change. It produces no 4616 at the moment of the change. The clock moves later, through the Windows Time service, which the 4616 rule on [time tampering](https://detection.studio/docs/deeper/time-tampering) excludes as noise. That page also has the index-time check that catches a rollback from any cause, the problem in the last row. The rules below catch the configuration side.
+If you search for event 4616 at the moment the source changed, you won't find it. The clock moves later, through the Windows Time service. The 4616 rule on the [time tampering](https://detection.studio/docs/deeper/time-tampering) page excludes that service to cut noise.
+
+Use the rules below to catch the configuration change. For the rollback in the last row, the linked page also shows an index-time check that works whatever caused the clock to move.
 
 ## Common rule failures
 

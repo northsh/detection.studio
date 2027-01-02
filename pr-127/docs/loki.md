@@ -11,11 +11,13 @@ Source: https://detection.studio/docs/loki
 > - Add an `absent_over_time` alert per stream your rules read.
 > - Write correlation alerts by hand until the backend's ruler output handles them.
 
-Use Loki for detection on the Linux, Kubernetes and application logs Grafana Alloy already ships there, and keep Windows event logs out of it. Loki indexes only stream labels such as `service_name` and `host` and reads every line in the selected streams, so SigmaHQ's Windows rules, which match dozens of fields per event, have no index to use.
+If Grafana Alloy already sends your Linux, Kubernetes and application logs to Loki, you can run detections there. Keep Windows event logs elsewhere. Loki indexes only stream labels such as `service_name` and `host`, then reads every line in the streams you select. That leaves SigmaHQ's Windows rules without an index for the dozens of fields they check in each event.
 
 ## Label design comes first
 
-Only the stream selector in braces uses the index. A rule on one stream of `sshd` logs reads megabytes, and the same rule with `{job=~".+"}` reads every stream you store, so labels should name where a line came from and leave what it says to the parser.
+Only the stream selector in braces uses the index. Compare the few megabytes Loki has to read when you limit a rule to one stream of `sshd` logs with the cost of using `{job=~".+"}`, which makes the same rule read every stream you store.
+
+Use labels to identify where a line came from and let the parser work out what it says.
 
 | Put it in | Examples | Reason |
 |---|---|---|

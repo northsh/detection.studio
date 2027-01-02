@@ -21,7 +21,9 @@ Source: https://detection.studio/docs/deeper/masquerading
 
 ### Names, folders and parents
 
-Malware named `svchost.exe` or `lsass.exe` ([T1036.005](https://attack.mitre.org/techniques/T1036/005/)) usually has the wrong path or the wrong parent, because each real process runs from one or two folders and starts from a known parent. The name works on you when you're tired and scrolling a process list. It is cheap, so attackers keep doing it. The SANS [Hunt Evil poster](https://www.sans.org/posters/hunt-evil/) lists the normal values, and the table below covers the ones to check first.
+It's easy to skim past `svchost.exe` or `lsass.exe` in a long process list. Malware can borrow either name ([T1036.005](https://attack.mitre.org/techniques/T1036/005/)), but the path or parent usually gives it away. Each real process starts from one or two folders and has a known parent.
+
+Use the SANS [Hunt Evil poster](https://www.sans.org/posters/hunt-evil/) to check the normal values. The table below covers the first ones to compare.
 
 | Process | Expected path | Expected parent |
 | --- | --- | --- |
@@ -31,7 +33,7 @@ Malware named `svchost.exe` or `lsass.exe` ([T1036.005](https://attack.mitre.org
 | `lsass.exe` | `C:\Windows\System32\` | `wininit.exe` |
 | `svchost.exe` | `C:\Windows\System32\` or `C:\Windows\SysWOW64\` | `services.exe` |
 
-The rule below flags `svchost.exe` running outside the system folders. It excludes any path containing `System32`, but anyone can create a folder called `System32`. One of the test events is an attacker who did that in a writable directory.
+Try the rule below against each copy of `svchost.exe`. It aims to flag copies outside the system folders, yet it excludes any path containing `System32`. Look for the event where someone created their own `System32` folder in a writable directory.
 
 ```sigma live exercise focus="9-11"
 title: Svchost outside the system folders

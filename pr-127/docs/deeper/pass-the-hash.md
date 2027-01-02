@@ -4,6 +4,8 @@
 
 Source: https://detection.studio/docs/deeper/pass-the-hash
 
+An administrator connecting to a lab domain can leave the same logon event as someone using a stolen hash. Before you exclude the administrator, check which of the two accounts in the event your filter reads.
+
 > [!TIP] Page summary
 > - Alert on event 4624 with `LogonType` `9` and `LogonProcessName` `seclogo` on workstations and servers.
 > - Allow admins who use `runas /netonly` in a [filter file](https://detection.studio/docs/filtering) by `TargetUserName`, `TargetOutboundUserName` and host together, not by `TargetUserName` alone.
@@ -25,7 +27,7 @@ sekurlsa::pth /user:adm_jdoe /domain:contoso /ntlm:<hash> /run:cmd.exe
 
 Cobalt Strike's `pth` command wraps the same call. `runas /netonly` produces the same event. An administrator using it for a lab domain looks the same.
 
-Event 4624 names two accounts here. The difference decides whether a filter works. `TargetUserName` is the account that ran the tool on the local host, and `TargetOutboundUserName` is the account named in `/user:`, the one whose hash is being passed.
+Look at the two usernames in event 4624. The account that ran the tool on the local host appears in `TargetUserName`. The account whose hash is being passed appears in `TargetOutboundUserName` and corresponds to the name supplied in `/user:`.
 
 ## Common rule failures
 
@@ -98,7 +100,7 @@ filter:
   condition: not selection
 ```
 
-One filter entry per admin is tedious. It keeps the exception as narrow as the habit it describes. If your admins work from privileged access workstations, filter on those hostnames instead and the file shrinks to a few lines.
+A separate filter entry for each administrator takes time to maintain, but it limits the exception to that person's usual activity. If your administrators work from privileged access workstations, filtering on those hostnames can cut the file down to a few lines.
 
 ## Passing the hash from outside
 

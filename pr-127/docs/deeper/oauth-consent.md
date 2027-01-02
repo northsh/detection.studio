@@ -9,7 +9,11 @@ Source: https://detection.studio/docs/deeper/oauth-consent
 > - Match the scopes inside `TargetResources`, where Entra ID keeps them. SigmaHQ's top-level `ConsentContext.IsAdminConsent` field does not exist in Sentinel's `AuditLogs` table.
 > - Turn off user consent for apps from unverified publishers. It blocks the usual phishing app and cuts this rule's alerts.
 
-Consent phishing gets the attacker a refresh token that keeps reading the victim's mailbox after a password reset. The attacker registers a multi-tenant app called something like "Document Viewer", sends a link to Microsoft's real sign-in page, and asks for `Mail.Read`, `Files.ReadWrite.All` and `offline_access`. The victim signs in with their own MFA and clicks Accept. The app now holds the token. Microsoft and Proofpoint have both documented campaigns that work this way, and ATT&CK files the token theft under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
+A user can sign in on Microsoft's own page, pass MFA and still give someone else access to their mailbox. The decision comes at the consent prompt.
+
+In a consent phishing campaign, the link takes the user to Microsoft's sign-in page for a multi-tenant app with a name like "Document Viewer". The attacker who registered it asks for `Mail.Read`, `Files.ReadWrite.All` and `offline_access`. If the user clicks Accept, the app gets a refresh token that lets it keep reading mail after a password reset.
+
+Microsoft and Proofpoint have both documented campaigns like this. ATT&CK lists the token theft under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
 
 <Screenshot src="https://detection.studio/images/docs/oauth-consent/consent-prompt.png" alt="A consent prompt on login.microsoftonline.com for an unverified app called Document Viewer, asking amira.haddad@contoso.com to grant Mail.Read, Files.ReadWrite.All, offline_access and User.Read" caption="The unverified label at pin 1 is what the verified publishers consent setting checks. The scopes at pin 2 match the scope parameter in the URL, and Entra ID writes them to ConsentAction.Permissions when your user clicks Accept." />
 
@@ -121,7 +125,9 @@ postprocessing:
 
 ## Approved apps
 
-Exclude approved apps in a filter file by `TargetResources.id`, the object ID of the app's service principal in your tenant. If your tenant allows user consent, real apps ask for `Mail.Read` too, such as an approved mail client or a CRM plugin. A display name is unsafe in the filter. Whoever registers an app chooses its name, and a phishing app can copy it. The ID is in the consent event and under Enterprise applications. Review the list every quarter.
+Identify approved apps in your filter file by `TargetResources.id`, the object ID of the app's service principal in your tenant. You'll find it in the consent event and under Enterprise applications.
+
+If you allow user consent, an approved mail client or CRM plugin can request `Mail.Read` too. Anyone registering an app can copy its display name, which makes the name a poor way to recognise the approved app. Review the list of IDs every quarter.
 
 ```yaml [filters/approved-mail-apps.yml]
 title: Contoso approved mail apps

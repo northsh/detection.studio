@@ -23,7 +23,9 @@ Source: https://detection.studio/docs/deeper/lolbin-downloads
 
 ### Downloads without a browser
 
-Each LOLBin leaves different evidence when an operator with a shell uses it to fetch a second-stage tool. A binary Windows already ships keeps them off the "new executable" alerts. `certutil` and `curl` make the connection themselves, `mshta` fetches and runs an HTA in one go, and `bitsadmin` or PowerShell's `Start-BitsTransfer` only queue a job that the BITS service runs from `svchost.exe`.
+A download can escape your alerts for new executables if the operator uses a program that already ships with Windows. To find the second-stage download in network events, first work out which process made the connection.
+
+Both `certutil` and `curl` connect directly, while `mshta` fetches and runs an HTA in one go. With `bitsadmin` or PowerShell's `Start-BitsTransfer`, you'll see a different process. Those commands queue a job that the BITS service runs from `svchost.exe`.
 
 | Typical command | Process that connects | Best evidence |
 | --- | --- | --- |
@@ -145,7 +147,7 @@ Run the connection rule at high once you have a baseline for `rundll32.exe`, whi
 
 ## Linux downloads
 
-`curl` and `wget` run on every Linux server all day, so the Windows approach of alerting on any external connection drowns you in package installs. An intruder's download often differs from a build script's in its address, a bare public IP, or in its destination, such as `/dev/shm`, which is held in memory and empty after a reboot.
+On a Linux server, alerting on external connections from `curl` and `wget` would pick up routine package installs throughout the day. Check where the download came from and where the file went. A bare public IP or a destination such as `/dev/shm` can distinguish an intruder's download from a build script's. That directory is held in memory and empties on reboot.
 
 ```sigma live focus="7-20"
 title: curl or wget fetches from a raw IP or into shared memory

@@ -4,7 +4,9 @@
 
 Source: https://detection.studio/docs/deeper/machine-speed
 
-An LLM agent that holds a shell gives itself away by its tempo, running recon commands in bursts, seconds apart, without pausing to read output. The burst is over before you open the alert. The tools are ordinary, so the command list tells you little. An autonomous attacker cannot change its tempo without slowing its own loop, which puts tempo high on the [Pyramid of Pain](https://detection.studio/docs/behaviour).
+If an administrator and an LLM agent run the same recon commands, look at the pauses between them. An agent with a shell can run a burst of commands seconds apart without stopping to read the output. By the time you open the alert, the burst is over.
+
+An autonomous attacker has to slow its own loop to change that pattern. That puts tempo high on the [Pyramid of Pain](https://detection.studio/docs/behaviour).
 
 > [!TIP] Page summary
 > Count recon commands per session, over 30 seconds, and alert at a threshold above your fastest human. Group by host, user and logon session, not by host alone. Exclude automation with a [filter file](https://detection.studio/docs/filtering) that matches account and parent together.
@@ -88,7 +90,9 @@ level: high
 ]
 ```
 
-The hourly count misses the agent's burst and alerts on three admins, as the replayed runs show. The test events show the automation passing into the count. The automation alone floods the hourly total, because one Ansible run or monitoring cycle produces dozens of recon processes. A bastion with three admins and a CI runner reaches 20 every working day, and the alert ends up muted.
+In the replay, the hourly count misses the agent's burst but alerts on three administrators. Look back at the test events to see what else contributes to the total. A single Ansible run or monitoring cycle can add dozens of recon processes.
+
+On a bastion with three administrators and a CI runner, you'd reach 20 every working day. An alert that frequent is likely to get muted.
 
 Before reading on, try to fix the correlation. Decide what one actor is on a Linux host, how long an agent burst lasts, and which three events should stay out of the count.
 

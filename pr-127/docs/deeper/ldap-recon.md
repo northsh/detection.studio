@@ -18,7 +18,9 @@ Source: https://detection.studio/docs/deeper/ldap-recon
 
 ## The attack
 
-Any domain user may query the directory. A detection has to tell an administrator's queries from a collector's. Soon after landing, most intrusions ask who the domain admins are, the hosts they log on to, the accounts that can be roasted and the trusts that lead elsewhere. AdFind answers each of those with one command line. SharpHound collects the whole graph into a zip that BloodHound turns into attack paths.
+Any domain user can query the directory. How do you tell an administrator looking up a colleague from a collector mapping the domain?
+
+Early in an intrusion, attackers often look for domain admins, the hosts they use, accounts vulnerable to roasting and trusts leading to other domains. AdFind can answer each question with one command line. SharpHound collects the whole graph in a zip that BloodHound turns into attack paths.
 
 Operators hide a collector in three ways. Only event 1644 on the domain controller survives all of them. They rename `AdFind.exe`, which defeats a rule on `Image`. They run SharpHound in memory through `execute-assembly`, so its switches do not appear in a process creation event. Or they run a Python collector such as `bloodhound.py` from their own Linux box through a SOCKS proxy, and then no Windows endpoint you own records anything at all.
 
@@ -156,7 +158,9 @@ It's best to keep the filter list short and specific. SigmaHQ's full list also m
 
 Event 1644 is the one source that sees `bloodhound.py` running from an attacker's laptop. The search still reaches your domain controller. It records LDAP searches that cross a cost threshold in the Directory Service log, with the client IP, the filter, the base DN and the number of entries visited and returned. It's off by default. Set `15 Field Engineering` to `5` under `HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Diagnostics`, and raise `Expensive Search Results Threshold` under `HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Parameters` so that only large result sets are logged.
 
-You should hunt in 1644 before you write a Sigma rule for it. The event's fields arrive as positional data, so their names depend on your forwarder. A rule should wait until a few events have shown up in your own SIEM. Group by client IP and filter. Look for one client that returned most of the user and computer objects in the domain within a few minutes. A collector run produces that pattern, while backup and identity sync servers produce it on a schedule you can learn in a week.
+Start by hunting through a few 1644 events in your SIEM. The fields arrive as positional data and their names depend on your forwarder, so check those names before you write a Sigma rule.
+
+Group searches by client IP and filter. Look for a client that returned most of the domain's user and computer objects in a few minutes. Backup and identity sync servers can look like a collector here, but a week of events should show you their usual schedule.
 
 ## Severity and blind spots
 

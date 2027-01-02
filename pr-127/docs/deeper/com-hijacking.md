@@ -17,7 +17,9 @@ Source: https://detection.studio/docs/deeper/com-hijacking
 
 ## Per-user classes win
 
-One key in a user's own hive gets an attacker's DLL loaded into a signed Microsoft process, without administrator rights or a new autostart entry. Windows builds `HKEY_CLASSES_ROOT` by merging `HKLM\Software\Classes` with `HKCU\Software\Classes`, and when the same CLSID is in both, the user's copy wins. Any user can write to their own hive, so the attacker picks a CLSID that `explorer.exe` or Office loads at every logon. The machine-wide key stays as it was. A check of `HKLM` finds nothing wrong.
+A signed Microsoft process can load an attacker's DLL even when the machine-wide registration looks right. Check the user's hive too. A single key there can change which DLL loads without requiring administrator rights or a new autostart entry.
+
+Windows builds `HKEY_CLASSES_ROOT` by merging `HKLM\Software\Classes` with `HKCU\Software\Classes`, and when the same CLSID is in both, the user's copy wins. Any user can write to their own hive, so the attacker picks a CLSID that `explorer.exe` or Office loads at every logon. The machine-wide key stays as it was. A check of `HKLM` finds nothing wrong.
 
 <Screenshot src="https://detection.studio/images/docs/com-hijacking/per-user-clsid.png" alt="Two Registry Editor windows on the same CLSID InprocServer32 key, the HKEY_CURRENT_USER copy pointing at msaa.dll in AppData Local Temp and the HKEY_LOCAL_MACHINE copy pointing at oleacc.dll in System32" caption="Both keys hold the same CLSID. Windows merges them into HKEY_CLASSES_ROOT and the per-user copy wins, so every process that creates this class loads msaa.dll from Temp (1) and skips oleacc.dll (2)." />
 
@@ -38,7 +40,7 @@ A host on SwiftOnSecurity's stock [sysmon-config](https://github.com/SwiftOnSecu
 
 ## Common rule failures
 
-Documentation and `reg add` commands show the path as `HKCU\Software\Classes`, so the rule below looks for a COM server registered under that key.
+Compare the registry paths in the events with the one you'd expect from the documentation. Both the documentation and `reg add` commands use `HKCU\Software\Classes`, so the rule checks that key for a COM server registration.
 
 ```sigma live exercise focus="6-11"
 title: Per-user COM server registered

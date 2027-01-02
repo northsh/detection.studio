@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/deeper/egress
 
-`rundll32.exe`, `regsvr32.exe`, `mshta.exe` or `certutil.exe` connecting to a public address usually means a payload calling home ([T1218.011](https://attack.mitre.org/techniques/T1218/011/), [T1071](https://attack.mitre.org/techniques/T1071/)). These rules break on the exclusion of private address space, because ranges don't match text prefixes and each SIEM compares addresses differently.
+Before you treat an outbound connection as a sign of compromise, check how your SIEM decides whether the destination is public. If you see `rundll32.exe`, `regsvr32.exe`, `mshta.exe` or `certutil.exe` connecting to a public address, it usually means a payload is calling home ([T1218.011](https://attack.mitre.org/techniques/T1218/011/), [T1071](https://attack.mitre.org/techniques/T1071/)). The difficulty lies in excluding private ranges. Text prefixes can miss addresses, and SIEMs differ in how they compare them.
 
 ## Logs to collect
 
@@ -14,7 +14,7 @@ Source: https://detection.studio/docs/deeper/egress
 
 ## Private address space
 
-Two of the private ranges below, `172.16.0.0/12` and `fe80::/10`, have no single text prefix that matches them.
+Look at the last column for `172.16.0.0/12` and `fe80::/10`. In each case you'd need several prefixes to cover a single range.
 
 | Range | Purpose | Text prefix that matches it |
 | --- | --- | --- |

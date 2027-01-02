@@ -17,7 +17,11 @@ Source: https://detection.studio/docs/deeper/dns-tunnelling
 
 ## DNS tunnel traffic
 
-DNS tunnels work in networks that block other outbound traffic, because almost every network lets its resolvers talk to the internet. The malware encodes data into the labels of names under a domain the attacker controls. The attacker's name server decodes each query as it arrives. Every name is new, so no cache answers it and the resolver forwards each one. Sigma has no entropy function to measure randomness directly, so detection relies on the two patterns in the table.
+Even if you block most outbound connections, your resolvers probably still need to reach the internet. That gives you a reason to check DNS queries for signs of a tunnel.
+
+The malware encodes data into the labels of names under a domain the attacker controls. The attacker's name server decodes each query as it arrives. Every name is new, so no cache answers it and the resolver forwards each one.
+
+Sigma can't measure randomness directly with an entropy function. Compare the length of individual labels with the number of distinct names in the table below.
 
 | Shape | Example | Sigma tool |
 | --- | --- | --- |
@@ -98,7 +102,7 @@ Run the label rule over 30 days of your own resolver logs before deploying it. A
 
 ## Short labels, many names
 
-A careful tunnel keeps every label short and sends more queries instead, which defeats the length rule, but it cannot hide the number of distinct names one process looks up in a short window. The correlation below counts distinct `QueryName` values per host and process. It removes browsers first, because a few busy pages can take them past the threshold.
+If the length rule stays quiet, check how many distinct names one process looks up in a short window. A tunnel can use shorter labels, but that means sending more queries. The correlation below counts distinct `QueryName` values per host and process. It excludes browsers first because a few busy pages can take them past the threshold.
 
 ```sigma live focus="7-14,18-28"
 title: DNS query from a non-browser process

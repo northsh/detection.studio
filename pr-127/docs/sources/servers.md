@@ -4,7 +4,9 @@
 
 Source: https://detection.studio/docs/sources/servers
 
-Each server or sensor on this page decides, through its own configuration, which requests leave a record. The Kubernetes API server writes no audit events until you give it a policy, Zeek needs a copy of the traffic, and PostgreSQL logs errors but not successful queries. ESXi and vCenter reach your SIEM through a [syslog relay](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances), which can lose events of its own.
+Before you investigate a missing request in your SIEM, check whether the server or sensor had a chance to record it. The Kubernetes API server needs an audit policy and Zeek needs a copy of the traffic. PostgreSQL can log errors while leaving successful queries unrecorded.
+
+For ESXi and vCenter, check the [syslog relay](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances) too. Events can go missing there even after the server has logged them.
 
 ## Kubernetes audit log
 
@@ -16,7 +18,9 @@ Each server or sensor on this page decides, through its own configuration, which
 | Setting | `--audit-policy-file` for the policy, plus `--audit-log-path` or `--audit-webhook-config-file` for the output |
 | Volume | High. Up to three events per exec, one per stage |
 
-The first rule in the policy that matches a request sets its level. A broad `Metadata` rule above your `Request` rule for pods leaves `requestObject` empty. An exec can write three events with one `auditID`: `RequestReceived`, `ResponseStarted`, and `ResponseComplete` when the session closes.
+Read the policy from the top. The first rule that matches a request sets its level, so a broad `Metadata` rule above the `Request` rule for pods leaves `requestObject` empty.
+
+One exec can produce three events with the same `auditID`. Look for `RequestReceived` and `ResponseStarted`, then `ResponseComplete` when the session closes.
 
 A `pods/exec` rule that matches only `create` misses WebSocket clients, which open the exec with a `GET` that is logged as `get`. `verb` comes from the HTTP method, so a `POST` is `create`, and the check for `create` permission that Kubernetes 1.35 added to those upgrades leaves the audited verb as `get`. The [exec page](https://detection.studio/docs/deeper/kubernetes-exec) has a rule for both.
 

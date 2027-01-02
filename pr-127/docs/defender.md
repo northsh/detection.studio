@@ -4,7 +4,9 @@
 
 Source: https://detection.studio/docs/defender
 
-Some Sigma rules convert for Microsoft Defender XDR without an error and then test the wrong column, as its tables don't mirror the Windows event logs. Defender keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](https://detection.studio/docs/data-quality/field-mapping).
+A Sigma rule can convert for Microsoft Defender XDR without an error and still check the wrong column. Start by comparing the columns in Defender's tables with the Windows event fields your rule expects.
+
+Defender stores endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). To convert your Sigma rules, use the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) with the `microsoft_xdr` [pipeline](https://detection.studio/docs/data-quality/field-mapping).
 
 > [!TIP] Page summary
 > - Convert with the Defender pipeline:
@@ -16,7 +18,9 @@ Some Sigma rules convert for Microsoft Defender XDR without an error and then te
 
 ## Two processes per row
 
-Every row in `DeviceProcessEvents` names two processes. `FileName`, `FolderPath` and the `Process*` columns describe the new process, and the `InitiatingProcess*` columns describe its parent. Other tables have only the `InitiatingProcess*` columns, and there they mean the actor: the process that opened the connection or wrote the file.
+To tell which process performed an action, check which table you're reading. In `DeviceProcessEvents`, a single row describes two processes. Look for the new process in `FileName`, `FolderPath` and the `Process*` columns. Its parent appears in the `InitiatingProcess*` columns.
+
+Other tables have only the `InitiatingProcess*` columns. In a network or file event, those columns identify the process that opened the connection or wrote the file.
 
 | Sigma field | `DeviceProcessEvents` | `DeviceNetworkEvents` | `DeviceFileEvents` |
 |---|---|---|---|
@@ -85,7 +89,7 @@ detection:
 
 ## Accounts and logon IDs
 
-Defender splits `DOMAIN\user` into `AccountDomain` and `AccountName`, and stores `LogonId` as a number, while Sigma rules written for Sysmon assume neither. The query below comes from a shortened copy of SigmaHQ's [Elevated System Shell Spawned](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_elevated_system_shell.yml). Two of its conditions cannot match.
+For a rule written against Sysmon, check how Defender stores the account and logon ID. Defender splits `DOMAIN\user` into `AccountDomain` and `AccountName` and stores `LogonId` as a number. Those differences leave two conditions in the query below unable to match. Compare them with the source rule, a shortened version of SigmaHQ's [Elevated System Shell Spawned](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_elevated_system_shell.yml).
 
 ```sigma live targets="kusto@microsoft_xdr" focus="11-15" [System shells]
 title: Elevated system shell

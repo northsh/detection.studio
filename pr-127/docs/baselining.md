@@ -4,7 +4,9 @@
 
 Source: https://detection.studio/docs/baselining
 
-A [behaviour rule](https://detection.studio/docs/behaviour) that matches every way of doing something also matches the software that does it legitimately. Baselining runs the rule as a hunt, counts what it finds across the fleet, and approves the rows that belong in a filter file. Where the signal is a rate or a shape across many rows, such as the tempo of an agent's commands, a query can't express it, and a model outside the SIEM scores it instead.
+Your new [behaviour rule](https://detection.studio/docs/behaviour) catches the activity you were looking for, but legitimate software does the same thing. Before you start paging people, run the rule as a hunt and count the matches across your fleet. That baseline helps you decide which rows to approve for a filter file.
+
+Sometimes the clue lies in a pattern across many events, such as the pace of an agent's commands. Where a query can't express that pattern or rate, a model outside the SIEM can score it.
 
 ## Baselining a behaviour rule
 
@@ -16,7 +18,7 @@ A [behaviour rule](https://detection.studio/docs/behaviour) that matches every w
   { label: 'Alerts', kind: 'event', sub: 'everything else', via: 'sigma convert' },
 ]" />
 
-A stack count approves whatever already runs, intruders included. The example is `rundll32.exe` started without arguments, which loads nothing, and SigmaHQ's [no-parameters rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike beacons ([T1218.011](https://attack.mitre.org/techniques/T1218/011/)). Some software does it too.
+If you approve each row in the stack count, you'll approve any intruders already on the network too. Consider `rundll32.exe` started without arguments, which loads nothing. SigmaHQ's [no-parameters rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike beacons ([T1218.011](https://attack.mitre.org/techniques/T1218/011/)). Some software does it too.
 
 ## Stack-counting the fleet
 

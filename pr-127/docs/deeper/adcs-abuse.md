@@ -18,14 +18,16 @@ Source: https://detection.studio/docs/deeper/adcs-abuse
 
 ## Certificates as credentials
 
-Active Directory Certificate Services (AD CS) issues certificates that domain controllers accept for Kerberos logon through PKINIT. SpecterOps' [Certified Pre-Owned](https://specterops.io/research/certified-pre-owned/) research named the ways this breaks ESC1 to ESC8. The two below start from an ordinary domain account or from the network alone.
+If you suspect an account has been compromised, check which certificates still let someone sign in as that user. Domain controllers accept certificates from Active Directory Certificate Services (AD CS) for Kerberos logon through PKINIT. SpecterOps' [Certified Pre-Owned](https://specterops.io/research/certified-pre-owned/) research named the ways this breaks ESC1 to ESC8. The two below start from an ordinary domain account or from the network alone.
 
 | Path | Attacker move | Result |
 | --- | --- | --- |
 | ESC1 | Enrols in a template that lets the requester supply the subject, and names a domain admin in the subject alternative name (SAN) | A certificate that logs on as that admin |
 | ESC8 | Coerces a domain controller to authenticate (PetitPotam), relays the NTLM logon to `/certsrv/` web enrollment and requests a `DomainController` certificate | A certificate that logs on as the domain controller, then [DCSync](https://detection.studio/docs/deeper/dcsync) |
 
-ESC1 needs a template with `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT`, an authentication EKU, no manager approval and enrolment rights for low-privileged users, per [PSPKIAudit](https://github.com/GhostPack/PSPKIAudit). ESC8 needs only the web enrollment role with NTLM authentication turned on, and either way the certificate stays valid after the victim's password changes, which makes it persistence as well as escalation.
+ESC1 needs a template with `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT`, an authentication EKU, no manager approval and enrolment rights for low-privileged users, per [PSPKIAudit](https://github.com/GhostPack/PSPKIAudit). ESC8 needs only the web enrollment role with NTLM authentication turned on.
+
+In both cases the certificate stays valid after the victim's password changes. That gives the intruder a way back in after gaining privileges.
 
 <Screenshot src="https://detection.studio/images/docs/adcs-abuse/template-properties.png" alt="Two Properties dialogs for a certificate template called VPN User. The Subject Name tab has Supply in the request selected, and the Security tab allows Enroll for Domain Users" caption="Two settings on one template make ESC1. Supply in the request (1) sets the enrollee-supplies-subject flag, so the requester types the name on the certificate. Enroll for Domain Users (2) lets any account do it. The Extensions tab, not shown, holds the authentication EKU." />
 

@@ -9,7 +9,9 @@ Source: https://detection.studio/docs/deeper/macos-password-prompts
 > - Alert at medium on `osascript` with `display dialog` and `hidden answer` in its command line, which covers lures that don't pipe the script.
 > - Restrict who can read these alerts, as the `dscl` command line can hold the user's password in clear text.
 
-A Mac stealer that runs as your user needs the login password for the keychain and for root. A dialog that looks like System Settings collects the password, and in the [ClickFix](https://detection.studio/docs/deeper/clickfix#macos-terminal-pastes) campaigns that deliver SHub and AMOS the same script then checks it against the Mac's directory service, so a mistyped one brings the dialog back.
+A Mac user mistypes their password. When a prompt that looks like System Settings immediately asks them to try again, the second prompt can be a clue that a stealer is checking the answer.
+
+Even running as the user, the stealer needs their login password to access the keychain and gain root privileges. In the [ClickFix](https://detection.studio/docs/deeper/clickfix#macos-terminal-pastes) campaigns that deliver SHub and AMOS, the same script displays the dialog and checks the password against the Mac's directory service.
 
 <Flow title="From the lure to the login password" :steps="[
   { label: 'Pasted command', kind: 'action' },
@@ -92,7 +94,9 @@ filter:
   condition: not selection
 ```
 
-Device management and identity agents are the expected false positives. Elastic's [endpoint rule for the same command](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/macos/execution_suspicious_dscl_auth_validation.toml) excludes a dozen of them, Jamf, Intune, JumpCloud and Kandji included, so copy the path for the one you run from that list. The agent may start `dscl` through a shell, and then `ParentImage` is the shell. Filter on your sensor's grandparent or responsible-process field in that case, and leave shells out of the filter.
+Check your management software first. If a device management or identity agent is checking passwords on your Macs, look up its path in Elastic's [endpoint rule for the same command](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/macos/execution_suspicious_dscl_auth_validation.toml) and copy the exclusion for that agent from the dozen listed there. The list includes Jamf, Intune, JumpCloud and Kandji.
+
+If the agent starts `dscl` through a shell, `ParentImage` names the shell, so you'll need your sensor's grandparent or responsible-process field to tell which agent asked for the check. Leave shells out of the filter.
 
 > [!WARNING] The alert can contain a password
 > An endpoint sensor records the whole command line. AppleScript's `do shell script` passes the command through `sh -c`, so the shell's own event can hold the password too. Mask both before they reach a ticket or a chat channel, and reset the user's password even if the malware was blocked.

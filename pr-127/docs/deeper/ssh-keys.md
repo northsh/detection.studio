@@ -4,6 +4,8 @@
 
 Source: https://detection.studio/docs/deeper/ssh-keys
 
+A successful SSH login can look routine even if someone added the key a few minutes earlier. Look for changes to the keys the host accepts and for a familiar account signing in with an unfamiliar key.
+
 > [!TIP] Page summary
 > - Watch every `.ssh/` directory you care about with auditd (`-w /root/.ssh/ -p wa -k ssh_keys`) and alert on that audit key.
 > - Alert on writes to both `authorized_keys` and `authorized_keys2`, and on any change to `sshd_config` or `sshd_config.d/`.
@@ -138,7 +140,7 @@ On Sysmon for Linux, the file rule misses an `echo >>` onto an existing `authori
 
 ## Hunting new fingerprints
 
-Look at any key that logs in to an account for the first time, even when the file write wasn't logged. Every key login writes a line to `/var/log/auth.log` or `/var/log/secure`:
+Even if you missed the file write, you can still check whether the account has used that key before. Each key login leaves a line like the one below in `/var/log/auth.log` or `/var/log/secure`. Investigate the first appearance of a key for that account.
 
 ```text
 Accepted publickey for root from 203.0.113.24 port 52144 ssh2: ED25519 SHA256:...

@@ -17,7 +17,9 @@ Source: https://detection.studio/docs/deeper/kerberoasting
 
 ## Event 4769 during a roast
 
-Event 4769 on the domain controller is your main evidence of Kerberoasting. The attacker cracks the ticket offline, where a lockout policy cannot stop them. Kerberos lets any domain user request a service ticket for any account with an SPN. Part of that ticket is encrypted with the service account's password hash. Cracking tools ask for RC4 (`0x17`) when they can, as an RC4 key is an unsalted NT hash and cracks far faster than AES. The table shows the fields to read.
+If someone tries to crack a service ticket offline, the evidence you can see is the request that came first. Look for event 4769 on the domain controller.
+
+Any domain user can request a Kerberos service ticket for an account with an SPN. Part of the ticket is encrypted with the service account's password hash, and an account lockout policy can't stop an offline attempt to crack it. Cracking tools prefer RC4 (`0x17`) because its key is an unsalted NT hash that cracks far faster than AES. Look for the encryption type in the table below.
 
 | Field | In a roast | Meaning |
 | --- | --- | --- |
@@ -111,7 +113,7 @@ Look at the `esql@ecs_windows` tab before you deploy. `ServiceName` becomes `ser
 
 You should run the RC4 rule at `medium`, and treat every filter entry as a ticket to fix the account. Set `msDS-SupportedEncryptionTypes` to AES only, rotate the password, and delete the filter line.
 
-A roast that asks for AES tickets looks like normal traffic. You cannot tune that gap away. Dropping the encryption condition would alert on every service ticket in the domain. A [honey SPN](https://detection.studio/docs/deeper/honeytokens) covers that case with no threshold at all, because legitimate users have no reason to request its ticket, so deploy both.
+An AES ticket request during a roast can look like ordinary traffic. If you remove the encryption condition, the rule will pick up every service ticket in the domain. Pair the RC4 rule with a [honey SPN](https://detection.studio/docs/deeper/honeytokens) instead. Legitimate users have no reason to request its ticket, so you can alert on a single request.
 
 Accounts with Kerberos preauthentication turned off leak a crackable hash with no service ticket at all, through event 4768 instead of 4769.
 

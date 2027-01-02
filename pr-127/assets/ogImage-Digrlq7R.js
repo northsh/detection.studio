@@ -1,0 +1,2 @@
+import{n,t}from"./sitemap-BaIijVTh.js";var e=`images/og/docs`,r=`images/og/browser.png`;function i(r,i=t,a=`/`){return n(`/${function(n){return`${e}/${n.replace(/^\/docs(\/|$)/,``).replace(/^\/|\/$/g,``)||`index`}.png`}(r)}`,i,a)}export{i as n,r as t};
+//# sourceMappingURL=ogImage-Digrlq7R.js.map

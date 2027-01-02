@@ -4,7 +4,9 @@
 
 Source: https://detection.studio/docs/deeper/spraying
 
-A password spray ([T1110.003](https://attack.mitre.org/techniques/T1110/003/)) shows up as one source failing against many accounts in a short time. You detect it by counting. A single failed logon tells you little, and one or two common passwords per account stay under the lockout threshold. A Sigma [correlation rule](https://sigmahq.io/docs/meta/correlations.html) does the counting on top of a base rule.
+One failed logon might be a typo. If the same source fails against many accounts in a short time, you may be seeing a password spray ([T1110.003](https://attack.mitre.org/techniques/T1110/003/)). Trying one or two common passwords per account keeps the attempts below the lockout threshold.
+
+Use a base rule to identify individual failures and a Sigma [correlation rule](https://sigmahq.io/docs/meta/correlations.html) to count how many accounts they involve.
 
 ## Logs to collect
 
@@ -183,7 +185,7 @@ Run the guessing rule next to the spray rule. It fires at 10 failures on one acc
 > [!FIELD] Microsoft, 2024
 > Microsoft states plainly that watching for repeated failures from one IP address or against one account will not detect the CovertNetwork-1658 botnet. In the [Storm-0940 report](https://www.microsoft.com/en-us/security/blog/2024/10/31/chinese-threat-actor-storm-0940-uses-credentials-from-password-spray-attacks-from-a-covert-network/), it made only one sign-in attempt per account per day in about 80 percent of cases, from a rotating set of compromised routers. To catch it you need a window of a day or more, counted across the tenant instead of per source.
 
-A spray from 10:25 to 10:35 splits across two fixed buckets. Each half may stay under the threshold. The converted queries count that way, Splunk with `bin _time span=30m` and ES|QL with `date_trunc`. Set the threshold to about half the activity you want to catch, or double the window.
+Watch what happens at 10:30. A spray running from 10:25 to 10:35 falls into two fixed buckets, and each half can stay below the threshold. Splunk uses `bin _time span=30m` for these buckets and ES|QL uses `date_trunc`. Try setting the threshold to about half the activity you want to catch or doubling the window.
 
 Switch the timeline to a sliding window, lengthen the timespan or lower the threshold to see which sources each choice catches. It starts with an hour of failed logons from three addresses and the converted queries' settings.
 

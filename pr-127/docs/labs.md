@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/labs
 
-Labs checks audit logs. It runs an attack on a fresh machine, collects what the system wrote down, and runs every Sigma rule on those events. You can then see whether an action is logged at all, which setting logs it, and which rule notices.
+If a rule misses a test, how can you tell whether the machine logged the action in the first place? Labs runs an attack on a fresh machine, collects the events and checks them against every Sigma rule. Compare runs to see which logging setting records the action and which rule picks it up.
 
 <Flow title="From an attack to an answer" :steps="[
   { label: 'Attack test', kind: 'action', sub: 'Atomic Red Team' },
@@ -14,7 +14,7 @@ Labs checks audit logs. It runs an attack on a fresh machine, collects what the 
   { label: 'Result', kind: 'state', sub: 'matched or not', via: 'gives', accent: true },
 ]" />
 
-Kubernetes does the running. You describe a test in a short file, and a program in the cluster starts the machine, runs the test, saves the logs and deletes the machine.
+You describe the test in a short file. A program in the Kubernetes cluster takes care of the rest, from starting the machine and running the test to saving the logs before it deletes the machine.
 
 - [Labs on Kubernetes](https://detection.studio/docs/labs/kubernetes): Follow one run through the cluster, with no Kubernetes knowledge needed.
 - [Recorded tests](https://detection.studio/labs): Open a recorded attack, its film and the events it logged.
@@ -42,7 +42,7 @@ These figures are counted from the published recordings each time the site is bu
 
 ## Questions a log can answer
 
-A missing alert has three common causes, and each has a different fix. Labs tells them apart by keeping the events as well as the result.
+Why was there no alert? Labs keeps the events alongside the result so you can tell which of the three common causes below to investigate.
 
 ```mermaid [No alert after an attack]
 flowchart TD

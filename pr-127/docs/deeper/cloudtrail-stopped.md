@@ -11,7 +11,7 @@ Source: https://detection.studio/docs/deeper/cloudtrail-stopped
 
 An attacker with administrator keys in an AWS account can silence CloudTrail or GuardDuty with a single API call. They usually want both quiet before they start mining or copying S3 buckets, so that what comes next leaves no record and no findings. Stratus Red Team ships the CloudTrail half as ready-made techniques (`aws.defense-evasion.cloudtrail-stop`, `cloudtrail-delete`, `cloudtrail-event-selectors` and `cloudtrail-lifecycle-rule`). Expect a red team to run all four.
 
-CloudTrail records the call that stops it. Each call in the table is itself a management event. The 90 days of management events in CloudTrail Event history can't be switched off either. Even a fully silenced trail leaves the evidence in `LookupEvents`.
+If a trail goes quiet, start with CloudTrail Event history. CloudTrail records the call that stops the trail, and each call in the table below is a management event. Even when the trail stops, the 90 days of management events in Event history can't be switched off. You can still find the evidence with `LookupEvents`.
 
 | Call | Effect | Logged as |
 | --- | --- | --- |
@@ -148,7 +148,7 @@ If your Terraform role can be assumed from every CI job in the organization, thi
 
 The tampering rule deserves a page. Each hit is either a planned change or an attacker hiding the next step. It misses two calls, as removing VPC flow logs (`DeleteFlowLogs`) and leaving the organization (`LeaveOrganization`) both blind you without touching CloudTrail or GuardDuty, so add them to the same rule once it is stable.
 
-Fix a single-region trail before tuning anything here. A multi-region trail records management events from each enabled region and from global services. An attacker working in a region you don't use still shows up.
+Before you tune these rules, check whether your trail covers only one region. Switch to a multi-region trail to capture management events from global services and each enabled region, including regions where you wouldn't expect activity.
 
 ## Hunting tips
 

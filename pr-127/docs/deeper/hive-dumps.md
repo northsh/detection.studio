@@ -19,7 +19,9 @@ Source: https://detection.studio/docs/deeper/hive-dumps
 
 ## Three hives, two routes
 
-With copies of three registry hives, an attacker can extract credentials without touching LSASS, where most endpoint products watch hardest. The SAM hive holds the local account hashes, SECURITY holds LSA secrets and cached domain logons, and SYSTEM holds the boot key that decrypts both. The attacker runs Impacket's `secretsdump.py` on their own machine:
+If you rely on alerts for LSASS access, you can miss credential theft from copies of three registry hives. Most endpoint products watch LSASS closely, but extracting credentials from these copies leaves it untouched.
+
+The SAM hive holds the local account hashes, SECURITY holds LSA secrets and cached domain logons, and SYSTEM holds the boot key that decrypts both. The attacker runs Impacket's `secretsdump.py` on their own machine.
 
 ```bash
 secretsdump.py -sam sam.save -system system.save -security security.save LOCAL
@@ -31,7 +33,7 @@ secretsdump.py -sam sam.save -system system.save -security security.save LOCAL
 | Long root name | `reg.exe save HKEY_LOCAL_MACHINE\SECURITY sec.hiv` |
 | Shadow copy | `copy \\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy3\Windows\System32\config\SAM C:\Users\Public\s` |
 
-The hive files are locked while Windows runs. A plain `copy C:\Windows\System32\config\SAM` fails, so the operator either asks the registry to write a copy or reads the file from a snapshot. The snapshot route is the same one used against `ntds.dit`, covered on the [NTDS.dit extraction](https://detection.studio/docs/deeper/ntds) page.
+On the affected host, look for how the copies were made. Windows locks the hive files while it's running. A plain `copy C:\Windows\System32\config\SAM` fails, so the operator either asks the registry to write a copy or reads the file from a snapshot. The snapshot route is the same one used against `ntds.dit`, covered on the [NTDS.dit extraction](https://detection.studio/docs/deeper/ntds) page.
 
 ## Common rule failures
 

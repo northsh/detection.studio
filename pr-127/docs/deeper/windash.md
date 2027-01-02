@@ -4,6 +4,8 @@
 
 Source: https://detection.studio/docs/deeper/windash
 
+A Windows program can treat two command lines as equivalent even if your rule matches only one. Compare the character at the start of each switch.
+
 ## Logs to collect
 
 | Log | Written when | Setting |
@@ -127,7 +129,7 @@ Point certutil at a port on your own machine where nothing listens. The download
 certutil.exe /urlcache /f http://127.0.0.1:9/test.txt "$env:TEMP\test.txt"
 ```
 
-Repeat it with an en dash in place of the slash to check that your SIEM keeps the character.
+Repeat the test with an en dash in place of the slash. Check the event in your SIEM to make sure it kept the character.
 
 ## Sigma rules on GitHub
 

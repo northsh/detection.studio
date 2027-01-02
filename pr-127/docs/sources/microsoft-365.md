@@ -4,7 +4,9 @@
 
 Source: https://detection.studio/docs/sources/microsoft-365
 
-A SIEM collects Microsoft 365's unified audit log through the Office 365 Management Activity API, with a delay and a set of covered actions that differ by service. Exchange, SharePoint, Teams and the other services write user and admin actions to that log, and Purview searches it. Exchange adds a separate layer of mailbox audit settings. Sign-ins and directory changes are easier to detect from the [Microsoft Entra ID](https://detection.studio/docs/sources/entra-id) logs.
+To investigate a mailbox change, start with the Microsoft 365 unified audit log and check which mailbox actions Exchange was configured to record. Exchange, SharePoint, Teams and other services write user and admin actions to that log. You can search it in Purview or collect it in your SIEM through the Office 365 Management Activity API.
+
+Which actions you see and how long they take to arrive depend on the service. For sign-ins and directory changes, start with the [Microsoft Entra ID](https://detection.studio/docs/sources/entra-id) logs.
 
 ## Unified audit log
 
@@ -14,7 +16,7 @@ A SIEM collects Microsoft 365's unified audit log through the Office 365 Managem
 | Not written when | `UnifiedAuditLogIngestionEnabled` is `False` in the tenant |
 | Setting | On by default. Check it with `Get-AdminAuditLogConfig` in Exchange Online PowerShell, as the same command in Security & Compliance PowerShell returns `False` even when auditing is on |
 
-Records from Exchange, SharePoint, OneDrive and Teams are typically searchable 60 to 90 minutes after the action, and Microsoft commits to no maximum. The Management Activity API delivers them in batches that can be out of order. Set each rule's look-back for that delay, as [Late events](https://detection.studio/docs/time#late-events) describes.
+Allow for a delay when you schedule a search. Records from Exchange, SharePoint, OneDrive and Teams typically take 60 to 90 minutes to become searchable, and Microsoft commits to no maximum. The Management Activity API can deliver batches out of order. Use the delay you measure to set the look-back for each rule, as [Late events](https://detection.studio/docs/time#late-events) describes.
 
 `ResultStatus` changes meaning with the workload. Exchange admin records hold `True` or `False`. On an Entra sign-in record, `Succeeded` means that the HTTP request worked, so a rule for failed logons has to read `LogonError` instead.
 

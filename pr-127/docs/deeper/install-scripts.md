@@ -9,7 +9,9 @@ Source: https://detection.studio/docs/deeper/install-scripts
 > - On Windows, alert when `node.exe` starts `cmd.exe` with a script host or a downloader.
 > - Block dependency install scripts by default and wait a day before you install new versions. The poisoned axios releases were gone after three hours.
 
-A compromised npm package can run code on your developers' machines before anyone imports it, because npm starts the package's `preinstall` and `postinstall` commands during `npm install`. On 31 March 2026 two releases of axios pulled in `plain-crypto-js`, whose install hook ran `node setup.js` and fetched a remote access tool for macOS, Windows or Linux ([Microsoft](https://www.microsoft.com/en-us/security/blog/2026/04/01/mitigating-the-axios-npm-supply-chain-compromise/)).
+A developer who installed a compromised npm package may have run its code without importing it. npm runs the package's `preinstall` and `postinstall` commands during `npm install`.
+
+On 31 March 2026 two releases of axios pulled in `plain-crypto-js`, whose install hook ran `node setup.js` and fetched a remote access tool for macOS, Windows or Linux ([Microsoft](https://www.microsoft.com/en-us/security/blog/2026/04/01/mitigating-the-axios-npm-supply-chain-compromise/)).
 
 <Flow title="Processes of a malicious npm install" :steps="[
   { label: 'npm install', sub: 'Runs in node', kind: 'process' },
@@ -27,7 +29,7 @@ A compromised npm package can run code on your developers' machines before anyon
 
 ## Common rule failures
 
-The obvious rule looks for `curl` started by `npm install`. It misses both droppers below. npm starts a shell, that shell starts a second `node`, and the second `node` starts yet another shell for the download, so by the time `curl` runs its parent has nothing to do with `npm install`. Check the parent in each event.
+A rule that looks for `curl` as a direct child of `npm install` misses both droppers below. Follow the process tree to see why. npm starts a shell, which launches a second `node` process. That `node` process starts another shell for the download. Compare the parent of `curl` in each event with the `npm install` process the rule expects.
 
 ```sigma live exercise focus="5-13"
 title: Download tool started by npm install

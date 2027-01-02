@@ -9,7 +9,11 @@ Source: https://detection.studio/docs/deeper/secrets-sweeps
 > - Exclude each store's owning tool from its own store with a [filter file](https://detection.studio/docs/filtering), pinned to full paths.
 > - Alert when one login identity on one host reads 3 or more distinct stores within 10 minutes.
 
-An intruder on a developer laptop or a build worker often reads the secrets within reach first. Humans do it with a script, and autonomous agents list the home directory, `cat` whatever looks like a key and try the next store. Elastic's write-up of the 2026 Hugging Face breach maps this stage, an agent harvesting cloud and cluster credentials from a compromised worker, to its detections ([Elastic Security Labs](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach)), and ATT&CK tracks it as [T1552.001 Credentials In Files](https://attack.mitre.org/techniques/T1552/001/).
+A developer and an intruder might both read the same AWS credentials file. Look at which other stores the account opens over the next few seconds.
+
+On a developer laptop or build worker, an intruder often starts by reading the secrets within reach. A human might run a script. An autonomous agent might list the home directory, run `cat` on likely files and move to the next store.
+
+In its account of the 2026 Hugging Face breach, Elastic describes how an agent collected cloud and cluster credentials from a compromised worker and maps that activity to the detections that cover it ([Elastic Security Labs](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach)). ATT&CK tracks it as [T1552.001 Credentials In Files](https://attack.mitre.org/techniques/T1552/001/).
 
 Reads of the credential files are hard for an attacker to avoid. That puts them high on the [Pyramid of Pain](https://detection.studio/docs/behaviour). The attacker can rename the binary, switch from `cat` to Python, or encode every command, but to get the secrets they still have to open files at fixed paths.
 
@@ -153,7 +157,7 @@ filter:
 
 Each filter selection pairs a tool with its own store, so `kubectl` reading `~/.ssh` still counts, and a copy of `kubectl` in `/tmp` fails the pinned path. The test events check which reads reach the count, and the replay runs the threshold. Python stays in the count on purpose. `gcloud` and a boto3 script add one store each, and an agent reading three stores through Python crosses the threshold.
 
-In the replay, one account reads AWS, Kubernetes and SSH secrets in four seconds, which is 3 distinct keys for `auid` 1000 on `dev01.contoso.com`. The engineer who ran the CLI, `kubectl` and `git` contributes nothing after the filter.
+Compare the first two runs in the replay. In the first, one account reads AWS, Kubernetes and SSH secrets in four seconds. The rule counts 3 distinct keys for `auid` 1000 on `dev01.contoso.com`. In the second run, the engineer uses the CLI, `kubectl` and `git`. The filter excludes those reads because each tool accesses its own store.
 
 > [!NOTE] Backend support
 > Splunk and ES|QL convert the correlation. Backends without correlation support, such as the Defender KQL backend, need the base rule plus a scheduled count in the platform.

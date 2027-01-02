@@ -4,7 +4,9 @@
 
 Source: https://detection.studio/docs/detection-as-code/testing
 
-Each rule pull request should prove that its rules are valid, catch their attacks, stay quiet on normal activity and behave the same in your SIEM. sigma-cli covers the first three on the runner with `sigma check` and `sigma match`. The fourth needs the real query engine, so a second job starts one in a container and runs the converted queries against the same events. The build output you read in review shows what will be deployed.
+Before you merge a rule, check that it catches the attack and leaves routine activity alone. Then check that the query you'll deploy makes the same decisions.
+
+On the runner, sigma-cli validates the rule with `sigma check` and tests it against attack and benign events with `sigma match`. A second job starts the query engine in a container and runs the converted queries against those same events. The build output in the pull request shows you what will go into production.
 
 Copy [examples/sigma-ci](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci) into a new repository and push. The workflow below runs as it is, and [runs on every change](https://github.com/northsh/detection.studio/actions/workflows/sigma-example.yml) to that folder in this site's repository.
 
@@ -38,7 +40,7 @@ The first four layers need only the repository. The same rules, events and check
 
 ## Scenario to alert
 
-A failure late in the nine steps below goes back to the first test that should have caught it. Each new detection passes through all of them.
+Follow a new detection through the nine steps below. If it fails late in the sequence, trace the failure back to the first test that should have caught it.
 
 1. Choose one attacker behaviour in your scope, such as a web shell running commands under IIS, from [Scoping ATT&CK](https://detection.studio/docs/coverage/scoping).
 2. Name the log source, event and fields that record it, and check them against your [telemetry requirements](https://detection.studio/docs/coverage/telemetry).

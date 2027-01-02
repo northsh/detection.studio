@@ -4,7 +4,9 @@
 
 Source: https://detection.studio/docs/splunk
 
-Splunk stores raw events, works out most fields when a search runs, and detects by running searches on a schedule. So a converted rule that looks in the wrong index, expects another field name or skips late events returns nothing, and Splunk reports no error. The sections below follow an event from the forwarder to an alert, then ship one certutil rule along the same path.
+A scheduled Splunk search can finish without an error even if it looks in the wrong index or expects a different field name. Splunk stores raw events and works out most fields at search time. The search can also miss an event that arrives late.
+
+Follow an event from the forwarder to the alert, then use the same path to deploy a rule for certutil.
 
 > [!TIP] Page summary
 > - Detections are scheduled searches on the search head, and nothing alerts on the host.
@@ -16,7 +18,7 @@ Splunk stores raw events, works out most fields when a search runs, and detects 
 
 ## Splunk architecture
 
-A Splunk detection is a saved search that the search head runs against the indexers, so nothing is detected on the host. The Universal Forwarder [can't search or alert](https://help.splunk.com/en/data-management/onboard-data-to-splunk-enterprise/forwarding-and-receiving-data/9.4/introduction-to-forwarding/types-of-forwarders). It only collects and sends.
+Look for the detection on the search head, where a saved search runs against the indexers. The Universal Forwarder on the host [can't search or alert](https://help.splunk.com/en/data-management/onboard-data-to-splunk-enterprise/forwarding-and-receiving-data/9.4/introduction-to-forwarding/types-of-forwarders). Its job is to collect and send events.
 
 <Flow title="From a host to an alert" mode="push" :steps="[
   { label: 'Universal Forwarder', kind: 'service', sub: 'collects, no detection', etl: ['extract', 'buffer'], group: 'Host', icon: 'splunk' },

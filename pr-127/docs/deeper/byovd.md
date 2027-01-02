@@ -20,7 +20,7 @@ Source: https://detection.studio/docs/deeper/byovd
 
 Attackers who want code in the kernel bring a signed driver with a known flaw, as 64-bit Windows refuses unsigned drivers by default. `RTCore64.sys` from MSI Afterburner, Dell's `dbutil_2_3.sys` and Gigabyte's `gdrv.sys` all expose read and write access to kernel memory to any process that can open them. Ransomware crews use them to remove EDR (endpoint detection and response) callbacks and terminate the agent before they encrypt, so this is often the last alert you get from the host.
 
-Loading a driver needs administrator rights, so you'll see this technique late in an intrusion. The operator copies the driver to disk, registers it as a kernel service and starts it, and each step leaves something behind:
+By the time a driver loads, an intruder already has administrator rights. This usually puts the alert late in an intrusion. Look for evidence of each step in the table below, from copying the driver to disk to registering it as a kernel service and starting it.
 
 | Step | Command | Evidence |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ level: high
 ]
 ```
 
-Renaming the file costs the operator nothing, and the second and third events get through. Before reading on, try to rewrite the rule so it matches the renamed driver by its content and any driver loaded from a folder a normal user can write to.
+Compare the file names in the second and third events with the names the rule expects. The rule misses both events. Before reading on, try to match the renamed driver by its contents and catch any driver loaded from a folder an ordinary user can write to.
 
 ## How to fix it
 

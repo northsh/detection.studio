@@ -9,7 +9,7 @@ Source: https://detection.studio/docs/deeper/snowflake-logins
 > - Tie each service account to its own source range in a filter file. One shared allowlist lets any stolen token work from any vendor's network.
 > - Put the same ranges in a Snowflake network policy. The login view arrives up to two hours late, which is long enough to copy a table.
 
-Snowflake accounts are robbed with valid credentials, so the login record is your first evidence. In 2024 UNC5537 signed in to customer accounts with passwords taken by infostealers, some of them unchanged for four years. [Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion) and Snowflake notified about 165 organisations.
+Start with successful Snowflake logins. In 2024, UNC5537 signed in to customer accounts with passwords collected by infostealers, some of which hadn't changed in four years. [Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion) and Snowflake notified about 165 organisations.
 
 Snowflake is ending password-only logins. Its [rollout plan](https://docs.snowflake.com/en/user-guide/security-mfa-rollout) set the last phase for August to October 2026, account by account, with extensions possible. Tokens and keys are what remains to steal.
 
@@ -112,7 +112,7 @@ filter:
 ]
 ```
 
-Each filter entry pairs a user with a range. A flat list of trusted addresses would let `SVC_LOADER`'s key pass from the monitoring vendor's network, and vendor ranges on a public cloud are shared with whoever rents a server there.
+Keep each user paired with their expected address range. If you trust a single list of addresses across multiple accounts, a login with `SVC_LOADER`'s key from the monitoring vendor's network would pass even though you expected that account to connect from somewhere else. Public cloud ranges add another risk. Other customers renting servers can share the vendor's range.
 
 People can hold OAuth tokens too. Tableau, Looker and other [BI tools](https://docs.snowflake.com/en/user-guide/oauth-partner) send each user through Snowflake's OAuth sign-in. If you use one, give the tool an entry with its range and client type, and no user. Don't filter on `REPORTED_CLIENT_TYPE` alone: the client sends that value itself, and [Snowflake says](https://docs.snowflake.com/en/sql-reference/account-usage/login_history) it isn't authenticated.
 

@@ -1,0 +1,170 @@
+var e=`---
+icon: hunt
+title: Kerberoasting
+description: Alert on RC4 service tickets for user service accounts, keyed on the service instead of the requester.
+badges: ["4769", "kerberos", "filters"]
+attack: ["T1558.003"]
+---
+
+> [!TIP] Page summary
+> - Alert on event 4769 with \`TicketEncryptionType\` \`0x17\`, excluding services that end in \`$\` and \`krbtgt\`. Don't exclude on the requesting account.
+> - Allow each legacy RC4 client in a [filter file](/docs/filtering) by service name and source IP, then set AES on that account.
+> - Plant a [honey SPN](/docs/deeper/honeytokens) to catch roasts that ask for AES tickets.
+
+## Logs to collect
+
+<LogsToCollect />
+
+## Event 4769 during a roast
+
+If someone tries to crack a service ticket offline, the evidence you can see is the request that came first. Look for event 4769 on the domain controller.
+
+Any domain user can request a Kerberos service ticket for an account with an SPN. Part of the ticket is encrypted with the service account's password hash, and an account lockout policy can't stop an offline attempt to crack it. Cracking tools prefer RC4 (\`0x17\`) because its key is an unsalted NT hash that cracks far faster than AES. Look for the encryption type in the table below.
+
+| Field | In a roast | Meaning |
+| --- | --- | --- |
+| \`ServiceName\` | \`svc_sql\` | The account whose password is at risk |
+| \`TargetUserName\` | \`jsmith@CONTOSO.COM\` | The account that asked, in UPN form. A machine account when the attacker runs as SYSTEM |
+| \`TicketEncryptionType\` | \`0x17\` | RC4. AES tickets are \`0x11\` and \`0x12\` |
+| \`Status\` | \`0x0\` | A failed request returns no ticket to crack |
+| \`IpAddress\` | \`::ffff:198.51.100.40\` | The client host |
+
+Computer accounts and \`krbtgt\` have long random passwords that attackers don't bother cracking. RC4 tickets for them are noise. The rule below for [T1558.003](https://attack.mitre.org/techniques/T1558/003/) tries to remove that machine noise, and it filters on the wrong field.
+
+\`\`\`sigma live exercise focus="6-13"
+title: Kerberoasting with RC4 tickets
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4769
+    Status: '0x0'
+    TicketEncryptionType: '0x17'
+  filter_machine:
+    TargetUserName|contains: '$@'
+  condition: selection and not filter_machine
+level: medium
+\`\`\`
+\`\`\`json events
+[
+  {"_expect": true, "_note": "An attacker logged on as jsmith requests an RC4 ticket for the SQL service account", "EventID": 4769, "Status": "0x0", "ServiceName": "svc_sql", "TargetUserName": "jsmith@CONTOSO.COM", "TicketEncryptionType": "0x17", "TicketOptions": "0x40810000", "IpAddress": "::ffff:198.51.100.40"},
+  {"_expect": false, "_note": "A user opens a share on a file server whose computer account still allows RC4", "EventID": 4769, "Status": "0x0", "ServiceName": "FS01$", "TargetUserName": "amoss@CONTOSO.COM", "TicketEncryptionType": "0x17", "TicketOptions": "0x40810000", "IpAddress": "::ffff:192.0.2.51"},
+  {"_expect": false, "_note": "A user renews an RC4 ticket-granting ticket with krbtgt", "EventID": 4769, "Status": "0x0", "ServiceName": "krbtgt", "TargetUserName": "amoss@CONTOSO.COM", "TicketEncryptionType": "0x17", "TicketOptions": "0x60810010", "IpAddress": "::ffff:192.0.2.51"},
+  {"_expect": true, "_note": "An attacker running as SYSTEM on WS05 requests an RC4 ticket for the backup service account", "EventID": 4769, "Status": "0x0", "ServiceName": "svc_backup", "TargetUserName": "WS05$@CONTOSO.COM", "TicketEncryptionType": "0x17", "TicketOptions": "0x40810000", "IpAddress": "::ffff:198.51.100.41"},
+  {"_expect": false, "_note": "A user requests an AES ticket for the SQL service account", "EventID": 4769, "Status": "0x0", "ServiceName": "svc_sql", "TargetUserName": "amoss@CONTOSO.COM", "TicketEncryptionType": "0x12", "TicketOptions": "0x40810000", "IpAddress": "::ffff:192.0.2.51"}
+]
+\`\`\`
+
+Three of the five events come out wrong. Two noise tickets alert and the roast run as SYSTEM is missed. Before reading on, try to fix all three by changing which field the filter reads.
+
+## Filter on the service
+
+> [!SUCCESS]- Show the answer
+> The exclusion belongs on \`ServiceName\`. The noise is tickets for machine accounts, and the service is the account whose password is at risk. Filtering the requester is worse than noisy. An attacker running as SYSTEM on a compromised host authenticates with the computer account. A filter on \`TargetUserName\` hides the roast you most want to see. [SigmaHQ's Kerberoasting Activity rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) excludes \`$@\` in \`TargetUserName\` as well, and you're better off dropping that part.
+>
+> The filter file allows RC4 for one legacy service from one host. Your domain probably has at least one client that still needs it. Here it's an old ERP middleware host talking to \`svc_erplegacy\`. A roast of the same account from any other machine still alerts.
+
+\`\`\`sigma live focus="11-15"
+title: Kerberoasting with RC4 tickets
+id: f82e82a4-3f99-4218-918c-fb310f88a757
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4769
+    Status: '0x0'
+    TicketEncryptionType: '0x17'
+  filter_main_machine:
+    ServiceName|endswith: '$'
+  filter_main_krbtgt:
+    ServiceName: krbtgt
+  condition: selection and not 1 of filter_main_*
+level: medium
+\`\`\`
+\`\`\`json events
+[
+  {"_expect": true, "_note": "An attacker logged on as jsmith requests an RC4 ticket for the SQL service account", "EventID": 4769, "Status": "0x0", "ServiceName": "svc_sql", "TargetUserName": "jsmith@CONTOSO.COM", "TicketEncryptionType": "0x17", "TicketOptions": "0x40810000", "IpAddress": "::ffff:198.51.100.40"},
+  {"_expect": false, "_note": "A user opens a share on a file server whose computer account still allows RC4", "EventID": 4769, "Status": "0x0", "ServiceName": "FS01$", "TargetUserName": "amoss@CONTOSO.COM", "TicketEncryptionType": "0x17", "TicketOptions": "0x40810000", "IpAddress": "::ffff:192.0.2.51"},
+  {"_expect": false, "_note": "A user renews an RC4 ticket-granting ticket with krbtgt", "EventID": 4769, "Status": "0x0", "ServiceName": "krbtgt", "TargetUserName": "amoss@CONTOSO.COM", "TicketEncryptionType": "0x17", "TicketOptions": "0x60810010", "IpAddress": "::ffff:192.0.2.51"},
+  {"_expect": true, "_note": "An attacker running as SYSTEM on WS05 requests an RC4 ticket for the backup service account", "EventID": 4769, "Status": "0x0", "ServiceName": "svc_backup", "TargetUserName": "WS05$@CONTOSO.COM", "TicketEncryptionType": "0x17", "TicketOptions": "0x40810000", "IpAddress": "::ffff:198.51.100.41"},
+  {"_expect": false, "_note": "The ERP middleware host requests its usual RC4 ticket for the legacy ERP account", "EventID": 4769, "Status": "0x0", "ServiceName": "svc_erplegacy", "TargetUserName": "ERPAPP01$@CONTOSO.COM", "TicketEncryptionType": "0x17", "TicketOptions": "0x40810000", "IpAddress": "::ffff:192.0.2.60"},
+  {"_expect": true, "_note": "An attacker requests an RC4 ticket for the legacy ERP account from a workstation", "EventID": 4769, "Status": "0x0", "ServiceName": "svc_erplegacy", "TargetUserName": "jsmith@CONTOSO.COM", "TicketEncryptionType": "0x17", "TicketOptions": "0x40810000", "IpAddress": "::ffff:198.51.100.40"}
+]
+\`\`\`
+\`\`\`yaml filter focus="8-11"
+title: ERP middleware still uses RC4
+logsource:
+  product: windows
+  service: security
+filter:
+  rules:
+    - f82e82a4-3f99-4218-918c-fb310f88a757 # Kerberoasting with RC4 tickets
+  selection:
+    ServiceName: svc_erplegacy
+    IpAddress: '::ffff:192.0.2.60'
+  condition: not selection
+\`\`\`
+
+Look at the \`esql@ecs_windows\` tab before you deploy. \`ServiceName\` becomes \`service.name\` there while the other fields stay under \`winlog.event_data\`. Confirm both against your own index.
+
+## Severity and the AES gap
+
+You should run the RC4 rule at \`medium\`, and treat every filter entry as a ticket to fix the account. Set \`msDS-SupportedEncryptionTypes\` to AES only, rotate the password, and delete the filter line.
+
+An AES ticket request during a roast can look like ordinary traffic. If you remove the encryption condition, the rule will pick up every service ticket in the domain. Pair the RC4 rule with a [honey SPN](/docs/deeper/honeytokens) instead. Legitimate users have no reason to request its ticket, so you can alert on a single request.
+
+Accounts with Kerberos preauthentication turned off leak a crackable hash with no service ticket at all, through event 4768 instead of 4769.
+
+<Cards>
+<Card href="/docs/deeper/asrep-roasting">The variant for accounts without pre-authentication.</Card>
+</Cards>
+
+## Hunting tips
+
+Leave \`TicketOptions\` out of the rule. TrustedSec's write-up on Orpheus describes Kerberoast detections that keyed on one Ticket Options value, and Orpheus wraps Impacket's \`GetUserSPNs.py\` so the operator can set any KDC option flag and switch between RC4 and AES-256. The rule above reads only the status, the encryption type and the service. Orpheus gets past it only by asking for AES, and the honey SPN covers that.
+
+Every RC4-only account in your filter file is one that a Rubeus operator can roast with \`/rc4opsec\`. Setting AES on it beats any exclusion. The Rubeus README says \`/rc4opsec\` filters out AES-enabled accounts, and \`/usetgtdeleg\` "requests RC4 for AES accounts". \`/nopreauth\` roasts through an account without Kerberos preauthentication by sending AS-REQs, so you shouldn't count on a 4769 for it. Removing that flag from every account, as the [AS-REP roasting](/docs/deeper/asrep-roasting) page says, closes the path.
+
+An RC4 ticket for a service whose available keys include AES is a client asking for a downgrade, which is the \`/usetgtdeleg\` case, and it alerts with less noise than the plain RC4 rule. Domain controllers on Windows Server 2016 or later, with the January 2025 update, record those keys in events 4768 and 4769, along with the account's \`msds-SupportedEncryptionTypes\` and the session encryption type.
+
+Your RC4 baseline shrinks on each domain controller that gets the 2026 updates, so check which ones have them. Windows updates from April 2026 on [change the domain controller's default](https://support.microsoft.com/kb/5073381) to AES for accounts with no \`msds-SupportedEncryptionTypes\` value, and the July 2026 updates remove the setting that rolls it back.
+
+## Prevention and testing
+
+Move services to group Managed Service Accounts, where Windows generates and changes the password. For services that can't use one, set a random password of 25 characters or more and turn on AES for the account.
+
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) requests a ticket for every service principal name in the domain, as an ordinary user. This rule alerts only for the accounts that still answer with RC4. The alerts you get are your list of accounts to fix.
+
+\`\`\`powershell
+Invoke-AtomicTest T1558.003 -TestGuids 902f4ed2-1aba-4133-90f2-cff6d299d6da
+\`\`\`
+
+## Recordings in Labs
+
+<LabsRecordings tests="T1558.003-2 T1558.003-7" />
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Kerberoast ticket request detected](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-active_directory/win-ad-kerberoast%20ticket%20detected.yaml) | mdecrevoisier/SIGMA-detection-rules | Experimental. RC4 4769 plus a correlation that counts source IPs per service in 30 minutes. It also excludes \`$@\` requesters, the gap this page fixes |
+| [Kerberos Network Traffic RC4 Ticket Encryption](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_susp_kerberos_rc4.yml) | SigmaHQ/sigma | The same RC4 test on Zeek \`kerberos.log\`, keyed on the service, for networks without DC event forwarding |
+| [Suspicious modification of a user account SPN to enable Kerberoast attack](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-active_directory/win-ad-spn%20modification%20of%20a%20user%20account%20%28Kerberoasting%29.yaml) | mdecrevoisier/SIGMA-detection-rules | Experimental. Event 5136 adding an SPN to a user, the setup step of targeted Kerberoasting |
+| [HackTool - Rubeus Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_rubeus.yml) | SigmaHQ/sigma | Rubeus by PE metadata or arguments such as \`kerberoast \` on the attacker's host |
+| [Suspicious Kerberos Ticket Request via PowerShell Script - ScriptBlock](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_request_kerberos_ticket.yml) | SigmaHQ/sigma | Script blocks that request service tickets through the .NET \`KerberosRequestorSecurityToken\` class |
+| [Potential SPN Enumeration Via Setspn.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_setspn_spn_enumeration.yml) | SigmaHQ/sigma | \`setspn -q\` listing SPNs before the roast |
+
+## References
+
+- [SigmaHQ: Kerberoasting Activity, Initial Query](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml)
+- [SigmaHQ: Suspicious Kerberos RC4 Ticket Encryption](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_rc4_kerberos.yml)
+- [Microsoft: Event 4769](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769)
+- [ATT&CK T1558.003: Kerberoasting](https://attack.mitre.org/techniques/T1558/003/)
+- [Microsoft: Guidance to help mitigate Kerberoasting](https://www.microsoft.com/en-us/security/blog/2024/10/11/microsofts-guidance-to-help-mitigate-kerberoasting/)
+- [Microsoft: Beyond RC4 for Windows authentication](https://www.microsoft.com/en-us/windows-server/blog/2025/12/03/beyond-rc4-for-windows-authentication/)
+- [TrustedSec: The art of bypassing Kerberoast detections with Orpheus](https://trustedsec.com/blog/the-art-of-bypassing-kerberoast-detections-with-orpheus)
+- [GhostPack: Rubeus](https://github.com/GhostPack/Rubeus)
+`;export{e as default};
+//# sourceMappingURL=kerberoasting-D9_MQ4bz.js.map

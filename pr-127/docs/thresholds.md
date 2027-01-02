@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/thresholds
 
-Changing the number on a threshold rule can't fix a wrong count or a wrong group. The number still gets most of the tuning. Each rule makes three choices: what it counts, whose events it counts together, and the number that raises the alert.
+Before raising the threshold on a noisy rule, check what it counts and whose events it groups together. The number that triggers the alert often gets the most attention, yet changing it can't repair a count based on the wrong events.
 
 | Question | Count | Sigma type | Miscounts when |
 | --- | --- | --- | --- |
@@ -17,7 +17,7 @@ Changing the number on a threshold rule can't fix a wrong count or a wrong group
 
 ## Volume and the group field
 
-Someone copying data out of S3 should trip the rule below. It counts `GetObject` calls per caller, from CloudTrail [data events](https://detection.studio/docs/sources/aws). Before reading on, try to fix the count and the group so that all three runs come out right. CloudTrail records the size of each download in `additionalEventData.bytesTransferredOut`.
+The rule below should pick up someone copying data out of S3. It counts `GetObject` calls for each caller in CloudTrail [data events](https://detection.studio/docs/sources/aws). Before reading on, try adjusting the count and the grouping until all three runs give the expected result. Look for the size of each download in `additionalEventData.bytesTransferredOut`.
 
 ```sigma live exercise focus="13-23"
 title: S3 object read

@@ -9,9 +9,11 @@ Source: https://detection.studio/docs/deeper/iam-persistence
 > - Compare against `responseElements`, which CloudTrail fills, not `requestParameters`, which the CLI leaves empty for your own key.
 > - Alert on any `AttachUserPolicy` with `AdministratorAccess`, and exclude your onboarding and key rotation roles in a [filter file](https://detection.studio/docs/filtering).
 
-Borrowing an existing IAM user is the quietest way for an attacker to keep access after stolen AWS credentials expire. Session tokens last hours, and a compromised access key gets rotated once someone notices. A second way in has to survive both. The attacker gives `alice` a second access key, or a console password she didn't have before, and logs in as her. Pacu automates both with `iam__backdoor_users_keys` and `iam__backdoor_users_password`, and Stratus Red Team ships these as `aws.persistence.iam-backdoor-user` and `aws.persistence.iam-create-user-login-profile`. The louder option, creating a fresh user and attaching `AdministratorAccess`, turns up in real intrusions too, including [the one below](#lessons-from-a-real-intrusion).
+After you rotate a stolen AWS key, check whether someone has already created another way into the account. Session tokens expire in hours, but a new credential on an existing IAM user can keep working after both the session and the compromised key are gone. It's the quietest way to keep access.
 
-The attack hinges on whether the caller created the key for themselves. The field that names the target user differs per call. [Getting started](https://detection.studio/docs/first-detection#root-console-sign-in) already builds a `CreateAccessKey` rule and excludes a rotation role.
+The attacker gives `alice` a second access key, or a console password she didn't have before, and logs in as her. Pacu automates both with `iam__backdoor_users_keys` and `iam__backdoor_users_password`, and Stratus Red Team ships these as `aws.persistence.iam-backdoor-user` and `aws.persistence.iam-create-user-login-profile`. The louder option, creating a fresh user and attaching `AdministratorAccess`, turns up in real intrusions too, including [the one below](#lessons-from-a-real-intrusion).
+
+Start by comparing the caller with the person who received the key. Look up the API call in the table to find which field names the recipient. [Getting started](https://detection.studio/docs/first-detection#root-console-sign-in) already builds a `CreateAccessKey` rule and excludes a rotation role.
 
 | Call | Backdoor | The target user is in |
 | --- | --- | --- |

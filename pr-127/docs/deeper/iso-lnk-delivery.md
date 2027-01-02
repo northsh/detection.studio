@@ -4,6 +4,8 @@
 
 Source: https://detection.studio/docs/deeper/iso-lnk-delivery
 
+A user opens a disk image and double-clicks a shortcut inside it. To look for signs that the shortcut started a program, check the working directory in the process event.
+
 > [!TIP] Page summary
 > - Alert when a LOLBin such as `rundll32.exe` or `cmd.exe` starts with its working directory on any drive other than `C:`, and exclude your known data drives in a [filter file](https://detection.studio/docs/filtering).
 > - Add a medium rule for the `.iso.lnk`, `.img.lnk` and `.vhd.lnk` files Windows writes to the Recent folder when a user opens an image.
@@ -20,7 +22,7 @@ Source: https://detection.studio/docs/deeper/iso-lnk-delivery
 
 Files inside a mounted disk image historically did not inherit the Mark of the Web, so a payload in an ISO skipped the checks that read it. The mark is a `Zone.Identifier` alternate data stream on a downloaded file, and SmartScreen, Office's macro block and the "are you sure" prompt all rely on it. An operator who wrapped a DLL and a shortcut in an ISO needed two double-clicks from the user, one on the image and one on the shortcut. Microsoft has closed some of these container gaps since 2022, but the delivery pattern stayed popular with loaders such as Bumblebee and IcedID because it still works on unpatched builds and against users who click through a single prompt.
 
-The chain on the endpoint looks the same whatever the loader:
+Follow the two clicks through the endpoint events below. Different loaders leave the same sequence of traces.
 
 | Step | Evidence | Where to look |
 | --- | --- | --- |
@@ -28,7 +30,7 @@ The chain on the endpoint looks the same whatever the loader:
 | Explorer mounts it as the next free drive letter, often `E:` | Event 4663 on `\Device\CdRom0\...` if removable storage auditing is on | Security log |
 | The user clicks `invoice.lnk` inside the image | `rundll32.exe E:\data\x.dll,Start` or `cmd.exe /c start x.bat`, parent `explorer.exe`, working directory `E:\` | Sysmon event 1, `process_creation` |
 
-The alert belongs on the last row, the process the shortcut starts, because the mounted drive shows in its `CurrentDirectory`. The operator does not know which drive letter the image will get, so the shortcut usually calls its payload with a relative path and relies on Windows starting it in the image's root.
+The last row tells you which process to alert on. Its `CurrentDirectory` points to the mounted drive. The person who made the shortcut couldn't know which letter Windows would assign, so the shortcut usually relies on a relative path from the root of the image.
 
 <Screenshot src="https://detection.studio/images/docs/iso-lnk-delivery/mounted-image.png" alt="File Explorer showing an image mounted as DVD Drive E with a hidden data folder and a shortcut named invoice with a PDF icon, next to the shortcut's Properties dialog whose target runs rundll32.exe on x.dll in the data folder" caption="The image mounts as drive E (1) with the payload in a hidden data folder (2). Explorer hides the .lnk extension, so the shortcut (3) reads as a PDF invoice, and its target (4) runs rundll32.exe on the DLL by a relative path." />
 

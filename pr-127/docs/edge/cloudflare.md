@@ -4,9 +4,11 @@
 
 Source: https://detection.studio/docs/edge/cloudflare
 
-ARTEX, an open-source penetration testing framework with LLM-driven agents, leaves requests in your web server logs that one Sigma rule can hunt for and block. Its agents run nuclei, ffuf and sqlmap against a target. Threat actors have adopted it, and [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have reported campaigns built on it. The agents probe paths that don't exist on your site and send malformed OAuth callbacks. Some name themselves in the user agent. Wiz counted more than 15 user agent strings from one actor, with a new one for each burst, so expect the path and callback conditions to last longer than the names.
+If you find ARTEX probes in your web server logs, you can use the same Sigma rule to hunt for earlier visits and block new requests. ARTEX is an open-source penetration testing framework whose LLM-driven agents run nuclei, ffuf and sqlmap. Both [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have reported campaigns in which threat actors used it.
 
-Write the ARTEX logic once in Sigma, as a hunting query and a WAF rule written separately drift apart within months. In the SIEM the fingerprints show whether the agents visited before anyone noticed. Shipped to Cloudflare, the same rule stops the requests at the edge.
+Look for requests to paths that don't exist on your site and for malformed OAuth callbacks. Some agents identify themselves in the user agent, but Wiz counted more than 15 strings from one actor, a new one for each burst. Expect the paths and callbacks to remain useful for longer.
+
+Keeping a separate hunting query and WAF rule in step gets harder over the months. Write the ARTEX conditions once in Sigma, then convert them for your SIEM to search past requests and for Cloudflare to stop matching requests at the edge.
 
 > [!FIELD] Mandiant, 2023
 > A WAF rule written after disclosure protects you from then on, while the same logic run over stored web logs tells you whether you were already a victim. The earliest [MOVEit Transfer exploitation](https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft) Mandiant found was on 27 May 2023, four days before Progress announced the flaw.
@@ -110,7 +112,7 @@ Cloudflare's string operators are case-sensitive. The backend wraps the field in
 
 ## Rules to the edge
 
-Thirty rules with different actions need a deploy someone can review. The setup below converts a folder of Sigma web rules into one Cloudflare ruleset with one `sigma convert`, and Terraform shows the zone change in every pull request and applies it on merge.
+With thirty rules taking different actions, a reviewer needs to see what will change across the zone. The setup below turns a folder of Sigma web rules into one Cloudflare ruleset with a single `sigma convert` command. Terraform shows the change in each pull request and applies it on merge.
 
 <Flow title="Sigma rules to a Cloudflare zone" :steps="[
   { label: 'rules/', kind: 'file', sub: 'action set per rule', icon: 'rule' },

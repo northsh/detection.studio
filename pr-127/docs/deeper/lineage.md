@@ -7,7 +7,11 @@ Source: https://detection.studio/docs/deeper/lineage
 > [!TIP] Page summary
 > Pair the parent with the child. Alert when a web server, app server, notebook kernel or MCP server starts a recon tool, or starts a shell whose command line runs one. Keep the few legitimate pairs in a [filter file](https://detection.studio/docs/filtering) that matches exact command lines. The final rule and filter are [below](#parent-and-child-together).
 
-A web shell, a notebook exploit and a prompt-injected agent often end with a process that answers requests running `sh -c`, then `whoami`, `id`, `uname -a` or `curl`. The attacker chooses the exploit, the payload and the prompt wording. Each of those is cheap to change. The process tree is harder to change. The first process that code inside `apache2` or a Jupyter kernel starts has `apache2` or the kernel as its parent, whatever the payload is, which puts lineage near the top of the [Pyramid of Pain](https://detection.studio/docs/behaviour). It works the same against a human operator and an autonomous one.
+An administrator and someone using a web shell can run the same command to check their identity on a server. Check the parent process.
+
+You can see the same pattern with a web shell, a notebook exploit or a prompt-injected agent. The process handling requests often runs `sh -c` followed by `whoami`, `id`, `uname -a` or `curl`. It's easy to change the exploit, payload or prompt. The process tree is harder to change.
+
+Even if an attacker changes the payload beyond recognition, the first process started by code running inside `apache2` or a Jupyter kernel still has `apache2` or that kernel as its parent in the process tree. That puts lineage near the top of the [Pyramid of Pain](https://detection.studio/docs/behaviour) for human and autonomous operators alike.
 
 > [!FIELD] Sysdig, 2026
 > Sysdig reported that [CVE-2026-39987](https://www.sysdig.com/blog/marimo-oss-python-notebook-rce-from-disclosure-to-exploitation-in-under-10-hours), a pre-authentication flaw in the marimo notebook's terminal WebSocket, was exploited about ten hours after disclosure. The attacker got an interactive shell whose parent was the marimo server. No public proof of concept existed at the time.
@@ -20,7 +24,7 @@ A web shell, a notebook exploit and a prompt-injected agent often end with a pro
 
 ## The naive rule
 
-An alert on recon tools wherever they run is the naive version. It is tested here against seven process starts from Linux servers. Four are attacks through a web server, an app server, a Jupyter kernel and an MCP server, and three are routine.
+Try matching the recon tools wherever they run. Of the seven Linux process starts below, three are routine. See which of the four attacks the rule picks up across the web server, app server, Jupyter kernel and MCP server.
 
 ```sigma live exercise focus="6-11"
 title: Recon commands

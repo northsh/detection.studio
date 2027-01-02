@@ -4,7 +4,9 @@
 
 Source: https://detection.studio/docs/testing
 
-A rule tested only against the event its author imagined passes every time. The minimum workflow needs sigma-cli and four kinds of event per rule, each written in the shape the log source records it. Run them before every change to the rule. Keep every event that ever exposed a bug.
+If you test a rule only against the event you had in mind when you wrote it, it's easy to miss a mistake. Start with sigma-cli and four kinds of event per rule, each in the form your log source records.
+
+Run the tests before each rule change. Whenever an event exposes a bug, keep it in the test set so you'll know if the same mistake comes back.
 
 | Test | Event | Fails when |
 | --- | --- | --- |
@@ -21,7 +23,7 @@ A rule tested only against the event its author imagined passes every time. The 
   { label: 'Alert queue', kind: 'service', sub: 'checked by deployment validation', group: 'Production SIEM' },
 ]" />
 
-Tests against the Sigma rule prove the logic and nothing after it. Your SIEM runs the converted query on its own parsed fields, on a schedule, and routes the result to a queue. [Deployment validation](https://detection.studio/docs/detection-as-code/deployment) checks that half, and [Automated testing](https://detection.studio/docs/detection-as-code/testing) runs both on every pull request.
+Testing the Sigma rule tells you whether its logic works on those events. In production your SIEM runs the converted query against its own parsed fields, on a schedule, and routes the result to a queue. [Deployment validation](https://detection.studio/docs/detection-as-code/deployment) checks what happens after conversion. [Automated testing](https://detection.studio/docs/detection-as-code/testing) runs both sets of checks on each pull request.
 
 ## A rule tested against its guess
 

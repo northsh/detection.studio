@@ -20,7 +20,9 @@ Source: https://detection.studio/docs/deeper/clickfix
 
 ## Paste-and-run lures
 
-ClickFix gets your user to run the attacker's command, so it needs no exploit or attachment. A web page shows a fake CAPTCHA or a "fix this error" dialog and copies a command to the clipboard when you click it. It then tells you to press Win+R, Ctrl+V and Enter. The command runs as your user, from a process your EDR (endpoint detection and response) tool treats as ordinary. A comment after a `#`, such as a fake verification ID, is the part your user sees in the Run box while PowerShell fetches the payload.
+A user reports that they solved a CAPTCHA shortly before PowerShell started. With ClickFix, the user runs the command themselves, so the attacker needs neither an exploit nor an attachment.
+
+A web page shows a fake CAPTCHA or a "fix this error" dialog and copies a command to the clipboard when you click it. It then tells you to press Win+R, Ctrl+V and Enter. The command runs as your user, from a process your EDR (endpoint detection and response) tool treats as ordinary. A comment after a `#`, such as a fake verification ID, is the part your user sees in the Run box while PowerShell fetches the payload.
 
 <Screenshot src="https://detection.studio/images/docs/clickfix/fake-captcha.png" alt="A fake I'm not a robot check on stream-movies.example.com listing three steps, press Win and R, press Ctrl and V, press Enter, with a note that a verification code was copied to the clipboard" caption="The three key presses at pin 1 are the whole attack. The note at pin 2 shows the page already put the command on your user's clipboard when they ticked the box." />
 
@@ -140,7 +142,7 @@ With the service desk exclusion in the filter, the rule stays the same in every 
 
 The FileFix variant, which mr.d0x published in June 2025, moves the paste to File Explorer's address bar. The page opens a browser file upload dialog or tells you to press Ctrl+L in Explorer. The clipboard holds a command, a run of spaces, then a `#` and a decoy file path, so the bar shows a path to a document. Nothing reaches `RunMRU`, so the registry rule above can't see it.
 
-Process creation still shows a FileFix paste, with `explorer.exe` as the parent from an Explorer window and the browser from an upload dialog. The rule below covers both. Treat the `#` match as the strongest signal, as a comment in a command line started by Explorer or Chrome rarely has a benign reason.
+For a FileFix paste, look at the parent in the process creation event. If the user pasted into an Explorer window, you'll see `explorer.exe`. If they used a file upload dialog, you'll see the browser. The rule below covers both cases. Give the most weight to a match on `#`, since a comment in a command line started by Explorer or Chrome rarely has a benign explanation.
 
 ```sigma live focus="6-23"
 title: Pasted command started by Explorer or a browser

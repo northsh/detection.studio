@@ -4,6 +4,8 @@
 
 Source: https://detection.studio/docs/deeper/named-pipes
 
+Before you rely on a rule for named pipes, check which pipe names your Sysmon configuration lets you see. A pipe that changes name can disappear from the logs before your rule gets a chance to inspect it.
+
 > [!TIP] Page summary
 > - Collect Sysmon events 17 and 18 for every pipe, then alert on the default Cobalt Strike pipe names at critical severity.
 > - Alert on Chromium-style `\mojo.` pipes created by anything other than a browser or Electron app, and on Windows service pipe names with a hex suffix.
@@ -26,7 +28,9 @@ Most command and control (C2) frameworks talk over named pipes in two places. An
 | Fork-and-run job output | `\postex_a1b2` | The sacrificial process, often `rundll32.exe` |
 | SMB payload staging, as in `jump psexec_psh` | `\status_4f` | The stager on the target |
 
-Check your Sysmon config before you trust any rule on this page. The SwiftOnSecurity configuration only logs a list of known-bad names. Sysmon records a pipe's creation as event 17 and a client connecting to it as event 18, with the pipe name and the process `Image`. Log every pipe event and filter at the SIEM. That list drops the renamed pipes below.
+The SwiftOnSecurity configuration records only names on its list of known threats. That leaves out the renamed pipes in the next example.
+
+Check for Sysmon event 17 when a process creates a pipe and event 18 when a client connects. Both include the pipe name and the process `Image`. Collect all pipe events and filter them in your SIEM.
 
 ## Common rule failures
 

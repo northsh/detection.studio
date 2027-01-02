@@ -10,11 +10,11 @@ Source: https://detection.studio/docs/sources/google-workspace
 > - Alert on every change to 2-Step Verification enforcement, allowed 2SV methods, less secure app access and third-party app trust.
 > - Keep your SIEM copy for at least a year. CISA's SCuBA baseline asks for 3 months searchable and 12 months retrievable, which is longer than Google keeps the audit log.
 
-In a lot of organisations a Google Workspace super admin owns the identity provider, the mail server and the file store at once. The attacks you'll see are the ones you'll recognise from Microsoft 365 and [Okta](https://detection.studio/docs/sources/okta): a phished admin, an OAuth app granted mail scopes, a forwarding address that copies every message out. The Reports API records each of them as a named event.
+A single Google Workspace super admin often controls sign-ins, mail and file storage. If you already monitor Microsoft 365 or [Okta](https://detection.studio/docs/sources/okta), you'll recognise the risks. Someone might phish an admin, grant an OAuth app access to mail or set a forwarding address that copies every message out. Look for the corresponding named events in the Reports API.
 
 ## Collecting the Reports API
 
-Compare the four ways to get Workspace audit events out by delay, coverage and who pays for storage.
+Compare the four ways to collect Workspace audit events against the actions your rules need to see, how long you can wait for records to arrive and who pays for storage.
 
 | Path | Coverage | Limits |
 | --- | --- | --- |

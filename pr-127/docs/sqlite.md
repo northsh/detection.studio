@@ -10,11 +10,13 @@ Source: https://detection.studio/docs/sqlite
 > - Sweep SigmaHQ over the case, filter the management agent noise, then stack, first-seen and walk the tree by hand.
 > - Move the queries that found something into Sigma rules for the SIEM.
 
-Use SQLite on the first day of an incident, when you have a zip of exported logs and the SIEM is unavailable or belongs to the client. `sqlite3` ships with macOS and most Linux distributions, and the [SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite) turns a Sigma rule into one `SELECT`, but it has no scheduler or alerting, so continuous detection belongs in your SIEM.
+On the first day of an incident you may have a ZIP of exported logs and no access to the client's SIEM. Load those logs into tables and search them locally with `sqlite3`, which ships with macOS and most Linux distributions.
+
+The [SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite) turns each Sigma rule into a single `SELECT`. SQLite doesn't schedule searches or raise alerts, so keep continuous detection in your SIEM.
 
 ## The table comes first
 
-Tell the SQLite backend which table to read. Its default `SELECT * FROM logs` assumes Zircolite's single wide table. Change it per conversion with `-O table=process_creation`, or per rule with a pipeline that sets the `table` state from the log source, as below.
+Check the table name before running the converted query. The default `SELECT * FROM logs` assumes Zircolite's single wide table. For one conversion, use `-O table=process_creation`. To choose a table for each rule, follow the pipeline below as it sets the `table` state from the log source.
 
 ```sigma live targets="sqlite" [Whoami with /all]
 title: Enumerate All Information With Whoami.EXE

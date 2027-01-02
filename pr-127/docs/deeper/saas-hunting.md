@@ -4,7 +4,9 @@
 
 Source: https://detection.studio/docs/deeper/saas-hunting
 
-Token theft, multi-factor authentication (MFA) resets and new admin roles show up in your identity provider's logs. The rule below is SigmaHQ's [MFA reset rule](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml), and [MFA push fatigue](https://detection.studio/docs/deeper/mfa-fatigue) shows the push bombing that often comes before it.
+After a multi-factor authentication (MFA) reset, check who enrols next. Your identity provider's logs can help you trace the reset as well as token theft and new admin roles.
+
+Start with SigmaHQ's [MFA reset rule](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) below. For evidence of push bombing that often precedes a reset, see [MFA push fatigue](https://detection.studio/docs/deeper/mfa-fatigue).
 
 ## Logs to collect
 
@@ -74,7 +76,7 @@ Look for new tokens, identity providers, admin roles and proxied sign-ins first.
 | Admin role granted | `user.account.privilege.grant`, `group.privilege.grant` |
 | Sign-in through an anonymising proxy | `user.session.start` with `securityContext.isProxy: 'true'` |
 
-Run them over 90 days before you schedule any. Expect most hits to be your own admins. That list of accounts becomes the [filter](https://detection.studio/docs/filtering#filters-for-exclusions) you ship alongside the rules.
+Before scheduling a hunt, run it over the last 90 days. Most matches will probably be your own administrators. Use that list of accounts to build the [filter](https://detection.studio/docs/filtering#filters-for-exclusions) you ship alongside the rules.
 
 ## Hunting tips
 

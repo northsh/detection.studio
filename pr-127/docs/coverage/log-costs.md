@@ -10,7 +10,7 @@ Source: https://detection.studio/docs/coverage/log-costs
 > - Filter by naming what to drop. A filter on a broad property takes events your rules read with it.
 > - Keep a copy in a bucket before you stop indexing a source.
 
-Security event 5156, one permitted network connection, is read by three SigmaHQ rules, and [Microsoft expects](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-filtering-platform-connection) a high volume of them. Event 5145, one access to a shared file, is read by 17. Decide per event. A cut that treats the Security log as one source can't tell the two apart.
+Before you cut the cost of indexing the Windows Security log, compare two events from that log. Event 5156 records a permitted network connection. Three SigmaHQ rules read it, and [Microsoft expects](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-filtering-platform-connection) a high volume of these events. Event 5145 records access to a shared file and feeds 17 rules. Follow each event separately through the decisions below.
 
 <Flow title="Choosing where an event goes" :steps="[
   { label: 'Event ID or type', kind: 'event', sub: 'with its daily volume' },
@@ -21,7 +21,7 @@ Security event 5156, one permitted network connection, is read by three SigmaHQ 
 
 ## Volume per event
 
-A sourcetype or table total shows where the money goes, and a second search shows which events inside it to look at. The queries follow each vendor's documented fields. They haven't been run on a live SIEM.
+Start with the totals. Once you've found an expensive sourcetype or table, use the second search to see which events account for the volume. The queries use each vendor's documented fields and haven't been run on a live SIEM.
 
 ```spl [Splunk: licence use per sourcetype]
 index=_internal source=*license_usage.log* type=Usage earliest=-7d@d latest=@d

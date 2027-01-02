@@ -9,7 +9,9 @@ Source: https://detection.studio/docs/deeper/device-code-phishing
 > - Raise a high alert when a device code token reaches the Device Registration Service through the Microsoft Authentication Broker.
 > - Turn on a Conditional Access policy that blocks the device code flow under Authentication flows. Run it in report-only mode for a week first.
 
-Device code phishing hands the attacker your user's tokens without a fake login page. The attacker starts the OAuth device code flow from their own machine, gets a short user code, and sends it to the target as a "meeting code" for a Teams call. The target opens `microsoft.com/devicelogin`, which is Microsoft's real page, types the code, and signs in with their own MFA. The attacker's machine has been polling the token endpoint the whole time. It now holds an access token and a refresh token for that user. ATT&CK files it under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
+Your user signed in on Microsoft's real page and completed MFA. With device code phishing, the tokens can still go to someone else's machine.
+
+The attacker starts the OAuth device code flow from their own machine, gets a short user code, and sends it to the target as a "meeting code" for a Teams call. The user opens `microsoft.com/devicelogin`, types the code, and signs in with their own MFA. The attacker's machine has been polling the token endpoint the whole time. It now holds an access token and a refresh token for that user. ATT&CK files it under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
 
 <Screenshot src="https://detection.studio/images/docs/device-code-phishing/lure-message.png" alt="A chat from an external sender inviting Amira to a panel, telling her to open microsoft.com/devicelogin and enter the meeting code KQ7R4XW2N within 15 minutes" caption="The code at pin 1 came from Microsoft's own device code endpoint, so nothing in it looks forged. The external-sender banner and the 15-minute deadline at pin 2 are the parts your users can learn to spot." />
 
@@ -17,7 +19,7 @@ Device code phishing hands the attacker your user's tokens without a fake login 
 > [!FIELD] Microsoft Threat Intelligence, 2025
 > Storm-2372 turned phished device codes into a Primary Refresh Token (PRT) by registering a device it controlled in Entra ID. It had targeted government, defence, telecoms and energy since August 2024, after first making contact over WhatsApp, Signal or Teams. From February 2025 it requested tokens for the Microsoft Authentication Broker client and used the refresh token to register the device. It then searched mailboxes through Microsoft Graph for words such as "password" and "admin". Microsoft later assessed Storm-2372 as part of Midnight Blizzard.
 
-The code expires after 15 minutes, so these lures arrive minutes before the "meeting". Volexity reported the same flow from other Russian clusters in 2025. Proofpoint reports that financially motivated actors and phishing kits had picked it up by late 2025.
+The timing of the invitation is a clue. The code expires after 15 minutes, which explains why these lures arrive shortly before the "meeting". Volexity reported the same flow from other Russian clusters in 2025. Proofpoint reports that financially motivated actors and phishing kits had picked it up by late 2025.
 
 <Screenshot src="https://detection.studio/images/docs/device-code-phishing/enter-code.png" alt="Two sign-in cards on login.microsoftonline.com, the first asking for the code KQ7R4XW2N, the second asking amira.haddad@contoso.com whether she is trying to sign in to Microsoft Authentication Broker" caption="Your user sees the real sign-in pages and completes their own MFA. The app named at pin 2 is the client the attacker asked for, and it's the AppDisplayName you'll find on the device code sign-in in SigninLogs." />
 

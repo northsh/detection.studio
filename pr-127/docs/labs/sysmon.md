@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/labs/sysmon
 
-A good filter removes most Sysmon events and loses few tests. Labs' configuration logs about a tenth of what Sysmon can write, and the same tests were matched as without a filter.
+How much can you reduce Sysmon's event volume before your rules start missing tests? In Labs, the filtered configuration recorded about a tenth of the events Sysmon could write. Rules still matched the same tests as they did without a filter.
 
 <LabsSysmon />
 
@@ -14,7 +14,7 @@ A good filter removes most Sysmon events and loses few tests. Labs' configuratio
 | Pay by the event | [sysmon-modular](https://github.com/olafhartong/sysmon-modular) with the [additions](#additions-for-sysmon-modular) below |
 | Already run [SwiftOnSecurity](https://github.com/SwiftOnSecurity/sysmon-config) | The same registry lines, plus new programs and LSASS access |
 
-The measured machines had no users. A real workstation writes far more, so compare the configurations with each other and measure the volume on your own machines.
+The test machines had no users. Use the figures to compare configurations, then measure the volume on your own workstations, where users generate far more events.
 
 ## Install Labs' configuration
 

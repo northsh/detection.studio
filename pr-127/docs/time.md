@@ -4,11 +4,13 @@
 
 Source: https://detection.studio/docs/time
 
-A scheduled rule searches a window of time, and an event that falls outside that window goes unmatched with no error. The sections below size the window against measured lag, then cover events stamped in the future and events a source stops sending.
+Your scheduled search can finish without an error and still miss an event that arrived a few minutes late. To choose how far back to search, measure how long events take to reach your SIEM. Future timestamps and gaps in what a source sends need separate checks.
 
 ## Late events
 
-An event that arrives after its window was searched falls into a gap, with no error or warning. Scheduled rules pick their window by the time the event happened on the host, and the SIEM stores it later. The diagram shows the two times as Splunk's `_time` and `_indextime`. The search runs every 15 minutes over the last 15 minutes of event time. Event B happened at 10:08 but arrived at 10:37, after the 10:15 run had already searched 10:08.
+Look at event B in the diagram. Splunk records when the event happened on the host in `_time` and when it reached the index in `_indextime`. The search runs every 15 minutes and checks the last 15 minutes of event time.
+
+Event B happened at 10:08. By the time it arrived at 10:37, the 10:15 run had already searched that window.
 
 <IngestLagDiagram />
 
@@ -32,7 +34,7 @@ FROM logs-*
 
 ## Lag against the look-back
 
-One slow source sets the window for the rules that read it. Measure lag before you choose a schedule. The [Splunk](https://detection.studio/docs/splunk#measure-lag) and [Sentinel](https://detection.studio/docs/sentinel#schedule-and-late-events) pages each have a query for the 95th percentile and worst lag per source. A worst value that jumps from minutes to hours usually means a forwarder stopped and then caught up.
+Before you set a schedule, measure the lag for each source the rule reads and allow for the slowest. The [Splunk](https://detection.studio/docs/splunk#measure-lag) and [Sentinel](https://detection.studio/docs/sentinel#schedule-and-late-events) queries give you the 95th percentile and worst lag for each source. If the worst lag jumps from minutes to hours, it usually means a forwarder stopped and then caught up.
 
 | Sourcetype | Lag, p95 | Shortest rule look-back | Result |
 | --- | --- | --- | --- |

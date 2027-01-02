@@ -10,7 +10,7 @@ Source: https://detection.studio/docs/sources/okta-hardening
 > - Tie each API token to a network zone.
 > - Alert on changes to these settings, as an intruder with admin rights can undo them.
 
-An Okta super admin can add an identity provider and sign in to your apps as another user, as [attackers did in 2023](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection/). The settings below make that account harder to steal and less useful once stolen. Each comes with the event it writes, so you can check that it works from the [System Log](https://detection.studio/docs/sources/okta).
+An Okta super admin can add an identity provider and sign in to your apps as another user, as [attackers did in 2023](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection/). The settings below help protect the account and limit what someone can do if they steal it. After you change a setting, look for the corresponding event in the [System Log](https://detection.studio/docs/sources/okta).
 
 > [!NOTE] Test in your own tenant
 > The settings and events come from Okta's documentation for Identity Engine, read in December 2026. One read-only check in an Identity Engine test tenant added API values and event targets, so yours can differ. Several events on this page did not occur there. Trigger each event once before you rely on a rule that reads it.
@@ -27,7 +27,7 @@ An Okta super admin can add an identity provider and sign in to your apps as ano
 | 6 | Super admin for the few people who need it | Security > Administrators |
 | 7 | A network zone on each API token | Security > API > Tokens |
 
-The order is this page's advice. Okta's [HealthInsight list](https://help.okta.com/oie/en-us/content/topics/security/healthinsight/healthinsight-security-task-recomendations.htm) rates ThreatInsight and few super admins as critical.
+The order above is this handbook's recommendation. Okta's [HealthInsight list](https://help.okta.com/oie/en-us/content/topics/security/healthinsight/healthinsight-security-task-recomendations.htm) rates ThreatInsight and few super admins as critical.
 
 | Setting to check | API call | Value |
 | --- | --- | --- |

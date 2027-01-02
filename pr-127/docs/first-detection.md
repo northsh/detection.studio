@@ -4,13 +4,15 @@
 
 Source: https://detection.studio/docs/first-detection
 
-You build a detection in the same order whatever the log source. The example here is an AWS CloudTrail rule for new access keys. You choose the activity, find its evidence, write the logic, convert it, test it with events it must match and ignore, then break it and fix it. Every rule converts live to SPL, ES|QL, KQL and SQL as you edit it.
+Your automation creates AWS access keys as part of its normal work. How can you tell when someone with a stolen session creates one too?
+
+Start with the evidence in CloudTrail and use it to write a Sigma rule. As you edit the rule, you can see it convert to SPL, ES|QL, KQL and SQL. You'll test it against events it should match and others it should ignore, then break it and fix it. The same sequence works with other log sources.
 
 <StudioCta title="Follow along in the Studio" command="uvx --from sigma-cli --with pysigma-backend-splunk sigma convert -t splunk rules/">Open the Studio next to this page and paste each rule in as you go. It converts with the same pySigma backends as the examples here.</StudioCta>
 
 ## Choose an activity
 
-An attacker who steals an AWS session wants access that keeps working after it. Creating a long-lived access key for an existing IAM user gives them that, and the key stays valid when the stolen session expires or the user's password is reset.
+A stolen AWS session gives an attacker access until the session expires. If they use it to create a long-lived access key for an existing IAM user, the key keeps working even after the session ends or someone resets the user's password.
 
 > [!FIELD] Datadog Stratus Red Team
 > Stratus Red Team emulates [creating an access key on an IAM user](https://github.com/DataDog/stratus-red-team/blob/main/docs/attack-techniques/AWS/aws.persistence.iam-backdoor-user.md) as a persistence step, citing Sysdig's SCARLETEEL 2.0 and Permiso's LUCR-3 write-ups. Its detection note warns that the `CreateAccessKey` event "can hardly be considered suspicious by itself", so the rule needs exceptions for the automation that creates keys every day.
@@ -114,7 +116,7 @@ The condition combines selections with `and`, `or` and `not`, and `1 of selectio
 
 ## Prove it with events
 
-A rule that converts can still match the wrong events, which test events show you in seconds. Here is a first attempt at the access key rule, with one event it must match and two it must ignore.
+Now try the access key rule against three events. Even if the rule converts successfully, it still has to pick out the one event you want and ignore the other two.
 
 > [!TASK] Fix the rule
 > The list and delete events are false positives. Before reading on, change one line of the rule until every event behaves as expected.
@@ -255,7 +257,7 @@ Your rules stay identical to upstream when the exceptions live in a `filters/` f
 
 ## Rules that stay silent
 
-A silent rule raises no error. It looks the same as a quiet network on a dashboard, so you can miss it for months. When a rule passes its test events and finds nothing in production, look for one of these causes.
+On a dashboard, a broken rule can look like a quiet network for months. If a rule passes its tests but finds nothing in production, check how your SIEM stores and compares the fields and whether events arrive before the search runs.
 
 | Symptom | Usual cause | Mostly in |
 |---|---|---|

@@ -4,7 +4,9 @@
 
 Source: https://detection.studio/docs/scoring
 
-Routing on `level` alone pages on-call for a noisy medium rule on a kiosk and files a precise rule on a domain controller in a weekly queue. The formula and thresholds below are one example operating model. Copy the structure, then set the numbers from your own closed alerts.
+A noisy medium rule on a kiosk can wake the person on call while a precise detection on a domain controller waits for a weekly review. That's a risk of routing alerts by `level` alone.
+
+The figures are examples. Take the structure of the formula and thresholds below and set the values using alerts your team has already investigated and closed.
 
 > [!TIP] Page summary
 > - Give every rule a `level` and a measured `precision`, and keep asset criticality in a lookup.
@@ -20,7 +22,7 @@ Routing on `level` alone pages on-call for a noisy medium rule on a kiosk and fi
 | Confidence | `precision`, true positives over closed alerts in 90 days, duplicates left out | Detection engineering | New rule 0.1, tuned behaviour rule 0.4, indicator of compromise (IOC) match 0.9 |
 | Criticality | `asset_criticality` lookup on host or user | Asset or identity team | Workstation 1, server or admin 2, domain controller or tier-0 identity 3 |
 
-`risk_score = severity × precision × criticality`, so a tuned medium rule scores 60 on a domain controller and 20 on a laptop. Measure precision from closed tickets, as guesses drift toward hope.
+With `risk_score = severity × precision × criticality`, the same tuned medium rule scores 60 on a domain controller and 20 on a laptop. Use closed tickets to measure precision so the score reflects how often the rule was right.
 
 Keep precision in a custom top-level key, which a [pipeline template](https://detection.studio/docs/data-quality/field-mapping#settings-per-rule) reads as a custom attribute. A tag can't be multiplied and a lookup keyed on title breaks on a rename.
 

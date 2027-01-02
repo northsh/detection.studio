@@ -1,0 +1,11 @@
+import{i as e}from"./js-yaml-_i-bsoJ6.js";var t=`placeholders`,n=/(?<!\\)%([^%\\]+)%/g,r=e=>/^[A-Za-z_]\w*$/.test(e)?e:JSON.stringify(e),i=e=>typeof e==`object`&&!!e&&!Array.isArray(e);function a(t){try{return e(t)}catch{return[]}}function o(e){let t=new Map,r=e=>{if(Array.isArray(e))return e.forEach(r);if(i(e))for(let[i,a]of Object.entries(e)){let[e,...o]=i.split(`|`);if(o.includes(`expand`))for(let r of[a].flat())for(let[,i]of String(r).matchAll(n))t.has(i)||t.set(i,e);r(a)}};for(let t of a(e))i(t)&&r(t.detection);return t}var s=(e,t=`  `)=>[...e].map(([e,n])=>`${t}${r(e)}: # ${n||`keywords`}
+${t}  - ${r(`REPLACE_${e}`)}
+`).join(``);function c(e){let t=u(e,[]);return t?[{name:t.name,content:t.content,type:`pipeline`}]:[]}var l=e=>`# Lists for rules with placeholders. Replace each REPLACE_ value with your own.
+name: Placeholders
+priority: 10
+vars:
+${s(e)}transformations:
+  - id: fill_placeholders
+    type: value_placeholders
+`;function u(e,n,r=()=>!0){let c=o(e);if(!c.size)return null;let u=n.filter(e=>e.type===`pipeline`),d=e=>{let t=function(e){let t=e.flatMap(e=>a(e).slice(0,1)).filter(i),n=new Set(t.flatMap(e=>i(e.vars)?Object.keys(e.vars):[])),r=t.flatMap(e=>Array.isArray(e.transformations)?e.transformations.filter(i):[]);return e=>r.some(t=>Array.isArray(t.include)&&!t.include.includes(e)||Array.isArray(t.exclude)&&t.exclude.includes(e)?!1:t.type===`value_placeholders`?n.has(e):t.type===`wildcard_placeholders`||t.type===`query_expression_placeholders`)}(e);return new Map([...c].filter(([e])=>!t(e)))},f=u.filter(e=>!e.off&&r(e.content)).map(e=>e.content);if(!d(f).size)return null;let p=u.find(e=>e.name===`placeholders`&&r(e.content));if(p){let e=d([...f,p.content]),t=p.content.replace(/^vars:[ \t]*(?:#.*)?\r?\n(?=(?:[ \t]*(?:#.*)?\r?\n)*([ \t]+)[^\s#])/m,(t,n)=>t+s(e,n));if(!d([...f,t]).size)return{fileId:p.id,name:p.name,content:t}}let m=t;for(let e=2;u.some(e=>e.name===m);e++)m=`${t}_${e}`;return{fileId:null,name:m,content:l(d(f))}}export{u as i,c as n,o as r,t};
+//# sourceMappingURL=placeholders-DYYRvhdt.js.map

@@ -19,9 +19,11 @@ None of this is anti AI. Let it triage, let it summarise, let it write your firs
 
 ## Purpose and audience
 
-This handbook covers the parts of detection engineering that practitioners usually learn from incidents and missed alerts. A command-line match misses a switch written with a slash instead of a dash, an exclusion for an admin account also removes the attacker who stole it, and a rule that returns nothing turns out to read a renamed field. Each article returns to the question set out in [Methodology](https://detection.studio/docs/methodology), how do you know your detections work?
+A renamed field can silence a rule. Would you notice? Even if the rule keeps firing, you may only find out during an incident that it misses a switch written with a slash instead of a dash, or that an exception for an admin account also hides activity by someone who stole it.
 
-You should already know the common attack techniques, have investigated incidents and write queries in your SIEM, but you may have rarely tested and maintained detections as a system. The handbook doesn't teach Boolean logic, YAML, regular expressions or Git, and it links to the [Sigma documentation](https://sigmahq.io/docs/basics/rules.html) for the full language.
+These are the kinds of missed alerts behind the question in [Methodology](https://detection.studio/docs/methodology). How do you know your detections work?
+
+You may already investigate incidents and write queries in your SIEM, yet have little practice testing and maintaining a whole collection of detections. The handbook assumes you're familiar with common attack techniques, Boolean logic, YAML, regular expressions and Git. For the full language, see the [Sigma documentation](https://sigmahq.io/docs/basics/rules.html).
 
 ## Interactive examples
 

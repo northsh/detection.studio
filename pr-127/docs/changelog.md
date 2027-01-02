@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/changelog
 
-Each docs page shows its last change date at its foot.
+Each page ends with its revision date.
 
 ## Docs pages
 
-Those dates come from the site's git history, and this list reads the same history to show the pages changed in the last six months, newest first. A page revised several times in one month appears once. It sits under its latest change.
+The newest changes come first. The list covers six months. It draws on the same Git history as the dates at the foot of each page, with one entry per page in any month it changed.
 
 <DocsChangelog part="pages" />
 

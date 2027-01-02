@@ -17,7 +17,11 @@ Source: https://detection.studio/docs/deeper/run-keys
 
 ## Registry events for Run keys
 
-Sysmon event 13 (`registry_set` in Sigma) records each write to a Run or RunOnce key. Run keys are among the most common persistence techniques on Windows, as a user can write their own without administrator rights. A Run value starts its program at every logon. Windows deletes a RunOnce value and then starts its program once. Both live under `HKCU` and `HKLM`. The event holds the full key and value name in `TargetObject`, the stored command line in `Details`, and the process that wrote it in `Image`.
+To find out what will start at the next logon, look for Sysmon event 13 (`registry_set` in Sigma). It records each write to a Run or RunOnce key. A user can set up persistence this way without administrator rights by writing to their own keys.
+
+A Run value starts its program at every logon. Windows deletes a RunOnce value before starting its program once. Both types of key exist under `HKCU` and `HKLM`.
+
+Look for the full key and value name in `TargetObject`. Compare the command line in `Details` with the process that wrote it in `Image`.
 
 | Field | Example |
 | --- | --- |
@@ -31,7 +35,7 @@ Desktop apps register Run values all day, so the rule has to look at where the v
 
 ## Common rule failures
 
-The rule below combines those two ideas, one selection for the key and two for the value's data, and it has one character wrong.
+The rule combines those checks in three selections. One identifies the key and two inspect the value's data. One character is wrong. Which events does the rule miss?
 
 ```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-7"
 title: Run key points at a user folder or script host

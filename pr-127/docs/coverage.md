@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/coverage
 
-A technique is covered only where attackers use it, a log you collect records it, and a rule you run matches that log. Each of the three can shrink without raising an error. An ATT&CK heat map built from rule tags measures only the third.
+A tag puts a technique on your ATT&CK heat map. To find out how much protection that tag represents, pick a technique attackers use in your environment and check whether the logs you collect record it in a form that one of your deployed rules can match.
 
 <CoverageExplorer />
 
-The three circles below and the log source count are the cheapest checks on coverage. Three articles take each part further.
+You can check where coverage falls short by comparing the three circles below, then counting how many hosts send the logs your rules need. The linked articles explore each part in more detail.
 
 | Article | Question it answers |
 | --- | --- |
@@ -18,7 +18,7 @@ The three circles below and the log source count are the cheapest checks on cove
 
 ## Three circles
 
-Turn on a failure below and the centre shrinks with no error raised.
+Turn on a failure and watch the centre of the diagram shrink. You can lose that coverage without seeing an error.
 
 <ThreeCirclesExplorer />
 
@@ -42,7 +42,7 @@ process_access            | 23      | 0        | 18   | 4      | 1   | 0        
 dns_query                 | 23      | 1        | 5    | 13     | 4   | 0             | 0
 ```
 
-On hosts without Sysmon event 10, the 23 `process_access` rules deploy, run on schedule and cannot fire. Run the count on the rule folder, then run this hand-written Splunk search over the last seven days, where a category that has rules and a count of zero hosts is the "rule, no log" region.
+On hosts that don't send Sysmon event 10, all 23 `process_access` rules can run on schedule without ever firing. Compare the count from your rule folder with the results of this hand-written Splunk search over the last seven days. Check for missing categories. If your rules need a category that none of your hosts reported, it may be absent from the results. The diagram labels this region "rule, no log".
 
 ```bash
 sigma analyze logsource - rules/windows/

@@ -4,6 +4,8 @@
 
 Source: https://detection.studio/docs/deeper/reverse-shells
 
+If a shell on a web server opens an outbound connection, the process log may give you little to go on. Use a network rule alongside the command-line rule to cover cases where the shell handles the connection itself.
+
 > [!TIP] Page summary
 > - Alert on a shell process opening an outbound connection. It catches every `/dev/tcp` trick whatever the syntax, and shells have almost no other reason to open sockets.
 > - Add a process rule for the wrapped forms (`bash -c`, `nc -e`, `python -c`, `socat exec:`) built from what every variant of each payload shares.

@@ -4,7 +4,11 @@
 
 Source: https://detection.studio/docs/labs/blind-spots
 
-A log can miss an attack in three places. The system may write nothing, it may name the wrong program because a Windows service did the work, or the event may get lost between the machine and the rule that should have read it. The tables below come from tests that Labs recorded.
+If a test finishes without a match, start with the machine's own logs. Did it record the action? A rule that looks for the program you ran can miss the event if a Windows service did the work on its behalf and the log names that service instead.
+
+If the event looks as you expected, follow it through to the rule to see where you lost it.
+
+The tables below use recordings from Labs and include cases where the system wrote nothing at all.
 
 ```mermaid [Three places to lose an attack]
 flowchart TD
@@ -18,7 +22,7 @@ flowchart TD
 
 ## Wrong program in the log
 
-Windows services do work on request. The event then carries the service's name, and a rule that looks for the attacker's program finds nothing.
+When a Windows service acts on a program's behalf, the log can name the service. A rule looking for the program that made the request will then miss the event.
 
 <Flow title="A program started through WMI" :steps="[
   { label: 'powershell.exe', kind: 'process', sub: 'the attacker' },

@@ -24,7 +24,7 @@ Source: https://detection.studio/docs/deeper/log-tampering
 
 ## Evidence per platform
 
-Windows, auditd and journald each write a record when a log is cleared or auditing stops, but on macOS you only have the command. Attackers turn off auditing early and clear logs late.
+If a host stops sending events, check whether the operating system recorded a change to auditing or a log clear. Windows, auditd and journald leave records of their own. On macOS you have only the command. Look early in an intrusion for changes that disable auditing and later for attempts to clear logs.
 
 | Platform | Log stores | Record of the clear | ATT&CK |
 | --- | --- | --- | --- |
@@ -90,7 +90,9 @@ level: high
 ]
 ```
 
-If you deploy only the two rules above, run them without the channel exclusion in SigmaHQ's 104 rule. It skips the Security, System, PowerShell and Sysmon channels, because a separate SigmaHQ rule covers those. Each event is written after the clear has finished, so the clear itself cannot erase it from the logs you forward.
+Check which other rules you deploy before you copy SigmaHQ's channel exclusion for event 104. It skips Security, System, PowerShell and Sysmon because a separate SigmaHQ rule covers them. If you run only the two rules above, leave that exclusion out.
+
+Windows writes each event after the clear finishes. That means the clear itself can't erase the record you're forwarding.
 
 ### Clearing from the command line
 
