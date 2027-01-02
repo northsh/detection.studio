@@ -12,9 +12,13 @@ attack: ["T1609", "T1611"]
 > - Log pod and workload creation at the `Request` level in your audit policy, or `requestObject` is empty and a privileged-pod rule cannot see `securityContext`.
 > - Exclude your CI service account in a [filter file](/docs/filtering), by `user.username`.
 
-Exec and privileged pods are two quick routes to more access for an attacker with a stolen kubeconfig, or a service account token lifted from a compromised pod. `kubectl exec` drops them into an existing container with whatever secrets and network reach it has. Creating a pod with `privileged: true`, `hostPID` or a `hostPath` mount of `/` gets them root on the node, and from there every pod on it. Both are in Microsoft's [Threat Matrix for Kubernetes](https://microsoft.github.io/Threat-Matrix-for-Kubernetes/), and ATT&CK files them as [T1609 Container Administration Command](https://attack.mitre.org/techniques/T1609/) and [T1611 Escape to Host](https://attack.mitre.org/techniques/T1611/).
+A stolen kubeconfig or a service account token from a compromised pod gives an attacker whatever permissions that identity holds. To find out which resources that identity reached, look for requests to run commands in existing containers and for new workloads that could expose the node itself.
 
-Look for both operations in the API server's audit log. The table shows which fields distinguish them.
+With `kubectl exec`, someone can use the secrets and network access available inside the container. A new pod with `privileged: true`, `hostPID` or a `hostPath` mount of `/` deserves separate investigation. Depending on the configuration, it may give the caller root access to the node and put the other pods on it at risk.
+
+Microsoft describes both operations in its [Threat Matrix for Kubernetes](https://microsoft.github.io/Threat-Matrix-for-Kubernetes/). ATT&CK lists them as [T1609 Container Administration Command](https://attack.mitre.org/techniques/T1609/) and [T1611 Escape to Host](https://attack.mitre.org/techniques/T1611/).
+
+With auditing enabled, look for these requests in the API server's audit log. Check the fields in the table against an event from your cluster before relying on either part of the rule.
 
 On a managed cluster, look in CloudWatch Logs for EKS, Cloud Logging for GKE or the diagnostic setting for AKS. You'll need to enable audit logging on EKS and AKS.
 
@@ -193,9 +197,11 @@ The on-call group stays out of this filter on purpose. An engineer exec-ing into
 
 ## Severity and blind spots
 
-The combined rule runs at high. That suits privileged workloads. If exec is routine in your clusters, move `selection_exec` to a rule of its own at medium.
+High severity suits the privileged workloads in this combined rule. If your engineers routinely open exec sessions, moving `selection_exec` into a separate rule at medium lets you review those sessions without lowering the severity of the workload alerts.
 
-An audit policy that logs pods at the `Metadata` level keeps the verb and `objectRef` but drops `requestObject`. Check yours before trusting the privileged half. That half matches `create` only, so a `patch` that makes an existing Deployment privileged gets past it. The rule also misses an attacker who already runs code on a node. `crictl exec` or `nsenter` there does not touch the API server. Runtime sensors such as Falco or Tetragon cover that gap.
+To check what your rule can see, start with an audit event for a new pod. A policy set to `Metadata` keeps the verb and `objectRef` but drops `requestObject`, so the rule can't inspect the pod specification. Even with that field available, the workload selection matches only `create`. A `patch` that makes an existing Deployment privileged falls outside it.
+
+The audit log has another limit once someone can run code on a node. Neither `crictl exec` nor `nsenter` there needs to contact the API server. A runtime sensor such as Falco or Tetragon can give you evidence of that activity.
 
 <Cards>
 <Card href="/docs/deeper/container-escape">What a privileged pod does next on the node.</Card>

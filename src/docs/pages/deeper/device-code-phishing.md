@@ -11,7 +11,9 @@ attack: ["T1528", "T1098.005"]
 > - Raise a high alert when a device code token reaches the Device Registration Service through the Microsoft Authentication Broker.
 > - Turn on a Conditional Access policy that blocks the device code flow under Authentication flows. Run it in report-only mode for a week first.
 
-Your user signed in on Microsoft's real page and completed MFA. With device code phishing, the tokens can still go to someone else's machine.
+A user who receives a suspicious meeting invitation may still have signed in on Microsoft's own page and completed MFA. With device code phishing, the question is which machine received the tokens after they signed in.
+
+To investigate, you'll need to recognise a device code sign-in in your logs and distinguish it from legitimate uses such as a shared display in a meeting room. If you suspect a session was stolen, look for a device registration afterwards as well.
 
 The attacker starts the OAuth device code flow from their own machine, gets a short user code, and sends it to the target as a "meeting code" for a Teams call. The user opens `microsoft.com/devicelogin`, types the code, and signs in with their own MFA. The attacker's machine has been polling the token endpoint the whole time. It now holds an access token and a refresh token for that user. ATT&CK files it under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
 
@@ -54,7 +56,7 @@ level: medium
 ]
 ```
 
-The phishing sign-in doesn't alert. Neither do the other three events. Before reading on, try to rewrite the selection so the phishing sign-in alerts and the failed attempt doesn't. Then think about where the meeting room device belongs.
+Check the results first. If you only looked at the failed sign-in, you might be pleased that the rule stayed quiet, but it missed the phishing sign-in as well as the other three events. Before reading on, try rewriting the selection so it picks up the phishing sign-in and ignores the failed attempt. Then decide how you'd handle the meeting room device.
 
 ## How to fix it
 
@@ -125,7 +127,7 @@ level: high
 ]
 ```
 
-The device registration rule misses the attacker's event above unless your Sigma pipeline also sends `signinlogs` to the `AADNonInteractiveUserSignInLogs` table, because refresh-token redemptions are non-interactive and Sentinel writes them there.
+If you can't find the refresh in the usual sign-in table, check which tables the converted query searches. The pipeline needs to map `signinlogs` to include `AADNonInteractiveUserSignInLogs` as well, because Sentinel records refresh-token redemptions as non-interactive sign-ins. Without that table, the rule misses the event above.
 
 ## Hunting tips
 

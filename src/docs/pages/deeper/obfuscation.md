@@ -6,7 +6,9 @@ badges: ["|re", "|re|i"]
 attack: ["T1027.010"]
 ---
 
-If the process tree shows a program running but a search for its name in the parent command line comes up empty, compare the two process events. The shell can change the text before it starts the child.
+A program can be there in the process tree even though a search for its name in the parent command line returns nothing. A shell interprets the text it receives before it starts the child, so the two process events can show different spellings of the same command.
+
+Compare those events before deciding which text to match. In some cases a separate record of what ran gives you better evidence than either command line.
 
 ## Logs to collect
 
@@ -74,7 +76,7 @@ level: medium
 ]
 ```
 
-Limit the expensive regular expression check to the events that need it. Keep the `Image` selection alongside the pattern so you only check `cmd.exe` events. Compare how the backends apply the pattern below to judge what the rule will cost to run.
+The regular expression needs to run only on events that could contain the spelling you're looking for. Keep the `Image` selection alongside it to narrow the search to `cmd.exe` events. The table shows how much work each backend has to do to check the pattern.
 
 | Backend | Pattern handling | What to watch |
 | --- | --- | --- |
@@ -90,10 +92,10 @@ Whatever your backend, keep to the regular expression subset the [Sigma specific
 
 For PowerShell, check whether you already collect the decoded script. With [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) enabled, PowerShell writes it to event 4104, where rules such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml) can match plain text.
 
-Keep the process creation rule as well. Matching obfuscated text gives you a fallback on machines where script block logging was off from the start or an administrator turned it off.
+Before retiring the process creation rule, check how widely you've enabled script block logging. The rule can still pick up obfuscated text on machines where that logging was off from the start or where an administrator switched it off.
 
 > [!FIELD] Mandiant, 2016
-> Matthew Dunwoody's [Greater Visibility Through PowerShell Logging](https://cloud.google.com/blog/topics/threat-intelligence/greater-visibility) pointed out that script block logging records de-obfuscated code as it runs, including commands passed with `-EncodedCommand` and code hidden with XOR or Base64. It is still the cheapest way to see what an encoded command did.
+> Matthew Dunwoody's [Greater Visibility Through PowerShell Logging](https://cloud.google.com/blog/topics/threat-intelligence/greater-visibility) pointed out that script block logging records de-obfuscated code as it runs, including commands passed with `-EncodedCommand` and code hidden with XOR or Base64. The record can show you the contents of an encoded command. You'll need evidence of the resulting activity to tell whether it succeeded.
 
 Write a behaviour rule for each risky tool as well, one that ignores how the command was spelled. Beukema's [`analyse_obfuscation`](https://github.com/wietze/windows-command-line-obfuscation) also documents shorthand switches such as `/encod`, quotes inside arguments and invisible Unicode characters, and no modifier covers them all. For `certutil`, SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml) fires on the connection itself.
 

@@ -5,6 +5,9 @@ description: Catch the three ways attackers copy the Active Directory database o
 badges: ["T1003.003", "ntdsutil", "shadow copies", "filters"]
 attack: ["T1003.003"]
 ---
+A copy of the Active Directory database can expose the password hashes of an entire domain. If your team also makes copies to set up new domain controllers, seeing a familiar backup tool in the log won't settle whether a copy was authorised.
+
+Compare the evidence for each way of copying the database, then look at which details of your scheduled backup you can use to recognise it.
 
 > [!TIP] Page summary
 > - Alert on `ntdsutil` with `ifm` and on any command line that names `\ntds\ntds.dit` or a `HarddiskVolumeShadowCopy` device path.
@@ -17,7 +20,7 @@ attack: ["T1003.003"]
 
 ## Three ways to copy it
 
-If you're looking for a copy of `ntds.dit` on a running domain controller, start with the tools that read snapshots. Windows keeps the live file locked. It's an early target for attackers with domain admin rights because it contains every password hash in the domain.
+Windows keeps `ntds.dit` locked while the domain controller is running, which is why snapshot tools are a useful place to start looking. Someone with domain admin rights can use a snapshot to get at the password hashes without opening the live file.
 
 Compare the command lines in the process creation events for the three [Atomic Red Team T1003.003](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.003/T1003.003.yaml) examples below.
 
@@ -132,7 +135,7 @@ A copied `ntds.dit` is useless without the boot key in the `SYSTEM` hive, which 
 
 Protect backup servers, hypervisor administrators and the storage that holds virtual machine snapshots like the domain controllers they copy. Each of them can read `ntds.dit` without running a command this rule detects.
 
-Of these two [Atomic Red Team tests](/docs/detection-as-code/deployment#run-one-atomic-by-hand), the fixed rule should alert on the first, which dumps the database with `ntdsutil`. The second only creates a shadow copy with `vssadmin`, which the rule ignores on purpose. Backups do the same. Run both on a lab domain controller.
+Run these two [Atomic Red Team tests](/docs/detection-as-code/deployment#run-one-atomic-by-hand) on a lab domain controller and compare the results. The first dumps the database with `ntdsutil` and should trigger the fixed rule. The second uses `vssadmin` to create a shadow copy, something a routine backup might also do. The rule deliberately leaves that step out because creating a snapshot alone doesn't tell you that anyone copied the database.
 
 ```powershell
 $ntdsutil = '2364e33d-ceab-4641-8468-bfb1d7cc2723'

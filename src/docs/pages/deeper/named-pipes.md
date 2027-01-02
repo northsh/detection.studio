@@ -6,7 +6,9 @@ badges: ["Sysmon 17", "Sysmon 18", "T1559", "filters"]
 attack: ["T1559", "T1071", "T1021.002"]
 ---
 
-Before you rely on a rule for named pipes, check which pipe names your Sysmon configuration lets you see. A pipe that changes name can disappear from the logs before your rule gets a chance to inspect it.
+A named pipe lets one process pass information to another. When you investigate a suspicious pipe, the name can suggest which software created it, but you'll also want to know which program was on either end.
+
+Check your Sysmon configuration before you write a rule. If it records only familiar threat names, changing the name of a pipe can leave you without the event you'd need to investigate it.
 
 > [!TIP] Page summary
 > - Collect Sysmon events 17 and 18 for every pipe, then alert on the default Cobalt Strike pipe names at critical severity.
@@ -30,7 +32,7 @@ Most command and control (C2) frameworks talk over named pipes in two places. An
 
 The SwiftOnSecurity configuration records only names on its list of known threats. That leaves out the renamed pipes in the next example.
 
-Check for Sysmon event 17 when a process creates a pipe and event 18 when a client connects. Both include the pipe name and the process `Image`. Collect all pipe events and filter them in your SIEM.
+To follow a pipe from creation to connection, look for Sysmon event 17 from the process that created it and event 18 from the client. Each event includes the pipe name and the process `Image`. Collect all pipe events and filter them in your SIEM so you can revisit those relationships later.
 
 ## Common rule failures
 
@@ -144,7 +146,7 @@ A beacon named `chrome.exe` in `Temp` would pass the mojo check. The rule matche
 | Use a TCP beacon for peer-to-peer | No SMB listener pipe | Network connections between workstations on an unusual port |
 | Run post-exploitation as a beacon object file (BOF) | No fork and run, so no job pipe | The behaviour of the job itself, such as [Kerberoasting](/docs/deeper/kerberoasting) or [DCSync](/docs/deeper/dcsync) |
 
-Against the random name in the second row, the signal left is a process creating pipes when it normally creates none. After your first week of collecting events 17 and 18, list the pipe-creating images per host group and alert on new ones.
+A random name like the one in the second row tells you little by itself. After a week of collecting events 17 and 18, use the creation events to list the programs that normally create pipes in each host group. You can then alert when a new program appears on that list.
 
 ## Severity
 

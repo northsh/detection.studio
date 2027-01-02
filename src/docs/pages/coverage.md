@@ -4,11 +4,13 @@ title: Coverage
 description: Treat coverage as the overlap of attacker techniques, collected logs and working rules, and find the rules whose log source doesn't arrive.
 ---
 
-A tag puts a technique on your ATT&CK heat map. To find out how much protection that tag represents, pick a technique attackers use in your environment and check whether the logs you collect record it in a form that one of your deployed rules can match.
+Your ATT&CK heat map shows a rule for credential access. Is your laptop covered? To work that out, you'll need to know which events the laptop records when someone tries to get at credentials and whether those events reach the rule in a form it can recognise.
+
+Follow the intrusion below and watch what happens to each step. Even when you collect the right event, a gap in your rules or an exclusion can keep it out of the results.
 
 <CoverageExplorer />
 
-You can check where coverage falls short by comparing the three circles below, then counting how many hosts send the logs your rules need. The linked articles explore each part in more detail.
+To find the same gaps in your own environment, start with the techniques that apply to the systems you run. The articles below explain how to work out which logs you need and how to check that an alert reaches an analyst.
 
 | Article | Question it answers |
 | --- | --- |
@@ -18,7 +20,7 @@ You can check where coverage falls short by comparing the three circles below, t
 
 ## Three circles
 
-Turn on a failure and watch the centre of the diagram shrink. You can lose that coverage without seeing an error.
+The centre of the diagram shows where you have a working rule and the right logs for a technique attackers use. Switch on a failure. The overlap can shrink without the SIEM reporting an error.
 
 <ThreeCirclesExplorer />
 
@@ -31,7 +33,7 @@ Turn on a failure and watch the centre of the diagram shrink. You can lose that 
 
 ## Rule log sources received
 
-A count of rules per log source shows which rules depend on a log you may not collect. `sigma analyze logsource` prints one, here for a folder of Windows rules:
+Imagine you stop receiving one of your Windows logs. To see which rules that affects, run `sigma analyze logsource` on your rule folder. Look at the row for process access in this example.
 
 ```text
 Logsource                 | Overall | Critical | High | Medium | Low | Informational | None
@@ -42,7 +44,9 @@ process_access            | 23      | 0        | 18   | 4      | 1   | 0        
 dns_query                 | 23      | 1        | 5    | 13     | 4   | 0             | 0
 ```
 
-On hosts that don't send Sysmon event 10, all 23 `process_access` rules can run on schedule without ever firing. Compare the count from your rule folder with the results of this hand-written Splunk search over the last seven days. Check for missing categories. If your rules need a category that none of your hosts reported, it may be absent from the results. The diagram labels this region "rule, no log".
+For those 23 `process_access` rules to work on hosts where you rely on Sysmon, you need to receive event 10. The searches can still run on schedule if that event stops arriving.
+
+Use the hand-written Splunk search below to see how many hosts sent each event your rules need over the last seven days. Look for missing rows. If none of the hosts sent event 10, the results won't include a row for it at all.
 
 ```bash
 sigma analyze logsource - rules/windows/
@@ -56,7 +60,9 @@ index=* earliest=-7d
 | stats dc(host) AS hosts count BY source EventCode
 ```
 
-On any other platform, count hosts per table, data stream or stream selector over the same seven days. [Scoping ATT&CK](/docs/coverage/scoping#choosing-sources-by-technique) maps techniques to the sources that record them, and [Source and field validation](/docs/data-quality/validation) alerts when a source that used to arrive stops.
+Even if you see the row, check whether the count includes as many hosts as you expected. On other platforms, count hosts per table, data stream or stream selector over the same seven days.
+
+Use [Scoping ATT&CK](/docs/coverage/scoping#choosing-sources-by-technique) to identify which sources to check for a given technique. Once you know which ones arrive, [Source and field validation](/docs/data-quality/validation) explains how to alert if a source stops sending events.
 
 ## References
 

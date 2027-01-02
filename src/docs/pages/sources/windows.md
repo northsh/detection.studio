@@ -53,7 +53,7 @@ Get-WinEvent -ListLog * -ErrorAction SilentlyContinue |
 
 ## Audit policy
 
-A default Windows install logs little of what detection needs. Security event 4688 leaves `CommandLine` empty until a second policy is set, and PowerShell event 4104 needs script block logging turned on. Deploy these settings through Group Policy so new hosts get them too, and use the commands below to see the settings or fix a single host.
+A default Windows install logs little of what detection needs. Security event 4688 leaves `CommandLine` empty until a second policy is set, and consistent coverage of PowerShell event 4104 requires script block logging. Deploy these settings through Group Policy so new hosts get them too, and use the commands below to see the settings or fix a single host.
 
 ```powershell [Process creation and PowerShell logging]
 # 1. Record process creation (Advanced Audit Policy > Detailed Tracking)
@@ -70,7 +70,7 @@ reg add "HKLM\Software\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging"
 reg add "HKLM\Software\Policies\Microsoft\PowerShellCore\ScriptBlockLogging" /v EnableScriptBlockLogging /t REG_DWORD /d 1
 ```
 
-Group Policy has several ways to undo a correct setting.
+If a setting looks right on one machine but the expected events are missing on another, check which Group Policy settings took effect. The cases below can undo an audit setting that appeared correct when you configured it.
 
 | Mistake | Result | Fix or check |
 | --- | --- | --- |
@@ -90,7 +90,9 @@ Script blocks can contain secrets, so Microsoft recommends Protected Event Loggi
 
 ## Log size and overwriting
 
-Your agent has one buffer it can rely on, the event log. When the agent stops, the log keeps filling, and by default a full log overwrites its oldest events, so the size you set decides how long an outage you can recover from without losing anything. Yamato Security puts the default size at 20 MB for Security, System and Application, 15 MB for PowerShell and 1 MB for most other channels.
+Windows keeps writing to the event log while the agent is offline. By default, once the log fills, new events overwrite the oldest ones. How much time you have to get the agent running again depends on the size of the log and how busy the host is.
+
+Yamato Security lists the default sizes as 20 MB for Security, System and Application, 15 MB for PowerShell and 1 MB for most other channels.
 
 ```powershell [Hours of events each log holds]
 'Security', 'System', 'Microsoft-Windows-PowerShell/Operational', 'Microsoft-Windows-Sysmon/Operational' | ForEach-Object {
@@ -104,7 +106,9 @@ Your agent has one buffer it can rely on, the event log. When the agent stops, t
 }
 ```
 
-Size each log to outlast a weekend, since an agent that stops on Friday evening is often noticed on Monday. If the Security log holds 6 hours at 128 MB, holding 72 hours takes about 1.5 GB. Check your busiest hosts first. The hours mean little on a log that hasn't filled yet.
+Imagine the agent stops on Friday evening. By the time you find out on Monday morning, how much of Friday's log will still be there?
+
+Start with your busiest hosts. If a full 128 MB Security log on one of those machines holds 6 hours of events, you'll need about 1.5 GB to cover 72 hours at the same rate. A log that hasn't filled yet won't give you the same measure of its capacity.
 
 ```powershell [Set the size]
 wevtutil sl Security /ms:1610612736
@@ -162,7 +166,7 @@ Restart-Service SplunkForwarder
 
 ## Elastic Agent
 
-Elastic splits Windows channels over two integrations. Add one, and the dashboards fill up while half of the channels stay on the host.
+Elastic splits Windows channels across two integrations. If you've set up one and can already see Windows events in the dashboards, check the table below to see which channels you still need to collect through the other integration.
 
 | Mistake | Result | Fix or check |
 | --- | --- | --- |
@@ -177,7 +181,7 @@ Search the agent's own logs for `Bookmarked event not found`. From version 9.4 t
 
 ## Windows Event Forwarding
 
-Windows Event Forwarding (WEF) sends events to a collector server without an extra agent. It reads what is there. It can't enable a channel, resize a log or change the audit policy, so finish the sections above first.
+Windows Event Forwarding (WEF) sends events to a collector server without an extra agent. Before you set up a subscription, check that the source computer already records the events you want to forward and keeps them long enough for the collector to pick them up. WEF can't enable a channel, resize a log or change the audit policy.
 
 | Mistake | Result | Fix or check |
 | --- | --- | --- |
@@ -189,7 +193,7 @@ Windows Event Forwarding (WEF) sends events to a collector server without an ext
 | Sending the whole estate to one collector | The backlog grows and memory runs out | Plan for 3,000 events a second and 2,000 to 4,000 clients per collector |
 | Grouping alerts by the agent's host | Every alert names the collector | Use the event's own `Computer` field |
 
-Clients record their subscription errors in `Microsoft-Windows-Forwarding/Operational`, listed in Event Viewer as Eventlog-ForwardingPlugin. Collect that channel by another route, as a client that can't forward can't forward its own error either.
+When a subscription fails, the client records the error in `Microsoft-Windows-Forwarding/Operational`, listed in Event Viewer as Eventlog-ForwardingPlugin. Collect that channel by another route so you'll still hear about the failure if the client loses contact with the collector.
 
 ## Clocks and time zones
 
@@ -211,7 +215,9 @@ Windows stores event log records in UTC, whatever zone the host displays. Text f
 
 ## Gaps in record IDs
 
-Windows numbers the records in each channel in sequence, so a missing number on your side is an event you didn't receive. The searches below are hand-written and compare the range of IDs per host with the number of events that arrived. Run them only on channels you collect unfiltered, since a blacklist leaves gaps on purpose.
+Windows numbers the events in each channel in sequence. If you're collecting the whole channel and you can find the events on either side of a missing record ID in your SIEM, you have a specific gap to investigate on that host.
+
+The hand-written searches below compare the range of IDs on each host with the number of events that arrived. Leave out any channel you filter. A blacklist creates gaps on purpose.
 
 ```spl [Splunk, with renderXml on]
 index=windows source="XmlWinEventLog:Security" earliest=-24h@h latest=-1h@h
@@ -231,7 +237,7 @@ FROM logs-system.security-*
 | SORT missing DESC
 ```
 
-Clearing a log restarts its numbers, which shows up as one huge gap, so check that host for 1102 before you blame the agent. Silent hosts aren't in these results at all.
+Clearing a log restarts the numbering. If you see one huge gap in the results, look for System event 104 on that host before you blame the agent. For a gap in the Security log, check for 1102 as well. You'll need a separate check for machines that stopped sending events altogether, since they won't appear in the results.
 
 <Cards>
 <Card href="/docs/deeper/silent-hosts#hosts-that-stopped-sending" title="Hosts that stopped sending">The search for hosts missing from these results.</Card>

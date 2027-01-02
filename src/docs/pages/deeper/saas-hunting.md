@@ -6,7 +6,9 @@ badges: ["T1556.006", "okta", "SaaS", "filters"]
 attack: ["T1556.006"]
 ---
 
-After a multi-factor authentication (MFA) reset, check who enrols next. Your identity provider's logs can help you trace the reset as well as token theft and new admin roles.
+When the help desk resets someone's multi-factor authentication (MFA), the reset itself can look much the same whether the caller was the account owner or an impostor. The next enrolment can tell you more about who gained access.
+
+Okta's System Log lets you follow that sequence and see what changed afterwards. A new admin role or an unfamiliar token can give you a reason to investigate a reset that looked routine.
 
 Start with SigmaHQ's [MFA reset rule](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) below. For evidence of push bombing that often precedes a reset, see [MFA push fatigue](/docs/deeper/mfa-fatigue).
 
@@ -16,7 +18,7 @@ Start with SigmaHQ's [MFA reset rule](https://github.com/SigmaHQ/sigma/blob/mast
 
 ## Resetting a user's MFA
 
-A factor reset hands the account to whoever enrols next. Alert on both events and check each one against a help desk ticket.
+Once a user's factors have been reset, someone who can sign in and enrol a new factor may gain control of the account. Alert on the reset and the enrolment so you can compare each event with the help desk ticket.
 
 ```sigma live focus="5-9"
 title: Okta MFA reset or deactivated
@@ -76,7 +78,7 @@ Look for new tokens, identity providers, admin roles and proxied sign-ins first.
 | Admin role granted | `user.account.privilege.grant`, `group.privilege.grant` |
 | Sign-in through an anonymising proxy | `user.session.start` with `securityContext.isProxy: 'true'` |
 
-Before scheduling a hunt, run it over the last 90 days. Most matches will probably be your own administrators. Use that list of accounts to build the [filter](/docs/filtering#filters-for-exclusions) you ship alongside the rules.
+Before scheduling a hunt, run it over the last 90 days. You'll probably recognise many of the administrators in the results. Check what they were doing before using that history to build the [filter](/docs/filtering#filters-for-exclusions) that accompanies the rules.
 
 ## Hunting tips
 

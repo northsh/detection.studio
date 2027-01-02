@@ -11,6 +11,10 @@ attack: ["T1068", "T1543.003", "T1685"]
 > - Alert separately on any driver loaded from a user-writable folder such as `C:\Windows\Temp` or `C:\Users\`, whatever its hash.
 > - Exclude vendor drivers by path and signer together in a [filter file](/docs/filtering), and turn on Microsoft's vulnerable driver blocklist where your hardware allows it.
 
+A driver installed with legitimate software can pose the same risk as a copy an intruder brings to the machine. A valid signature tells you who signed it. To decide whether to wake the incident team or ask someone to update the software, you'll need to know which version loaded and where Windows found it.
+
+Start with the driver load itself, then look for evidence of how the file got there. The driver load may still be visible even if you can't find the process events you expected to accompany registration.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -114,7 +118,7 @@ filter:
 
 Generate `selection_known_vulnerable` from the LOLDrivers data in CI, so new entries arrive without anyone editing YAML by hand. The [CI page](/docs/detection-as-code/deployment) shows how to build and test rules that way, and the rule above carries one hash so it stays readable.
 
-The MSI Afterburner event is a true positive even though a user installed it, since that driver gives any local process kernel read and write. Send hash matches from `Program Files` to the vulnerability management queue instead of excluding them, and keep the page for drivers loaded from writable folders.
+The MSI Afterburner event is still a true positive. It identifies a driver that lets local processes read and write kernel memory, even when the driver arrived as part of a legitimate software installation. You can address that exposure by sending hash matches from `Program Files` to vulnerability management. Keep paging for drivers loaded from writable folders, where you have more reason to suspect misuse.
 
 ## Red team variations
 
@@ -157,9 +161,13 @@ level: medium
 
 ## Severity and prevention
 
-Detection here is a backstop to Microsoft's vulnerable driver blocklist, which refuses many of these drivers before they load. The list has been on by default since the Windows 11 2022 update. Defender's attack surface reduction rule for abused vulnerable signed drivers blocks writes of known ones, but neither covers an unreported driver. Microsoft updates the blocklist quarterly and ships it with the monthly Windows updates, and you can also deploy the current XML as an App Control for Business policy in audit mode, which records every driver it would have stopped in the `Microsoft-Windows-CodeIntegrity/Operational` log. Treat a blocked load as an alert too: event 3077 (policy block) or 3023 (revoked driver) means someone with administrator rights tried to load a kernel driver and failed, and the next attempt will use a different one. SigmaHQ's CodeIntegrity rules in the table below cover both.
+Many of the drivers you're looking for may already be on Microsoft's vulnerable driver blocklist, enabled by default since the Windows 11 2022 update. Defender's attack surface reduction rule for abused vulnerable signed drivers can also block a known driver when someone writes it to disk. Neither covers an unreported flaw.
 
-The hash and writable-path rule belongs at high with a page, because the next thing the operator does with a kernel primitive is blind your EDR. Put the `sc.exe` rule at medium as context for it.
+Microsoft updates the blocklist quarterly and distributes it with the monthly Windows updates. You can find out which of the drivers in use on your own machines would have been blocked by deploying the current XML as an App Control for Business policy in audit mode and checking the results in the `Microsoft-Windows-CodeIntegrity/Operational` log.
+
+Blocked loads deserve investigation too. Event 3077 records a policy block and 3023 a revoked driver. In either case, someone with administrator rights attempted a load that failed. Check for further attempts, including loads of other drivers. SigmaHQ's CodeIntegrity rules in the table below cover both events.
+
+A matching driver in a writable folder warrants a high-severity page because you may soon lose visibility from the EDR agent. Keep the `sc.exe` rule at medium to give whoever investigates the load some context.
 
 ## Testing the rules
 

@@ -6,7 +6,9 @@ badges: ["wmi_event", "Sysmon 20", "T1546.003", "filters"]
 attack: ["T1546.003"]
 ---
 
-A program keeps starting after a reboot, but you can't find a scheduled task or a startup entry for it. Check the WMI repository for a subscription that runs the program when a condition is met.
+A program keeps starting after a reboot, but you can't find a scheduled task or a startup entry for it. Check whether someone asked Windows Management Instrumentation (WMI) to run the program whenever a particular condition is met.
+
+A permanent subscription keeps that instruction in the WMI repository across restarts. You can investigate when someone registered it separately from what happened when the condition was met.
 
 > [!TIP] Page summary
 > - Log Sysmon events 19, 20 and 21, and alert on every event 20 (a new consumer) at high severity.
@@ -110,7 +112,7 @@ The filter compares the whole `Destination` string, with Sysmon's surrounding qu
 
 ## Cleaning up and hunting
 
-Operators remove the subscription when they leave. Sysmon logs that too, as events 19 to 21 with `Operation` set to `Deleted`. A deletion you cannot pair with a creation in your retention window means the subscription predates your logging. Look at the host.
+A subscription that disappears from the repository can still leave a record in Sysmon. Look for events 19 to 21 with `Operation` set to `Deleted`. If you can't find a matching creation, the subscription may predate your retention window. Check the host for other subscriptions.
 
 On a live host, list the consumers in the namespace where most of them live. Anything outside your filter file deserves a ticket.
 
@@ -123,11 +125,13 @@ Get-CimInstance -Namespace root -ClassName __NAMESPACE
 
 Attackers can create filters and consumers in other namespaces too. On a host you suspect, repeat the first query for each namespace the second returns, recursively, before calling it clean.
 
-At execution time, a `CommandLineEventConsumer` payload runs as a child of `WmiPrvSE.exe`, which the [WMI remote execution](/docs/deeper/wmi-execution) parent rule also catches. A script consumer shows up as `scrcons.exe` starting at all, which SigmaHQ's [WMI Persistence - Script Event Consumer](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmi_persistence_script_event_consumer.yml) rule matches. If you don't run Sysmon, your hosts still write event 5861 to the WMI-Activity operational log, which SigmaHQ's [WMI Persistence](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/wmi/win_wmi_persistence.yml) rule reads.
+At execution time, a `CommandLineEventConsumer` payload runs as a child of `WmiPrvSE.exe`, which the [WMI remote execution](/docs/deeper/wmi-execution) parent rule can catch if the child is one of the shells it checks. A script consumer shows up as `scrcons.exe` starting at all, which SigmaHQ's [WMI Persistence - Script Event Consumer](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmi_persistence_script_event_consumer.yml) rule matches. If you don't run Sysmon, your hosts still write event 5861 to the WMI-Activity operational log, which SigmaHQ's [WMI Persistence](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/wmi/win_wmi_persistence.yml) rule reads.
 
 ## Severity
 
-The subscription rule belongs at high. Each hit means code that will run as SYSTEM on the next matching event. Outside a short list of management agents, which the filter file names by their full `Destination`, few programs create a permanent consumer. The execution-time rules for `WmiPrvSE.exe` children and `scrcons.exe` are noisier on servers that run SCCM or monitoring scripts, so run them at medium severity as context next to this rule instead of paging on them.
+A new consumer may run code as SYSTEM when a matching event occurs, which warrants high severity. Few programs outside the approved management agents need permanent consumers. The filter uses their full `Destination`.
+
+To see evidence of execution, look for children of `WmiPrvSE.exe` and starts of `scrcons.exe`. SCCM and monitoring scripts can make those events noisy on servers, so use them as medium-severity context for the original alert.
 
 ## Hunting tips
 

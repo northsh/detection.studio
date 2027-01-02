@@ -25,6 +25,8 @@ Allow for a delay when you schedule a search. Records from Exchange, SharePoint,
 
 ## Exchange mailbox and admin events
 
+Finding other Exchange activity in the unified log tells you that collection is working for at least some events. To decide whether you should also see a particular mailbox action, check the audit settings for the mailbox and the type of access involved.
+
 | Property | Detail |
 | --- | --- |
 | Written when | An owner, delegate or admin performs an audited mailbox action, or someone runs a cmdlet that changes Exchange Online |
@@ -34,9 +36,9 @@ Allow for a delay when you schedule a search. Records from Exchange, SharePoint,
 
 `MailItemsAccessed` records single messages as `Bind` and whole folders as `Sync`. A `Bind` record covers messages opened within two minutes, with the total in `OperationCount`, and a `Sync` record names a folder that desktop Outlook downloaded, so treat every message in it as read. Repeats within an hour are dropped. A threshold rule should count the distinct mailboxes that one app touched instead of the records.
 
-A mailbox that passes 1,000 `MailItemsAccessed` records in 24 hours stops logging `Bind` for the next 24, according to Microsoft's [training module](https://learn.microsoft.com/en-us/training/modules/investigate-threats-using-audit-in-microsoft-365-defender-microsoft-purview-premium/5-investigate-compromised-email-accounts). The record is marked `IsThrottled`. The current investigation guide omits that limit.
+If mailbox activity seems to stop during a busy investigation, check for throttling. According to Microsoft's [training module](https://learn.microsoft.com/en-us/training/modules/investigate-threats-using-audit-in-microsoft-365-defender-microsoft-purview-premium/5-investigate-compromised-email-accounts), a mailbox that exceeds 1,000 `MailItemsAccessed` records in 24 hours stops logging `Bind` for the next 24. Look for a record marked `IsThrottled` before drawing conclusions from a gap. The current investigation guide omits that limit.
 
-Outlook on the web and PowerShell create inbox rules as `New-InboxRule`, with the settings in `Parameters`. Outlook desktop writes `UpdateInboxRules` for a rule created, changed or removed.
+The client also affects which operation you need to search for. When a user creates an inbox rule in Outlook on the web or through PowerShell, look for `New-InboxRule` and read the settings in `Parameters`. Outlook desktop uses `UpdateInboxRules` for changes and removals as well as new rules, so that event alone won't tell you which action the user took.
 
 <RulesReading source="m365//exchange" />
 

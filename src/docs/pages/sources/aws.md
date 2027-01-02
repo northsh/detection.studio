@@ -47,7 +47,7 @@ Treat S3 server access logs as a backup and use data events for detection. AWS c
 
 ### Into each SIEM
 
-Every SIEM reads the trail's bucket the same way: S3 sends an event notification to an SQS queue, and the SIEM polls the queue for new object keys.
+Once the trail is writing files, check how your SIEM finds out about them. In the setup below, S3 sends an event notification to an SQS queue. The SIEM polls that queue for new object keys, so files can be sitting in the bucket even while collection is falling behind.
 
 | SIEM | Collector | CloudTrail index or table |
 | --- | --- | --- |
@@ -68,9 +68,11 @@ GuardDuty findings arrive through EventBridge or Security Hub, so collect them s
 | Setting | A multi-Region trail for management events. Add event selectors for data events |
 | Volume | High for KMS, where `Encrypt`, `Decrypt` and `GenerateDataKey` are over 99% of KMS events. [Drop them by name](/docs/coverage/log-costs#dropping-by-name) |
 
-CloudTrail delivers an event about 5 minutes after the call on average, with no guarantee. A single-Region trail outside `us-east-1` misses new IAM users and access keys.
+If you can't find a recent call, check the delay and the region before changing the rule. CloudTrail takes about 5 minutes on average to deliver an event, without a guaranteed deadline. A single-Region trail outside `us-east-1` can also miss new IAM users and access keys.
 
-A failed API call keeps its `eventName` and adds an `errorCode`, so `CreateAccessKey` alone also matches denied attempts. A failed `ConsoleLogin` has no `errorCode`. It sets `errorMessage` to `Failed authentication` and `responseElements.ConsoleLogin` to `Failure`, so a filter on `errorCode` keeps the failed sign-ins.
+Once you find the event, check how the operation reports success. A failed API call keeps its `eventName` and adds an `errorCode`, which means a search for `CreateAccessKey` alone will include denied attempts.
+
+A failed `ConsoleLogin` is different. Instead of an `errorCode`, look for `errorMessage` set to `Failed authentication` and `responseElements.ConsoleLogin` set to `Failure`. An exclusion based on `errorCode` would leave those failures in your results.
 
 <RulesReading source="aws//cloudtrail" />
 

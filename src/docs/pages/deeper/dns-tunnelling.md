@@ -11,17 +11,19 @@ attack: ["T1071.004"]
 > - Exclude the few services that put hashes in DNS names with a [filter file](/docs/filtering) that anchors on the parent domain.
 > - Count distinct names per host and process with a `value_count` correlation to catch tunnels that keep labels short.
 
+DNS is often one of the few ways a machine on a restricted network can still reach an external service. Even if your firewall blocks most outbound connections, the machine can usually ask a resolver to look up a name on the internet.
+
+To spot a tunnel among those lookups, it helps to consider what you can learn from a single name and what only becomes apparent when you look at a sequence of requests from the same process.
+
 ## Logs to collect
 
 <LogsToCollect />
 
 ## DNS tunnel traffic
 
-Even if you block most outbound connections, your resolvers probably still need to reach the internet. That gives you a reason to check DNS queries for signs of a tunnel.
-
 The malware encodes data into the labels of names under a domain the attacker controls. The attacker's name server decodes each query as it arrives. Every name is new, so no cache answers it and the resolver forwards each one.
 
-Sigma can't measure randomness directly with an entropy function. Compare the length of individual labels with the number of distinct names in the table below.
+You might expect encoded data to look more random than an ordinary name. Sigma doesn't offer an entropy function to measure that directly. Instead, compare the length of the individual labels between the dots with the number of distinct names in the table below.
 
 | Shape | Example | Sigma tool |
 | --- | --- | --- |
@@ -32,7 +34,7 @@ SigmaHQ has no generic length rule. You'll build one on this page. Its closest r
 
 ## The first try
 
-Encoded data makes for long labels. The first rule to try looks for a long lowercase label at the start of the name. It reads Sysmon event 22 (`dns_query`), which covers lookups made through Windows. A tool that builds its own DNS packets needs the same rule on resolver or Zeek logs.
+Start with a long lowercase label at the beginning of a name. The rule below reads Sysmon event 22 (`dns_query`), which covers lookups made through Windows. If the program sends its own DNS packets, you'll need the same check on resolver or Zeek logs.
 
 ```sigma live exercise focus="6-8"
 title: DNS query with a long encoded label

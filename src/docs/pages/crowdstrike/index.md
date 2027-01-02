@@ -8,7 +8,9 @@ badges: ["windows / process_creation", "Terraform"]
 > [!TIP] Page summary
 > Convert with `crowdstrike_falcon`, rewrite path conditions on parent images into file names, and treat any converted query without `#event_simpleName` in it as broken. Deploy with the `crowdstrike_correlation_rule` Terraform resource.
 
-Only your helpdesk should run a particular admin tool. Falcon ships thousands of behavioural detections, but CrowdStrike can't know that restriction. It's a good reason to write a Sigma rule, as is a service account that should not start a shell. You can also bring in last month's SigmaHQ rule for a new intrusion.
+Suppose your help desk is the only team allowed to run a particular administration tool. CrowdStrike ships thousands of behavioural detections, but it has no way to know who you've authorised to use that tool. You might also have a service account that shouldn't start a shell.
+
+You can write a Sigma rule for either case or bring in a recent SigmaHQ rule for a new intrusion. Before scheduling it, check which parts of the activity Falcon records. A rule that relies on the path of a parent process is a good example of how that detail can change the detection.
 
 Next-Gen SIEM keeps your sensors' raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns your Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
 
@@ -43,7 +45,7 @@ level: medium
 
 With the pipeline, your query starts with `event_platform=/^Win$/i` and a `#event_simpleName` tag filter for `ProcessRollup2` and `SyntheticProcessRollup2`, which keeps LogScale from scanning every event type in the repository. `Image` becomes `ImageFileName` and `OriginalFileName` becomes `OriginalFilename`, with a lowercase n.
 
-Without the pipeline, your query searches fields called `Image` and `CommandLine`, which Falcon events don't have. LogScale won't complain about a missing field. The rule deploys, runs every hour and can't fire. Treat a missing `#event_simpleName` as a conversion failure.
+Compare the fields in the second tab. Without the pipeline, the query looks for `Image` and `CommandLine`, but the image path in a Falcon process event has a different name. Even if you find the command line, the image condition can still fail. LogScale can run that search every hour without reporting a missing field or returning a match. Treat a missing `#event_simpleName` as a conversion failure.
 
 ## Reading OR before AND
 
@@ -100,7 +102,9 @@ level: high
 ]
 ```
 
-The fixed rule also matches a `winword.exe` copied to `C:\Users\Public`, as it lost the install folder. For this rule that is a feature. For a rule whose filter excludes a vendor's install folder, it opens a hole. When your filter needs a path, you're better off moving it into a [filter file](/docs/filtering) on `ImageFileName`, which does hold the full device path.
+With the folder restriction gone, the rule also matches a copy of `winword.exe` in `C:\Users\Public`. That's useful here because you want to see Office starting the child wherever Office runs from.
+
+Consider what the same change would mean for an exclusion. If the vendor's installation folder is the reason you trust a program, matching its name alone would let copies in other folders through. For the process itself, you can use a [filter file](/docs/filtering) on `ImageFileName`, which records the full device path.
 
 Network and DNS events don't carry a command line either, but you can get one back when you triage. Each event a process causes holds that process's Falcon process ID in `ContextProcessId`, and it matches the `TargetProcessId` of the process's own `ProcessRollup2` event. A hand-written CQL `join()` on `aid` and those two fields adds `CommandLine` and `ImageFileName` to a `DnsRequest` hit, and CrowdStrike's [LogScale knowledge base](https://library.humio.com/kb/kb-do-a-join-statement.html) shows the join with `field=TargetProcessId, key=ContextProcessId`. Keep the join in hunting queries and out of scheduled rules, as it runs a second search over every process event in the window.
 

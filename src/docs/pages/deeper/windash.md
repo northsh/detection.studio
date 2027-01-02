@@ -6,7 +6,9 @@ badges: ["windash", "filters"]
 attack: ["T1027.010"]
 ---
 
-A Windows program can treat two command lines as equivalent even if your rule matches only one. Compare the character at the start of each switch.
+Two command lines can look almost identical in a Windows process creation event, yet only one matches your rule. Sometimes the difference comes down to the character at the start of a switch.
+
+The program may accept several spellings of that switch, while a query that searches the recorded text will only find the spellings it asks for. You can see the difference in the certutil events below and check which characters reach your own SIEM.
 
 ## Logs to collect
 
@@ -14,7 +16,9 @@ A Windows program can treat two command lines as equivalent even if your rule ma
 
 ## Switches with many spellings
 
-Many built-in Windows tools accept `-`, `/` and several Unicode dashes interchangeably, which leaves five ways to spell one switch. Windows hands each program its command line as one string, and every tool decides for itself what a switch looks like. [Wietze Beukema's research](https://wietze.github.io/blog/windows-command-line-obfuscation) found a long list of binaries that accept the variants. The `windash` modifier expands a value into all five.
+Windows passes a command line to a program as one string and leaves the program to interpret it. Many built-in tools accept `-`, `/` and several Unicode dashes in the same position. [Wietze Beukema's research](https://wietze.github.io/blog/windows-command-line-obfuscation) lists the binaries that accept these variants.
+
+Compare the code points in the table, particularly for the dashes that look alike. Sigma's `windash` modifier expands a value to cover all five forms.
 
 | Character | Code point | Example |
 | --- | --- | --- |
@@ -54,7 +58,7 @@ level: high
 ]
 ```
 
-Only the hyphen version and the harmless dump come out right. Before reading on, try to fix the rule with a single modifier on `CommandLine` in `selection_cli`.
+The rule picks up the download with hyphens and correctly ignores the harmless certificate dump. Before reading on, try to make the other downloads match too by adding a single modifier to `CommandLine` in `selection_cli`.
 
 ## The `windash` fix
 
@@ -123,13 +127,13 @@ Pair `windash` with a rule on the odd characters themselves. An en dash in a `ce
 
 ## Testing the rule
 
-Point certutil at a port on your own machine where nothing listens. The download fails, and the process event is the same as for a real one.
+You can check how your logs record the switch without needing a successful download. Point certutil at a port on your own machine where nothing listens. The connection will fail, but the process creation event should still contain the command line.
 
 ```powershell
 certutil.exe /urlcache /f http://127.0.0.1:9/test.txt "$env:TEMP\test.txt"
 ```
 
-Repeat the test with an en dash in place of the slash. Check the event in your SIEM to make sure it kept the character.
+Repeat the test with an en dash in place of the slash and compare the two events in your SIEM. If the en dash changed on the way, you'll need to account for the character your query sees.
 
 ## Sigma rules on GitHub
 

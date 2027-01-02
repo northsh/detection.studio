@@ -4,7 +4,9 @@ title: Using Detection Studio
 description: The Studio editor, workspaces, conversion targets, sample data, sharing, exports and what leaves your browser.
 ---
 
-To try a Sigma rule against your own sample events, open the Studio at [detection.studio](/). It evaluates the rule in your browser and converts it with the same pySigma backends you'd run in CI. The live examples throughout the handbook use this editor. If you arrived from one of them, use this guide to find the controls you need.
+As you edit a Sigma rule, you'll often want to see two things side by side. Which of your sample events does the rule match, and what query would you send to your SIEM?
+
+The Studio at [detection.studio](/) evaluates the rule in your browser and converts it with the same pySigma backends you'd run in CI. If you've tried a live example in the handbook, you've already used part of the editor. Opening the example in the Studio gives you room to try your own events and compare the output for different targets.
 
 <Screenshot capture src="/images/docs/studio/overview.png" alt="The Studio with a workspace holding a filters folder with docs_filter.yml and a rules folder with the domain admin enumeration rule, the rule in the editor, the Splunk query below it with the filter's NOT clause, a sample data summary of 3 events, 2 matched and 3/3 as expected, and the Inspector on the right with field use and similar SigmaHQ rules" caption="The filtering page's first example opened in the Studio. The filter file sits beside the rule, the Splunk query carries its NOT clause, and the sample data pane compares the matches with the page's expected results. The Inspector sets the rule beside SigmaHQ's." />
 
@@ -12,7 +14,7 @@ To try a Sigma rule against your own sample events, open the Studio at [detectio
 
 The editor completes Sigma keys as you type: top-level fields, `logsource` categories, products and services, modifiers, condition patterns, levels, statuses, ATT&CK tactics and Windows event IDs. It completes correlation and pipeline keys too, and reports schema errors in pipeline files.
 
-A workspace holds four kinds of file, added from the file list.
+As you work through an example, you may want to keep a rule together with the files that affect its conversion. Add them to the same workspace from the file list. The table shows what each of the four file types contributes.
 
 | File | Use |
 | --- | --- |
@@ -40,7 +42,9 @@ The menu bar and the search box (Ctrl K, or ⌘K) run the same commands and show
 
 ## Workspaces
 
-A workspace is a named set of files, a selected target, pipelines, output format and backend options, plus one sample data set. Create, rename and delete workspaces from the sidebar, and duplicate files within one.
+A workspace lets you return to a rule with the same files, target and sample events you were using to test it. It remembers your pipelines, output format and backend options too. Give each workspace a name. If you need to keep two sets of sample events available for comparison, use a separate workspace for each one, since a workspace holds one sample data set.
+
+Use the sidebar to create, rename or delete workspaces. If you want to try a variation with the same settings, you can duplicate a file within the workspace.
 
 In Chrome and Edge, "Open a folder" in the workspace menu works on a rule repository in place. The files stay on your disk, edits are written back when you save, and a file that changed on disk in the meantime is asked about first. Filters in the folder apply from the start, and pipelines once you turn them on.
 
@@ -68,7 +72,7 @@ The pipeline picker adds the backend's built-in pipelines, such as `microsoft_xd
 
 **Compare** in the Output pane puts two or more targets side by side. Each column has its own built-in pipelines, and the pin makes its target the Studio's. **Every target** converts the rule for all of them and lists the ones that refuse it, with the backend's reason.
 
-A converted query says nothing about whether the fields exist in your logs. Check the pipeline as in [Field mapping and normalisation](/docs/data-quality/field-mapping). A refusal concerns the backend, such as a modifier it can't write.
+If a target refuses to convert the rule, check whether its backend supports the modifiers you've used. If you get a query back, compare the fields it names with a real event from that system. [Field mapping and normalisation](/docs/data-quality/field-mapping) explains how to check which pipeline supplied those names.
 
 ## Inspector
 
@@ -82,7 +86,7 @@ After each edit, the Inspector sets the active rule beside SigmaHQ's, runs it on
 | SigmaHQ rules like it | Published rules that look for the same values |
 | Handbook | The pages here about its techniques |
 
-A rule that finds something new can show no match in the recordings, which hold only events that a published rule matched. Before you drop it, test it on events from your own systems.
+The recordings include only events that a published rule matched. A new rule may be looking for something none of those rules recognised, so a blank result here is a good reason to try a sample from your own machines before you discard the rule.
 
 ## Sample data and evaluation
 
@@ -146,7 +150,11 @@ Labs' rules are drafts for behaviour that no SigmaHQ rule matched in its recordi
 
 ## Sharing
 
-Share copies a link that carries the workspace in the URL fragment: its files, open tabs, target, pipelines, output format and backend options. It leaves out sample data and evaluation results. The fragment is compressed JSON and is not sent to the server when the link is opened. Anyone holding the link can decode it, so treat it like the rules themselves. A shared workspace opens alongside the recipient's own, named with "(Imported)". Paste a link into "Import" to open it without following it.
+Use Share when you want a colleague to open the same files and see how they convert. The link includes your open tabs, target, pipelines, output format and backend options. Your sample data and evaluation results stay behind.
+
+The workspace travels as compressed JSON in the URL fragment. The browser keeps that fragment out of the request to the server, but anyone with the link can decode it. Treat the link as you would the rules themselves.
+
+The recipient gets a separate workspace with "(Imported)" in its name alongside their own work. To open a link without following it, paste it into "Import".
 
 ## Exports
 
@@ -168,7 +176,7 @@ The Studio keeps itself in the browser after the first visit, about 26 MB with o
 
 ## Privacy and network calls
 
-Conversion and evaluation run on your machine. Workspaces, files, sample data and settings are stored in the browser's local storage and are not uploaded. The Studio does make these network requests:
+The Studio keeps your workspaces, files, sample data and settings in the browser's local storage. It can convert a rule and evaluate events on your machine without sending them to a server for processing. Before you open sensitive material, check the network requests below, particularly the monitoring service that can record what's on screen.
 
 | Request | Host | Sends |
 | --- | --- | --- |

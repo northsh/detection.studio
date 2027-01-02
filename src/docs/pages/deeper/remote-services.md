@@ -5,6 +5,9 @@ description: Catch PsExec-style lateral movement from the System log event 7045 
 badges: ["7045", "PsExec", "Impacket", "filters"]
 attack: ["T1021.002", "T1569.002"]
 ---
+The System log on a Windows server can tell you that someone installed a service, even when you have little evidence from the machine they used. The installation record alone won't tell you whether the request came over the network.
+
+Start with the program the service was configured to run. If the path looks suspicious, you can look in the file share audit log for the same file name to help establish where the request came from.
 
 ## Logs to collect
 
@@ -120,7 +123,7 @@ filter:
 
 Your deployment software may create the same pattern. [PDQ Deploy](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_pdqdeploy_runner.yml) uses the same mechanism as PsExec to install a `PDQDeployRunner-<n>` service on each target.
 
-Look at the last event. Someone copied the service name but installed it in the Windows root. The rule still alerts because the filter checks the install folder as well as the name.
+The last event shows why the installation folder matters. Someone has copied the service name, but the service points to a file in the Windows root. The exception needs both details to agree, so the rule still matches.
 
 ## Severity and deployment
 
@@ -136,15 +139,15 @@ PsExec-style tools talk to the new service over a named pipe, and Cobalt Strike'
 
 ## Hunting tips
 
-Count 7045 events per host when you see `smbexec.py`. Its source creates a service, starts it and deletes it again for every command the operator types, so one interactive session writes a burst of 7045 events on the target, each with a new image path and a `del %SYSTEMROOT%\<8 letters>.bat` at the end. A single 7045 with that shape should alert, and ten in a minute tell you someone is typing.
+Count 7045 events per host when you see `smbexec.py`. Its source creates a service, starts it and deletes it again for every command the operator types, so one interactive session writes a burst of 7045 events on the target, each with a new image path and a `del %SYSTEMROOT%\<8 letters>.bat` at the end. A single 7045 with that shape should alert, and ten in a minute could indicate an interactive session. Check for automation before attributing that burst to someone typing.
 
-Event 7045 doesn't record where the request came from. If you audit detailed file share access, event 5145 on `\\*\ADMIN$` carries the source `IpAddress` and the file written, which gives you the operator's host for the timeline. mdecrevoisier's rules below key on `PSEXESVC` and on shells written to `ADMIN$`.
+Event 7045 doesn't record where the request came from. If you audit detailed file share access, event 5145 on `\\*\ADMIN$` carries the source `IpAddress` and the file name in the access check. A matching name can help you identify a source host for the timeline, although the access check alone doesn't establish that the transfer completed. mdecrevoisier's rules below key on `PSEXESVC` and on shells written to `ADMIN$`.
 
 You can also turn on the Defender attack surface reduction rule "Block process creations originating from PSExec and WMI commands" (GUID `d1e49aac-8f56-4280-b9ba-993a6d77406c`) where your admins don't use PsExec. Its block event 1121 names `psexesvc.exe`, and SigmaHQ alerts on it at high.
 
 ## Testing with Atomic Red Team
 
-This [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) creates a service named `ARTService` that starts PowerShell through `%COMSPEC%`, runs it and deletes it. The fixed rule should alert on the service installation, event 7045. It runs locally, so it proves the rule and not your network path.
+This [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) creates a service called `ARTService` that starts PowerShell through `%COMSPEC%`, runs the service and deletes it. Look for a match on the installation event, 7045. Since the test runs locally, it can't confirm that you're collecting evidence of a remote transfer.
 
 ```powershell
 $guid = '2382dee2-a75f-49aa-9378-f52df6ed3fb1'

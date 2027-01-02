@@ -4,13 +4,17 @@ title: Methodology
 description: The question behind every page of this handbook, and the testing discipline from software engineering that answers it.
 ---
 
-Your rule converted and deployed without an error. Now it returns zero results. How would you tell whether it could still catch the activity you wrote it for?
+Yesterday your team ran a test to see whether you'd spot someone replicating password data from a domain controller. The analyst on duty saw nothing in the queue. When you check the scheduled search, you find that it ran on time and finished without an error. What did it miss?
 
-Software teams face much the same question when they change code. They use unit tests to check one function in isolation and integration tests to check that the parts work together. When they fix a bug, they add a regression test to catch it if it comes back. A CI server runs those tests on each commit to the main branch. You can apply the same discipline to detections.
+It helps to work back from an event you expected to see. If you can find it in the domain controller's log, you have something concrete to follow through the forwarder, the parser and the search. You can also save a copy and use it to check the rule each time you make a change.
+
+Software teams make a useful distinction here. Checking the rule against the saved event is like a unit test for one function. When you run the converted search in the SIEM against a copy of the same event, you're doing an integration test that also checks how the query and the fields your parser produces work together.
+
+If you find a mistake, keep the event that exposed it as a regression test and have CI run those checks on each commit to the main branch.
 
 ## Zero results prove little
 
-Follow an event from the host to the alert. A stopped forwarder can cut off the whole stream, while a renamed field may silence only the rules that read it.
+As you follow the event through the diagram, consider how far it would get if the forwarder stopped. Then try the same exercise with a parser that renamed one field. In both cases the search could return zero results.
 
 <Flow title="Silent failure points between host and alert" :steps="[
   { label: 'Activity on the host', kind: 'action', sub: 'may not have happened in the search window', group: 'Endpoint' },
@@ -21,7 +25,7 @@ Follow an event from the host to the alert. A stopped forwarder can cut off the 
   { label: 'Scheduled rule', kind: 'query', sub: 'wrong assumption, changed pipeline, broad exclusion', accent: true },
 ]" />
 
-You need different evidence to rule out a stopped forwarder than a wrong assumption in the rule.
+Start with the original record. If the domain controller logged the request but you can't find any events from that machine in the index for the period when the test ran, it's worth checking the forwarder. A renamed field leaves a different clue. You may find a full day's worth of events, including the one you wanted, once you stop searching by the field name the rule uses.
 
 <Cards>
 <Card href="/docs/testing">Events the rule must match, events it must ignore and near misses.</Card>
@@ -29,23 +33,29 @@ You need different evidence to rule out a stopped forwarder than a wrong assumpt
 
 ## Rules on behaviour
 
-Rules on behaviour last longer than rules on hashes or tool names, at the cost of more work on false positives. David Bianco's [Pyramid of Pain](/docs/behaviour) ranks what a rule can key on by what it costs the attacker to change. A hash or a domain changes in seconds, and a tool name changes at the next recompile. The behaviour a technique needs, such as reading LSASS memory or creating a service, stays the same across tools.
+Even when the right fields reach the SIEM, your choice of field affects how long the rule stays useful. A search for the hash of the program used in yesterday's test may tell you little about another program that can do the same work.
+
+David Bianco's [Pyramid of Pain](/docs/behaviour) ranks the evidence you might use by how much effort it takes an attacker to change it. As you move up the diagram from hashes and domains, consider which actions you'd still expect to see if someone renamed or rebuilt a tool. Reading LSASS memory and creating a service are examples of behaviour that several tools share. Legitimate software can do those things too, so you may need to spend more time investigating false positives.
 
 <PyramidExplorer />
 
 ## Activity and intent
 
-An event records what an account did and leaves out why. Event 4662 looks the same when a penetration tester, an intruder or an approved directory sync account [replicates password data](/docs/deeper/dcsync). Anton Chuvakin gives the [need to detect intent](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) as one reason detection is hard.
+Back on the domain controller, suppose you've found the event and confirmed that your rule matches it. Event 4662 can look much the same whether a penetration tester, an intruder or an approved directory sync account [replicates password data](/docs/deeper/dcsync). You still need to establish who authorised the request. Anton Chuvakin describes this [need to detect intent](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) as one reason detection is hard.
 
-The answer sits outside the log. Keep a list of the accounts approved to replicate, a calendar of agreed tests and a ticket for each change, and have the analyst check all of them before closing the alert. The approved accounts can go in a [filter](/docs/filtering), and a test in a [filter that expires](/docs/filtering#silence-a-rule-until-a-date).
+Give the analyst a way to check which accounts are authorised to replicate, when the team agreed to run the test and which ticket covers the change. If those checks explain the activity, you can decide whether to put the approved accounts in a [filter](/docs/filtering) or cover the test with a [filter that expires](/docs/filtering#silence-a-rule-until-a-date).
 
 ## Automated attackers and generated rules
 
-An alert that waits for an analyst can arrive after the attack ends. Intrusion reports now include large language model agents that run commands [seconds apart](/docs/deeper/machine-speed). Models write detection logic too. They produce valid SPL and KQL in seconds and invent field names, so a generated rule can run without an error and match nothing. Plausible logic costs almost nothing to produce. Showing that it works against the telemetry in one particular estate remains an engineering problem, and it is the subject of this handbook.
+The sooner you can give the analyst that context, the more useful it becomes. Some intrusion reports describe large language model agents issuing commands [seconds apart](/docs/deeper/machine-speed). By the time an analyst opens the alert, the activity may be over.
+
+You may also be using a model to draft the detection. A model can produce plausible SPL or KQL in seconds and still invent a field name. Depending on the engine, the query may run without an error and return nothing. Trying it against the event you saved from the domain controller gives you a way to check that assumption before you deploy it.
 
 ## Repeatable evidence
 
-Treat a detection as working only when you can show the evidence and repeat it.
+Keep the evidence from yesterday's test. When a colleague asks whether the same rule would pick up a request on a different domain controller, it's much easier to repeat the test together if you can show them which event to look for and where it should appear.
+
+To extend those checks to the other systems you look after, start with the techniques that apply to each one.
 
 1. [Scope ATT&CK](/docs/coverage/scoping) to the systems and threats you have, so coverage counts techniques that apply to your estate.
 2. Keep test events beside each rule and run them in CI with [automated testing](/docs/detection-as-code/testing).

@@ -5,9 +5,9 @@ description: Convert rules to Advanced Hunting KQL, avoid the column traps, and 
 badges: ["windows / process_creation", "windows / security", "DeviceProcessEvents"]
 ---
 
-A Sigma rule can convert for Microsoft Defender XDR without an error and still check the wrong column. Start by comparing the columns in Defender's tables with the Windows event fields your rule expects.
+A Sigma rule can convert for Microsoft Defender XDR without an error and still check the wrong column. Suppose you want to detect a program that Word started. You need to find a row that tells you about both programs and work out which command line belongs to which process.
 
-Defender stores endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). To convert your Sigma rules, use the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) with the `microsoft_xdr` [pipeline](/docs/data-quality/field-mapping).
+Defender stores endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Use the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) with the `microsoft_xdr` [pipeline](/docs/data-quality/field-mapping) to convert the rule, then compare the query with a row from your own tenant before you schedule it.
 
 > [!TIP] Page summary
 > - Convert with the Defender pipeline:
@@ -120,7 +120,7 @@ detection:
 ]
 ```
 
-"NT AUTHORITY" is in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so Sigma tests alone can't catch this. Write such a hunt in Defender's terms by hand.
+The test events use Sysmon's format, which explains why the rule passes those tests. In Defender, "NT AUTHORITY" appears in `AccountDomain` and the logon ID in `LogonId` is the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents). Searching for the text `0x3e7` won't find it. For this hunt, write the query directly against the columns in Defender.
 
 ```kusto [Hand-written: the same hunt in Defender's terms]
 DeviceProcessEvents
@@ -131,7 +131,7 @@ DeviceProcessEvents
 
 ## No EventID
 
-Defender's tables have no Windows Event IDs, so the pipeline drops `EventID` from Security log rules and keeps the rest, without a warning. When the event ID carries the meaning, the converted rule detects something else.
+A Windows Security log rule can depend on the event ID to distinguish a successful logon from a failed one. Defender's tables describe that distinction differently. The pipeline drops `EventID` without a warning and converts the remaining conditions. As you read the output below, check which condition still tells you the outcome of the logon.
 
 ```sigma live targets="kusto@microsoft_xdr,kusto@azure_monitor" [Failed network logons]
 title: Failed network logons
@@ -229,7 +229,7 @@ The second event matches in KQL, where Microsoft's `InitiatingProcessFileName ==
 
 ## Hunt to detection
 
-Promote a hunt that finds something to a [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules), which runs the same query on a schedule. Return `Timestamp`, `DeviceId` and `ReportId` from the same event, as an alert without them loses its device group scope and its process tree. Take every converted rule through these three steps.
+Once you're satisfied with the results of a hunt, you can schedule the query as a [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules). Keep `Timestamp`, `DeviceId` and `ReportId` together from the same event so the alert retains its device group scope and process tree. The following checks will help you prepare a converted query for that change.
 
 <Steps>
 
@@ -300,7 +300,9 @@ DeviceProcessEvents
 | Every 24 hours | Past 30 days |
 | Custom, 5 minutes to 14 days | A look-back you set, for rules that read only Sentinel tables |
 
-A new rule first checks the past 30 days, and each run raises at most 150 alerts, so a rule you have not swept floods the queue on day one. Leave out any `Timestamp` filter. Defender picks the rows by `ingestion_time()`, which keeps [late events](/docs/time#late-events) in the window, and a hand-written `ago()` drops them again.
+It's worth checking the volume of matches before you promote a hunt. A new rule checks the past 30 days, and each run can raise up to 150 alerts. Even the first run could leave your team with a substantial queue.
+
+Remove any `Timestamp` filter you used to narrow the hunt. Defender selects events by `ingestion_time()` to keep [late events](/docs/time#late-events) in the window. A hand-written `ago()` on the original timestamp can drop them again.
 
 ## Limits and missing events
 

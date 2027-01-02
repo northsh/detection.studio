@@ -4,7 +4,7 @@ title: Sysmon volume
 description: Compare six Sysmon configurations by the events they write and the attack tests they still catch, then download Labs' own.
 ---
 
-How much can you reduce Sysmon's event volume before your rules start missing tests? In Labs, the filtered configuration recorded about a tenth of the events Sysmon could write. Rules still matched the same tests as they did without a filter.
+Before filtering a busy Sysmon log, you'll want to know whether you'd lose any of the events your rules rely on. Labs replayed the same recordings with and without a filter to check how much of the log it could discard before a rule missed a test it had picked up with full logging. The filtered configuration kept about a tenth of the events and the rules still matched the same tests.
 
 <LabsSysmon />
 
@@ -18,7 +18,7 @@ The test machines had no users. Use the figures to compare configurations, then 
 
 ## Install Labs' configuration
 
-[Download sysmon-labs.xml](/downloads/labs/sysmon-labs.xml). It works with Sysmon 15 and is under the MIT license.
+[Download sysmon-labs.xml](/downloads/labs/sysmon-labs.xml). It works with Sysmon 15 and is under the MIT licence.
 
 ```powershell [As administrator]
 Sysmon64.exe -accepteula -i sysmon-labs.xml   # first time
@@ -29,7 +29,7 @@ Sysmon adds to the [audit policy and PowerShell logs](/docs/labs/log-order#windo
 
 ## Events it filters
 
-Registry events make up nine tenths of an unfiltered log. The filter goes by folder and key, and where it names a Windows program it also checks what that program did, because an attacker can give a tool any name.
+Registry events account for nine tenths of the unfiltered log, so changes here have a large effect on volume. The filter looks at folders and keys. Where it names a Windows program, it also checks what the program did, since another file could have the same name.
 
 | Event | Before | After | Left out |
 | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ Registry events make up nine tenths of an unfiltered log. The filter goes by fol
 | 26 file deleted | 1,256 | 847 | The same folders as event 11 |
 | 10 process opened | 703 | 8 | Windows' service host opening LSASS without the right to read its memory |
 
-If that is still too much, drop event 26 first. Few rules read it.
+If you still need to reduce the volume, look at event 26 first. Few rules read it, so check which of yours depend on it before you drop it.
 
 ## Additions for sysmon-modular
 
@@ -81,7 +81,9 @@ SwiftOnSecurity's configuration logs process starts already, so it needs only th
 
 ## Method behind the figures
 
-The configurations were compared on the same events. Labs recorded 102 sessions with nearly all of Sysmon switched on, then replayed them through each configuration.
+If you ran each attack afresh for every configuration, you'd have trouble telling whether a missing event was down to the filter or to a difference in the way the attack ran that time.
+
+Follow one recording through the diagram. Labs recorded 102 sessions with nearly all of Sysmon switched on, then replayed the same events through each configuration.
 
 <Flow title="One recording, six configurations" :steps="[
   { label: 'Full recording', kind: 'store', sub: 'Windows Server 2022' },
@@ -92,7 +94,9 @@ The configurations were compared on the same events. Labs recorded 102 sessions 
   ] },
 ]" />
 
-A replay isn't a live system. To check it, 25 of the tests were repeated on a machine with Labs' configuration installed, and the live run matched the same tests as the replay. The additions were chosen from tests on this system, which flatters them. On Windows 11 and Server 2025 the order of the six stayed the same.
+To check how closely replay reflected a live system, Labs repeated 25 tests on a machine with its configuration installed. The same tests matched in both runs.
+
+Bear in mind that the team chose the additions using tests on this system, which gives them an advantage in the comparison. The six configurations kept the same order on Windows 11 and Server 2025.
 
 <Cards>
 <Card href="/docs/sources/windows-endpoint">Roll out Sysmon and check that it keeps logging.</Card>

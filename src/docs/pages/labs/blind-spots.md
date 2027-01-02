@@ -4,11 +4,11 @@ title: Blind spots in audit logs
 description: Know the actions that leave no event, the events that name the wrong program, and the settings that drop events on the way.
 ---
 
-If a test finishes without a match, start with the machine's own logs. Did it record the action? A rule that looks for the program you ran can miss the event if a Windows service did the work on its behalf and the log names that service instead.
+A test can finish successfully and leave you with an empty list of matches. Before you change the rule, look in the machine's own logs for the action the test performed. You might find it under a different program name or discover that the system recorded only part of what happened.
 
-If the event looks as you expected, follow it through to the rule to see where you lost it.
+Once you know what the machine recorded, you can follow the event through to the rule to see where you lost it.
 
-The tables below use recordings from Labs and include cases where the system wrote nothing at all.
+Sometimes there's nothing to follow. The tables below include examples from Labs where the operating system wrote nothing at all, even though the test succeeded and you could see the effect of the action on the machine.
 
 ```mermaid [Three places to lose an attack]
 flowchart TD
@@ -40,7 +40,7 @@ When a Windows service acts on a program's behalf, the log can name the service.
 | Makes Redis write a cron file | `redis-check-rdb`, as it is the same file as the server |
 | Edits a file with `sed -i` | A file with a random name, and then a rename |
 
-Match the effect as well as the program. A rule on the changed registry key or the new file still works when the name is a service's.
+If the service name is all you have, look at what the service changed. A rule on the registry key it modified or the file it created can still pick up the activity when the original program is missing from the event.
 
 <Cards>
 <Card href="/docs/process-relationships">Parents that Windows gets wrong, and the fields that help.</Card>
@@ -48,6 +48,8 @@ Match the effect as well as the program. A rule on the changed registry key or t
 </Cards>
 
 ## No event at all
+
+A different problem arises when the action takes place inside a program that's already running. Look down the last column for another source that can see the effect of the action.
 
 | Action | Reason | Try instead |
 | --- | --- | --- |
@@ -62,7 +64,7 @@ Match the effect as well as the program. A rule on the changed registry key or t
 
 ## Lost on the way
 
-These settings drop or change events without an error that you would notice.
+If the system can record the action but your search still comes back empty, compare the event on the machine with the copy your rule reads. Some of the settings below stop collection altogether. Others change how the evidence appears in the event.
 
 | Setting or event | Effect |
 | --- | --- |
@@ -73,4 +75,4 @@ These settings drop or change events without an error that you would notice.
 | auditd arguments with spaces | They arrive in hexadecimal until the collector decodes them |
 | `kubectl exec` | Recent versions are logged as `get`. Rules that ask for `create` [miss it](/docs/deeper/kubernetes-exec) |
 
-Send one harmless event through each log after every change. [Logs to enable first](/docs/labs/log-order#check-that-it-arrives) has the steps.
+After each change, send a harmless event through each log and look for it using the fields your rule reads. [Logs to enable first](/docs/labs/log-order#check-that-it-arrives) walks through that check.

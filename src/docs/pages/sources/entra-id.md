@@ -6,14 +6,16 @@ badges: ["azure / auditlogs", "azure / signinlogs", "hardening", "filters"]
 ---
 
 > [!TIP] Page summary
-> - Create a diagnostic setting that sends every sign-in category, `AuditLogs`, the risk logs and `MicrosoftGraphActivityLogs` to your SIEM. Entra keeps 30 days at most, so your SIEM holds the year you'll need.
+> - Create a diagnostic setting that sends every sign-in category, `AuditLogs`, the risk logs and `MicrosoftGraphActivityLogs` to your SIEM. Entra keeps ordinary sign-in and audit logs for 30 days at most, so your SIEM holds the year you'll need.
 > - Rewrite SigmaHQ's Conditional Access rules on `OperationName`. They match `properties.message`, a field none of the common collection paths carry.
-> - Alert on every Conditional Access, PIM setting, cross-tenant access and authorization policy change, and exclude your policy-as-code service principal with a filter file.
+> - Alert on every Conditional Access, PIM setting, cross-tenant access and authorisation policy change, and exclude your policy-as-code service principal with a filter file.
 > - Alert on any sign-in by an emergency access account.
 
 A change that exempts an account from MFA can be easy to miss in Entra's `AuditLogs`. It takes up a single row, as does adding a federated domain or granting a malicious app consent across the tenant.
 
-The stakes extend to Microsoft 365, Azure and every app you've federated to Entra ID. An attacker with Global Administrator rights can make these changes, and policy changes need only Conditional Access Administrator. Look in the sign-in logs for evidence of the token theft and device code phishing that can precede them.
+Those changes can affect access to Microsoft 365, Azure and the apps you've federated to Entra ID. As you work back through the audit log to find out how someone gained that access, check which role gave them permission to make each change.
+
+A Conditional Access Administrator can change access policies, but that role alone doesn't grant the wider powers of a Global Administrator. Granting tenant-wide consent requires separate permissions that depend on what the app requests. To investigate how someone got hold of a privileged account in the first place, look in the sign-in logs for signs of token theft or device code phishing.
 
 <Cards>
 <Card href="/docs/coverage/telemetry">Collection problems all SaaS sources share.</Card>
@@ -35,7 +37,7 @@ To send a log category to your SIEM, select it under Entra ID, Monitoring and he
 | `RiskyUsers`, `UserRiskEvents`, `RiskyServicePrincipals`, `ServicePrincipalRiskEvents` | `AADRiskyUsers`, `AADUserRiskEvents` and others | ID Protection detections, which need P2 for full detail |
 | `MicrosoftGraphActivityLogs` | `MicrosoftGraphActivityLogs` | Every Graph API request, which shows what a stolen token read |
 
-Collect the non-interactive and Graph activity logs too. An attacker with a stolen refresh token spends most of their time there. CISA's SCuBA baseline (MS.AAD.4.1v1) requires every category above except managed identity and provisioning logs, which it adds when you use those features.
+If you're investigating the use of a stolen refresh token, the interactive sign-in may be only the beginning of the activity. Collect the non-interactive sign-ins and Graph activity as well. CISA's SCuBA baseline (MS.AAD.4.1v1) calls for the categories above, with managed identity and provisioning logs required when you use those features.
 
 The destination you choose for a diagnostic setting depends on your SIEM, and one setting can send to several.
 
@@ -47,7 +49,9 @@ The destination you choose for a diagnostic setting depends on your SIEM, and on
 | Microsoft Graph API (`/auditLogs/signIns`, `/auditLogs/directoryAudits`) | Small tenants and ad hoc pulls | Microsoft documents HTTP 429 throttling that returns empty results, and tells you to stream to Log Analytics instead |
 | Defender XDR advanced hunting | Joining sign-ins to endpoint data | Its own table and field names, covered on the [Sentinel](/docs/sentinel) page |
 
-An investigation that starts on day 31 depends on your SIEM's copy. Entra itself keeps audit logs and sign-ins for 7 days on the free tier and 30 days on P1 or P2, and risky sign-ins for 90 days on P2. Upgrading doesn't bring back expired data. Microsoft says Graph activity logs aren't kept at all unless you route them somewhere.
+Think about what you'll have left if someone reports an incident on day 31. For audit logs and sign-ins, Entra keeps 7 days on the free tier and 30 days on P1 or P2. By then you'll be relying on the copy in your SIEM, even if you upgrade the tenant afterwards.
+
+Risky sign-ins have a longer window of 90 days on P2. For Graph activity, Microsoft says you'll only have a history if you route the logs somewhere.
 
 ## Audit log triggers
 
@@ -69,7 +73,7 @@ Filter on `Result` before alerting on a consent or role grant. It is `success`, 
 | Not written when | A Microsoft first-party app gets an app-only token for an internal job |
 | Setting | One diagnostic setting category per sign-in type. `SignInLogs` holds the interactive ones |
 
-A `ResultType` other than `0` can be a normal step, such as code 50140 for the stay-signed-in prompt or 50058 for a sign-in the user left unfinished. List the failure codes you want. An interrupted sign-in also shows Conditional Access as not applied.
+Before counting sign-in failures, decide which values of `ResultType` correspond to the outcome you're looking for. A value other than `0` can describe an ordinary interruption, such as the stay-signed-in prompt (50140) or insufficient session information for single sign-on (50058). An interrupted sign-in can also show Conditional Access as not applied.
 
 The IP address on a non-interactive row can be old. For confidential clients, Entra ID shows the address that got the original token instead of the one redeeming it, so a replayed token can appear to come from the user's own network. In Log Analytics, `TimeGenerated` is the arrival time, and `CreatedDateTime` is when the sign-in happened.
 
@@ -90,7 +94,7 @@ No pySigma backend maps Sigma's Entra services to field names for you, so the fi
 | `ConditionalAccessStatus` | `azure.signinlogs.properties.conditional_access_status` | `success`, `failure` or `notApplied` |
 | `SessionId`, `UniqueTokenIdentifier` | `UniqueTokenIdentifier` only, as `azure.signinlogs.properties.unique_token_identifier` | Tying sign-ins and Graph requests to one session |
 
-`SessionId` is the field you'll want first. It stays the same across interactive and non-interactive sign-ins in one session, so a token replayed from a second country shows up as one session with two locations.
+Use `SessionId` to relate interactive and non-interactive sign-ins in the same session. Two countries in one session can be a clue to token replay, but check which IP address each event represents before drawing a conclusion. A recorded address may refer to an earlier sign-in.
 
 ## Hardening controls and their events
 
@@ -112,7 +116,7 @@ Someone weakening an Entra control leaves an audit row with the `OperationName` 
 
 `Update authorization policy` covers several SCuBA controls at once. Read `TargetResources.modifiedProperties` to see which setting moved. A change to the property Graph calls `permissionGrantPolicyIdsAssignedToDefaultUserRole` can reopen user consent, the setting behind [illicit OAuth consent](/docs/deeper/oauth-consent).
 
-Emergency access accounts are the ones an attacker most wants. They're excluded from Conditional Access policies that block sign-in. Microsoft tells you to alert on every sign-in by them. Its guidance asks for two or more cloud-only accounts on `*.onmicrosoft.com`, protected with a FIDO2 key instead of those policies.
+Emergency access accounts need particular attention. If you've excluded them from the Conditional Access policies that would normally block a sign-in, you'll want to hear about any use of those accounts as soon as it happens. Microsoft recommends alerting on every sign-in and keeping at least two cloud-only accounts on `*.onmicrosoft.com`, each protected with a FIDO2 key.
 
 ## Hardening guides
 

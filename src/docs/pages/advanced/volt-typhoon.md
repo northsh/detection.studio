@@ -12,6 +12,10 @@ attack: ["T1003.003", "T1090", "T1047", "T1654", "T1685.005", "T1021.001"]
 > - Keep your AD backup job and monitoring agents in a [filter file](/docs/filtering) by account and output path, so a stolen admin account still counts.
 > - Send domain controller and VPN appliance logs to your SIEM first, as the intrusion starts at the appliance and ends on the domain controller.
 
+If several administrators work on the same domain controller, there's a good chance that someone will run a discovery command during the day. The harder judgement is whether one account has done enough unusual things in a short time to warrant a call to the person on duty.
+
+The examples below use activity reported in Volt Typhoon intrusions to explore that decision. Notice which records let you follow a particular administrator across several commands.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -39,11 +43,11 @@ Volt Typhoon also uses built-in tools for discovery. In the 2023 advisory, AA23-
 
 <Flow :steps="[{ label: 'Edge appliance', kind: 'host', sub: 'Fortinet, Ivanti, Citrix' }, { label: 'Valid account', kind: 'account', sub: 'VPN, then RDP', via: 'stolen credentials' }, { label: 'Discovery', kind: 'action', sub: 'wmic, net, Get-EventLog', group: 'Domain controller' }, { label: 'ntdsutil IFM', kind: 'process', sub: 'AD database copy', group: 'Domain controller', accent: true }, { label: 'Cover and relay', kind: 'action', branches: [{ label: 'Port proxy', kind: 'action', sub: 'netsh portproxy add' }, { label: 'Log clearing', kind: 'action', sub: 'selected event logs' }, { label: 'SOHO routers', kind: 'host', sub: 'KV botnet exit' }] }]" />
 
-Every step after the appliance runs a signed Microsoft binary with an administrator's token. Your endpoint detection and response (EDR) tool sees each one, and almost none of them is malicious alone.
+In the sequence below, each step after the appliance uses a signed Microsoft program with an administrator's token. Even if you've enabled process logging on your endpoint detection and response (EDR) agent and can see each command it records, almost any one of them could be part of a routine job.
 
 ## Common rule failures
 
-Most teams who read the advisory start with a rule that alerts when the tools themselves run, with the search limited to domain controllers. Try these events.
+Try a rule that watches for the tools named in the advisory. Limit it to domain controllers at first. How much routine work would still reach the analyst's queue?
 
 ```sigma live exercise
 title: Built-in admin tool on a domain controller
@@ -69,7 +73,9 @@ level: high
 ]
 ```
 
-The tool rule pages on the firewall check and the Configuration Manager schedule, and it misses the PowerShell logon search. Tighten each rule by command line and it still fires on your own administrators every week. The SOC (security operations centre) learns to close them. Before reading on, try to keep all three habits visible without paging on any one of them.
+The firewall check and the Configuration Manager schedule both trigger alerts. The rule misses the PowerShell logon search. Even if you narrow the search to particular command lines, the people who work in your security operations centre (SOC) can soon get used to closing the same alerts every week when your own administrators run those commands.
+
+Before reading on, try to keep all three habits visible without paging anyone for one habit alone.
 
 ## How to fix it
 
@@ -229,7 +235,7 @@ filter:
 
 `DC01` reaches four habits for `adm-jlee` and pages. `DC02` shows one habit for `adm-mpatel`, below the threshold. The backup filter needs both the service account and the output folder. An attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. In the last replayed run, the same three habits spread over three days stay under the 24-hour window, so an operator that patient needs a second correlation with a longer one.
 
-Group by `User` as well as `Computer`. Several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](/docs/data-quality/field-mapping) that maps it to `User` before you trust the count.
+Grouping by `User` as well as `Computer` keeps work by different administrators on the same domain controller from adding up to one person's activity. If your process events carry only a SID or logon ID, use a [pipeline](/docs/data-quality/field-mapping) to map it to `User` before relying on the count.
 
 ## Hunting tips
 

@@ -4,7 +4,9 @@ title: Field mapping and normalisation
 description: Map rule fields to the names your SIEM stores, fail the build on fields it does not hold, and set per-rule options in processing pipelines.
 ---
 
-Your Sigma rule converts successfully, but the query finds nothing. First check whether the names in the query match the fields your SIEM stores. A processing pipeline translates Sigma's generic names into those fields. It also gives you a place to set the index, schedule and triage columns in YAML outside the rule.
+Your Sigma rule matches the sample events, yet the converted query finds nothing in the SIEM. Before changing the detection logic, take a stored event that ought to match and compare the field names and values in it with the ones in the query.
+
+A processing pipeline tells Sigma how to translate the names in your rule into the fields your SIEM uses. Once you've worked out the mapping for a source, you can reuse it across rules and keep settings such as the index, schedule and triage columns in YAML alongside them.
 
 > [!TIP] Page summary
 > - Export your SIEM's field list and have a model draft the `field_name_mapping` from it. Review the diff like any other code.
@@ -24,7 +26,9 @@ Even when the field names agree, the index may hold different values from the on
 
 ## Mapping fields
 
-The same field goes by a different name in every schema. [Splunk's CIM](https://help.splunk.com/en/data-management/common-information-model/8.9/data-models/endpoint) calls `Image` `process_path`, and [Elastic's ECS](https://www.elastic.co/docs/reference/ecs/ecs-process) calls it `process.executable`. A pipeline renames fields, adds conditions and wraps the finished query during conversion, so the rule does not need to know. Below, one rule gets a pipeline per SIEM, with CIM names and the `endpoint` index for Splunk and ECS names and the Sysmon data stream for Elasticsearch. The [Sigma docs](https://sigmahq.io/docs/digging-deeper/pipelines.html) list every step type.
+To see why you might need two mappings for one rule, look at where the executable path goes. [Splunk's CIM](https://help.splunk.com/en/data-management/common-information-model/8.9/data-models/endpoint) calls `Image` `process_path`, while [Elastic's ECS](https://www.elastic.co/docs/reference/ecs/ecs-process) calls it `process.executable`.
+
+Follow the rule below through each pipeline. The Splunk query uses CIM names and searches the `endpoint` index. The Elasticsearch query uses ECS names and reads the Sysmon data stream. A pipeline can also add conditions and wrap the finished query during conversion. The [Sigma docs](https://sigmahq.io/docs/digging-deeper/pipelines.html) list the available step types.
 
 <Flow title="Image renamed by one pipeline per SIEM" :steps="[
   { label: 'Sigma rule', kind: 'file', sub: 'Image|endswith', icon: 'rule' },
@@ -144,7 +148,7 @@ comm -23 <(echo "$fields") mapped.txt
 
 ## Mappings from your field list
 
-A mapping written from the vendor's schema goes wrong wherever your parsers differ from it, so build it from the fields your data holds. Export them for one log source and turn the list into a pipeline you fill in.
+A vendor's schema is a useful starting point until a parser stores a value under a different name. To build a mapping you can check against your own events, export the fields for one log source and use the list as a draft pipeline.
 
 ```spl [Splunk]
 index=sysmon EventCode=1 earliest=-24h
@@ -160,7 +164,7 @@ curl -s "$ES/logs-windows.sysmon_operational-*/_field_caps?fields=*&filters=-met
 
 Matching `ParentImage` to `process.parent.executable` is tedious work a model does well. The Elasticsearch one-liner writes one commented line per field, such as `# ?: process.parent.executable`. Replace `# ?` with the Sigma name on the lines you need and delete the rest. Give the model the file, the [Sigma taxonomy](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) for the category and one finished pipeline.
 
-Tell the model to leave out any Sigma field with no match, so a gap fails conversion instead of becoming a guess. Commit the export next to the pipeline. The same list becomes the [allow-list](#allow-listing-fields) further down, and rerunning the export later shows you when the collector configuration changed.
+Ask the model to leave unmatched Sigma fields out of the mapping. With the strict check below, that gap can stop conversion before you deploy a guess. Commit the export next to the pipeline. The same list becomes the [allow-list](#allow-listing-fields) further down, and rerunning the export later shows you when the collector configuration changed.
 
 ## Failing on unknown fields
 
@@ -199,7 +203,7 @@ transformations:
 > [!SUCCESS]- Show the answer
 > The mapping knows `CommandLine` but not `CmdLine`, so the step refuses. Fix the name in the rule and the query comes back with CIM field names.
 
-In CI the same error fails the pull request.
+Run the same check in CI and the pull request fails while the incorrect name is still in the rule.
 
 ```bash
 sigma convert -t splunk -p pipelines/splunk_cim.yml rules/
@@ -254,7 +258,9 @@ transformations:
           - '^(host|user)\.name$'
 ```
 
-The pipeline runs after `ecs_windows`, so it checks ECS names rather than Sigma ones, and `include_fields '.+'` skips keyword-only items, which have no field name. Delete the `OriginalFileName` line and the rule converts. The error message is fixed text. Name the index it guards, or the engineer who hits it won't know which list to update.
+By the time this check runs, `ecs_windows` has already converted the field names to ECS. The condition `include_fields '.+'` skips keyword-only items because they don't name a field. Try deleting the `OriginalFileName` line and the rule should convert.
+
+Consider what the engineer reviewing a failed build will see. The error message is fixed text, so include the name of the index it guards to help them find the list that needs checking.
 
 > [!FIELD] sysmon-modular, 2026
 > Which fields exist depends on your collector configuration as much as on your schema. The [sysmon-modular](https://github.com/olafhartong/sysmon-modular) project suggests separate profiles for workstations, servers and domain controllers. Build the allow-list from the profile you deployed.
@@ -341,7 +347,9 @@ postprocessing:
 
 ## Host lists and many-field mappings
 
-Placeholders and list mappings keep site facts, such as your domain controllers, out of the rules. A rule value written `Computer|expand: '%domain_controllers%'` is a placeholder. A `value_placeholders` step fills it from the pipeline's `vars`, so you keep the list of domain controllers in one YAML file. A `field_name_mapping` entry whose value is a list turns one Sigma field into an OR across several of yours, which is what you want when the Security log splits a user between `SubjectUserName` and `TargetUserName` in events such as 4624.
+If several rules refer to your domain controllers, a placeholder lets you update the list without editing each rule. Write `Computer|expand: '%domain_controllers%'` in the selection. During conversion, the `value_placeholders` step fills in the names from the pipeline's `vars`, where you keep one copy of the list.
+
+You can also use a list when a single Sigma field corresponds to several fields in your SIEM. Give the `field_name_mapping` entry a list of target fields and the converter joins the comparisons with OR. That's useful for Security events such as 4624, where the user you're looking for may appear in `SubjectUserName` or `TargetUserName`.
 
 ```yaml [pipelines/site.yml]
 name: Site host lists and user fields
@@ -361,7 +369,7 @@ transformations:
         - TargetUserName
 ```
 
-A rule can't ship with its host list missing, because converting it without this pipeline fails with `Attempt to convert unhandled placeholder`. With the pipeline, sigma-cli's Splunk backend turns `not filter_dc`, a selection on `Computer|expand: '%domain_controllers%'`, and `User: 'CONTOSO\svc_backup'` into:
+If you omit the pipeline, conversion stops with `Attempt to convert unhandled placeholder`. You find out that the list is missing before you deploy the rule. With the pipeline in place, look at how sigma-cli's Splunk backend translates `not filter_dc` for a selection that combines `Computer|expand: '%domain_controllers%'` with `User: 'CONTOSO\svc_backup'`.
 
 ```spl
 NOT (Computer IN ("DC01.contoso.com", "DC02.contoso.com"))
@@ -460,7 +468,7 @@ transformations:
 
 ## Language quirks
 
-A pipeline fixes field names, but it can't change what a converted condition means in the target language, and the converter gives no warning when the meaning shifts.
+Even a complete field mapping leaves one question open. Will the target language interpret the condition the way Sigma does? Compare the examples below, where conversion can succeed without warning you that the query will match different events.
 
 | Language | Quirk |
 | --- | --- |

@@ -4,7 +4,9 @@ title: Command-line matching
 description: Match command lines by the tokens a program reads, and know when argument order, quoting, spacing, path forms or truncation will break a fixed string.
 ---
 
-A command copied from a threat report can still work when the spelling changes. Will your rule pick it up? The program reads a list of arguments, but your SIEM stores the whole command line as one string. If you search for an exact phrase, you're relying on whoever started the process to type it as it appeared in the report.
+Suppose a threat report includes the command someone used to download a file. Searching for that line in your SIEM is a good way to find another copy of the same command, but you may also want to know whether anyone else used the program to download a file.
+
+The difficulty is that your query searches the text in the log, while the program interprets that text as a set of arguments. Changes that make little difference to the program can leave your search with nothing to match. We'll use the download to work out which parts of the command matter, then check how much of that evidence reaches the SIEM.
 
 <Cards>
 <Card href="/docs/deeper/windash">A slash or a Unicode dash in place of the hyphen.</Card>
@@ -14,7 +16,7 @@ A command copied from a threat report can still work when the spelling changes. 
 
 ## A fixed phrase
 
-Compare the phrase in this `certutil` rule with the command lines in the test events. The rule follows the report word for word, leaving little room for variation.
+The first rule uses a phrase from the reported `certutil` command. As you compare it with the test events, notice how much of the line has to appear in the same order for the rule to match.
 
 ```sigma live focus="9-10"
 title: Certutil downloads a file
@@ -41,11 +43,11 @@ All three events grade as expected, yet one small edit to the first event's `Com
 > [!TASK] Break the match
 > Try each change on the first event, one at a time. Move `-f` before `-urlcache`. Put two spaces after `-urlcache`. Drop `-split`, which only controls how certutil writes the file. Write `https` and leave the rest alone, and notice that this one still matches. Each of the others still downloads the file.
 
-`certutil` parses its options in any order and ignores repeated whitespace. Every edit is the same download. The rule assumed one order, one separator and one optional flag at once.
+The command still downloads the file in each case. That's because `certutil` accepts the options in any order and ignores repeated whitespace. By copying the phrase into the rule, you've made the order, spacing and even an optional flag part of the evidence you require.
 
 ## Matching tokens
 
-Split the phrase into the tokens the program needs and require all of them. `windash` adds the `/urlcache` spelling, and a separate selection for the URL scheme catches `https` and quoted URLs.
+You can give the options the same freedom they have in the program by looking for each required piece of text separately. These pieces are often called tokens. In the revised rule, `windash` adds the `/urlcache` spelling and a separate selection for the URL scheme picks up `https` and quoted URLs. Try the same edits again.
 
 ```sigma live focus="9-15"
 title: Certutil downloads a file
@@ -74,7 +76,9 @@ level: high
 ]
 ```
 
-Order, spacing and optional flags stop mattering, as each token is now an independent condition. The cost is precision, because the tokens may now come from different arguments, and an attacker can still write `-verifyctl` or call `bitsadmin` instead. SigmaHQ's [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) lists the other download verbs, adds `OriginalFileName` for renamed copies, and ends each verb with a space so `urlcache ` can't match inside a longer word.
+The revised rule can find the tokens in any order, with different spacing and without the optional flag. There's a cost to that flexibility. The query searches the whole line, so the text it finds might belong to different arguments. Other ways to download a file, such as using `-verifyctl` or calling `bitsadmin`, also fall outside this example.
+
+For a broader set of download verbs, look at SigmaHQ's [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml). It adds `OriginalFileName` for renamed copies and ends each verb with a space so `urlcache ` can't match inside a longer word.
 
 | Variation | Example | Survives it |
 | --- | --- | --- |
@@ -90,7 +94,7 @@ Order, spacing and optional flags stop mattering, as each token is now an indepe
 
 ## Matching values
 
-Without a modifier the field must equal the value, ignoring case. A modifier after `|` changes the comparison.
+Once you've chosen the text you want to find, decide how much of the field it should occupy. By default Sigma compares the whole field with the value you supply, ignoring case. A modifier after `|` changes that comparison. Look at how the same field is tested in the examples below.
 
 | Modifier | Matches | Example |
 |---|---|---|
@@ -105,7 +109,7 @@ Some backends compare case-sensitively even without `cased`, the modifier for a 
 
 ## A rule that matches nothing
 
-Rules for Office starting a script host or LOLBin circulate after phishing campaigns. This `high` one converts without error while missing both attacks below.
+You can see why that distinction matters in a rule for Office starting a script host or LOLBin after a phishing email. The rule below has a severity of `high` and converts without an error. Run it against the two attack events and compare what it asks for with the values the machines recorded.
 
 ```sigma live exercise focus="7-15"
 title: Office application spawns script host
@@ -178,7 +182,7 @@ Adopt SigmaHQ's [Suspicious Microsoft Office Child Process](https://github.com/S
 
 ## Path forms
 
-The leading backslash in `endswith: '\winword.exe'` assumes the sensor writes a Windows path, but the same file can be recorded in several forms, and the program name inside `CommandLine` takes whatever form the parent typed.
+The fix relies on one more assumption. The backslash in `endswith: '\winword.exe'` only helps if your sensor records the program as part of a Windows path. Compare the different ways the same file can appear below, bearing in mind that the name in `CommandLine` also depends on how the parent invoked it.
 
 | Form | Example | Where it appears |
 | --- | --- | --- |
@@ -231,7 +235,9 @@ level: high
 ]
 ```
 
-Typing `cmd` into the Run dialog fires the community rule, and so do an intranet link and an installer that writes outside `RunMRU`. You'd disable it within a week, real detections included. Before reading on, try to fix the rule so both ClickFix events match and the four benign events don't. Read the condition first. Then decide which combination of selections describes a pasted payload.
+Look at the matches you would have to investigate. Typing `cmd` into the Run dialog is enough to trigger the rule, as are an intranet link and an installer that writes outside `RunMRU`. Disabling a noisy rule like this would also cost you the two ClickFix matches.
+
+Before reading on, try to keep both ClickFix matches while excluding the four benign events. Read the condition and decide which selections need to occur together to describe a pasted payload.
 
 ## Fixing the condition
 
@@ -285,7 +291,7 @@ Short tokens also match inside longer words. `contains: 'cmd'` matches `cmdkey`,
 
 ## Truncated command lines
 
-Long command lines are where encoded PowerShell and inline scripts hide. Several layers between the process and your query cap their length.
+Before you spend more time refining a match, check whether the text you need survived collection. Encoded PowerShell commands and inline scripts can be long enough to exceed one of the limits below. A complete command on the host may reach your search as little more than its opening arguments.
 
 | Layer | Limit |
 | --- | --- |
@@ -294,11 +300,15 @@ Long command lines are where encoded PowerShell and inline scripts hide. Several
 | Elastic Defend `process.command_line.caseless` | Not indexed past 1,024 characters, see the [Elastic guide](/docs/elastic) |
 | Splunk `TRUNCATE` in `props.conf` | 10,000 bytes per line by default |
 
-A `contains` on a token after the cut-off returns nothing. The query still converts and still runs. Put the most distinctive tokens early in the rule's logic, test with a real long event from your fleet, and check the longest `CommandLine` your SIEM holds with a `len()` or `strlen()` query.
+If the recorded value ends before the token you're looking for, a `contains` condition can't find it. Moving that condition to the front of the query changes nothing about the text the SIEM received. The query can still convert and run without an error.
+
+Take a long command from your fleet and compare the original event with the indexed `CommandLine`. Use `len()` or `strlen()` to check how long the stored values get. If they repeatedly stop at the same length, follow the event through the stages above to find where it was cut short.
+
+Where you can, correct the collection limit and test again with a fresh event. If you're working with records that have already been shortened, look for distinctive evidence near the beginning of the recorded command and test how well it distinguishes the activity from routine use.
 
 ## Recorded versus interpreted
 
-A recorded `CommandLine` can differ from what ran. It is the string the parent passed when it created the process. Treat it as evidence of what was requested.
+Even a complete `CommandLine` needs some interpretation. On Windows it records a string supplied at process creation. What the program eventually acts on depends on how the shell and the program handle that string. The examples below show how the evidence changes along the way.
 
 - `cmd.exe` strips carets before starting the child, so they appear only in cmd's own event. Quotes inside an argument reach the child's command line, and the program's own parser drops them, so `-url"cache"` runs as `-urlcache`. [Carets and quotes](/docs/deeper/obfuscation) covers both.
 - Environment variables such as `%COMSPEC%` stay unexpanded in the parent's command line and appear expanded in the child's.

@@ -4,9 +4,9 @@ title: Deployment validation
 description: Prove the SIEM runs what CI tested, by running converted queries in the real engine and checking that each rule is enabled, executed and raised an alert.
 ---
 
-A rule can pass [automated testing](/docs/detection-as-code/testing) and still leave the analyst's queue empty. In production, your SIEM runs the converted query on a schedule against fields it parsed itself. Anyone with console access can edit or disable that search.
+A rule can pass [automated testing](/docs/detection-as-code/testing) and still leave the analyst's queue empty. Suppose you replay a recorded PowerShell command and the rule picks it up. In production the same command might appear with different capitalisation, and your SIEM may compare the two strings differently from the tool that ran your tests.
 
-[Ship each rule](#ship-to-each-siem) in the format your platform loads. Then follow the merged change through to the queue where an analyst should see the alert.
+Even if the converted query finds the event, someone with the right access can still change the search in the console or disable it during an incident. [Ship each rule](#ship-to-each-siem) in the format your platform loads and keep a record of what you intended to deploy. You can then work through the checks below to find out how far an event got on its way to the analyst's queue.
 
 | Check | Fails when | Section |
 | --- | --- | --- |
@@ -16,6 +16,8 @@ A rule can pass [automated testing](/docs/detection-as-code/testing) and still l
 | Alert reached a person | Routing, a notable index or a webhook dropped it | [Alert arrived](#alert-arrived) |
 
 ## Ship to each SIEM
+
+You can keep one folder of Sigma rules even if your team runs several SIEMs. Follow the branches in the diagram to see where the deployment job needs a different output for each platform.
 
 <Flow title="One rules folder to five platforms" mode="push" :steps="[
   { label: 'rules/', kind: 'file', sub: 'merged to main', icon: 'rule' },
@@ -29,7 +31,7 @@ A rule can pass [automated testing](/docs/detection-as-code/testing) and still l
   ] },
 ]" />
 
-Ship from the CI job that runs on merge to `main`, in the format each platform loads. Each platform guide shows the full output and the settings a backend can't write for you, such as schedules, throttling and entity mapping.
+Have the CI job that runs on merge to `main` produce the format your platform loads. Before you deploy it, check the corresponding guide for settings you'll need to supply yourself. Depending on the backend, those can include schedules, throttling and entity mapping.
 
 | Platform | Convert | Ship | Guide |
 | --- | --- | --- | --- |
@@ -111,7 +113,9 @@ done
 
 ## Run it in the SIEM
 
-A converted query can miss events that the rule matched in `sigma match`, because your SIEM has its own case rules, escaping and field types. The `engines` job in the [CI workflow](/docs/detection-as-code/testing#workflow) loads each events file into a fresh index, stream or table and runs the converted queries there. [engine_test.py](https://github.com/northsh/detection.studio/blob/main/examples/sigma-ci/scripts/engine_test.py) only rewrites the source clause (`from *`, the Loki stream selector) to point at the loaded events. The rest of the query is the backend's own output.
+To find out whether the converted query behaves like your rule, give both the same events. A match in `sigma match` can disappear in your SIEM if the engine handles case, escaping or field types differently.
+
+The `engines` job in the [CI workflow](/docs/detection-as-code/testing#workflow) loads each events file into a fresh index, stream or table. To direct the query to those events, [engine_test.py](https://github.com/northsh/detection.studio/blob/main/examples/sigma-ci/scripts/engine_test.py) changes only the source clause (`from *` or the Loki stream selector). That leaves the rest of the backend's output intact for the test.
 
 Before reading on, try to predict which engines catch this event. Windows records the image path as `C:\WINDOWS\...` on many hosts, and attackers type switches in any case.
 
@@ -136,7 +140,7 @@ Before reading on, try to predict which engines catch this event. Windows record
 > 2.3.0  ends_with(to_lower(`Image`), "\\powershell.exe")
 > ```
 
-Every check before this job passed, so only the real engine found the miss. That event stays in the attack file, because it pins the backend behaviour you depend on, and a backend upgrade that regresses it will fail the build.
+The earlier checks all passed. It took a run against the real engine to show that the query missed an event. Keep that event in the attack file and the build will fail if a future backend release introduces the same problem.
 
 <Cards>
 <Card href="/docs/elastic">ES|QL case handling in more depth.</Card>
@@ -147,7 +151,9 @@ Every check before this job passed, so only the real engine found the miss. That
 
 ## Rule enabled
 
-A rule merged to `main` protects nothing until the SIEM holds the same query, enabled and on schedule. A console edit during an incident, a vendor content update or a rule disabled for noise drifts away from `main` without a commit. Every night, export the deployed rules through the platform's API and compare the query text, enabled state and schedule with `build/`.
+Once you've merged a rule into `main`, you have a record of which query should be running and when. The SIEM can tell a different story. Someone might have edited a search in the console during an incident or disabled a noisy rule, and a vendor content update can also change the live search without a commit to `main`.
+
+To catch those changes, export the deployed rules each night through the platform's API. Compare the query text, enabled state and schedule with `build/` using the checks below.
 
 | Platform | Deployed state | Guide |
 | --- | --- | --- |
@@ -155,11 +161,13 @@ A rule merged to `main` protects nothing until the SIEM holds the same query, en
 | Elastic Security | The detection engine's `_find` API returns each rule's `query` and `enabled` | [Elastic](/docs/elastic) |
 | Microsoft Sentinel | `terraform plan` lists any analytics rule changed outside Terraform | [Sentinel](/docs/sentinel#deploy-with-terraform) |
 
-Treat a difference as a failed test. Either the change goes into a pull request, or the next deploy overwrites it.
+Treat any difference as a failed test and find out why the live rule changed. If the team wants to keep an adjustment made during an incident, put it in a pull request before the next deployment overwrites it.
 
 ## Rule executed
 
-An enabled rule can still fail to run. A search that hits its time limit, a run skipped on a busy search head, or a revoked permission on the rule's service identity leaves no alert and no error in the queue. Alert on any failed or skipped run of a production rule, and on any rule with no run in twice its interval.
+Even when the settings agree, you'll still need the run history to tell whether the search finished. A busy search head may have skipped a run, or the search may have timed out or lost a permission it needed. You might see none of those errors in the analyst's queue.
+
+Alert on failed or skipped production runs. To catch a rule that stops running altogether, also alert when twice its scheduled interval has passed since the last run.
 
 | Platform | Run history |
 | --- | --- |
@@ -195,6 +203,8 @@ Invoke-AtomicTest T1003.002 -TestGuids $guid -Cleanup
 
 ## Atomics on canary hosts
 
+A recording can keep passing in CI long after an agent update or parser change has altered the events reaching your SIEM. On a canary host you can repeat a known test each night and follow the fresh events through the same controls as the rest of your fleet.
+
 <Flow title="Nightly atomic loop" :steps="[
   { label: 'Scheduler', kind: 'service', sub: '02:00 every night' },
   { label: 'Invoke-AtomicTest', kind: 'process', sub: 'canary-win-01', via: 'tests/atomics.yml' },
@@ -202,7 +212,7 @@ Invoke-AtomicTest T1003.002 -TestGuids $guid -Cleanup
   { label: 'Ticket per miss', kind: 'event', sub: 'to the rule owner', via: 'no alert', accent: true },
 ]" />
 
-A recording keeps passing in CI after an agent update, a parser change or a disabled saved search has stopped the alert in production.
+Notice where the nightly check ends. A disabled search would leave the recorded test unaffected, but the missing alert should open a ticket for the owner. The file below tells the runner which alert to expect, on which host and how long to wait.
 
 ```yaml [tests/atomics.yml]
 - technique: T1003.001
@@ -227,14 +237,14 @@ foreach ($t in $tests) {
 }
 ```
 
-After the `within` window, the runner runs this Splunk Enterprise Security search for each expected rule and host. A count of 0 opens a ticket. The run's events go into `tests/recorded/`, so CI catches the same miss next time.
+Once the `within` window closes, the runner checks Splunk Enterprise Security for each expected combination of rule and host. A count of 0 opens a ticket. Saving the events in `tests/recorded/` also gives you a way to reproduce the miss in CI if the problem lies in the rule's logic.
 
 ```spl
 index=notable earliest=-30m search_name="*Lsass Memory Dump via Comsvcs DLL*" dest="canary-win-01"
 | stats count
 ```
 
-Run canaries on hosts whose controls match production. An endpoint control that blocks the atomic may stop the event the rule reads. Read each miss with [Detection resilience](/docs/resilience).
+When you investigate a missing alert, check what happened on the canary host first. Its controls should match production, and one of them may have stopped the test before it generated the event your rule needs. [Detection resilience](/docs/resilience) explains how to interpret that result.
 
 <Cards>
 <Card href="/docs/health">Rerun the whole set every week.</Card>
@@ -253,7 +263,7 @@ The CI workflow stops at `build/`, and shipping that output takes a step per pla
 
 Stage new rules before they page anyone. The [status gate](/docs/detection-as-code/rule-packs#build-your-own-gate) converts the same folder twice, once into a shadow set that records matches without alerting and once into the production set. A rule moves across in a one-line pull request once its shadow matches are reviewed, as [promoting by status](/docs/detection-as-code/rule-packs#promoting-by-status) describes.
 
-Deploy only from `main`. Every deployed set then matches a commit you can name. A rollback is a `git revert` of the merge, which goes through the same checks. A deploy job triggered by the push to `main` ships the previous build.
+Deploying only from `main` lets you trace the live set of rules to a specific commit. If you need to roll back, use `git revert` on the merge and put the change through the same checks. The push to `main` then triggers the deployment job that ships the previous build.
 
 A parser change can break a rule a week after CI proved its logic. [Detection health](/docs/health) reruns these checks on a schedule.
 

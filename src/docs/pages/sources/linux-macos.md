@@ -20,7 +20,7 @@ Check what makes the sensor write each event before you reuse a rule. Sysmon for
 
 A [`/dev/tcp` redirection](/docs/deeper/reverse-shells) or an `echo` typed at a prompt runs inside the shell, so the last event is the shell's own start. `CommandLine` shows the text only when another program passed it to `bash -c`. `Image` in Sysmon for Linux is the file the kernel loaded. A script started by its `#!` line appears as its interpreter, with the script's path in `CommandLine`.
 
-A rule on `ParentImage` needs more than auditd. Its records carry a parent process ID with no parent path or command line. Use a sensor or collector that looks the parent up.
+To use `ParentImage` in a rule, check what your collector adds to auditd's records. The parent process ID is there, but you'll need a sensor or collector that can look up the parent's path or command line.
 
 <RulesReading source="linux/process_creation/" />
 
@@ -32,7 +32,9 @@ A rule on `ParentImage` needs more than auditd. Its records carry a parent proce
 | Not written when | No rule covers the syscall or path, or a `never,task` rule switches syscall auditing off |
 | Setting | Rules in `/etc/audit/rules.d/`, loaded with `augenrules --load`. `USER_LOGIN`, `SERVICE_STOP`, `CONFIG_CHANGE` and `DAEMON_END` need no rule while auditing is enabled |
 
-A selection across two auditd record types matches nothing until your collector merges them. One syscall writes several records that share an event ID. `SYSCALL` holds `exe`, `auid` and the rule's `key`, `PATH` a file name, `EXECVE` the arguments as `a0` and `a1`, and `PROCTITLE` the command line cut at 128 bytes.
+A single system call can produce several auditd records with the same event ID. If your rule needs fields from two of those records, the collector has to bring them together before the rule can match.
+
+Use `SYSCALL` for `exe`, `auid` and the rule's `key`. To follow the same event into the other records, look in `PATH` for the file name and `EXECVE` for arguments such as `a0` and `a1`. If you're using `PROCTITLE` for the command line, you'll only see the first 128 bytes.
 
 `auid` is the account that logged in. PAM sets it for sshd and cron sessions, `sudo` leaves it alone, and daemons show `4294967295`, meaning unset. A `-p wa` watch counts a file opened for writing even if nothing is written. Many systems ship the `never,task` rule, so check `auditctl -l` on a quiet host.
 
@@ -52,7 +54,7 @@ A selection across two auditd record types matches nothing until your collector 
 
 Sysmon for Linux writes event 11 for new files only. Windows also covers overwritten ones. It reports an `open` only if the file's access, change and modify times are identical and under 100 milliseconds old. Adding a line to an existing [`authorized_keys`](/docs/deeper/ssh-keys) or `/etc/chrony.conf` writes nothing. `sed -i` writes one event that names its temporary file, such as `/etc/sedh9TZt9`, because Sysmon has no hook on `rename`.
 
-Put an auditd `-p wa` watch on files that already exist. A `TargetFilename` that starts with `+` lost its leading folders to a kernel limit, so `startswith` misses it.
+For changes to an existing file, add an auditd `-p wa` watch. Back in the Sysmon event, look at the first character of `TargetFilename`. A leading `+` means a kernel limit cut off the first directories, so a `startswith` test for the full path will miss it.
 
 <RulesReading source="linux/file_event/" />
 

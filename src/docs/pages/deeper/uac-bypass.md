@@ -6,7 +6,9 @@ badges: ["registry_set", "process_creation", "T1548.002", "filters"]
 attack: ["T1548.002"]
 ---
 
-If a Windows program starts an unexpected child with elevated privileges, check for a recent registry change by the same user. You may find evidence of a User Account Control bypass even after the registry entry has gone.
+A member of the local Administrators group can run programs with a filtered token until Windows grants the process elevated privileges. In a User Account Control bypass, a program may gain those privileges without the consent prompt you'd expect.
+
+If you suspect a bypass, look for a registry change by the same user shortly before the unexpected child process started. Look at the child's integrity level for signs of elevation.
 
 > [!TIP] Page summary
 > - Alert on writes to `ms-settings\shell\open\command` and to `ms-settings\CurVer` under the user's classes.
@@ -136,7 +138,7 @@ Setting UAC to `Always notify` stops most auto-elevation bypasses, and a user wh
 
 ## Severity
 
-The registry rule and the child-process rule both run at high, and either is enough to page. A UAC bypass needs code already running as a local administrator with a filtered token, so a hit means a foothold exists and the operator is now taking the full token.
+Run both rules at high severity and page on either match. The bypass described here requires code already running as a local administrator with a filtered token. Check the outcome separately. A registry alert alone tells you little about the privileges the new process received, so look at the integrity level on the child process event before you conclude that the user obtained the full token.
 
 ## Hunting tips
 
@@ -146,7 +148,7 @@ The same user-hive trick works on environment variables. SilentCleanup is an aut
 
 ## Testing with Atomic Red Team
 
-The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) writes the `ms-settings` handler and starts `fodhelper.exe`. The registry rule should alert. The child process rule joins it only if `fodhelper.exe` went on to start an elevated `cmd.exe`, so an alert from both rules means the UAC setting on that host let the bypass through and should be raised to `Always notify` before you run the test again.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) writes the `ms-settings` handler and starts `fodhelper.exe`. Expect a registry alert. If `fodhelper.exe` starts `cmd.exe`, the process rule should match too. Since this rule checks the parent without testing the child's integrity level, a second alert still leaves you with a question about which token the child received. If the child ran elevated, raise the UAC setting to `Always notify` and repeat the test.
 
 ```powershell
 $guid = '58f641ea-12e3-499a-b684-44dee46bd182'

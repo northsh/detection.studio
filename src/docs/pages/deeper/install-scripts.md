@@ -11,7 +11,9 @@ attack: ["T1195.001"]
 > - On Windows, alert when `node.exe` starts `cmd.exe` with a script host or a downloader.
 > - Block dependency install scripts by default and wait a day before you install new versions. The poisoned axios releases were gone after three hours.
 
-A developer who installed a compromised npm package may have run its code without importing it. npm runs the package's `preinstall` and `postinstall` commands during `npm install`.
+A developer may have installed a compromised npm package without ever importing it. To find out whether its code ran, start with the installation itself. Where lifecycle scripts are enabled, npm can run the package's `preinstall` and `postinstall` commands during `npm install`, before the application uses the package.
+
+Finding the resulting download in a process tree takes a little care. The installer may have started a shell that launched the program that made the request. Follow the chain before you decide which process should appear in the parent field.
 
 On 31 March 2026 two releases of axios pulled in `plain-crypto-js`, whose install hook ran `node setup.js` and fetched a remote access tool for macOS, Windows or Linux ([Microsoft](https://www.microsoft.com/en-us/security/blog/2026/04/01/mitigating-the-axios-npm-supply-chain-compromise/)).
 
@@ -119,7 +121,11 @@ filter:
   condition: not selection
 ```
 
-You should tune this rule on developer machines first, as coding agents and editors built on Node run `curl` through a shell all day and are likely to show up in the first week of results. The filter lists each command twice, with and without the shell, because `sh` can replace itself with a single `curl` that then has `node` as its parent. One download can therefore alert twice, so group the alerts by host and parent process. A filter on the word `localhost` would be shorter, and an attacker could add that word to any command. Use exact command lines. Build workers are easier, as they install the same few packages on each run, and the rule can page there from the start.
+Start with a week of results from developer machines. Coding agents and editors built on Node often run `curl` through a shell, so you'll need to identify which commands belong to them before paging on the results.
+
+Notice that each command appears twice in the filter. If `sh` replaces itself with a single `curl` process, you'll see `node` as the parent of the download. The rule covers both forms, so a single download can produce two alerts. Group them by host and parent process.
+
+Use the full command line for the exception. Filtering on `localhost` alone would hide unrelated commands that mention the same word. On build workers, where the same few packages are installed on each run, you can usually page on the rule from the start.
 
 ## Windows install scripts
 
@@ -184,7 +190,7 @@ Package managers now have the control that would have stopped the axios hook. Ch
 | pnpm 11 | Blocked unless `allowBuilds` lists the package | `minimumReleaseAge`, 1,440 minutes by default |
 | Bun | Blocked outside `trustedDependencies` and a built-in list | `minimumReleaseAge`, in seconds, off by default |
 
-A one-day delay is enough for most of these incidents. The axios maintainers' [timeline](https://github.com/axios/axios/issues/10636) has the first bad release at 00:21 UTC and its removal at 03:15. The delay also protects you from code that runs on import if someone catches the release in time, which blocking scripts can't do.
+A delay gives maintainers time to withdraw a release before your build picks it up. In the axios case a day would have been enough. The maintainers' [timeline](https://github.com/axios/axios/issues/10636) puts the first bad release at 00:21 UTC and its removal at 03:15. A delay also helps with code that runs on import if the release is withdrawn in time, whereas blocking install scripts alone won't cover that case.
 
 ## Hunting tips
 
@@ -195,9 +201,9 @@ A one-day delay is enough for most of these incidents. The axios maintainers' [t
 
 ## Testing the rules
 
-These rules pass on the events shown here. They haven't run on a real Mac or Windows host yet.
+The rules pass the sample events, but they haven't been tested on a real Mac or Windows host yet. Check how your own sensor records the parent and child before relying on the results.
 
-Make a package whose hook calls `curl` on a closed local port. The shell rule should alert on any Mac or Linux host with Node, because a project's own scripts run even where dependency scripts are blocked.
+Make a package whose hook calls `curl` on a closed local port. On a Mac or Linux host with Node, check that the project can run its own scripts and that your sensor records the shell command. You should then see the alert even if the project blocks scripts from dependencies.
 
 ```bash
 mkdir install-script-test && cd install-script-test

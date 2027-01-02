@@ -38,7 +38,9 @@ A `pods/exec` rule that matches only `create` misses WebSocket clients, which op
 
 The nginx `$time_local` is the time of the log write, while Apache's `%t` is the time the request was received. A long download is logged when it ends, so add `$request_time` or `%D` to recover the duration.
 
-The `combined` format has no request body, so a rule on `cs-uri-query` misses an SSRF URL sent in a `POST`. Only the path is logged. That field comes from your parser. Behind a proxy, `$remote_addr` is the proxy's address until `real_ip_header` and `set_real_ip_from` name the header and the proxies you trust.
+Before relying on a query string, check what the server logged. The `combined` format records the request line but omits the body, so a rule on the parser's `cs-uri-query` field can miss an SSRF URL supplied in the body of a `POST`.
+
+You may also need to establish whose address you're seeing. Behind a proxy, `$remote_addr` can identify the proxy until you configure `real_ip_header` and `set_real_ip_from` with the header and the proxies you trust.
 
 <RulesReading source="/webserver/" />
 
@@ -52,7 +54,9 @@ The `combined` format has no request body, so a rule on `cs-uri-query` misses an
 | Setting | `log_min_error_statement` at its default of `error`, and `log_destination = 'jsonlog'` with `logging_collector` on |
 | Volume | Low with the defaults, high with `log_statement = 'all'` |
 
-A failed query is logged with its SQL text. `log_min_error_statement` defaults to `error`. The attacker's next query, against a table that exists, leaves no line. Setting `log_statement` to `ddl` or `mod` adds schema changes or writes, but only `all` adds a plain `SELECT`, and logged statements can contain passwords.
+Finding the text of a failed SQL query in the log can give you a misleading impression of what else is recorded. With `log_min_error_statement` set to its default of `error`, you may see the attempt to read a missing table and have no record of the successful read that follows.
+
+Setting `log_statement` to `ddl` adds schema changes and `mod` includes writes. Of those logging levels, only `all` also records a plain `SELECT`. Consider who can read the logs before you enable it, since statements can contain passwords.
 
 `log_connections` is off by default too, though failed logins are still logged. The `state_code`, `statement` and `remote_host` keys belong to `jsonlog`. The default `stderr` prefix omits the client address.
 
@@ -81,7 +85,7 @@ A failed query is logged with its SQL text. `log_min_error_statement` defaults t
 | Setting | On by default. Set `Syslog.global.logHost` to forward it, as it is undefined on a new host |
 | Volume | Low. One line per command |
 
-A match on `vim-cmd vmsvc/power.off` in the shell log shows an attempt. The line has no exit status. It holds the shell's process ID, the user and the command, as in `shell[264180]: [root]: esxcli vm process list`. Source addresses are in `auth.log`.
+A match on `vim-cmd vmsvc/power.off` in the shell log tells you someone tried to turn off a machine. The entry includes the shell's process ID, the user and the command, as in `shell[264180]: [root]: esxcli vm process list`. There's no exit status to tell you whether it worked. To find where the session came from, check `auth.log`.
 
 Test how your build logs a command passed as an argument, such as `ssh root@esxi01.contoso.com 'vim-cmd vmsvc/getallvms'`, because it isn't typed at a shell prompt. ESXi audit records add the login's source address and the exit status. They are off until you set `Syslog.global.auditRecord.storageEnable` and `Syslog.global.auditRecord.remoteEnable` to true. Without a persistent scratch location, `/var/log` is lost at reboot.
 

@@ -4,13 +4,15 @@ title: Measuring effectiveness
 description: Record a detection's evidence state from Applicable to Monitored, and report a technique as covered only when its alert reached the SIEM this week.
 ---
 
-Your dashboard says you cover 150 techniques. If that figure comes from counting `attack.t*` tags in your rule repository, it tells you what the rules were written to catch.
+If your coverage dashboard reports that you've covered 150 ATT&CK techniques, it's worth taking a moment to understand how that figure was calculated.
 
-Pick one technique. Did the logs arrive from the production host? Check whether the rule matched the attack and whether an analyst received the alert.
+Counting `attack.t*` tags in your Sigma repository tells you which techniques you've written detections for. To find out whether those detections would work today, you'll also need to establish whether the relevant logs are arriving, whether the deployed queries match the activity and whether the resulting alerts reach an analyst's queue.
+
+Keeping track of those stages separately makes it easier to find where a detection has stopped working, even when the rule itself hasn't changed. Consider a rule for dumping LSASS memory. The same tag stays on the dashboard whether or not the machines you're trying to protect still send the events the rule needs.
 
 ## Evidence states
 
-Look for the last state you can support with evidence. A check can fail even when all the earlier ones passed. Count the technique as covered once it reaches Verified, and keep counting it only while Monitored continues to pass.
+Read down the table until you reach a check you can't support with evidence for the segment you're assessing. For this measure, start counting a technique as covered once it reaches Verified. To keep counting it, check that it still meets the requirements for Monitored.
 
 | State | Evidence | Failure that leaves the earlier states green | Check |
 | --- | --- | --- | --- |
@@ -23,11 +25,13 @@ Look for the last state you can support with evidence. A check can fail even whe
 | Verified | A canary atomic on a production host raised an alert in the queue an analyst reads | The alert doesn't reach the queue | [Canary atomics](/docs/detection-as-code/deployment#atomics-on-canary-hosts) |
 | Monitored | Source volume, rule execution and alert volume pass their scheduled checks | A parser change renames the field, or the search errors on schedule | [Detection health](/docs/health) |
 
-A green CI run gets you to Validated. A passing fixture and a source that arrives take you to Tested. To reach Verified, run a canary atomic on a production host so you can check the enabled rule, its scheduled run and delivery of the resulting alert to the analyst's queue in a single test.
+For the LSASS rule, you can reach Tested by showing that the source arrives and that the rule picks up a recorded attack while ignoring a benign example. A passing CI run takes you to Validated only if it also runs the converted query against those events in the real SIEM engine.
+
+Once you've deployed that version, run a canary atomic on a production host. Following the event through the scheduled search to the analyst's queue lets you verify delivery as well as the match.
 
 ## Evidence names what was tested
 
-A coverage claim needs a record of what was tested. "LSASS dumping is covered" can't be checked by anyone. The record below can, and a reader sees that only the ProcDump variant ran.
+Someone reading a report that says “LSASS dumping is covered” might reasonably assume you've tried several ways of dumping memory. Look at the record below and follow the ProcDump test from its fixture to the incident in the queue. How far does that evidence extend?
 
 ```yaml [evidence/T1003.001.yml]
 technique: T1003.001
@@ -43,9 +47,13 @@ verified: Atomic Red Team T1003.001 ProcDump test on WS-CANARY-01, incident in t
 not_tested: comsvcs.dll MiniDump, direct syscalls, a renamed procdump binary
 ```
 
-A rule change sends the record back to Implemented until the tests run again, because the deployed build then differs from the recorded commit. Each line names a rule version, a fixture or host, a SIEM, a date and a result. The `not_tested` line is the part leadership most needs, because it states where coverage remains uncertain.
+The incident on the canary host gives you evidence for ProcDump on that build. The `not_tested` line tells anyone relying on the result which other variants remain uncertain. Keep the rule version with the fixture or host, SIEM, date and result so you can trace each claim back to a run.
+
+When you change the rule, the previous result still describes the recorded commit. Put the new version back at Implemented until you run the tests again.
 
 ## Proven, hoped and missing
+
+For a weekly report, follow one technique through the diagram. Notice how the test result, the canary run and the source check come from different places and have to agree for the same week.
 
 <Flow title="Checks behind one Proven technique" :steps="[
   { label: 'Recorded attack', kind: 'file', sub: 'tp- events or EVTX' },
@@ -55,7 +63,9 @@ A rule change sends the record back to Implemented until the tests run again, be
   { label: 'Proven', kind: 'state', sub: 'one row per technique', via: 'join on tag', accent: true },
 ]" />
 
-Proven, Hoped and Missing compress the eight states for a weekly report. Proven means Verified and Monitored in the same week. Hoped covers Implemented to Deployed, and Missing is an applicable technique with no rule, or with a rule whose log doesn't arrive. A technique counts as Proven when these checks pass in the same week. A parser update can fail the canary after the first two passed in CI.
+The weekly report groups the eight states under three names. Proven requires Verified and Monitored in the same week. Passing the tests in CI is only part of that evidence, since a parser update could still prevent the canary alert from reaching the queue.
+
+For a rule with incomplete evidence, distinguish an unanswered question from a confirmed gap. If you haven't checked whether the source is arriving, record Hoped. If you've established that the source is unavailable, was left out of collection or has stopped arriving, record Missing. An applicable technique without a rule also belongs under Missing.
 
 | State | Meaning |
 | --- | --- |
@@ -69,7 +79,9 @@ Proven, Hoped and Missing compress the eight states for a weekly report. Proven 
 | T1003.001 LSASS Memory | Pass | Sysmon arriving | No alert in 30 minutes | Hoped |
 | T1053.003 Cron | Pass | auditd not shipped | Not run | Missing |
 
-The LSASS rule counts as Hoped because its canary atomic raised no alert in 30 minutes, and Proven needs that alert in the SIEM. Its tests pass and Sysmon arrives from its hosts. The cron rule passes its tests and still counts as Missing, because the auditd log isn't shipped to the SIEM.
+Compare the LSASS and cron rows. Both rules passed their tests. Sysmon events are arriving, but the LSASS canary produced no alert in 30 minutes, so the technique stays at Hoped while you investigate. In the cron example the hosts aren't sending auditd events. That puts it in Missing even though there's a working rule.
+
+Keeping these categories separate also helps you interpret a change from one week to the next.
 
 | Week | Proven | Hoped | Missing |
 | --- | --- | --- | --- |
@@ -77,11 +89,11 @@ The LSASS rule counts as Hoped because its canary atomic raised no alert in 30 m
 | 2026-W50 | 44 | 76 | 586 |
 | 2026-W51 | 39 | 81 | 586 |
 
-A stopped source or a renamed field shows up as techniques moving from Proven to Hoped, as five did in week 51.
+In week 51 the Proven count fell by five and Hoped rose by five. The totals alone can't tell you which techniques changed or why. Compare the individual records before attributing the change to a renamed field or a stopped source. If you confirm that the feed stopped, move the affected technique to Missing.
 
 ## Reporting to leadership
 
-The weekly report carries the Proven count per tactic with its trend, the Missing list with an owner per gap, and these figures. An ATT&CK coverage percentage counts tags, so it stays out.
+Give leadership the weekly Proven count for each tactic and show how it has changed. For each Missing technique, name the person responsible for closing the gap. The measures below help explain the work still to do, which a percentage based on ATT&CK tags would leave out.
 
 | Figure | Source |
 | --- | --- |

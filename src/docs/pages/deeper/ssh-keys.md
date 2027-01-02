@@ -6,7 +6,9 @@ badges: ["auditd", "file_event", "T1098.004", "filters"]
 attack: ["T1098.004"]
 ---
 
-A successful SSH login can look routine even if someone added the key a few minutes earlier. Look for changes to the keys the host accepts and for a familiar account signing in with an unfamiliar key.
+A successful SSH login can look routine even if someone added the key a few minutes earlier. The login record can tell you which key the server accepted, but you'll need separate evidence to work out who authorised it.
+
+Start with changes to the files that control access. If you don't have a record of the write, compare the key's fingerprint with the ones you've seen on earlier logins to the same account.
 
 > [!TIP] Page summary
 > - Watch every `.ssh/` directory you care about with auditd (`-w /root/.ssh/ -p wa -k ssh_keys`) and alert on that audit key.
@@ -84,7 +86,7 @@ The filter needs both the Puppet binary and an `auid` of `4294967295`, which aud
 
 ## File events without auditd
 
-Hosts with Sysmon for Linux or Elastic Defend but no auditd rules need a `file_event` version. The rule below names the obvious file. Before reading on, try to find the two events it misses, then fix it.
+If your hosts use Sysmon for Linux or Elastic Defend without auditd watches, you can use a `file_event` rule to look for changes. Compare the paths in the test events with the files your server reads. Before reading on, try to identify the two changes the rule misses and adjust it to catch them.
 
 ```sigma live exercise focus="6-8"
 title: SSH authorized_keys written
@@ -154,7 +156,7 @@ index=linux sourcetype=linux_secure "Accepted publickey"
 | where first_seen > relative_time(now(), "-24h")
 ```
 
-A new fingerprint for `root` from an address outside your bastion range is the alert to page on, while a new fingerprint for a named engineer is usually a new laptop. Run the search over 30 days so the baseline has every key your engineers rotate monthly.
+A new fingerprint for `root` from outside your bastion range warrants a page. For a named engineer, a new laptop is often the explanation. If your engineers rotate their keys monthly, use 30 days of login history to make the comparison.
 
 ## Severity
 

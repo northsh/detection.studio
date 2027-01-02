@@ -16,7 +16,7 @@ If Grafana Alloy already sends your Linux, Kubernetes and application logs to Lo
 
 ## Label design comes first
 
-Only the stream selector in braces uses the index. Compare the few megabytes Loki has to read when you limit a rule to one stream of `sshd` logs with the cost of using `{job=~".+"}`, which makes the same rule read every stream you store.
+Only the stream selector in braces uses the index. Compare the few megabytes Loki has to read when you limit a rule to one stream of `sshd` logs with the cost of using `{job=~".+"}`, which selects every stream with a non-empty job label. Streams without that label won't be searched.
 
 Use labels to identify where a line came from and let the parser work out what it says.
 
@@ -26,7 +26,7 @@ Use labels to identify where a line came from and let the parser work out what i
 | [Structured metadata](https://github.com/grafana/loki/blob/main/docs/sources/get-started/labels/structured-metadata.md) | `pid`, `trace_id`, `pod` | High-cardinality values you still filter on, without new streams (Loki 3.0 and later) |
 | The log line | user names, command lines, source addresses | Anything an attacker controls, matched with line filters and parsers |
 
-Don't promote a field to a label to speed up a slow rule. Every distinct value creates a new stream, so a `user` or `src_ip` label turns one stream into thousands and slows every query on the tenant.
+It might seem helpful to give a slow rule a more specific label. Before you do, count the different values that field can take. Using `user` or `src_ip` as a label could split one stream into thousands and slow down other queries for the same tenant.
 
 <LokiLabelExplorer />
 
@@ -35,7 +35,9 @@ Don't promote a field to a label to speed up a slow rule. Every distinct value c
 
 ## Mapping log sources to streams
 
-Without a [pipeline](/docs/data-quality/field-mapping), every rule starts with `{job=~".+"}` and parses lines with `logfmt`. This pipeline is for a fleet where Alloy ships [Tetragon](https://github.com/cilium/tetragon) exec events as JSON under `service_name="tetragon"` and sshd's syslog under `service_name="sshd"`. It sets the selector per log source with `set_custom_log_source`, picks the `json` parser, and maps Sigma fields onto the flattened keys that parser produces.
+The [pipeline](/docs/data-quality/field-mapping) tells the converter which stream to search and how to read its lines. Without one, the queries start with `{job=~".+"}` and use `logfmt` to parse the results. That combination can be expensive and still leave you without the fields you need.
+
+In this fleet Alloy sends [Tetragon](https://github.com/cilium/tetragon) exec events as JSON under `service_name="tetragon"` and sshd's syslog under `service_name="sshd"`. Follow the pipeline from the `set_custom_log_source` step that selects a stream for each source to the `json` parser. The field mappings use the flattened keys that parser produces.
 
 ```sigma live targets="loki" [Bash reverse shell]
 title: Bash reverse shell
@@ -102,7 +104,7 @@ Every string comparison becomes a case-insensitive regex. Sigma ignores case and
 
 ## Hunting in Explore
 
-Hunt in Grafana Explore with hand-written LogQL, starting from a narrow selector. [Stacking](/docs/sqlite#stacking-parent-and-child) is a metric query, and this one shows the 20 rarest binaries started over a week. Giving `json` one expression extracts only the binary path instead of every key in every Tetragon event.
+Before turning a match into an alert, try a narrow stream selector in Grafana Explore. This hand-written LogQL query uses [Stacking](/docs/sqlite#stacking-parent-and-child) to find the 20 rarest binaries started over a week. It's a metric query, so it only needs the binary path for the count. Passing one expression to `json` saves extracting every other key in each Tetragon event.
 
 ```logql [Hand-written: rare binaries]
 bottomk(20,
@@ -166,7 +168,7 @@ The `__error__` filter comes right after the parser when a curl rule with a nega
 {service_name=`tetragon`} | json | __error__=`` | process_exec_process_binary=~`(?i).*/curl$` and process_exec_process_arguments!~`(?i).*example\.com.*`
 ```
 
-The ruler can also tell you when a source goes quiet, which a rule that counts matches can't.
+If Alloy stops sending sshd events, a rule that counts suspicious logons can look much the same as it does on a quiet day. Give the ruler a separate check for the arrival of the log itself.
 
 ```logql [Hand-written: sshd stream silent for 15 minutes]
 absent_over_time({service_name="sshd"}[15m])

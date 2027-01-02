@@ -4,9 +4,9 @@ title: Telemetry requirements
 description: Decide which log each detection needs and which fields it reads, then collect Windows, syslog, API, SaaS, cloud and edge logs with those fields intact.
 ---
 
-PowerShell logging depends on what you're trying to detect. For an encoded command, look for the command line in Security 4688 or Sysmon event 1. For script content you'll need 4104. A process creation log doesn't carry that event.
+You can have a record of PowerShell starting and still be unable to tell what the script did. If you're looking for an encoded command, the command line in Security 4688 or Sysmon event 1 may give you what you need. To read the script content, look for event 4104. Collecting process creation events alone won't bring it in.
 
-Before you write the rule, trace the collection path and record which log arrives, which fields survive and how much delay the rule can tolerate. [Scoping ATT&CK](/docs/coverage/scoping#choosing-sources-by-technique) maps techniques to the sources that observe them.
+Once you've used [Scoping ATT&CK](/docs/coverage/scoping#choosing-sources-by-technique) to choose the source for a technique, follow a sample event from the machine to the query that will read it. Check which fields remain available and how much time passes before they're searchable. Both can change the way you write the rule.
 
 ## Source guides
 
@@ -43,7 +43,7 @@ The ETL (extract, transform, load) chips on each hop show where field names chan
 | Load | Writes to the index, table or bucket you search | Decides the index or table the rule must target |
 | Buffer | Queues events while the next hop is slow or down | Decides whether an outage loses events or delays them |
 
-Pulled sources add a delay equal to the polling interval. Pushed sources lose events during an outage unless some hop buffers them.
+The distinction matters when you set a search window. An event written shortly after a poll can wait a full polling interval before the collector asks for it. With a push source, find out where messages wait during an outage. If nothing buffers them, you may lose those events.
 
 ## Windows hosts
 
@@ -143,7 +143,7 @@ output {
 }
 ```
 
-Putting Logstash in the middle can leave index templates unloaded, or let one output block the other.
+Before you rely on those two copies, check what happens when you remove the direct connection to Elasticsearch and when one of the destinations stops accepting events.
 
 - Filebeat loads index templates and ingest pipelines only when it talks to Elasticsearch directly. Run `filebeat setup` once against Elasticsearch.
 - An S3 outage stops the Elasticsearch output too, and detection with it. Give each output its own queue with the [output isolator pattern](https://github.com/elastic/logstash/blob/main/docs/reference/pipeline-to-pipeline.md).
@@ -212,7 +212,7 @@ Polling is the safer default for audit logs, because the API keeps the history a
 | Checkpointing: a cursor saved before the write loses events after a crash | Store the last cursor after each successful write. On restart, poll with a small overlap and drop duplicates by event ID, such as Okta's `uuid` |
 | Late events: some APIs make events visible a little after their timestamp, so a five-minute search by event time misses them | Widen the window as [late events](/docs/time#late-events) shows |
 
-Check the polling interval before you set a rule's look-back. Elastic's Okta integration polls every 60 seconds by default and its GitHub audit integration every hour, and Google publishes some Workspace reports hours late.
+Allow for the time the provider takes to publish an event as well as the time between polls. Elastic's Okta integration polls every 60 seconds by default, while its GitHub audit integration polls once an hour. Some Google Workspace reports are already hours old when Google makes them available. Your rule's look-back needs to cover both delays.
 
 ## Hunting in SaaS logs
 
@@ -273,7 +273,7 @@ Keep the bucket in a separate logging account that your workload accounts can wr
 
 ### Re-ingesting a gap
 
-A broken input, an expired credential or a full queue stops ingestion while files keep arriving in the bucket. Alert on silence for each source, then re-ingest the gap.
+If the SIEM stops receiving events, check the bucket before assuming the provider stopped recording them. A broken input, an expired credential or a full queue can interrupt ingestion while the files continue to arrive. Set a silence alert for each source so you can work out which files to load again.
 
 1. Find the window from the silence alert, such as 02:00 to 06:30 UTC.
 2. List the files for that window. CloudTrail writes them under `AWSLogs/<account>/CloudTrail/<region>/YYYY/MM/DD/`.

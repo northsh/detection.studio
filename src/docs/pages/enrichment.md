@@ -112,7 +112,7 @@ AWSCloudTrail
 <Card href="/docs/field-availability#engine-behaviour-by-state" title="Engine behaviour by state">How each engine treats a missing, null or empty field.</Card>
 </Cards>
 
-Unlisted entities also deserve a daily count of their own. A jump from 5 to 400 means the inventory export broke, and severity based on [asset criticality](/docs/scoring) is guesswork until it runs again.
+Keep a daily count of the entities that came back unlisted. If the count jumps from 5 to 400, check whether the last inventory export completed before you treat the increase as a change in your fleet. Until you know which records are missing, it's hard to rely on severity scores based on [asset criticality](/docs/scoring).
 
 ## Join time
 
@@ -127,7 +127,7 @@ If a role changes hands after an alert, an analyst may need to know who owned it
 
 ## Indicators and their age
 
-An address on a feed was malicious when someone reported it. Store the date, the source and the kind of infrastructure with each indicator, and expire it, as the [indicator of compromise (IOC) lookup](/docs/behaviour#keeping-iocs-out-of-rules) does. STIX 2.1 indicators carry `valid_from` and an optional `valid_until` you can load straight into the expiry column.
+An address that appeared in a threat feed last month may have changed hands by the time you see it in a log. Keep the date, source and kind of infrastructure with each indicator so you can decide when to stop using it, as the [indicator of compromise (IOC) lookup](/docs/behaviour#keeping-iocs-out-of-rules) does. For STIX 2.1 indicators you can use `valid_from` and, where supplied, load `valid_until` into the expiry column.
 
 | Indicator points at | Use of a match |
 | --- | --- |
@@ -138,7 +138,7 @@ An address on a feed was malicious when someone reported it. Store the date, the
 
 ## Context on the alert
 
-Put the answers to the analyst's first questions in the alert. For the credential alert, those are the questions below.
+Think back to the web service that created an access key. If you were investigating that alert, which of the following questions could you answer without leaving the SIEM?
 
 | Question | Field to add | Source |
 | --- | --- | --- |

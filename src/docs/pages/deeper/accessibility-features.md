@@ -11,13 +11,17 @@ attack: ["T1546.008", "T1546.012"]
 > - Add a process rule for a shell started by `winlogon.exe`, and for an accessibility binary whose `OriginalFileName` is a shell.
 > - Run both at critical severity with no filter file.
 
+Windows can start accessibility programs for someone who hasn't signed in yet. If one of those programs opens a command prompt instead, the usual logon records may tell you little about who's using the machine.
+
+To investigate, you'll need to distinguish the change that made this possible from the later use of the program. Look for evidence of both in the logs below.
+
 ## Logs to collect
 
 <LogsToCollect />
 
 ## SYSTEM shell at logon
 
-If you suspect someone opened a SYSTEM shell at the Windows logon screen, a search for successful logons can come up empty. Replacing an accessibility tool with `cmd.exe` lets someone open that shell without a password or a logon event.
+A successful logon would normally give you an account to investigate. In this case, replacing an accessibility tool with `cmd.exe` lets someone open a SYSTEM shell at the Windows logon screen without entering a password, so you may have no corresponding logon event.
 
 Seven of these tools can start before anyone signs in, and SigmaHQ adds an eighth, `HelpPane.exe`, to its list. Sticky keys (`sethc.exe`) opens after five presses of Shift, `utilman.exe` behind the Ease of Access button, and `osk.exe`, `Magnify.exe`, `Narrator.exe`, `DisplaySwitch.exe` and `AtBroker.exe` from the same menu or a shortcut. `winlogon.exe`, or the `utilman.exe` it started, runs them as SYSTEM, so the swap works at the lock screen of any host the operator can reach over Remote Desktop.
 
@@ -90,7 +94,7 @@ level: critical
 ]
 ```
 
-The converted query in the `kusto@microsoft_xdr` tab matches nothing in Defender. A hand-written one is the safer route. Defender keeps the value name in `RegistryValueName`, and the pipeline leaves `\Debugger` on the end of `RegistryKey`, which is the same gap [Run keys](/docs/deeper/run-keys) shows.
+Check the converted query in the `kusto@microsoft_xdr` tab before you deploy it. In Defender, the name of the value appears in `RegistryValueName`. The pipeline leaves `\Debugger` at the end of `RegistryKey`, so the query misses the change. Until the mapping handles this case, use a hand-written query as you would for the same issue in [Run keys](/docs/deeper/run-keys).
 
 ```kusto
 // Hand-written, not converter output
@@ -100,7 +104,7 @@ DeviceRegistryEvents
 | where RegistryKey has_any ("sethc.exe", "utilman.exe", "osk.exe", "Magnify.exe", "Narrator.exe", "DisplaySwitch.exe", "AtBroker.exe", "HelpPane.exe")
 ```
 
-Leave the registry rule without a filter file. Any exclusion you add would name a binary or a writer the operator can copy. SigmaHQ lists the false positives for the same names as unlikely.
+SigmaHQ considers false positives unlikely for these names. Start without a filter file for the registry rule. Before adding an exception, consider whether someone else could reproduce the same binary or writer name.
 
 ## Replacing the binary
 

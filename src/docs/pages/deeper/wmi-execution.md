@@ -6,7 +6,9 @@ badges: ["process_creation", "Impacket", "windash", "filters"]
 attack: ["T1047"]
 ---
 
-If you suspect a command ran remotely through WMI, start with the process tree on the target. The parent can tell you how the command ran even if its arguments look unfamiliar.
+A process started through Windows Management Instrumentation (WMI) can have the same parent whether someone issued the request locally or from another machine. If you suspect remote execution, start with the process tree on the target and then look for evidence of the caller on the other side.
+
+That distinction also matters when you test the rule. A local request can reproduce the parent and child you expect to see without exercising the network connection.
 
 > [!TIP] Page summary
 > - Alert on a shell whose parent is `WmiPrvSE.exe`, matched with `endswith` so both the 64-bit and 32-bit provider hosts count.
@@ -27,7 +29,7 @@ Remote WMI execution starts the new process on the target as a child of the WMI 
 | Target | `powershell.exe`, parent `WmiPrvSE.exe` | whatever the operator passed to `process call create` |
 | Source | `wmic.exe` | `wmic /node:192.0.2.25 process call create "cmd.exe /c ..."` |
 
-Start your rule at the parent. An operator who avoids `WmiPrvSE.exe` has stopped using WMI. A fork of `wmiexec` can change any part of the command line in the table, with its `/Q`, `/c`, loopback `ADMIN$` path and file name made of two underscores and a Unix timestamp. That line is copied from the comments in SigmaHQ's [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml).
+For the launch shown here, `WmiPrvSE.exe` is a better starting point than the precise text of the command. A different version of `wmiexec` might change any of the details in the table, including `/Q`, `/c`, the loopback `ADMIN$` path and the file name made of two underscores and a Unix timestamp. The example comes from the comments in SigmaHQ's [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml).
 
 ## Common rule failures
 
@@ -135,7 +137,7 @@ Run SigmaHQ's broad [WmiPrvSE child rule](https://github.com/SigmaHQ/sigma/blob/
 <Card href="/docs/deeper/remote-services">The service-based route.</Card>
 </Cards>
 
-An operator who wants WMI to run their payload again after a reboot creates a permanent [event subscription](/docs/deeper/wmi-subscriptions). A `Win32_Process` call runs once. A macro that launches through WMI also gets `WmiPrvSE.exe` as the parent instead of Word or Excel, as [Office child processes](/docs/deeper/office-child-processes) explains, so this rule catches that route too.
+An operator who wants WMI to run their payload again after a reboot creates a permanent [event subscription](/docs/deeper/wmi-subscriptions). A `Win32_Process` call runs once. A macro that launches through WMI also gets `WmiPrvSE.exe` as the parent instead of Word or Excel, as [Office child processes](/docs/deeper/office-child-processes) explains, so check whether the macro started one of the shells this rule covers.
 
 ## Hunting tips
 

@@ -5,6 +5,9 @@ description: Catch Run and RunOnce values that start a program from a user-writa
 badges: ["registry_set", "T1547.001", "filters"]
 attack: ["T1547.001"]
 ---
+An application can arrange to start the next time someone signs in to Windows by adding a command to a Run key. Ordinary desktop software does this too, which makes the choice of command and the program that wrote it more informative than the registry change alone.
+
+You can check both details as soon as the value is written, even if the user hasn't signed in again.
 
 > [!TIP] Page summary
 > - Match `\CurrentVersion\Run` without a trailing backslash, so one value covers `Run`, `RunOnce` and `RunOnceEx`.
@@ -35,7 +38,7 @@ Desktop apps register Run values all day, so the rule has to look at where the v
 
 ## Common rule failures
 
-The rule combines those checks in three selections. One identifies the key and two inspect the value's data. One character is wrong. Which events does the rule miss?
+In the rule below, one selection identifies the key and the other two check the data written to it. Compare the key names in the missed events with the ones that match.
 
 ```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-7"
 title: Run key points at a user folder or script host
@@ -166,7 +169,7 @@ level: high
 
 ## Testing with Atomic Red Team
 
-Give the [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) a path under `C:\Users\Public` and the fixed rule should alert. By default its Run value points at `C:\Path\AtomicRedTeam.exe`, which the rule ignores because that isn't a user folder. The file doesn't have to exist.
+To see why the test file doesn't need to exist, consider which event the rule reads. Give the [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) a path under `C:\Users\Public` and the registry write should be enough to trigger the rule. The default value points to `C:\Path\AtomicRedTeam.exe`, outside the user folders the rule checks.
 
 ```powershell
 $guid = 'e55be3fd-3521-4610-9d1a-e210e42dcf05'

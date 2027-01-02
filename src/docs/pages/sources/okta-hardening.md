@@ -45,7 +45,7 @@ Okta counts passkeys, smart cards and FastPass over local loopback as [phishing-
 
 For users who can't move to FastPass or FIDO2 yet, turn on number matching for Okta Verify push. In the password policy, lock an account after three failed sign-ins in 15 minutes, as the [STIG checks](https://cyber.trackr.live/stig/Okta_Identity_as_a_Service_%28IDaaS%29/1/1) ask. Each lock writes `user.account.lock`, a second signal for a password spray.
 
-Enrolment needs the same strength. A rule in the [Okta account management policy](https://help.okta.com/oie/en-us/content/topics/identity-engine/policies/oamp-configure-enroll.htm) can ask for a phishing-resistant authenticator before a user adds or removes one, which stops a phished password and code from enrolling the attacker's phone. Users can lock themselves out this way, so agree on the [help desk process](/docs/deeper/mfa-fatigue) first.
+Consider how someone who has lost a phone will enrol its replacement. The [Okta account management policy](https://help.okta.com/oie/en-us/content/topics/identity-engine/policies/oamp-configure-enroll.htm) can require a phishing-resistant authenticator before a user adds or removes one. That protects against someone enrolling their own phone with a phished password and code, but it can also lock out the legitimate user. Agree on the [help desk process](/docs/deeper/mfa-fatigue) before turning it on.
 
 | Event | What it tells you |
 | --- | --- |
@@ -57,7 +57,7 @@ Enrolment needs the same strength. A rule in the [Okta account management policy
 
 ## Admin sessions
 
-A session cookie taken after sign-in skips the policy above, so limit what it can do. [Protected actions](https://help.okta.com/oie/en-us/content/topics/security/admin-console-protected-actions.htm) ask for authentication again before an admin changes an identity provider, a sign-in policy or a super admin's authenticators, or creates an API token.
+If someone takes a session cookie after sign-in, the original authentication check has already happened. With [Protected actions](https://help.okta.com/oie/en-us/content/topics/security/admin-console-protected-actions.htm), you can require the administrator to authenticate again before changing an identity provider, a sign-in policy or a super admin's authenticators, or before creating an API token.
 
 - Set the session to 12 hours and the idle time to 15 minutes, as [Okta recommends](https://help.okta.com/oie/en-us/content/topics/identity-engine/policies/modify-first-party-app-policies.htm). The setting covers the Admin Console and leaves out Workflows. [STIG finding V-273187](https://www.stigviewer.com/stigs/okta_identity_as_a_service_idaas/2025-11-19/finding/V-273187) asks for the same idle time.
 - Turn on "IP binding for Admin Console". Okta then signs an admin out when the address changes. Binding to the network's AS number has been [on by default](https://sec.okta.com/articles/protectingadminsessions/) since October 2023.
@@ -82,7 +82,7 @@ Rights spread through groups, apps and tokens as well as named admins. Review th
 | API service integrations | Revoke the unused ones | `integration.api_service.lifecycle.authorize` |
 | API tokens | "Token can be used from" a named zone | `system.api_token.request_outside_allowed_range`, and `system.api_token.create`, where only some events carry `debugData.networkConnection` |
 
-An API token has the rights of the person who made it. It lasts 30 days and [renews with every use](https://help.okta.com/oie/en-us/content/topics/security/api.htm), so a token in regular use doesn't expire. A token set to "Any IP" has no range to be outside of, and you shouldn't expect the out-of-range event from it.
+When you review an API token, start with the permissions of the person who created it. The token inherits the creator's privileges and expires after 30 days of inactivity. Since it [renews with every use](https://help.okta.com/oie/en-us/content/topics/security/api.htm), a busy integration may keep it active for years. Check the network restriction too. If the token allows "Any IP", there isn't an address that would trigger the out-of-range event.
 
 Keep one emergency super admin account and page on any use of it. Okta requires at least one super admin who has the role [assigned directly](https://help.okta.com/oie/en-us/content/topics/security/administrators-super-admin.htm), not through a group.
 

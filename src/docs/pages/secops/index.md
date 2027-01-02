@@ -42,11 +42,11 @@ level: medium
 
 With the pipeline, `Image` becomes `target.process.file.full_path`, `OriginalFileName` becomes `target.process.file.names`, and your query starts with `metadata.event_type = "PROCESS_LAUNCH"`. Each `endswith` turns into a regex anchored with `$`, and `nocase` keeps the match case-insensitive as Sigma expects. The `windash` dashes share one regex.
 
-Without the pipeline, your query can't match anything. It searches for `Image` and `CommandLine`, which aren't UDM fields, and the Studio shows it so you can compare the two.
+Switch to the version without the pipeline and look for `Image` and `CommandLine`. Neither is a UDM field. The Studio shows the query for comparison so you can spot a missing mapping before you try to use it.
 
 ## Filters in the UDM query
 
-A Sigma filter on two fields turns into two `!=` checks joined with `OR`, where you might expect `AND`. The filter excludes an event only if both fields match.
+Suppose you want to exclude an event only when two fields match. That means keeping the event if either field differs. In the converted query you'll see two `!=` checks joined with `OR`, even though you might have expected `AND` from reading the filter.
 
 ```sigma live targets="secops@secops_udm" focus="10-13" [Whoami /all, inventory agent excluded]
 title: Whoami all outside the inventory agent
@@ -91,7 +91,7 @@ Process access, image loads and PowerShell script blocks are refused. They have 
 
 ## Deploying YARA-L rules
 
-Make `id`, `author`, `date` and tags mandatory in CI. Any you leave out of the Sigma file are missing from the YARA-L meta section too. The `yara_l` format gives you a complete rule, and here's the whoami rule with those four added.
+Before you generate a rule for deployment, check what a reviewer will see in the YARA-L meta section. If you leave out `id`, `author`, `date` or the tags in Sigma, they'll be missing there too. Require those four in CI and compare the complete `yara_l` output for the whoami rule below with the earlier search.
 
 ```yaral [whoami_all.yaral]
 rule whoami_all {
@@ -125,7 +125,7 @@ python -m content_manager rules verify-all
 python -m content_manager rules update
 ```
 
-Keep new rules at `alerting: false` in `rule_config.yaml` for their first week. Matches are recorded without a page. Switch alerting on once the [baseline](/docs/baselining#baselining-a-behaviour-rule) looks right.
+For the first week, leave `alerting: false` in `rule_config.yaml`. That gives you a record of matches to investigate without paging the team. Use the [baseline](/docs/baselining#baselining-a-behaviour-rule) to decide when to turn on alerting.
 
 Your [filter files](/docs/filtering) turn into `!=` conditions inside each YARA-L rule. Changing one host on the allowlist means shipping a new version of every affected rule. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. Keep a long allowlist, such as your admin jump hosts, in one list and write the exclusion by hand once per rule. Check the limits before you convert a search to a rule. A rule can hold 10 `in` statements, with at most five using regex and five using CIDR. A search query allows seven in total, including up to four for regex and two for CIDR.
 

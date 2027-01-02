@@ -11,20 +11,24 @@ attack: ["T1649"]
 > - Alert on event 4768 with `PreAuthType` 16 on your domain controllers. It covers the Kerberos route whichever template or relay produced the certificate. LDAP logons with a certificate need [their own hunt](#hunting-tips-for-ad-cs).
 > - Allow your smart card CA by name in a [filter file](/docs/filtering), and keep a cheap 4887 rule on `SAN:` request attributes for Certipy.
 
+Resetting a compromised user's password may still leave someone with a certificate they can use to sign in as that user. Start with the issuing authority. Once you've established which certificates the account could use, you'll need to look through the records of the domain controller that handled the logon to find out whether someone used one of them.
+
+What looks like an ordinary request on one server can lead to a logon you weren't expecting on another. Compare the records of both operations before deciding which users to investigate.
+
 ## Logs to collect
 
 <LogsToCollect />
 
 ## Certificates as credentials
 
-If you suspect an account has been compromised, check which certificates still let someone sign in as that user. Domain controllers accept certificates from Active Directory Certificate Services (AD CS) for Kerberos logon through PKINIT. SpecterOps' [Certified Pre-Owned](https://specterops.io/research/certified-pre-owned/) research named the ways this breaks ESC1 to ESC8. The two below start from an ordinary domain account or from the network alone.
+Domain controllers accept certificates from Active Directory Certificate Services (AD CS) for Kerberos logon through PKINIT. SpecterOps' [Certified Pre-Owned](https://specterops.io/research/certified-pre-owned/) research describes the risks under the names ESC1 to ESC8. One of the cases here starts with an ordinary domain account. The other starts with access to the network alone.
 
 | Path | Attacker move | Result |
 | --- | --- | --- |
 | ESC1 | Enrols in a template that lets the requester supply the subject, and names a domain admin in the subject alternative name (SAN) | A certificate that logs on as that admin |
 | ESC8 | Coerces a domain controller to authenticate (PetitPotam), relays the NTLM logon to `/certsrv/` web enrollment and requests a `DomainController` certificate | A certificate that logs on as the domain controller, then [DCSync](/docs/deeper/dcsync) |
 
-ESC1 needs a template with `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT`, an authentication EKU, no manager approval and enrolment rights for low-privileged users, per [PSPKIAudit](https://github.com/GhostPack/PSPKIAudit). ESC8 needs only the web enrollment role with NTLM authentication turned on.
+ESC1 needs a template with `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT`, an authentication EKU, no manager approval and enrolment rights for low-privileged users, per [PSPKIAudit](https://github.com/GhostPack/PSPKIAudit). For ESC8, check whether the web enrollment role accepts NTLM authentication and which protections against relay are in place.
 
 In both cases the certificate stays valid after the victim's password changes. That gives the intruder a way back in after gaining privileges.
 
@@ -34,7 +38,7 @@ LockFile ransomware operators ran the ESC8 chain in a real intrusion, which Syma
 
 ## Events on the CA and DCs
 
-Your SIEM needs logs from two servers. The CA records the request, and any domain controller records the logon that follows.
+Start with the request on the certificate authority (CA), then look for the logon on the domain controller that handled it. Since any of your domain controllers could have processed that logon, check that you receive events from all of them.
 
 | Event | Logged on | Fields to read |
 | --- | --- | --- |
@@ -127,10 +131,10 @@ Start with CA auditing, the cheapest of these checks, then work down the list.
   ```
 - PSPKIAudit's `Get-CertRequest -HasSAN` pulls every issued request with a SAN and shows `RequesterProcessName`, which reads `Certify.exe` in its own example. Run it on a schedule and diff the output.
 - Certipy's web request posts to `/certsrv/certfnsh.asp`. A `POST` there whose `cs-username` ends in `$` is a machine account requesting a certificate through a browser page, which is rare outside a relay.
-- An NTLM network logon (event 4624, logon type 3) for a domain controller's machine account on the CA, from an address that isn't that domain controller, is the relay itself.
+- An NTLM network logon (event 4624, logon type 3) for a domain controller's machine account on the CA, from an address that isn't that domain controller, warrants investigation. Confirm which machine used that address and check the corresponding certificate request for evidence of a relay.
 - [PassTheCert](https://github.com/AlmondOffSec/PassTheCert) skips Kerberos and signs in to LDAP over TLS with the certificate, so no 4768 follows. Look for event 4624 on domain controllers with `LogonProcessName` `Schannel`, and check each account and address against your known certificate users.
 - PetitPotam reaches the domain controller over the `lsarpc` pipe, and SigmaHQ has rules for it on event 5145 and in Zeek DCE/RPC logs (listed below).
-- Events 4898 and 4899 carry the template content, and a template that gains `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT` with a client authentication EKU has just become ESC1.
+- Events 4898 and 4899 carry the template content, and a template that gains `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT` with a client authentication EKU may now be vulnerable to ESC1. Check who can enrol and whether a manager must approve the request.
 - Since KB5014754, domain controllers log `Kdcsvc` events in the System log when a certificate has no strong mapping (39) or carries a SID for a different account (41), per Microsoft's KB.
 
 <Cards>
@@ -152,7 +156,7 @@ certipy req -u certtest@contoso.com -p "$PASSWORD" -dc-ip 192.0.2.5 \
 certipy auth -pfx certtest.pfx -dc-ip 192.0.2.5
 ```
 
-The fixed rule should alert on `certtest`. Revoke the certificate afterwards.
+Check that the fixed rule raises an alert for `certtest`. Once you've confirmed the result, revoke the test certificate.
 
 ## Sigma rules on GitHub
 

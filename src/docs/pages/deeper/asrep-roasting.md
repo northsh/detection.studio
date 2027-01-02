@@ -11,6 +11,10 @@ attack: ["T1558.004"]
 > - Alert on event 4738 when `UserAccountControl` contains `%%2096`, which is someone turning pre-authentication off.
 > - Allow each legacy account that still needs it in a [filter file](/docs/filtering), by account and source IP.
 
+If you find a domain account with Kerberos pre-authentication switched off, you may want to know whether anyone has taken advantage of that setting. Start with the domain controller. If you still have the logs from the day the account changed, you can compare the time of the change with the time of the ticket request to see how closely the two events followed each other. What happened to the reply afterwards is harder to establish.
+
+The examples below show how to read those two records together and distinguish an unexpected request from the ones you normally see at sign-in.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -54,7 +58,7 @@ The AES roast gets through. Before reading on, try to change the rule so that bo
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> `PreAuthType` `0` on a successful request is the roast itself. The encryption type adds nothing except a way around the rule. Drop it, and drop `ServiceName: krbtgt` too, for the reason in [Service tickets without pre-authentication](#service-tickets-without-pre-authentication). The AES request now alerts, and RC4 clients that pre-authenticate still don't match. Rubeus's `asreproast` also takes a `/des` switch, a third cipher that an RC4 rule would miss in the same way.
+> `PreAuthType` `0` on a successful request tells you that the account obtained a reply without pre-authentication. You'll still need to check whether the request was legitimate. Requiring a particular encryption type narrows the rule unnecessarily. Drop it, and drop `ServiceName: krbtgt` too, for the reason in [Service tickets without pre-authentication](#service-tickets-without-pre-authentication). The AES request now alerts, and RC4 clients that pre-authenticate still don't match. Rubeus's `asreproast` also takes a `/des` switch, a third cipher that an RC4 rule would miss in the same way.
 >
 > Say the one account you can't fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. Your filter file allows it from the scanner's own address, and a roast of the same account from a workstation still alerts. An attacker would make that same request, because the account shows up in any query for roastable users.
 
@@ -100,7 +104,7 @@ Before you deploy the filter on Elastic, check how Winlogbeat or Elastic Agent m
 
 ## Turning the flag on first
 
-A careful operator does not wait for a roastable account to exist. With `GenericWrite` over a user, found with the queries on the [LDAP reconnaissance](/docs/deeper/ldap-recon) page, they set `DONT_REQ_PREAUTH` on a privileged account, roast it, and clear the flag a minute later. The 4768 rule catches the roast itself. The change also leaves event 4738 on the domain controller, which Windows writes with the string code `%%2096` for "Don't Require Preauth - Enabled". The test below follows Splunk's [Kerberos Pre-Authentication Flag Disabled in UserAccountControl](https://github.com/splunk/security_content/blob/develop/detections/endpoint/kerberos_pre_authentication_flag_disabled_in_useraccountcontrol.yml).
+A careful operator does not wait for a roastable account to exist. With `GenericWrite` over a user, found with the queries on the [LDAP reconnaissance](/docs/deeper/ldap-recon) page, they set `DONT_REQ_PREAUTH` on a privileged account, roast it, and clear the flag a minute later. The 4768 rule picks up the ticket request. The change also leaves event 4738 on the domain controller, which Windows writes with the string code `%%2096` for "Don't Require Preauth - Enabled". The test below follows Splunk's [Kerberos Pre-Authentication Flag Disabled in UserAccountControl](https://github.com/splunk/security_content/blob/develop/detections/endpoint/kerberos_pre_authentication_flag_disabled_in_useraccountcontrol.yml).
 
 ```sigma live focus="6-8"
 title: Kerberos pre-authentication turned off for an account
@@ -121,11 +125,13 @@ level: high
 ]
 ```
 
-Keep the 4738 rule at `high` and leave it unfiltered. A modern domain should have little reason to turn off pre-authentication. If you can trace an alert to a change request, challenge that request. Otherwise, treat the change as a possible intrusion.
+In a modern domain there should be little reason to disable pre-authentication. Keep the 4738 rule at `high` without a filter and follow up even when there's a change request to explain the alert. Ask why the exception is needed. If you can't account for the change, investigate it as a possible intrusion.
 
 ## Severity and blind spots
 
-Run the 4768 rule at `medium`, and raise it to `high` once your domain has no account with the flag set. Any hit is then an account someone changed for the purpose. Every filter entry is a debt. The better fix for `svc_scanfeed` is a 25-character password and a replacement scanner.
+Start the 4768 rule at `medium` and raise it to `high` once you've confirmed that none of your accounts need the flag. A match at that point is a reason to check for a recent account change. It doesn't establish why the change was made.
+
+If you're considering a permanent exception for `svc_scanfeed`, a better option is to give the account a 25-character password and replace the scanner that needs the exception.
 
 Neither rule sees an attacker who already holds the hash from a backup or an old dump and cracks it offline. Find the exposure before they do with `Get-ADUser -Filter 'DoesNotRequirePreAuth -eq $true'`, and pair the rule with a [honey account](/docs/deeper/honeytokens) that has the flag set and a long random password, so the first roast of that account pages someone.
 

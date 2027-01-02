@@ -4,11 +4,11 @@ title: Changelog
 description: Docs pages added and revised each month, then the Detection Studio releases.
 ---
 
-Each page ends with its revision date.
+If a rule behaves differently from the example you remember, you can check when the page changed and which Studio releases came out around the same time.
 
 ## Docs pages
 
-The newest changes come first. The list covers six months. It draws on the same Git history as the dates at the foot of each page, with one entry per page in any month it changed.
+Each page ends with its revision date. The list below draws on the same Git history and groups the last six months of revisions by month, starting with the most recent and listing each page once even if it changed several times that month.
 
 <DocsChangelog part="pages" />
 

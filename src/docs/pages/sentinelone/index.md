@@ -14,7 +14,7 @@ Since both backends map fields before any other steps run, the Studio doesn't as
 
 ## Reading the converted query
 
-Rundll32 started without a DLL or an export is a classic sign of process injection, because Cobalt Strike and similar tools use it as a sacrificial host process. The rule below is a shortened version of SigmaHQ's [rundll32 without parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml), and it rests on the command line ending right after the binary name.
+A process creation event for Rundll32 usually tells you which DLL or export it was asked to run. When the command line ends at the binary name, it's worth checking whether another program started it as a host for injected code. Cobalt Strike and similar tools use it this way. Watch how the shortened version of SigmaHQ's [rundll32 without parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) tests the end of the command line.
 
 ```sigma live targets="sentinel_one_pq,sentinel_one" focus="7-14" [Rundll32 without arguments]
 title: Rundll32 without arguments
@@ -54,7 +54,7 @@ PowerQuery's operators disagree with each other about case, so check the table b
 
 ## Negation without brackets
 
-An analyst adds an exclusion to the query in the console and the hunt goes quiet. Before reading on, try to find the reason in the second line.
+An analyst has added an exclusion in the console. Since that change, the hunt has stopped returning results, including events you still expect to see. Before reading on, look at the second line and try to explain which events the new condition removes.
 
 ```text
 event.type = "Process Creation" and tgt.process.image.path ends_with "\\rundll32.exe"
@@ -86,7 +86,7 @@ Each SentinelOne backend converted ten of the same twenty SigmaHQ rules and refu
 
 `OriginalFileName` costs you the most rules, as SigmaHQ writes almost every process rule as `Image|endswith` or `OriginalFileName`. The [renamed binary](/docs/deeper/renamed) branch then blocks the whole rule. Delete the `OriginalFileName` item, keep the image check, and store the edited copy in a `sentinelone/` folder of overrides that CI converts in place of the upstream file, so that a [pack upgrade](/docs/detection-as-code#repository-layout) shows you the diff instead of undoing the edit.
 
-Read only the first field in each error when you convert a batch in sigma-cli. The message for each refused rule also lists the invalid fields of every rule refused before it in the same run, so `whoami_all_execution` can report `ScriptBlockText` even though it does not use it.
+When sigma-cli refuses several rules in a batch, start with the first field in each error. The message can also include invalid fields from rules refused earlier in the same run. For example, `whoami_all_execution` can appear to have a problem with `ScriptBlockText` even though it doesn't use that field.
 
 ## Deploying as custom detection rules
 

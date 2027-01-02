@@ -6,7 +6,9 @@ badges: ["cidr", "network_connection", "filters"]
 attack: ["T1071"]
 ---
 
-Before you treat an outbound connection as a sign of compromise, check how your SIEM decides whether the destination is public. If you see `rundll32.exe`, `regsvr32.exe`, `mshta.exe` or `certutil.exe` connecting to a public address, it usually means a payload is calling home ([T1218.011](https://attack.mitre.org/techniques/T1218/011/), [T1071](https://attack.mitre.org/techniques/T1071/)). The difficulty lies in excluding private ranges. Text prefixes can miss addresses, and SIEMs differ in how they compare them.
+A connection from a Windows utility to your internal proxy may be routine. If you see `rundll32.exe`, `regsvr32.exe`, `mshta.exe` or `certutil.exe` connecting directly to a public address, check whether a payload is calling home ([T1218.011](https://attack.mitre.org/techniques/T1218/011/), [T1071](https://attack.mitre.org/techniques/T1071/)).
+
+That distinction depends on how your query classifies the address. A list of text prefixes can put an internal host on the wrong side of the filter, and the same rule can behave differently across SIEMs. Use the test addresses below to check how your target handles each range.
 
 ## Logs to collect
 
@@ -114,7 +116,7 @@ Sysmon logs both directions, so `Initiated: 'true'` keeps inbound connections to
 
 ## Range matching per backend
 
-Check the IPv6 ranges in KQL and SQLite, and the field type in Lucene.
+Before deploying to several targets, compare how each backend translates the range check. Pay particular attention to the IPv6 ranges in KQL and SQLite and the field type in Lucene.
 
 | Backend | Converted form | Notes |
 | --- | --- | --- |

@@ -29,7 +29,7 @@ Before adding a location lookup, inspect a sign-in event. Okta and Entra ID alre
 | [GitHub audit log](/docs/sources/github) | `actor_ip`, once IP disclosure is on | None | Country in `actor_location.country_code` | `hashed_token` |
 | [AWS CloudTrail](/docs/sources/aws) | `sourceIPAddress` | None | None | `userIdentity.accessKeyId` |
 
-An identity provider sees its own session. A cookie stolen from Slack or GitHub shows up in that app's log, so collect those logs too.
+Check where the session was issued before you choose the log. Your identity provider can show you its own session activity. If someone replays a cookie issued by Slack or GitHub, you'll also need the application's log to follow that session.
 
 ## One session on two networks
 
@@ -187,7 +187,7 @@ filter:
   condition: not company_vpn
 ```
 
-Exclude an ASN when your company owns it. If the VPN runs on a cloud provider, filter on its exact addresses, as the attacker can rent a server in the same ASN.
+How narrowly you can describe the VPN depends on who owns the network. An ASN your company owns may be a reasonable exclusion. On a cloud provider's network, use the VPN's exact addresses because someone else can rent a server in the same ASN.
 
 <Cards>
 <Card href="/docs/deeper/saas-hunting">Okta's own event for an admin session that changes network.</Card>
@@ -196,7 +196,7 @@ Exclude an ASN when your company owns it. If the VPN runs on a cloud provider, f
 
 ## Distance between sign-ins
 
-Sigma can pick the sign-ins, but it has no way to compare the coordinates of two events. Add that part with a [pipeline](/docs/data-quality/field-mapping) that appends it to the converted query. Edit the pipeline tab and the query follows.
+Sigma can select the sign-ins you want to compare. To calculate the distance between two sets of coordinates, use a [pipeline](/docs/data-quality/field-mapping) to append the comparison to the converted query. Edit the pipeline tab and watch which part of the query changes.
 
 ```sigma live targets="splunk,esql" focus="7-10" open="pipeline"
 title: Okta sign-ins faster than a plane
@@ -303,7 +303,7 @@ Elastic's [Entra ID travel rule](https://github.com/elastic/detection-rules/blob
 
 ## Without a GeoIP lookup
 
-An address tells you which network it came from, even when nothing says where that network is. Cut it to a prefix and ask who has used that prefix before. The queries below search 30 days. They keep a prefix that one user has, first seen in the last day.
+Even without coordinates, you can check whether a network is familiar to the people in your organisation. The queries below group addresses by prefix and look back 30 days. They keep prefixes used by only one person and seen for the first time in the last day.
 
 ```spl [Hand-written: Splunk]
 index=saas action=success earliest=-30d

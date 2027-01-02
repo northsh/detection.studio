@@ -16,7 +16,7 @@ Compared with Security 4688, Sysmon gives you file hashes, the parent's command 
 | [Neo23x0/sysmon-config](https://github.com/Neo23x0/sysmon-config) | Florian Roth's fork. It merged the open pull requests of the original and adds coverage such as Cobalt Strike named pipes |
 | [olafhartong/sysmon-modular](https://github.com/olafhartong/sysmon-modular) | One module per technique, merged into a config. Easier to review and maintain |
 
-Start with Florian Roth's fork and use the pilot week to find out which programs generate the most noise. Base your exclusions on what you see that week. Common candidates include the backup agent, deployment tools and the endpoint detection and response (EDR) sensor on the same hosts.
+Start with Florian Roth's fork. Before you exclude a program that generates a lot of events during the pilot week, look at a few of those events to see what you'd lose if you stopped collecting them. You'll often find the backup agent, deployment tools and the endpoint detection and response (EDR) sensor among the busiest programs.
 
 ```powershell [Install, update and read back]
 sysmon.exe -accepteula -i sysmonconfig-export.xml   # first install
@@ -24,7 +24,9 @@ sysmon.exe -c sysmonconfig-export.xml               # push a new configuration
 sysmon.exe -c                                       # print the configuration in use
 ```
 
-Pass a file. Without one, Sysmon hashes images with SHA1 and leaves network monitoring off. A host that missed a rollout keeps its old configuration and reports nothing about it. You can find those hosts by running the last command on a sample after each push.
+Supply the configuration file when you install Sysmon. Otherwise it hashes images with SHA1 and leaves network monitoring off.
+
+Once you've rolled out the first version, it's easy to miss a host that didn't get the next update because it can carry on sending events under its old configuration. After each push, use the last command on a sample of hosts to see what they loaded.
 
 Keep the file in Git, with a reviewer and a reason for each exclusion. Raise the Sysmon channel [above its default size](/docs/sources/windows#log-size-and-overwriting) in the same rollout.
 
@@ -66,7 +68,9 @@ Compare the logs your rules read with the configuration before you count a rule 
 | 16 | The configuration changes | A new file that didn't come from your deployment tool |
 | 255 | Sysmon hits an error | Heavy load or a failed task, so events may be missing |
 
-These events catch a change. For a host that Sysmon didn't reach, compare the hosts sending Security events with those sending Sysmon events.
+A change event can help you investigate a machine that was already reporting. What about a new laptop that missed the Sysmon rollout altogether?
+
+Start with the machines sending Windows Security events and check which of them also send Sysmon events. If you find a gap, check whether Sysmon is installed on the host and whether the agent is collecting its output.
 
 ```spl [Hand-written: hosts without Sysmon]
 index=windows (source="*WinEventLog:Security" OR source="*WinEventLog:Microsoft-Windows-Sysmon/Operational") earliest=-24h
@@ -87,7 +91,7 @@ EDR sensors record many of the same activities, choose what to sample themselves
 | An EDR that sends alerts alone | Run Sysmon on each host your own rules cover |
 | No EDR | Sysmon, plus 4688 with command lines as a second source |
 
-Keep 4688 on. It comes from Windows itself, so process creation is still recorded after someone unloads Sysmon. Rules written for Sigma's categories convert to either source, and [Field mapping](/docs/data-quality/field-mapping) shows where the fields differ.
+Keep 4688 enabled alongside Sysmon. Windows can still record process creation there if someone unloads Sysmon. Sigma's categories let you convert rules for either source. Before you rely on 4688 to cover the gap, work through [Field mapping](/docs/data-quality/field-mapping) to see which of your rules depend on details such as the parent's command line that 4688 doesn't supply.
 
 ## Guides to follow
 

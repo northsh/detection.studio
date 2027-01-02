@@ -20,7 +20,9 @@ Test-MDIConfiguration -Mode Domain -Configuration DomainObjectAuditing
 Get-ADDomainController -Filter * | Select-Object HostName, Site, OperatingSystem
 ```
 
-A new DC is easy to miss when someone has to add it to a deployment group by hand. Assign the agent and the audit policy to the Domain Controllers OU, so promoting a DC brings both. Then compare this list with your SIEM each month, as each DC logs only the requests it handled. A busy DC fills its Security log quickly, so [size it](/docs/sources/windows#log-size-and-overwriting) to hold 72 hours.
+A domain controller only logs the requests it handles. If a new one starts taking requests before someone adds it to a deployment group, your SIEM can lose part of the picture while the other controllers keep reporting as usual.
+
+Assign the agent and audit policy to the Domain Controllers OU so that promoting a DC brings both. Each month, compare the list below with the controllers you can see in the SIEM. On busy machines, check how quickly the Security log fills and [size it](/docs/sources/windows#log-size-and-overwriting) to hold 72 hours.
 
 ## Audit subcategories
 
@@ -60,11 +62,11 @@ Restart-Service CertSvc
 certutil -getreg CA\AuditFilter
 ```
 
-A CA on its own server is easy to leave out when agents go to domain controllers alone. Request a certificate afterwards, and the CA should write event 4887 for it.
+If the CA runs on a separate server, a deployment aimed at domain controllers can leave it out. Once you've checked the agent and audit settings there, request a certificate. If the CA issues it, look for event 4887 there.
 
 ## Proving the setup
 
-Trigger one of each kind from an ordinary account, then search the SIEM. An empty result tells you which setting to fix.
+To check the whole route, trigger an example of each kind using a test account authorised for that action and search for it in the SIEM. If a result is missing, use the corresponding setting below as a starting point and check the original log before changing the policy.
 
 | Action | Event | If it is missing |
 | --- | --- | --- |

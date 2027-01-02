@@ -11,9 +11,11 @@ attack: ["T1621", "T1098.005", "T1098.003", "T1484.002"]
 > - Page someone when an account whose factors were reset grants an admin role or adds an identity provider within a day. Join on the reset's `target`, as its `actor` is the help desk.
 > - Turn on number matching in Okta Verify. It turns a blind approval into a code the attacker has to relay, which is far harder.
 
-The phone keeps buzzing. Each time someone retries a valid password, Okta Verify sends the user another request to approve a sign-in they didn't start. The user may eventually tap Approve to stop the interruptions, especially at night or after a call from a fake help desk.
+A user gets a request from Okta Verify to approve a sign-in they didn't start. They ignore it. Each time someone retries the valid password, the phone buzzes again. Eventually the user may tap Approve to stop the interruptions, especially at night or after a call from someone posing as the help desk.
 
-Lapsus$ and Scattered Spider used push bombing against Okta and Microsoft tenants in 2022. It still works where pushes have no number challenge. ATT&CK lists it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
+Lapsus$ and Scattered Spider used this technique, known as push bombing, against Okta and Microsoft tenants in 2022. It remains a risk where pushes don't include a number challenge. ATT&CK lists it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
+
+To understand what the user experienced, compare the prompts Okta sent with the responses it received. A separate check on what happens after a help desk reset can pick up a takeover that involved no prompts at all.
 
 <Screenshot src="/images/docs/mfa-fatigue/push-bombing.png" alt="A phone lock screen at 2:14 a.m. stacked with Okta Verify pushes asking Did you just try to sign in, each near 203.0.113.45, with Deny and Approve buttons and 11 more pushes collapsed below" caption="Each attacker sign-in puts one more push on Alice's lock screen, all from the same address. Without number matching, Approve asks nothing of her, so one tap at 2 a.m. hands over the session." />
 
@@ -81,7 +83,9 @@ level: high
 ]
 ```
 
-An ignored push times out and writes no `FAILURE` at all. The two pushes get through, and they are most of the attack. A victim who silences their phone produces nothing for this rule to count until they finally approve. Before reading on, try to change the base rule so it counts the pushes that went out, whatever the user did with them.
+Compare the two send events with the first replay, where Okta sends six pushes in five minutes and Alice ignores each of them. None produces a `FAILURE`. If the user silences their phone and later approves a request, there may be nothing for the rule to count.
+
+Before reading on, try changing the base rule to count the pushes Okta sent regardless of how the user responded.
 
 ## Counting pushes sent
 
@@ -168,7 +172,7 @@ A phone call to the help desk gets an attacker past MFA with no push at all. [Ok
 | Admin role | `user.account.privilege.grant`, `group.privilege.grant` | `Add member to role`, or `Add member to role completed (PIM activation)` |
 | Federation | `system.idp.lifecycle.create` | `Set federation settings on domain`, `Set domain authentication` |
 
-Each step alone is routine admin work, so the rule has to tie the reset to what the account did next. Grouping both events by `actor.alternateId` looks like the way to do it.
+A reset can look routine, as can an administrator granting a role. The sequence becomes more interesting if you find that the account the help desk reset went on to grant a role to another user shortly afterwards. Try following Carol through the two events below to see what a correlation grouped by `actor.alternateId` picks up.
 
 ```sigma live exercise focus="32-33"
 title: Okta factors reset

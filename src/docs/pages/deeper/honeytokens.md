@@ -10,7 +10,9 @@ attack: ["T1558.003", "T1552.001"]
 > Create a user account with a believable SPN, a random password of 30 or more characters and no rights. Alert on any service ticket for it (event 4769, `ServiceName` is the decoy) and on any logon with it. Use no threshold and no allowlist, because no service uses that ticket.
 
 
-Compare the two service accounts in the test events. Both look like SQL accounts, but only one serves an application. Watch what happens when someone requests a ticket for the decoy using a different encryption type.
+A request for a service ticket is easy to explain when an application needs it to connect to a database. If you set up a service account that looks much like the real one but has no application using it, even a single request for that account deserves a closer look.
+
+Compare the two SQL accounts in the test events below. Pay particular attention to what happens when the encryption type changes on a ticket for the decoy.
 ```sigma live focus="6-16"
 title: Kerberos activity for a decoy account
 id: 7e3a9c51-2f4b-4d8e-a1c6-0b9d5e2f7a13
@@ -53,9 +55,9 @@ If you run Elastic, open the `esql@ecs_windows` tab to see where the account nam
 
 A decoy sits at the top of the [Pyramid of Pain](/docs/behaviour). It describes what the attacker is after. Most detections sit in the middle, because they describe how a tool behaves and a new tool changes the behaviour. An attacker who wants service account hashes must request service tickets, and the decoy is in the SPN list with the real accounts. A careful one checks `lastLogonTimestamp` and `pwdLastSet` first, so reuse a retired service account if you have one, with its group memberships removed and a new password.
 
-Decoys suit automated and AI-driven intrusions, which enumerate whatever they can reach. A human operator might pick two promising targets by hand, but an agent told to "find credentials" runs the query, gets every SPN account and roasts each one, because from its point of view skipping one gains nothing. An agent that [sweeps credential stores](/docs/deeper/secrets-sweeps) tests each key it finds and opens every file called `passwords.xlsx`.
+Decoys can help you spot automated searches for credentials. A person working through a list of service accounts might select two promising targets by hand. An agent asked to find credentials may try each SPN account, including the decoy. An agent that [sweeps credential stores](/docs/deeper/secrets-sweeps) may test each key it finds and open files called `passwords.xlsx`.
 
-A decoy rule needs no tuning. There is no ticket encryption to reason about, no request rate and no baseline. The rule above has no `filter_*` block, and adding one would only hide attackers.
+Provided you've confirmed that no service uses the decoy, you don't need a baseline, a minimum request rate or a particular encryption type. The rule above omits a `filter_*` block. If you find routine activity, check what's using the decoy before you consider excluding it.
 
 ## Compared with an RC4 rule
 

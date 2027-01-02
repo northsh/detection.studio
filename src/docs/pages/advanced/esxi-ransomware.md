@@ -12,6 +12,10 @@ attack: ["T1684.001", "T1021.004", "T1059.012", "T1529", "T1486"]
 > - Alert when vCenter starts SSH on a host. Outside a change window, it's the step before the encryptor.
 > - Turn on lockdown mode and `execInstalledOnly` with Secure Boot, so a root SSH session is refused and an unsigned encryptor doesn't start.
 
+When several virtual machines go offline together, the evidence you need may sit outside the machines themselves. An administrator can power them off from the hypervisor without starting a process inside any of the guests.
+
+The investigation below follows Scattered Spider from an account change to the commands recorded on an ESXi host. As you compare the logs, look for the point where your Windows rules stop seeing what the administrator does.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -191,11 +195,11 @@ postprocessing:
         service: vcenter_events
 ```
 
-The filter lets your patch account run graceful shutdowns and nothing else. A hard `power.off` from `svc-vmmaint` still alerts, and so does a root login that runs the same shutdown. An attacker with a reset root password will use that one.
+The maintenance exception covers graceful shutdowns by your patch account. Try another case. A hard `power.off` from `svc-vmmaint` should still raise an alert in the same way that it would if someone used the root account after resetting its password.
 
 ### SSH started from vCenter
 
-An alert when vCenter starts SSH catches the attacker before the shell opens. The rule below uses a second in-house service. The two pipelines above already route it.
+In the campaign above, enabling SSH through vCenter gave the team an opportunity to spot the change before anyone used the shell. To look for that earlier event, the rule below uses a second in-house service that both pipelines above already route.
 
 ```sigma live
 title: SSH started on an ESXi host from vCenter
@@ -223,13 +227,13 @@ level: medium
 ]
 ```
 
-Turn SSH on for a lab host first. Check the event type and message wording your own vCenter sends. The `vim.event` names come from Google's UNC3944 guidance and the `esx.audit` ones from a community list of vSphere 8 events.
+Before you rely on the rule, enable SSH on a lab host and check how your vCenter describes the change. Compare the event type and the message with the examples. The `vim.event` names come from Google's UNC3944 guidance and the `esx.audit` names from a community list of vSphere 8 events.
 
 ## Hunting tips
 
 - Join `auth.log` and `shell.log` on the session's process ID, so every command carries the login and source IP behind it.
 - Look for `nohup` with `sleep` in `shell.log`. A delayed start on a hypervisor has few admin uses, and UNC3944 waited four hours.
-- Count `vmsvc/power.off` per host per minute. One is a fix, twenty is an outage.
+- Count `vmsvc/power.off` per host per minute. A single shutdown may be routine maintenance, while twenty in a minute could explain an outage.
 - Chain `VmPoweredOffEvent` on a domain controller VM, a `VmReconfiguredEvent` on another VM that attaches its `.vmdk`, and `VmPoweredOnEvent` on the domain controller. It's the disk swap. After a clean shutdown, Windows also logs 6006 and 6005 inside the guest.
 - Alert when ESXi syslog stops or its target changes. SigmaHQ's syslog rule has the same logsource problem.
 - Turn on ESXi audit records (`Syslog.global.auditRecord.storageEnable`). They record a blocked binary's exit status `126` when `execInstalledOnly` stops an encryptor.

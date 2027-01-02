@@ -4,9 +4,11 @@ title: Testing detections
 description: Keep events that must match, events that must not and near misses next to every rule, turn every miss into a regression test, and know what these tests can't prove.
 ---
 
-If you test a rule only against the event you had in mind when you wrote it, it's easy to miss a mistake. Start with sigma-cli and four kinds of event per rule, each in the form your log source records.
+A rule for spotting commands run through a web shell can pass its first test for the wrong reason. If you write the sample event yourself, it's easy to make the same assumption twice about how the web server records the command.
 
-Run the tests before each rule change. Whenever an event exposes a bug, keep it in the test set so you'll know if the same mistake comes back.
+A useful test set gives you more than one way to find out where your assumptions are wrong. Alongside an example of the attack, include some ordinary work from the same machines. Pick at least one benign event that comes close enough to the attack to tell you which part of the rule keeps it out.
+
+The table shows how those cases fit into a set of four kinds of test you can run with sigma-cli before each rule change. The fourth kind comes from experience. Whenever an event exposes a bug, keep it so you'll know if the same mistake comes back.
 
 | Test | Event | Fails when |
 | --- | --- | --- |
@@ -14,6 +16,8 @@ Run the tests before each rule change. Whenever an event exposes a bug, keep it 
 | Negative | Ordinary activity from the same log source in your estate | The rule fires on normal work |
 | Near miss | Benign activity that shares most of the attack's values, such as the right parent with a harmless child | A rule that needed two fields matches on one |
 | Regression | An event that once exposed a miss, a false positive or a backend bug | A later edit brings the bug back |
+
+Follow the rule through the diagram to see where those tests end. Once the query reaches the SIEM, several more things have to happen before an analyst sees an alert.
 
 <Flow title="Ground each test covers" :steps="[
   { label: 'Sigma rule', kind: 'file', sub: 'positive, negative, near miss, regression', group: 'sigma-cli in CI', accent: true, icon: 'rule' },
@@ -27,7 +31,7 @@ Testing the Sigma rule tells you whether its logic works on those events. In pro
 
 ## A rule tested against its guess
 
-Most people write a test event with IIS as the direct parent of `whoami.exe`. Many web shells pass each command to `cmd.exe /c`. The first event below is the guess, and the second is the web shell's.
+It's easy to picture IIS starting `whoami.exe` directly and write a test that shows just that. Many web shells pass a command to `cmd.exe /c` first. Compare the first two events below and pay attention to which program appears as the child in each one.
 
 > [!TASK] Fix the rule
 > The events bar shows one event behaving unexpectedly. Before reading on, change the rule until every event behaves as expected, without matching the ASP.NET compiler.
@@ -71,7 +75,7 @@ A rule that tested only the parent or only the process would fire on the third o
 
 ## Running the tests
 
-Keep the events next to the rules in the layout [Automated testing](/docs/detection-as-code/testing#repository) uses. Each rule gets an attack file of positives named after it. Each log source gets one benign file of negatives and near misses, which a rule must not match.
+A month from now, someone editing a different rule for the same web server may need those near misses too. In the layout used by [Automated testing](/docs/detection-as-code/testing#repository), each rule has its own attack file of examples it should match, named after the rule. The benign file belongs to the log source, so the rules that read that source can share the negatives and near misses.
 
 ```bash
 # Every line of the attack file must match
@@ -83,9 +87,9 @@ sigma match --filter filters/ --product windows --category process_creation \
   --fail-on-match -e tests/benign/windows.jsonl rules/
 ```
 
-Pass the same `--filter filters/` you convert with. A test then also runs against the exclusions you deploy. A [filter](/docs/filtering) that removes an attack then fails here instead of in an incident.
+Run the tests with the same `--filter filters/` option you use at conversion. That way, if a new [filter](/docs/filtering) excludes the web shell along with the routine activity, the attack test will tell you before you deploy the change.
 
-A rule with no attack file passes every check, so fail the build on it.
+There's one gap in that check. If the attack file is missing, the rule could get through the build without matching anything. Have the build fail when it can't find the file.
 
 ```bash [scripts/check-tests.sh]
 status=0
@@ -108,7 +112,7 @@ tests/
       expected.txt                    rule ids that must fire
 ```
 
-A lab recording has the fields the agent wrote, where a hand-typed event has the fields the rule's author expected. [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) gives one run per technique, and [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES) has about 200 Windows recordings.
+One way to catch an assumption like the one about IIS is to start with an event the agent wrote. You can use [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) to run a test for the technique you're interested in, or look through the roughly 200 Windows recordings in [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES).
 
 `sigma match` reads EVTX and works out the log source from the channel and event ID, so a recording needs no conversion. Compare the rule titles it prints with `expected.txt`, as the [attack check](/docs/detection-as-code/testing#attack-check) compares counts, and a recording becomes a positive test that fails the pull request.
 
@@ -123,7 +127,9 @@ sigma match -q --filter filters/ -e tests/recorded/T1003.001/atomic-comsvcs-mini
 
 ## Regression tests
 
-Every bug found after merge becomes a line in a test file before it is fixed. A missed attack goes into the rule's attack file. False positives belong in the benign file, and a backend bug into the attack file of the rule that exposed it. The [attack check](/docs/detection-as-code/testing#attack-check) shows a web shell under nginx added this way, and the line records why the rule lists `nginx.exe` for whoever trims the list next.
+Suppose an incident reveals that your web shell rule missed an attack. Before fixing the rule, put the missed event in its attack file and check that you can reproduce the failure. If the problem was a false positive, add the event to the benign file instead. For a conversion bug, keep the example in the attack file of the rule that exposed it.
+
+The [attack check](/docs/detection-as-code/testing#attack-check) shows how this works for a web shell running under nginx. The next person to review the list of processes can see why it includes `nginx.exe`.
 
 Regressions also arrive without a commit to `rules/`. A backend release rewrites the query, a filter widens, or an ATT&CK release revokes a tag. [Automated testing](/docs/detection-as-code/testing#conversion-tests) catches the first, and the [weekly rerun](/docs/health#rerunning-every-week) catches changes upstream.
 
@@ -156,7 +162,9 @@ level: high
 ]
 ```
 
-Defender XDR refuses to convert. The `microsoft_xdr` pipeline checks every field against `DeviceProcessEvents`. Splunk and ES|QL convert without complaint, though, into queries that would run on schedule and return nothing. Before reading on, try to fix the field name in the editor.
+Defender XDR refuses to convert this rule because the `microsoft_xdr` pipeline checks the fields against `DeviceProcessEvents`. Splunk and ES|QL both produce queries. A Splunk search can return nothing for an unknown field, while ES|QL may reject the query when it resolves the fields against the index mapping.
+
+Before reading on, compare the field in the editor with the event the rule should match and try to correct its name.
 
 ## Catching it before deployment
 

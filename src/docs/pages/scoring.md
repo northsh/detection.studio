@@ -6,7 +6,7 @@ description: Score each alert from severity, measured precision and asset critic
 
 A noisy medium rule on a kiosk can wake the person on call while a precise detection on a domain controller waits for a weekly review. That's a risk of routing alerts by `level` alone.
 
-The figures are examples. Take the structure of the formula and thresholds below and set the values using alerts your team has already investigated and closed.
+If you know how often each rule has identified the activity you were looking for and which machines you most want to protect, you can use both pieces of information to decide who gets woken up. We'll work through an example with made-up figures. To set your own thresholds, you'll need alerts your team has already investigated and closed.
 
 > [!TIP] Page summary
 > - Give every rule a `level` and a measured `precision`, and keep asset criticality in a lookup.
@@ -24,7 +24,7 @@ The figures are examples. Take the structure of the formula and thresholds below
 
 With `risk_score = severity × precision × criticality`, the same tuned medium rule scores 60 on a domain controller and 20 on a laptop. Use closed tickets to measure precision so the score reflects how often the rule was right.
 
-Keep precision in a custom top-level key, which a [pipeline template](/docs/data-quality/field-mapping#settings-per-rule) reads as a custom attribute. A tag can't be multiplied and a lookup keyed on title breaks on a rename.
+When you save a precision estimate, think about what happens to that value if someone renames the rule. A lookup by title will lose the link, and storing precision in a tag gives you text you'd need to convert to a number before you could use it in the calculation. Keep the number in a custom top-level key so a [pipeline template](/docs/data-quality/field-mapping#settings-per-rule) can read it as a custom attribute.
 
 ```sigma live targets="splunk" focus="5,12-14"
 title: Certutil download
@@ -73,7 +73,7 @@ postprocessing:
       {%- endif %}
 ```
 
-Delete `precision` and the default 0.1 stops an unmeasured rule paging anyone. `level: informational` forces the `risk` route so a [correlation](/docs/correlation) still sees the match.
+Delete `precision` and compare the multiplier in the Splunk query. If the lookup returns 3 for a domain controller, a medium rule with the default of 0.1 scores 15, down from 60 at 0.4. In the routing table below, that moves the alert from a page to the risk bucket. A rule marked `level: informational` goes to `risk` so a [correlation](/docs/correlation) can still use the match.
 
 ## Routing by score
 
@@ -96,11 +96,15 @@ Delete `precision` and the default 0.1 stops an unmeasured rule paging anyone. `
 | Hunt queue | `detection.threat-hunting` tag | SigmaHQ `rules-threat-hunting` rule | Weekly review by a hunter |
 | Drop | Below 5 | `high`, precision 0.02, workstation (1.5) | Rewrite or delete the rule |
 
-Move the thresholds until on-call reads every page in full. Rewrite a rule that keeps landing in drop higher up the [Pyramid of Pain](/docs/behaviour), or delete it.
+Review the alerts with the people on call and adjust the thresholds until they have time to investigate each page. If a rule keeps landing in drop, consider whether you could detect the behaviour higher up the [Pyramid of Pain](/docs/behaviour) or retire the rule.
 
 ## Calibrating the model
 
-Precision measured over four or five alerts is noise. A rule with four closed alerts in 90 days, one of them a true positive, reads 0.25. One more true positive would make it 0.4. Keep the pipeline's default until a rule has enough closed alerts to trust the ratio, and pick that count deliberately, since a rare high-value rule may not reach it for years.
+Suppose a rule produced four closed alerts in 90 days and one was a true positive. Its measured precision is 0.25. One more true positive would bring that up to 0.4, a large change for a single decision.
+
+Choose how many closed alerts you'll need before you trust the estimate enough to replace the pipeline default. A rare but important rule may take years to reach that number.
+
+The default for new rules in the table assumes the score reaches the risk bucket. Check that assumption for low-severity rules on workstations. At 25 × 0.1 × 1 the score is 2.5, below the cut-off of 5, so you'll need a separate way to review those matches during the trial.
 
 | Case | Handling in this model |
 | --- | --- |
@@ -111,9 +115,9 @@ Precision measured over four or five alerts is noise. A rule with four closed al
 | Closed as benign true positive | Counts against precision, since on-call still read the page. It calls for a [filter](/docs/filtering), where a false positive calls for a change to the rule, so track the two shares apart |
 | Closing reasons left blank | Precision can't be computed, so make the reason a required field |
 
-Check the routes against outcomes every quarter. Count the true positives that arrived as tickets or in the risk bucket, and the pages that closed as false positives. A true positive that sat in the queue overnight means a threshold or a criticality value is too low. Pages that on-call stops reading mean the page threshold is too low.
+Each quarter, compare where alerts went with what the investigations found. Count true positives that arrived as tickets or in the risk bucket, then count pages closed as false positives. If an urgent case waited overnight, check whether you underestimated the asset's criticality or set the paging threshold too high. If people have started ignoring pages, check whether the threshold is too low.
 
-A rule for [DCSync](/docs/deeper/dcsync) or a [honeytoken](/docs/deeper/honeytokens) should page on its first match, whatever its measured precision. High-impact detections don't fit an average, so mark them tier 1 and check the tier in the template before the score.
+Some alerts are urgent even if you have little history to go on. If you want the first match of a rule for [DCSync](/docs/deeper/dcsync) or a [honeytoken](/docs/deeper/honeytokens) to page someone, mark the rule as tier 1 and check that tier in the template before applying the score.
 
 ## References
 

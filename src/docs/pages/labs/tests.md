@@ -40,11 +40,11 @@ atomic_tests:
       rm -f /etc/cron.d/labs-test
 ```
 
-The last line of `command` checks the result. Without it, a test that failed looks the same as an attack that left no trace.
+Look at the last line of `command`. It checks whether the action succeeded, which you'll need to know before you can treat an empty log as evidence that the system missed the activity.
 
 ## Judge the rule
 
-Write the tests before you read the rule. Otherwise they tend to fit it.
+Decide which results you'd expect before you read the rule. Once you've seen the exact text it looks for, it's easy to choose examples that happen to use that spelling.
 
 ```mermaid [Outcome of a trial]
 flowchart TD
@@ -57,7 +57,7 @@ flowchart TD
   F -->|no| G[Too broad]
 ```
 
-A low level passes with a noisy look-alike, as low alerts don't page the on-call engineer. Narrow rules can stay too. They have to say which tool they are for, so that a reader doesn't take one for coverage of the whole behaviour.
+The cost of a false positive depends on who sees it. Labs allows a harmless example to match at low severity because that alert won't wake the engineer on call. A rule that recognises only one tool can still be useful too, provided its description makes that limit clear.
 
 ## Aim for the effect
 
@@ -70,7 +70,7 @@ Labs' first rules often named a tool, a folder or an exact spelling, and missed 
 | Name of the tool | Who does it to whom, such as a database that starts a shell |
 | A known script's text | How often, and how fast |
 
-One recorded set of ransomware showed the difference. Known names of ransom notes matched 7 of 10 samples. Counting one program that writes ten such notes within five minutes matched all 10, and one harmless installer.
+In one recording, known ransom note names identified 7 of 10 ransomware samples. Looking for a single program writing ten such notes within five minutes picked up all 10 samples. It also picked up a harmless installer, which gives you an example to keep alongside the attacks when you decide how to use that broader rule.
 
 <Cards>
 <Card href="/docs/behaviour">Write rules for behaviour, with the Pyramid of Pain.</Card>

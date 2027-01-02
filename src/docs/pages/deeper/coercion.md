@@ -12,6 +12,10 @@ attack: ["T1187", "T1557", "T1649"]
 > - On the AD CS servers, alert when a domain controller's computer account logs on with NTLM. That catches the relay whichever coercion method started it.
 > - Block the coercion interfaces with RPC filters on your domain controllers and audit what still gets through.
 
+A domain controller connecting to another server under its own computer account is usually unremarkable. The detail to investigate is whether someone else prompted that connection and passed the authentication on to a different service.
+
+You'll get a clearer picture if you compare what the domain controller recorded when it received the request with what the destination recorded at logon. Neither record, taken alone, tells you the whole sequence.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -123,7 +127,9 @@ An authenticated EFSRPC call over `lsarpc`, `samr`, `netlogon` or `lsass` gets p
 
 ### The relayed logon on AD CS
 
-An NTLM network logon by a domain controller should alert. Domain controllers talk Kerberos to member servers. Whatever coercion method the attacker uses, that logon ends up on the relay target. On an AD CS server that's event 4624 for `DC01$` with `AuthenticationPackageName` set to `NTLM`, and `IpAddress` set to the relay box, not the domain controller.
+A domain controller normally uses Kerberos to talk to a member server, so an NTLM network logon in its name deserves investigation. Check the log on the server that accepted the authentication.
+
+On an AD CS server, look for event 4624 for `DC01$` with `AuthenticationPackageName` set to `NTLM`. In a relay, `IpAddress` identifies the machine that passed on the authentication, which can explain why the address differs from the domain controller's.
 
 ```sigma live focus="7-13"
 title: Domain controller account logs on with NTLM
@@ -165,7 +171,9 @@ Keep the list of domain controllers up to date in CI by following the [DCSync pa
 
 ## Prevention and testing
 
-Take away the relay first. Turn on Extended Protection for Authentication and HTTPS for AD CS web enrollment, as KB5005413 describes, or remove the role. Then enforce LDAP signing, LDAP channel binding and SMB signing. After that, a coercion alert means someone tried and failed, and it still needs an incident.
+Start by protecting the services that could accept relayed authentication. For AD CS web enrollment, follow KB5005413 and enable Extended Protection for Authentication and HTTPS, or remove the role. Enforce LDAP signing, LDAP channel binding and SMB signing as well.
+
+A coercion alert still warrants investigation. Check that the relevant control applied on the receiving server and look for evidence of a successful logon before concluding that the attempt failed.
 
 RPC filters stop the call itself. Add a `netsh rpc filter` rule that blocks each interface UUID from the table, and keep a permit rule with `audit=enable` for any you can't block, such as EFSRPC on file servers that use it. The permitted calls reach the Security log once you turn on the "RPC Events" subcategory. [RPCFilterManager](https://github.com/MichaelGrafnetter/RPCFilterManager) manages the filters and the auditing for you.
 

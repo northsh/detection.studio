@@ -12,6 +12,10 @@ attack: ["T1098", "T1136.002", "T1558", "T1550.003"]
 > - Alert on event 4769 with a `TransmittedServices` value, and list the front-end services you delegate on purpose in the same filter file.
 > - Require LDAP signing and LDAPS channel binding on your domain controllers. Without them, a relayed computer account can write its own RBCD attribute.
 
+A computer account updating its own entry in Active Directory is usually unremarkable. Check whether the change lets another account act on behalf of a user when it connects to that computer.
+
+To tell a planned change from an abuse of Kerberos delegation, you'll need to see which account made the change and what happened afterwards. The logs below let you compare the directory update with account creation and service ticket requests.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -35,9 +39,11 @@ KrbRelayUp, released in 2022, packaged the whole chain into one binary. Its READ
 > [!FIELD] Microsoft 365 Defender Research Team, 2022
 > Microsoft describes four stages that turn a computer account into a SYSTEM service. The attacker acquires a resource (usually a new computer account), modifies `msDS-AllowedToActOnBehalfOfOtherIdentity` through a Kerberos relay to LDAP, requests S4U2Self and S4U2Proxy tickets as an administrator for the host SPN, and asks the Service Control Manager for the service. `ms-DS-MachineAccountQuota` is 10 by default. Defender for Identity raises "Suspicious edit of the Resource Based Constrained Delegation Attribute by a machine account (KrbRelayUp)".
 
-Before you exclude routine updates from machine accounts, look at the writer in Microsoft's alert name. The machine account that made the change is the account many home-grown RBCD rules would ignore.
+Notice who made the change in Microsoft's alert. If you filter out routine updates by excluding machine accounts as a group, you also lose the update that would have alerted you to KrbRelayUp.
 
 ## Attack chain
+
+Follow the new account through the table. Each record tells you about a different stage, which matters when you only have part of the sequence.
 
 <Flow title="KrbRelayUp on workstation WS042" :steps="[
   { label: 'Domain user', kind: 'account', sub: 'foothold on WS042', group: 'WS042' },
@@ -125,7 +131,9 @@ The fixed rule stays quiet unless a SACL audits writes to the attribute. mdecrev
 
 ### New machine accounts
 
-The attacker's account comes from `ms-DS-MachineAccountQuota`, which lets any domain user create 10 computers. Event 4741 records the creator in `SubjectUserName`. Your domain join service account and an offline domain join connector are the expected creators, and anything else is either a help desk habit to fix or an attacker.
+If you see a new account in a delegation change, look back at who created it. The default `ms-DS-MachineAccountQuota` lets a domain user create 10 computer accounts, and event 4741 identifies the creator in `SubjectUserName`.
+
+Start with your domain join service account and any offline domain join connector as expected creators. Investigate other names before you exclude them. You may find a help desk practice that needs changing, or an account an attacker has created.
 
 ```sigma live focus="7-8"
 title: Computer account created outside the join accounts
@@ -164,7 +172,9 @@ filter:
 
 ### S4U2Proxy service tickets
 
-The ticket request is the step every RBCD and constrained delegation attack shares, however the attribute got written. In event 4769, `TransmittedServices` holds the account that passed the ticket on, and it stays empty for ordinary requests. Microsoft's reference calls the field a list of SPNs, so check one of your own delegated tickets for the `@` the rule matches. Your web front ends that delegate to SQL produce the same event, so list them by name.
+Even if you missed the change to the attribute, you may still see the ticket request common to RBCD and constrained delegation attacks. Look at `TransmittedServices` in event 4769. It's empty for ordinary requests and can identify the service that passed the ticket on.
+
+Microsoft describes the value as a list of SPNs. Before relying on the `@` in the rule, check how a delegated ticket looks in your domain. Web front ends that delegate to SQL produce the same event, so list the ones you expect by name.
 
 ```sigma live focus="7-13"
 title: S4U2Proxy ticket issued

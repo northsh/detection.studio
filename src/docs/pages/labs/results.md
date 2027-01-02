@@ -34,11 +34,11 @@ On a test's page, Detections holds the rules that the test set off. Background a
 | Reads LSASS memory | LSASS opened with the right to read memory | Yes |
 | Reads LSASS memory | A file name from a known tool | Only for that file name |
 
-Labs publishes matches and doesn't claim detections. Open the event behind a match and decide for yourself. Each one opens in [Detection Studio](/docs/studio) with its rule.
+Open the event behind a match and look for the action the test was meant to exercise. In the scheduled task example, the same recording contains evidence of two commands, but only one tells you the task was created. Labs publishes the matches so you can make that judgement yourself. Each event opens in [Detection Studio](/docs/studio) with its rule.
 
 ## A rule that stays quiet
 
-Check the log first. A rule can only match an event that was recorded, with the fields that the rule reads.
+If you expected a match, start at the top of the diagram with the outcome of the test. Once you know the action took place, check whether the log contains an event for it and whether the fields your rule reads are populated.
 
 ```mermaid [Before you call a rule bad]
 flowchart TD

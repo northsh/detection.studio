@@ -10,9 +10,9 @@ badges: ["Athena", "Databricks", "ClickHouse"]
 
 SigmaHQ has published a rule for a technique you hadn't covered. Would it have matched anything last spring? Your SIEM may keep only 30 to 90 days of the sources you use for alerts because indexing is expensive. A data lake can give you a year or more to search.
 
-Most teams search both. The lake stores logs as Parquet in S3 or as Delta tables, bills by the byte scanned, and often includes high-volume sources that don't go to the SIEM, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports.
+You may also find events in the lake that you don't index in your SIEM, such as DNS queries, VPC flow logs and raw endpoint detection and response (EDR) exports. If you store these as Parquet files in S3 or as Delta tables and pay by the byte scanned, the date range you search has a direct bearing on cost.
 
-Keep alerts in the SIEM, where you already have a scheduler, a case queue and suppression logic. For a hunt that needs older events, convert your Sigma rule for the engine you use to search the lake. Each of the three common engines has a pySigma backend. Check how yours handles case.
+Keep routine alerting in the SIEM, where you already have a scheduler, a case queue and suppression logic. For the older events, use the pySigma backend for your lake's query engine. Before trusting a quiet result, check how that engine compares upper and lower case.
 
 ## One rule in three dialects
 
@@ -145,7 +145,7 @@ postprocessing:
       {%- endfor -%}
 ```
 
-Filters suffer most. They name full paths. Athena also drops an event whose filter field is null, which [Field availability](/docs/field-availability#engine-behaviour-by-state) compares across engines.
+Check full paths first. An extra backslash can prevent a match in an exclusion. Also try an event where the filter field is null. Athena drops that event, and [Field availability](/docs/field-availability#engine-behaviour-by-state) shows how the other engines handle it.
 
 ## Security Lake tables
 
@@ -189,7 +189,11 @@ transformations:
 
 Map only the fields the rules use, and extend the list when a new rule fails, which the [strict mapping](/docs/data-quality/field-mapping#failing-on-unknown-fields) pattern turns into a CI error instead of a silent miss. The test events keep CloudTrail's own names, because target pipelines don't apply to them.
 
-The converted predicate has no time bound. Athena bills you for the bytes it scans. Security Lake's 2.0 tables are partitioned by `time_dt`, `region` and `accountid`, where the 1.0 tables used an `eventDay` string in `YYYYMMDD` form, according to AWS's [query examples for source version 2](https://docs.aws.amazon.com/security-lake/latest/userguide/subscriber-query-examples2.html). Wrap every scheduled query so it filters on `time_dt` and the accounts in scope before the Sigma predicate, and an hourly rule reads an hour of objects instead of the whole bucket. A `template` postprocessing step adds the bound to every rule you convert.
+Look at the date range before you run the converted query. Athena charges by volume. Without a time limit on the predicate, you can end up paying to scan the whole bucket for a rule that needs only the events from the last hour.
+
+On Security Lake 2.0, the partitions are `time_dt`, `region` and `accountid`. If you're adapting a query from version 1.0, you'll have seen the `eventDay` string in `YYYYMMDD` form instead. AWS's [query examples for source version 2](https://docs.aws.amazon.com/security-lake/latest/userguide/subscriber-query-examples2.html) show the newer layout.
+
+For an hourly rule, use a wrapper that restricts `time_dt` to the hour you want and filters for the accounts in scope before applying the Sigma condition. A `template` postprocessing step can add that restriction to each query you convert.
 
 ```yaml [time-bound.yml]
 name: Last 75 minutes
@@ -201,7 +205,7 @@ postprocessing:
       SELECT * FROM ({{ query }}) WHERE time_dt > current_timestamp - INTERVAL '75' MINUTE
 ```
 
-Wrapping the rule in a subquery keeps its top-level `OR` from swallowing the time filter, which appending `AND time_dt > ...` to the query text would do. With the page pipeline above, the CloudTrail rule becomes:
+Check the parentheses in the result. If a rule has a top-level `OR`, appending `AND time_dt > ...` to the query text could leave part of the rule outside the time limit. In the CloudTrail example below, the page pipeline puts the rule in a subquery so the time limit applies to the whole result.
 
 ```sql
 SELECT * FROM (
@@ -232,7 +236,7 @@ GROUP BY host
 ORDER BY first_seen
 ```
 
-A short list with one early `first_seen` is an intrusion timeline. A long list where every host started on the same day is a software deployment, and the hosts belong in a [filter](/docs/filtering) before the rule goes to the SIEM.
+An unusually early `first_seen` on one host gives you a starting point for an investigation. If many hosts first appear on the same day, check the deployment records before deciding what happened. Once you've confirmed a routine rollout, you can put the relevant hosts in a [filter](/docs/filtering) before deploying the rule in your SIEM.
 
 ## Scheduling in the lake
 

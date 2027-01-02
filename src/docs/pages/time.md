@@ -10,11 +10,15 @@ Your scheduled search can finish without an error and still miss an event that a
 
 Look at event B in the diagram. Splunk records when the event happened on the host in `_time` and when it reached the index in `_indextime`. The search runs every 15 minutes and checks the last 15 minutes of event time.
 
-Event B happened at 10:08. By the time it arrived at 10:37, the 10:15 run had already searched that window.
+Event B happened at 10:08. The 10:15 search was the one that should have found it, but the event didn't arrive until 10:37, by which time the search had moved on to the next window.
 
 <IngestLagDiagram />
 
-Searching by arrival time catches late events, and on most platforms that's one setting. Switch the diagram to the arrival-time window and the 10:45 run catches B. A look-back longer than the schedule catches them only up to the extra length, and on-time events then alert on several runs unless the SIEM suppresses duplicates. Elastic's own content picks arrival time: in December 2026, 2,082 of the 2,343 active rules in [elastic/detection-rules](https://github.com/elastic/detection-rules) set `timestamp_override = "event.ingested"`.
+Switch the diagram to arrival time. The 10:45 run now finds B because it looks for events that reached the SIEM during the last 15 minutes. On most platforms you can change which time the search uses with one setting.
+
+You could also keep event time and look further back on each run. The overlap gives late events another chance to appear, though you can still miss one if the delay exceeds that overlap. An event that arrived promptly can trigger several alerts unless the SIEM suppresses duplicates.
+
+To see which approach Elastic uses, look at the timestamp setting in its published rules. In December 2026, 2,082 of the 2,343 active rules in [elastic/detection-rules](https://github.com/elastic/detection-rules) set `timestamp_override = "event.ingested"`.
 
 | SIEM | Event time | Arrival time | Fix |
 |---|---|---|---|
@@ -66,11 +70,13 @@ A rule that searches the last 10 minutes of event time misses every CloudTrail e
 
 ## Timestamps in the future
 
-An arrival-time window can't help an event stamped in the future, which stays outside every event-time filter until real time catches up. It alerts hours late or not at all. Negative lag, often a whole number of hours, usually means a timestamp parsed in the wrong time zone, as with RFC 3164 syslog lines that carry no zone, so fix the parsing for that source before you trust its rules. An attacker who changes a host's clock does the same on purpose, which [time tampering](/docs/deeper/time-tampering) covers.
+If an event appears to have arrived before it happened, start by checking how the timestamp was parsed. Negative lag of a whole number of hours often points to a time zone error, particularly with RFC 3164 syslog lines that omit the zone.
+
+Check the other time filters too. Even if you select the record by arrival time, a second condition that compares the event timestamp with the current time can keep it out of the results for hours or cause you to miss it altogether. Correct the parsing before relying on the rule. A deliberate change to the host's clock can produce a similar result, as [time tampering](/docs/deeper/time-tampering) explains.
 
 ## Duplicate alerts
 
-A look-back longer than the schedule searches each on-time event more than once. Elastic Security's [alert suppression](/docs/elastic#alert-suppression) groups repeated matches by up to five fields and keeps one alert with a count.
+A look-back longer than the schedule can search the same on-time event more than once. Elastic Security's [alert suppression](/docs/elastic#alert-suppression) groups repeated matches by up to five fields and keeps one alert with a count.
 
 ## Missing events
 

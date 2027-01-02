@@ -6,6 +6,10 @@ badges: ["4662", "replication", "filters"]
 attack: ["T1003.006"]
 ---
 
+Most of the replication requests you see in Active Directory will come from the domain controllers themselves. Before deciding which ones to investigate, you'll need to know which other accounts have permission to ask for password data and whether those requests appear in your audit log.
+
+In the exercise below, pay particular attention to the backup server. Would you expect it to need the same rights as a domain controller?
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -55,7 +59,7 @@ Compare the two attacks in the test results. The attack from a user account rais
 ## Allow named accounts
 
 > [!SUCCESS]- Show the answer
-> Allow exact account names in one rule. The list of accounts that may replicate is short and only changes when you add a domain controller. A trailing `$` tells you the account is a computer. Nothing stops a computer account from holding replication rights. Attackers end up with one either by compromising a server that was granted the rights years ago, or by adding the rights to a machine account they created themselves. SigmaHQ handles this with a second rule, [Suspicious Machine Account Replication](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_machine_account.yml).
+> Allow exact account names in one rule. Check each name against the accounts you've authorised to replicate. A trailing `$` alone won't tell you whether a request came from a domain controller. Other computer accounts can hold replication rights too. Attackers end up with one either by compromising a server that was granted the rights years ago, or by adding the rights to a machine account they created themselves. SigmaHQ handles this with a second rule, [Suspicious Machine Account Replication](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_machine_account.yml).
 >
 > So the fixed rule drops the `$` filter. A filter file allows the two domain controllers and the Entra Connect sync account by name. SigmaHQ excludes every name that starts with `MSOL_` for the sync account. The safer choice is to pin the single name your sync server uses instead. An attacker who can grant an account replication rights can also name it `MSOL_something`.
 
@@ -101,14 +105,16 @@ filter:
   condition: not (domain_controllers or entra_connect)
 ```
 
-Generate the list from `Get-ADDomainController -Filter *` in the [CI job](/docs/detection-as-code/deployment) that deploys the rule. A hand-kept list goes stale the day someone promotes a new domain controller. That server then pages you.
+If you maintain the list by hand, the next domain controller you promote may start triggering alerts as soon as it replicates. Generate the list with `Get-ADDomainController -Filter *` in the [CI job](/docs/detection-as-code/deployment) that deploys the rule so new controllers are included when you rebuild.
 
 > [!WARNING] The rights are the finding
 > An alert from this rule on an account you didn't expect means that account holds replication rights. Remove them after you respond, and audit the ACL on the domain root for other holders.
 
 ## Hunting tips
 
-Your allow list trusts the sync account. The server it runs on is a domain controller in all but name. In the Storm-0501 intrusion [Microsoft described in 2025](https://www.microsoft.com/en-us/security/blog/2025/08/27/storm-0501s-evolving-techniques-lead-to-cloud-based-ransomware/), the actor had compromised an Entra Connect Sync server that had no Defender for Endpoint sensor, and also ran DCSync against a domain controller. You should treat that server as tier 0, with endpoint telemetry and a page on any interactive logon. A replication request from its account will pass your filter whoever sent it.
+An exception for the sync account makes the security of its server part of the detection. The filter will accept a replication request from that account whoever sent it.
+
+In the Storm-0501 intrusion [Microsoft described in 2025](https://www.microsoft.com/en-us/security/blog/2025/08/27/storm-0501s-evolving-techniques-lead-to-cloud-based-ransomware/), the actor had compromised an Entra Connect Sync server that had no Defender for Endpoint sensor and also ran DCSync against a domain controller. Treat the sync server as tier 0. Collect endpoint telemetry and page on any interactive logon.
 
 A network sensor still sees DCSync after someone removes the SACL that the 4662 rule depends on. DCSync calls `IDL_DRSGetNCChanges` on the MS-DRSR interface `e3514235-4b06-11d1-ab04-00c04fc2dcd2`. The [MSRPC-to-ATT&CK notes](https://github.com/jsecurity101/MSRPC-to-ATTACK/blob/main/documents/MS-DRSR.md) on that interface treat domain controller to domain controller as the normal path for it. If Zeek watches your domain controller segment, a `DRSGetNCChanges` operation in `dce_rpc.log` from any address outside your domain controller subnets is the same finding, with the source IP included.
 

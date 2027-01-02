@@ -9,11 +9,11 @@ attack: ["T1505.003"]
 > [!TIP] Page summary
 > Pair the parent with the child. Alert when a web server, app server, notebook kernel or MCP server starts a recon tool, or starts a shell whose command line runs one. Keep the few legitimate pairs in a [filter file](/docs/filtering) that matches exact command lines. The final rule and filter are [below](#parent-and-child-together).
 
-An administrator and someone using a web shell can run the same command to check their identity on a server. Check the parent process.
+An administrator and someone using a web shell can run the same command to check their identity on a server. The name of the command won't tell you which of them you're looking at. Often the more interesting part of the event is the program that started it.
 
-You can see the same pattern with a web shell, a notebook exploit or a prompt-injected agent. The process handling requests often runs `sh -c` followed by `whoami`, `id`, `uname -a` or `curl`. It's easy to change the exploit, payload or prompt. The process tree is harder to change.
+Consider a server that normally spends its time answering web requests. If it suddenly starts `sh -c` followed by `whoami`, `id`, `uname -a` or `curl`, you'd have a reason to look at the request it was handling. The same pattern can appear after a notebook exploit or when an agent acts on an injected prompt.
 
-Even if an attacker changes the payload beyond recognition, the first process started by code running inside `apache2` or a Jupyter kernel still has `apache2` or that kernel as its parent in the process tree. That puts lineage near the top of the [Pyramid of Pain](/docs/behaviour) for human and autonomous operators alike.
+Even when the payload changes, a process started directly by code running inside `apache2` or a Jupyter kernel will usually have `apache2` or that kernel as its recorded parent. That relationship can be harder to change than the wording of a prompt or the contents of a payload, which puts lineage near the top of the [Pyramid of Pain](/docs/behaviour) for human and autonomous operators alike.
 
 > [!FIELD] Sysdig, 2026
 > Sysdig reported that [CVE-2026-39987](https://www.sysdig.com/blog/marimo-oss-python-notebook-rce-from-disclosure-to-exploitation-in-under-10-hours), a pre-authentication flaw in the marimo notebook's terminal WebSocket, was exploited about ten hours after disclosure. The attacker got an interactive shell whose parent was the marimo server. No public proof of concept existed at the time.
@@ -52,7 +52,9 @@ level: medium
 ]
 ```
 
-The recon-tool rule pages on every administrator who types `whoami` and misses three of the four attacks. Only three of the seven events behave as expected. The app server ran `curl`, which is not on the list. The kernel and the MCP server ran their recon inside `sh -c`, so the process that started was `/bin/sh`. Before reading on, try to fix it. The parent tells you which `whoami` matters. A shell's command line tells you what it was asked to run.
+The rule picks up an administrator typing `whoami`, yet it misses three of the four attacks. Only three of the seven events behave as expected. Look at the misses in turn. The app server ran `curl`, which isn't on the list. The kernel and the MCP server ran their commands inside `sh -c`, so the process that started was `/bin/sh`.
+
+Before reading on, try to fix the rule. Use the parent to work out which `whoami` deserves attention and the shell's command line to see what it was asked to run.
 
 ## Parent and child together
 

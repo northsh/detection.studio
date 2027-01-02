@@ -4,7 +4,7 @@ title: Source and field validation
 description: Confirm each log source arrives on time with the fields your rules read, and alert when a source drops, lags or loses a field.
 ---
 
-A scheduled rule can run without errors long after its source stops sending events. You'll see the same silence if a parser stops filling a field the rule reads.
+A scheduled rule can run without errors long after its source stops sending events. Even when the volume looks normal, open a recent event and check the field your rule reads. The parser may have stopped filling it.
 
 Follow the Sysmon event below from Elastic Agent through Logstash and the ingest pipeline to the rule. During an outage, events can back up in the Logstash queue. Once they reach the ingest pipeline, watch how a field changes shape.
 
@@ -17,7 +17,7 @@ Follow the Sysmon event below from Elastic Agent through Logstash and the ingest
   { label: 'Detection rule', kind: 'query', sub: 'every 5 minutes', via: 'scheduled search', accent: true },
 ]" />
 
-The event must arrive before the search window closes, with a value in each field the rule reads.
+For the rule to have a chance of matching, the event has to arrive before the search window closes and the fields the rule reads must contain usable values. You'll need a separate check for each condition.
 
 | Property | Failure | Check |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ The event must arrive before the search window closes, with a value in each fiel
 | Field population | A parser change leaves a field empty | Empty share per field, below |
 | Latency | Events arrive after the rule searched their window | [Time and missing events](/docs/time) |
 
-A rule field the index doesn't hold is a conversion problem, which [Field mapping and normalisation](/docs/data-quality/field-mapping#ways-a-field-goes-wrong) catches in CI.
+When the field itself is missing from the index, compare the mapping with a raw event to see whether the query uses a different name or the collector lost the value. [Field mapping and normalisation](/docs/data-quality/field-mapping#ways-a-field-goes-wrong) explains which of those gaps you can catch in CI.
 
 ## A baseline per source
 
@@ -36,7 +36,9 @@ A rule field the index doesn't hold is a conversion problem, which [Field mappin
 | CloudTrail, all accounts | 6,000 to 20,000 | 12 min | `userIdentity.arn` | 60 |
 | Okta System Log | 2,000 to 9,000 | 3 min | `actor.alternateId` | 18 |
 
-A CloudTrail delay past 15 minutes blinds 60 rules at once. A Sysmon parser change that empties `CommandLine` blinds 140. The Splunk searches below are hand-written. They fill the first and fourth columns from a normal week.
+The impact of a delay depends on the rules that share the source. In the example below, a CloudTrail delay beyond 15 minutes affects 60 rules at once. A change to the Sysmon parser that leaves `CommandLine` empty affects 140.
+
+Choose a normal week for comparison. The hand-written Splunk searches below give you the figures for the first and fourth columns.
 
 ```spl [Events per hour per source]
 | tstats count WHERE index=* earliest=-7d@h latest=@h BY index, sourcetype, _time span=1h
@@ -61,7 +63,9 @@ A source missing from the first search takes its techniques out of the [coverage
 
 ## Hosts missing from the SIEM
 
-A machine that has sent nothing leaves the searches above unchanged, as it has no baseline to fall below. Anton Chuvakin gives messy IT, [unmanaged systems](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f) included, as the top reason that detection is hard. A joined computer without the sensor needs a different search from a machine the domain has no record of. The searches below are hand-written and haven't been run on a live SIEM.
+A baseline built from received events leaves out machines that have yet to send their first event. Anton Chuvakin cites the difficulty of keeping track of an IT estate, including [unmanaged systems](https://medium.com/anton-on-security/why-is-threat-detection-hard-42aa479a197f), as the main reason detection is hard.
+
+To find those machines you need another record of their presence. Start with sign-ins for domain members and use network records for machines the domain doesn't know about. The searches below are hand-written and haven't been run on a live SIEM.
 
 ### Domain computers without the sensor
 
@@ -93,7 +97,9 @@ FROM logs-system.security-*, logs-windows.sysmon_operational-*
 | WHERE sysmon_events == 0
 ```
 
-Windows cuts a computer account name at 15 characters, so the searches cut the Sysmon host name too. Long names that share their first 15 characters merge into one row, and a silent machine can hide behind the other. Both searches need 4768 from every domain controller. Clusters and storage appliances have computer accounts too, so expect a few rows that can't run Sysmon, and keep them in a reviewed list.
+Check that you receive 4768 from every domain controller before interpreting these results. The searches shorten the Sysmon host name to match the 15 characters Windows keeps in a computer account name. If two long names share those first 15 characters, their records can merge and hide a silent machine.
+
+You may also find clusters and storage appliances in the results because they have computer accounts. Keep a reviewed list of the ones that can't run Sysmon.
 
 ### Machines outside the domain
 
@@ -117,11 +123,13 @@ For those, compare `IpAddress` in successful user logons (4624) and tickets (476
 
 ## Schema drift
 
-An agent, integration or firmware upgrade can rename or drop a field with no error. Rerun the [field export](/docs/data-quality/field-mapping#mappings-from-your-field-list) after each upgrade. Diff it against the committed copy and run the [missing-fields script](/docs/data-quality/field-mapping#one-rule-three-schemas) in CI. For syslog appliances, [parser drift](/docs/coverage/telemetry#syslog-and-appliances) shows up as a parsed field going empty while the source still sends at its usual rate, which the empty-share search catches even though the events-per-hour search reports nothing wrong.
+An upgrade to an agent, integration or device firmware can change field names without causing an error. After each upgrade, repeat the [field export](/docs/data-quality/field-mapping#mappings-from-your-field-list) and compare it with the copy in your repository. Run the [missing-fields script](/docs/data-quality/field-mapping#one-rule-three-schemas) in CI so you can see which rules depend on fields that disappeared.
+
+With syslog appliances, [parser drift](/docs/coverage/telemetry#syslog-and-appliances) may leave the field in place but empty. Compare the two searches. A change in the share of empty values can reveal a problem that you'd miss if you relied on the number of events arriving each hour to tell you whether the source was healthy.
 
 ## Proving the whole path
 
-Event baselines don't show that a rule fires and the alert reaches someone. A canary command on a test host times the path from collection to alert.
+Even if the source and field checks pass, you still need to know whether the rule fires and the resulting alert reaches someone. Running a canary command on a test host lets you time that path from collection to alert.
 
 <Cards>
 <Card href="/docs/health">The canary procedure on managed platforms.</Card>

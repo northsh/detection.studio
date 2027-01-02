@@ -5,7 +5,9 @@ description: Break nation-state and infrastructure tradecraft into rules you can
 badges: ["labs"]
 ---
 
-Where else could you catch an intrusion if you missed the first sign? Follow a named actor or crew from initial access to the systems that run your estate, looking for points where the evidence from one step helps you make sense of the next. The other [technique pages](/docs/deeper/clickfix) cover one technique at a time.
+A new computer account in Active Directory might be part of a routine domain join. If the same account appears in a change to delegation and then in a service ticket request, you have a reason to look more closely.
+
+The [technique pages](/docs/deeper/clickfix) explain individual techniques. Here you can follow a campaign across several systems and work out which parts of the intrusion you'd still see if you missed the first sign.
 
 > [!NOTE] Labs
 > Until a page's lab has run, treat its test data as a sketch of what the logs should contain. A separate Labs project will run each plan in an isolated lab and publish the recordings here, so these pages get tested against real attack telemetry instead of hand-written samples.
@@ -33,7 +35,9 @@ Where else could you catch an intrusion if you missed the first sign? Follow a n
 
 ## Using a lab plan
 
-You can test the rules before Labs publishes its results. Start with your own lab. Each step in the plan tells you which events to expect and which rule should fire. Save those events as true positives beside the rule so that CI can block a merge if the rule misses them, as shown in [Testing in CI](/docs/detection-as-code/testing#events-to-test-with).
+You can try a plan in your own isolated lab before Labs publishes its results. Each step describes the event you'd expect to see and the rule that should match it. If the rule stays quiet, check the event your machine recorded before changing a condition to fit a hand-written example.
+
+Keep the recordings alongside the rule as true positives. That gives you a way to catch a regression. If a later edit causes the rule to miss an event you've seen on a real machine, the check in [Testing in CI](/docs/detection-as-code/testing#events-to-test-with) can block the merge before the change reaches the machines you're monitoring.
 
 <Cards>
 <Card href="/docs/testing#recorded-attacks" title="Recorded attacks">Why recorded attacks beat hand-written events as test data.</Card>

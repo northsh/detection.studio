@@ -6,7 +6,9 @@ badges: ["4624", "plink", "ssh", "filters"]
 attack: ["T1572", "T1021.001"]
 ---
 
-An RDP logon can appear to come from the workstation the user signed in to. Check the logon type alongside the source address before you decide whether the logon came through a tunnel.
+An RDP logon can appear to come from the workstation the user signed in to. If a tunnel ends on that workstation, the address Windows records can describe the last part of the connection without telling you where the user was sitting.
+
+Compare the address with the logon type to distinguish a remote session from someone at the console. Process events can help you investigate how the tunnel was set up, even if the logon didn't take place.
 
 > [!TIP] Page summary
 > - Alert on event 4624 with `LogonType` `10` from `127.0.0.0/8` or `::1`. It fires whatever tool built the tunnel, provided the tunnel forwards to loopback.
@@ -107,7 +109,7 @@ Start with event 4624. It identifies the account, and most domains already audit
 
 ## The tunnel command
 
-The process rule catches the tunnel being built. That happens before anyone logs on. It follows SigmaHQ's [Potential RDP Tunneling Via Plink](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_plink_susp_tunneling.yml) and [Potential RDP Tunneling Via SSH](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_ssh_rdp_tunneling.yml). Operators rename `plink.exe`, so the process rule also matches the `OriginalFileName` `Plink` that SigmaHQ's renamed-plink rule uses.
+The process rule can pick up an attempt to set up the tunnel before anyone logs on. Check for the logon separately to see whether an RDP session followed. It follows SigmaHQ's [Potential RDP Tunneling Via Plink](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_plink_susp_tunneling.yml) and [Potential RDP Tunneling Via SSH](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_ssh_rdp_tunneling.yml). Operators rename `plink.exe`, so the process rule also matches the `OriginalFileName` `Plink` that SigmaHQ's renamed-plink rule uses.
 
 ```sigma live focus="6-16"
 title: RDP forwarded through plink or ssh
@@ -164,7 +166,7 @@ The Terminal Services logs carry the loopback address too. Use them where logon 
 
 ## Testing the rules
 
-The command line rule should alert on this `ssh.exe` command. The connection itself fails. `192.0.2.10` is a documentation address, and the process event is written all the same.
+Use this `ssh.exe` command to test the process rule separately from the logon rule. The connection should fail because `192.0.2.10` is a documentation address, but the command line should still appear in a process creation event.
 
 ```batch
 ssh.exe -N -R 13389:127.0.0.1:3389 nobody@192.0.2.10

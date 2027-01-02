@@ -4,7 +4,9 @@ title: auditd for daily use
 description: Load a tested set of auditd rules that logs program starts and the files attackers change, and know what it still can't see.
 ---
 
-A Linux shell can change a file without starting another program. If you only log program starts, you can miss the change. Which files matter?
+A shell can change a file on a Linux server without starting another program. If you only collect process starts, the last entry you see might be the shell opening, with nothing to tell you which file changed afterwards.
+
+An auditd watch lets you record activity on the file itself. The question is where to put those watches so you pick up the changes you need to see without filling the log with routine writes.
 
 On Ubuntu 24.04, the watches below caught 18 of the 31 attacks a shorter list had missed. They added 3% to the event volume.
 
@@ -19,7 +21,7 @@ flowchart TD
 
 ## Load the rules
 
-[Download labs-daily.rules](/downloads/labs/labs-daily.rules), under the MIT license.
+[Download labs-daily.rules](/downloads/labs/labs-daily.rules), under the MIT licence.
 
 ```bash [As root]
 cp labs-daily.rules /etc/audit/rules.d/
@@ -27,9 +29,11 @@ augenrules --load
 auditctl -l | wc -l    # compare with the number of rules in the file
 ```
 
-If the counts differ, check which rules auditd loaded even if the service looks healthy. If one line asks auditd to watch a folder that doesn't exist, it stops reading the file at that point and skips the rules that follow. Run `auditctl -c -R /etc/audit/rules.d/labs-daily.rules` to continue past a line it refuses.
+If the counts differ, check which rules auditd loaded even if the service looks healthy. If auditd refuses a line, it can stop there and leave the rest of the file unread. Check that the parent directories for your watches exist before loading the file. Run `auditctl -c -R /etc/audit/rules.d/labs-daily.rules` to continue past a line it refuses.
 
 ## Files it watches
+
+Read the list with a change you want to investigate in mind. The useful entry is often the one that records the effect on a file when the process log gives you little to go on.
 
 | Watch | Shows |
 | --- | --- |
@@ -52,12 +56,12 @@ Watching every write to `/var/log` would also record each new log line. To spot 
 ## Before you roll it out
 
 - Installing packages sets off most of the watches. Filter out `dpkg` and `rpm` in your Sigma rules with a [filter file](/docs/filtering), and keep the events.
-- Backup programs read keys too. Leave yours out in the rule.
-- A watch takes no wildcard. Add the home folders of other users one by one.
+- If a backup program regularly reads keys, check how it runs before adding an exception for it.
+- Add each user's home folder separately because a watch can't use a wildcard.
 - Create `/var/www` before you load the rules. If it is missing, auditd watches for the name and misses what happens inside.
 - Run one reader of the audit log. Elastic's Auditd Manager removes the rules that auditd loaded.
 
-The measured server was small. A busy one logs far more, mostly program starts.
+The measurements below came from a small server. Before you roll out the same set of watches, measure the volume on a busier machine of your own, where program starts can account for much of the extra traffic.
 
 ## Attacks it can't see
 

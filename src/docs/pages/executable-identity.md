@@ -4,9 +4,9 @@ title: Executable identity
 description: Decide which program an event is about from its name, path, version resource, signature, hash or behaviour, and know which of those an attacker writes.
 ---
 
-If someone renames a program, will your rule still recognise it? The same question matters when you exclude a vendor's software. A name you trust could belong to someone else's copy.
+A filename can be a useful way to find a program and a poor reason to trust it. If someone renames a tool, a rule that looks for its usual name can miss it. If they give it the name of your endpoint sensor, an exception written for the sensor might hide it too.
 
-A process event gives you several ways to identify a program, from its file name to its code signer. Before you choose a field, check how often it changes and who could forge it.
+The difference comes down to what you're asking the event to tell you. To find possible copies, you might start with the filename. Before you exclude one of them, look for evidence that the program really is the one you installed. We'll use the sensor example to compare the path with other clues, such as who signed the file.
 
 ## An exclusion by name
 
@@ -79,7 +79,7 @@ Compare how often each field changes across your fleet and whether someone runni
 | Account (`SYSTEM`, a service account) | Yes | Needs elevation or the credential |
 | Code signer | Yes | Needs a stolen certificate |
 
-A filter key pairs one stable column with one the attacker can't produce. Unstable keys get widened with `contains`, and SigmaHQ's own rule shows the gap that leaves.
+For an exclusion, try pairing a value that stays stable across the fleet with one that's difficult for an ordinary user to reproduce. If the first value changes often, it's tempting to loosen the match with `contains`. Look at which directories that admits in SigmaHQ's rule below.
 
 ```yaml [proc_creation_win_rundll32_no_params.yml]
     filter:
@@ -130,7 +130,9 @@ A valid Microsoft signature tells you who built the file, not what it is being u
 
 ## Hashes
 
-Each hash names one exact build. Windows updates change the hash of every binary they replace, and an attacker changes theirs by appending one byte. Hashes belong in threat intelligence matching and in allowlists for files the vendor rarely updates. Don't exclude a Microsoft binary by hash, because the next cumulative update brings the alert back on every host at once, and the team that owns the exclusion then rewrites it under pressure from a queue full of alerts.
+A hash can identify one exact build. That's useful when you're checking a threat report or maintaining an allowlist for software the vendor rarely updates. Even appending one byte changes the hash.
+
+Consider what happens if you use a hash to exclude a Microsoft binary. The next cumulative update that replaces it can bring the alert back across the fleet, leaving the team to review the new build while the queue fills up.
 
 ## Observed behaviour
 

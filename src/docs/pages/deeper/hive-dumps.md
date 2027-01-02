@@ -11,6 +11,10 @@ attack: ["T1003.002", "T1003.004"]
 > - In the same rule, alert on any command line that names a `HarddiskVolumeShadowCopy` device and a file under `\config\`.
 > - Exclude your backup agent by its full parent path in a [filter file](/docs/filtering).
 
+If you suspect someone copied credentials from a Windows machine, a quiet LSASS rule leaves another possibility to check. A backup tool and an intruder can both ask Windows to save parts of the registry to disk.
+
+Start with the process that made the request, then look at where the files went. The examples below show why the destination can matter as much as the name of the backup program.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -165,7 +169,7 @@ level: medium
 ]
 ```
 
-The file event carries no service name, so other services hosted in `svchost.exe` that happen to write eight-letter `.tmp` names will match too. It's best to run it for a week before paging on it, and pair it with the Remote Registry service start in the System log, which turns an odd file into a clear sign of a remote dump.
+The file event won't tell you which service wrote the file. Other services inside `svchost.exe` can produce eight-letter `.tmp` names too. Review a week of matches before paging, then look for a Remote Registry service start in the System log to help you decide which files to investigate.
 
 On the target host, the same dump shows up in Security event 5145 when secretsdump reads each file back through `ADMIN$`. SigmaHQ's [Possible Impacket SecretDump Remote Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_impacket_secretdump.yml) looks for `SYSTEM32\` and `.tmp` in `RelativeTargetName`, but current Impacket saves to `..\Temp\` and reads `Temp\<eight letters>.tmp`. That rule misses it. The rule below matches the current path instead.
 
@@ -194,7 +198,11 @@ Keep the SigmaHQ rule beside this one. An older Impacket build on the attacker's
 
 ## Severity
 
-The process rule pages at high on workstations and servers alike. A hive save outside a known backup job has no ordinary explanation. The filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. Unless the process rule fired on a SYSTEM subkey alone, treat its hit as a confirmed credential dump. A hit on the file rule becomes one once the file turns out to be a hive. Reset the local administrator password on the host, and on every host that shares it if LAPS isn't deployed, because the SAM hash is all [pass-the-hash](/docs/deeper/pass-the-hash) needs. In the SonicWall Email Security intrusion, Mandiant found one local Administrator password shared across many hosts, which gave the attacker lateral movement straight after the `reg save`.
+A hive save outside a known backup job deserves prompt investigation on workstations and servers alike. Page at high severity on the process rule and keep the backup exception narrow. Start the Remote Registry file rule at medium while you spend a week checking which services use similar file names.
+
+A match on a SYSTEM subkey alone needs more context. Before reporting a completed dump, check whether the command succeeded and confirm that the file contains a hive.
+
+If someone has taken a copy of SAM, reset the local administrator password on that host. Where you haven't deployed LAPS, include any machines that share the password, because the hash is enough for [pass-the-hash](/docs/deeper/pass-the-hash). In the SonicWall Email Security intrusion, Mandiant found one local Administrator password shared across many hosts. The attacker was able to move laterally straight after the `reg save`.
 
 ## Hunting tips
 

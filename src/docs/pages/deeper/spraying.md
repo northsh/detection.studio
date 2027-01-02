@@ -8,7 +8,7 @@ attack: ["T1110.003"]
 
 One failed logon might be a typo. If the same source fails against many accounts in a short time, you may be seeing a password spray ([T1110.003](https://attack.mitre.org/techniques/T1110/003/)). Trying one or two common passwords per account keeps the attempts below the lockout threshold.
 
-Use a base rule to identify individual failures and a Sigma [correlation rule](https://sigmahq.io/docs/meta/correlations.html) to count how many accounts they involve.
+To recognise that pattern, use a base rule to pick out individual failures and a Sigma [correlation rule](https://sigmahq.io/docs/meta/correlations.html) to count how many accounts they involve. The distinction matters when you compare ten failed attempts against one user with a single attempt against each of ten users.
 
 ## Logs to collect
 
@@ -35,7 +35,7 @@ If most of the failures carry `0xC0000064`, the attacker is guessing account nam
 
 ## The base rule
 
-The base rule describes one failed logon, so event 4625 on its own looks like enough. The test events hold spray attempts from a remote address and local failures from a console typo, a service with an expired password and a local tool on the loopback address.
+The base rule describes one failed logon, so event 4625 on its own looks like enough. The test events hold spray attempts from a remote address and local failures from a console typo, a service with an incorrect password and a local tool on the loopback address.
 
 ```sigma live exercise targets="splunk,esql,esql@ecs_windows" focus="7-9"
 title: Failed logon
@@ -58,7 +58,7 @@ level: informational
 ]
 ```
 
-Event 4625 alone matches all five events. Console typos and service failures would then count towards a spray. Every console typo on every workstation shares the source `127.0.0.1`, and every service failure shares `-`. A per-source count sees one "source" failing for hundreds of users and alerts every Monday morning.
+All five events match event 4625. That includes the console typo and the service failure, which become a problem when you combine the results across machines. Console failures can share the loopback address `127.0.0.1`, while service failures can share the placeholder `-`. A count grouped by either value can make unrelated mistakes across hundreds of accounts look like one source trying them all.
 
 Before reading on, try to fix the base rule so that only failures with a remote source match. Exclude the `-` placeholder, and use the `cidr` modifier for the IPv4 and IPv6 loopback ranges.
 
@@ -172,7 +172,9 @@ Run the guessing rule next to the spray rule. It fires at 10 failures on one acc
 
 ## Choosing group-by and timespan
 
-`group-by` decides what counts as one attacker. `IpAddress` catches a spray from one machine and misses one spread across cloud hosts or residential proxies, while grouping by the logging host, or not at all, catches distributed sprays but mixes unrelated users. Run two correlations on the same base rule, one per source with a low threshold and one across the domain with a higher one.
+The `group-by` setting determines which failures you treat as related. Grouping by `IpAddress` works well when a single machine tries many accounts. If the attempts come from a pool of cloud hosts or residential proxies, each address may contribute too few failures to trigger an alert.
+
+Grouping by the logging host or counting across the whole domain brings more of those attempts together, along with unrelated failures. Keep the low threshold for the per-source correlation and use a higher one for a second correlation across the domain.
 
 <SprayShapeExplorer />
 

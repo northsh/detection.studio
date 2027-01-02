@@ -8,6 +8,8 @@ attack: ["T1036.003"]
 
 If someone copies `rundll32.exe` to `notepad.exe`, a rule that checks only the image path can miss it. Compare that path with the name in the file's version resource. It still reads `RUNDLL32.EXE`.
 
+That gives you two ways to use the same process event. You can check for a particular use of the program regardless of its name, or investigate why a familiar system tool ran under a different name in the first place.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -106,7 +108,7 @@ For production, deploy the broader SigmaHQ rule. The Defender tab shows `Origina
 
 ## Catching the rename itself
 
-A broader rule fires on the rename itself, whatever comes after it, where the comsvcs rule only covers one thing a renamed `rundll32` might do. It looks for an original name of `RUNDLL32.EXE` on a path that does not end in `rundll32.exe`. SigmaHQ's [Rename Of Highly Relevant Binaries](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_binary_highly_relevant.yml) does this for about twenty tools. Deploy it alongside the specific rules.
+You may also want to know about a renamed copy of `rundll32` even if it did something other than dump memory. Look for a process whose original name is `RUNDLL32.EXE` but whose path doesn't end in `rundll32.exe`. Check the signature before concluding that someone renamed a Microsoft binary. The process event tells you when it ran, which could be long after the rename. SigmaHQ's [Rename Of Highly Relevant Binaries](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_binary_highly_relevant.yml) applies this check to about twenty tools and works alongside the more specific rules.
 
 Suppose your Contoso support tool ships `rundll32.exe` as `contoso-helper.exe`. Its hash is identical to that of the real `rundll32.exe`, so a hash exclusion would apply to anyone else's copy too.
 

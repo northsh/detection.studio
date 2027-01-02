@@ -6,7 +6,9 @@ badges: ["4624", "seclogo", "NTLM", "filters"]
 attack: ["T1550.002"]
 ---
 
-An administrator connecting to a lab domain can leave the same logon event as someone using a stolen hash. Before you exclude the administrator, check which of the two accounts in the event your filter reads.
+An administrator connecting to a lab domain can leave the same logon event as someone using a stolen hash. Windows records two accounts because a process can keep the user's local identity while using different credentials to reach another machine.
+
+If you want to recognise the administrator's usual connection, check which account the filter reads. Compare the two names on the workstation first, then look at the evidence available on the destination server when you have no logs from the originating host.
 
 > [!TIP] Page summary
 > - Alert on event 4624 with `LogonType` `9` and `LogonProcessName` `seclogo` on workstations and servers.
@@ -106,7 +108,9 @@ A separate filter entry for each administrator takes time to maintain, but it li
 
 An operator who passes the hash from a Linux host leaves no NewCredentials logon on Windows. Impacket's `psexec.py -hashes`, `wmiexec.py` and `smbexec.py` send it straight through a SOCKS proxy. What remains is on each target: event 4624 with `LogonType` `3` and `AuthenticationPackageName` `NTLM`, for an account that would normally use Kerberos.
 
-Hunt for NTLM logons by privileged accounts first. Printers, scanners and anything that connects by IP address still use NTLM in most domains. An admin account authenticating with NTLM to a server it usually reaches with Kerberos is rare. Investigate each one. SigmaHQ's [Pass the Hash Activity 2](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_pass_the_hash_2.yml) adds `KeyLength` `0` to narrow it further, which reduces noise but depends on how the client negotiated the session, so test it against your own logs first.
+Start the NTLM hunt with privileged accounts. A printer or scanner may use NTLM routinely, as may a client that connects by IP address. An administrator switching to NTLM for a server they usually reach with Kerberos deserves a closer look.
+
+SigmaHQ's [Pass the Hash Activity 2](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_pass_the_hash_2.yml) narrows the search to a `KeyLength` of `0`. That can reduce noise, although the value depends on how the client negotiated the session. Check it against your own logs first.
 
 ```sigma live focus="6-13"
 title: NTLM network logon by an admin account

@@ -5,6 +5,9 @@ description: Catch a host that stops sending logs, whether it went offline or so
 badges: ["2004", "netsh", "auditd", "heartbeat", "filters"]
 attack: ["T1686", "T1685"]
 ---
+When a server stops sending logs, the event that would explain the silence may be stuck on the server too. A firewall change that cuts the connection to your collector can also keep the record of that change out of your SIEM.
+
+You can still check when the last event arrived and whether another service has heard from the server since. That comparison helps you decide whether to investigate the machine or the route its logs take.
 
 > [!TIP] Page summary
 > - Run a silence check every 30 minutes that compares each host's last event with a list of hosts you expect to hear from.
@@ -17,7 +20,7 @@ attack: ["T1686", "T1685"]
 
 ## Ways to stop log delivery
 
-Your SIEM stops hearing from a host. To decide where to investigate, compare the evidence you'd expect if someone interrupted delivery on the host itself, in the agent or on the network. The example collector is `siem.example.com` at 192.0.2.10, listening on 9997 for the Splunk forwarder and 5044 for Beats.
+Compare the evidence left by an interruption on the host with what you'd expect if an agent stopped or a network device blocked delivery. The examples use `siem.example.com` at 192.0.2.10 as the collector, listening on 9997 for the Splunk forwarder and 5044 for Beats.
 
 | Where | Example | Evidence left behind |
 | --- | --- | --- |
@@ -238,7 +241,7 @@ filter:
   condition: not selection
 ```
 
-A restart writes `SERVICE_STOP` and then `SERVICE_START`, so every upgrade matches. Your ingest pipeline adds `change_id` while a change is open on that host, as on the [log tampering](/docs/deeper/log-tampering#auditd-configuration-changes) page. Raise the alert to high when the same host then shows up in the silence check.
+A restart writes `SERVICE_STOP` and then `SERVICE_START`. An upgrade that restarts the agent would therefore match without the change window filter. Your ingest pipeline adds `change_id` while a change is open on that host, as on the [log tampering](/docs/deeper/log-tampering#auditd-configuration-changes) page. Raise the alert to high when the same host then shows up in the silence check.
 
 A `SERVICE_STOP` record doesn't name the user, because systemd stopped the service on someone's behalf and `auid` is unset. Look for `systemctl` in process creation in the seconds before to find the user. The record also has to leave the host by another route than the agent that stopped. If auditd ships through rsyslog, stopping rsyslog takes this rule with it.
 
@@ -284,9 +287,9 @@ A host filtered by a router ACL or L7 policy keeps leasing addresses, resolving 
 | where isnotnull(last_net) AND (isnull(last_log) OR last_log < relative_time(now(), "-1h"))
 ```
 
-Page on a host that's silent only in your SIEM. It has a blocked log path or a stopped agent, whereas a host that is silent in every source is offline. DNS query logs, firewall or NetFlow records and the EDR cloud console work the same way as DHCP here.
+Page the team if the SIEM has stopped hearing from a host that's still active elsewhere. A blocked route or a stopped agent could explain the discrepancy. Silence across the sources you checked is more consistent with a host being offline, although you'll still need to confirm that. If DHCP isn't available, try DNS queries, firewall logs, NetFlow records or the EDR cloud console.
 
-Build the silence check first. It covers every row of the table that silences the whole host. The DHCP join turns it from a health report into a security alert. The host rules come second, and they fire earlier and name the process and user.
+Build the silence check first. It covers every row of the table that silences the whole host. The DHCP join turns it from a health report into a security alert. Add host rules next. They can give earlier warning and may identify the process or user involved.
 
 ## Hunting tips
 

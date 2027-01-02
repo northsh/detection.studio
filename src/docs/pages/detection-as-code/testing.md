@@ -4,7 +4,7 @@ title: Automated testing
 description: Test layers from static validation to end-to-end alerts, which run on a CI runner and which need your SIEM, and a pull request workflow built from sigma-cli.
 ---
 
-Before you merge a rule, check that it catches the attack and leaves routine activity alone. Then check that the query you'll deploy makes the same decisions.
+An exception that suppresses a routine job can also hide the event that prompted you to write the rule. If you keep an example of each event alongside the rule, you can check both outcomes whenever someone changes the exception.
 
 On the runner, sigma-cli validates the rule with `sigma check` and tests it against attack and benign events with `sigma match`. A second job starts the query engine in a container and runs the converted queries against those same events. The build output in the pull request shows you what will go into production.
 
@@ -25,6 +25,8 @@ A workspace export from the [Studio](/) writes `rules/`, `pipelines/` and `filte
 
 ## Test layers
 
+Follow the converted query down the table. You can reproduce much of the test in a container, but at some point you'll need evidence from the installation that will run the rule.
+
 | Layer | Proves | Tool | Runs where |
 | --- | --- | --- | --- |
 | Static validation | Rules parse, tags exist in ATT&CK, filters name real rule IDs | `sigma check`, [check_filters.py](/docs/filtering#checking-filter-ids) | CI runner, shared |
@@ -36,7 +38,9 @@ A workspace export from the [Studio](/) writes `rules/`, `pipelines/` and `filte
 | End-to-end validation | A real technique on a real host produces an alert in the queue | [Canary atomics](/docs/detection-as-code/deployment#atomics-on-canary-hosts) | Canary hosts and your SIEM |
 | Regression | Past misses, false positives and backend bugs stay fixed | [Test files](/docs/testing#regression-tests), [weekly rerun](/docs/health#rerunning-every-week) | Every layer |
 
-The first four layers need only the repository. The same rules, events and checks then work for any team on any SIEM, and can be published with the rules. They stop at the converted query. The next three depend on your parsers, field mappings, schedules, permissions and hosts. Each team builds them for its own SIEM, and a pass in one environment proves nothing about another.
+You can share the first four layers with another team by publishing the rules, events and checks together. The other team can then repeat the tests on the same examples, right through to running the converted query in the engine.
+
+The next three layers depend on the team's own environment. Even an identical query can behave differently once the SIEM has parsed the fields and run the search with its own schedule and permissions. At each layer, keep a test for failures you've fixed so you can spot a regression.
 
 ## Scenario to alert
 
@@ -70,7 +74,7 @@ uvx --from sigma-cli --with pysigma-backend-kusto==1.0.1 \
 ```
 
 Run one backend per command. The Splunk 3.2.0 and Kusto 1.0.1 backends need different major versions of pySigma, so uv refuses to install them together. `sigma list pipelines splunk` shows a backend's built-in pipelines.
-Run the same commands the workflow runs before you push, so a red build is a surprise rather than a routine.
+Running the workflow commands locally before you push gives you a chance to investigate a failure while the change is still fresh in your mind.
 
 ## Repository
 
@@ -91,9 +95,13 @@ scripts/check_filters.py    from the filters page
 .github/workflows/sigma.yml
 ```
 
-You should name each attack file after its rule, so the check needs no mapping file. Benign events go in one place per log source instead, as every rule must survive each one, including rules someone writes next year.
+Give each attack file the same name as its rule. The check can then find the events without a separate mapping file.
+
+Benign events serve a different purpose. A routine command you've already investigated is useful evidence for any new rule that reads the same log, so keep those events together by log source and run each rule against the shared set.
 
 ## Workflow
+
+Follow the filter directory through the jobs below. If you leave it out of the test but include it in the build, an exclusion can hide a known attack in production even though the rule still passes its tests.
 
 ```yaml [.github/workflows/sigma.yml]
 name: Sigma
@@ -182,7 +190,7 @@ jobs:
 | Convert | A pipeline or filter can't apply, or the backend rejects a rule | |
 | Engines | A converted query misses an attack or matches a benign event in the real engine | One job per engine, [explained here](/docs/detection-as-code/deployment#run-it-in-the-siem) |
 
-A filter that drops an attack fails the build, because `sigma match` and `sigma convert` get the same `--filter filters/`. That way the test exercises the exclusions you deploy.
+Here `sigma match` and `sigma convert` both use `--filter filters/`. If a filter removes an attack event, the build fails before the change can reach the SIEM.
 
 ## Attack check
 

@@ -4,13 +4,15 @@ title: Filtering false positives
 description: Keep exclusions out of the rule in filter files, key them on fields an attacker can't control, check their rule IDs, and expire and review each one.
 ---
 
-When the same inventory check triggers an alert night after night, how do you recognise the job without overlooking someone who runs the same command by hand?
+When a routine job keeps triggering a detection rule, the difficulty is working out how to recognise that job without overlooking someone else doing much the same thing. We'll use a nightly inventory check to see how a Sigma filter makes that distinction, then look at how to test the filter and when to take it out.
 
 Suppose your inventory software checks who belongs to the Domain Admins group every night. Someone exploring your network might run the same command to find out which accounts have the most privileges, so it makes sense that the rule picks up both.
 
-What sets the inventory check apart is how it runs. You know which program starts the command and which account it uses. You can put those details in one of Sigma's [filter files](https://sigmahq.io/docs/meta/filters.html) alongside the rules and list the `id` of each rule it applies to. When you convert the rules into queries for your SIEM, Sigma adds the exception to each of those queries. That leaves you free to take the next update from SigmaHQ without having to work your changes back in by hand.
+What sets the inventory check apart is how it runs. You know which program starts the command and which account it uses. You can put those details in one of Sigma's [filter files](https://sigmahq.io/docs/meta/filters.html) alongside the rules and list the `id` of each rule the exception applies to.
 
-Keeping the exception beside the rule also gives you one place to track who owns it, even if several saved searches use it.
+Follow the two files through the diagram. When you convert the rule into a query for your SIEM, Sigma uses the filter to add the exception. Keeping the files separate means you can take the next update from SigmaHQ without having to work your changes back in by hand.
+
+If several saved searches need the same exception, the filter also gives you one place to record who looks after it.
 
 <Flow title="Rule and filter joined at conversion" :steps="[
   { label: 'rules/', kind: 'file', sub: 'SigmaHQ rules, updated upstream', group: 'Git repository', icon: 'rule' },
@@ -29,7 +31,7 @@ Keeping the exception beside the rule also gives you one place to track who owns
 
 ## Filters for exclusions
 
-Each night the agent runs `net group "domain admins"` as `svc_inventory`, which triggers SigmaHQ's enumeration rule. Open the filter tab and look at how the agent's path and account work together. [Choosing the key](/docs/executable-identity#choosing-the-key) explains how much you can rely on the path.
+In the first example, the inventory agent runs `net group "domain admins"` each night as `svc_inventory`. Open the filter tab to see how the two details we know about the job work together. The filter only excludes the command when the inventory agent starts it under the expected account. [Choosing the key](/docs/executable-identity#choosing-the-key) explains how much you can rely on the agent's path.
 
 ```sigma live open="filter"
 title: Domain admin group enumeration
@@ -70,9 +72,11 @@ filter:
   condition: not selection
 ```
 
-Compare the last two events. In both, the inventory account runs `net`, but in the third event someone has stolen the account and run the command from a shell. The query's `NOT (...)` clause only excludes the inventory job when the agent starts the command. The third event still matches.
+The third test event shows why we bother checking which program started the command. Someone has used the stolen inventory account to run `net` from a command prompt. If we'd excluded the account alone, we'd have missed that event. The query's `NOT (...)` clause also checks the parent process, so the event still matches.
 
-Keep that third event in the rule's [attack file](/docs/testing#running-the-tests). If a later edit widens the filter to exclude the account regardless of the parent, the test will fail in CI. Anyone who can read the repository can see which details to imitate. The [encoded commands page](/docs/deeper/encoded) shows how a decoy URL can fool a filter.
+Keep that event in the rule's [attack file](/docs/testing#running-the-tests) so CI will tell you if a later change makes the filter too broad.
+
+Consider who can read the filter. Anyone with access to the repository can see which details the exception depends on and may be able to reproduce some of them in a command of their own. The [encoded commands page](/docs/deeper/encoded) shows how a decoy URL can fool a filter.
 
 > [!FIELD] Mandiant, 2020
 > An exclusion on a single host or account name is the first thing a careful actor copies. In the SolarWinds intrusion, the actor named its servers after [legitimate hostnames in each victim's environment](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor).
@@ -89,11 +93,11 @@ If several filters use the same list of scanner hosts, adding a machine means fi
 NOT (Computer IN ("SCAN01.contoso.com", "SCAN02.contoso.com"))
 ```
 
-Converting without that pipeline stops with `Attempt to convert unhandled placeholder 'scanner_hosts'`. A missing host list therefore fails the build.
+Try leaving the pipeline out. The converter can't look up the host names and stops with `Attempt to convert unhandled placeholder 'scanner_hosts'`, which gives you a chance to put the list back before you deploy the search.
 
 ### Rule, filter or pipeline
 
-Imagine contributing your rule to SigmaHQ. If you'd remove the inventory exception before sending it, keep it in a filter or pipeline. The choice depends on which rules need the exception.
+Who else needs the exception? If you'd keep it when contributing the rule to SigmaHQ, it may belong in the rule itself. If the exception is specific to your environment, the choice between a filter and a pipeline depends on whether it applies to a few named rules or to every rule that reads a particular log.
 
 | Where | Use it when | Example |
 | --- | --- | --- |
@@ -103,7 +107,7 @@ Imagine contributing your rule to SigmaHQ. If you'd remove the inventory excepti
 
 ## Wrong IDs fail silently
 
-The inventory agent also checks which domains yours trusts. Its command, `nltest /domain_trusts`, triggers a second rule even with the filter in place. Before reading on, try to get both tests to pass.
+During the same nightly run, the inventory agent checks which other domains yours trusts. The agent uses the same account and starts the command itself, yet `nltest /domain_trusts` still triggers a second rule. Before reading on, try to work out why the filter has no effect here and get both tests to pass.
 
 ```sigma live exercise focus="2"
 title: Domain trust discovery with nltest
@@ -143,7 +147,9 @@ filter:
 > [!SUCCESS]- Show the answer
 > The query has no `NOT` clause because this rule's `id` isn't in the filter's `rules` list. Add `8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d` and both events pass.
 
-Check the IDs. Conversion can still succeed if someone mistypes a rule ID in a filter or deletes the rule from the repository without removing its ID from the filter. Run the script below on each pull request to fail CI when a filter names a rule missing from the repository. A comment beside each ID with the rule title makes the list easier to review.
+You might expect conversion to fail if you mistype a rule ID or delete a rule that a filter still refers to. As the exercise shows, you can get a working query without the exception you were counting on.
+
+Run the script below on each pull request to fail CI when a filter names a rule that's missing from the repository. Including the title in a comment beside each ID also makes the list easier to review.
 
 <details id="checking-filter-ids">
 <summary>Check filter IDs in CI</summary>
@@ -231,7 +237,7 @@ The `PATCH02` job is a **False positive**. Before reading on, try to fix the fil
 ## The tuned filter
 
 > [!SUCCESS]- Show the answer
-> Turn `Computer` into a list. A list means "any of these", while separate fields must all match. The filter reads "either patching server, and the patch account, and the orchestrator as parent".
+> Either server can run the patching job, so put both names in a list under `Computer`. Only one name has to match. Whichever server runs the job, the orchestrator must still start PsExec under the patch account.
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="16-20"
 title: Psexec Execution
@@ -284,9 +290,9 @@ filter:
   condition: not selection
 ```
 
-Keeping the server names in the filter leaves the upstream rule untouched. You can take the next SigmaHQ release without merging your changes by hand.
+Only the filter changed. When SigmaHQ publishes an update, you can replace the rule without having to work out which of your local changes you need to carry over to the new version.
 
-After a week in production, sort your rules by alert count and write a filter for each of the top five.
+After a week in production, sort your rules by alert count and review the five busiest ones. For each recurring false positive, look for a detail that distinguishes the routine job from the activity you want to catch before writing a filter.
 
 <Cards>
 <Card href="/docs/detection-as-code/rule-packs">Pin and upgrade the upstream pack these filters apply to.</Card>
@@ -294,7 +300,7 @@ After a week in production, sort your rules by alert count and write a filter fo
 
 ## Silence a rule until a date
 
-During a two-week penetration test, the same host triggers a rule all day. To get alerts back the morning the test ends, give the filter an `expires` date and have CI check it. pySigma ignores that field.
+Some exceptions have a natural end date. If you've agreed to suppress alerts from a particular host during a two-week penetration test, you'll want to see those alerts again on the morning the test ends. Give the filter an `expires` date. Since pySigma ignores that field, the build needs to check it for you.
 
 ```yaml [filters/pentest-2027-01.yml]
 title: January pentest from the red team jump host
@@ -325,7 +331,7 @@ if expired:
     sys.exit(1)
 ```
 
-Run the expiry check daily as well as on pull requests. It then fails on the day the filter expires. Sigma has no date type, so a filter can't expire by itself.
+Sigma has no date type, so the filter can't expire by itself. Run the check daily as well as on pull requests. That way the build fails on the expiry date even if the rules haven't changed that week.
 
 ## Removing an expired filter
 
@@ -334,13 +340,15 @@ Even after the expiry check fails, the saved search you deployed in January stil
 1. Delete `filters/pentest-2027-01.yml` in a pull request. The [CI workflow](/docs/detection-as-code/testing#workflow) converts with `--filter filters/`, so the build artifact loses the clause.
 2. Read the diff of the converted output in review. `grep -c 'REDTEAM-JUMP01' build/savedsearches.conf` should print `0`.
 3. Merge and deploy the build, as [Deployment validation](/docs/detection-as-code/deployment#shadow-release-and-rollback) shows for each target.
-4. Confirm the deployed search in the SIEM matches the build, then check that the rule alerts again. A [canary atomic](/docs/detection-as-code/deployment#atomics-on-canary-hosts) for the rule's technique proves it end to end.
+4. Confirm the deployed search matches the build. Run a [canary atomic](/docs/detection-as-code/deployment#atomics-on-canary-hosts) for the rule's technique and check that the alert reaches the analyst's queue again.
 
 If the test runs over, update `expires` and explain the extension in `reason`.
 
 ## Reason, owner and review date
 
-An exception you added at 02:00 can still suppress alerts years after you've retired the inventory agent. The rule still ignores activity that matches the exception. Give the next reviewer a way to follow up by recording a `reason`, an `owner` and a `review` date.
+An inventory agent might be in service for years, which makes it easy to forget about its filter when you finally retire it. An exception you added at 02:00 will still suppress matching activity long after the last inventory run.
+
+Include a link to the original ticket in the `reason` so the next person can see why the exception was agreed. Give the filter an `owner` and a `review` date so someone knows when to check whether you still need it.
 
 pySigma ignores unfamiliar top-level keys. With these fields in place, sigma-cli 4.2.0 converts the rule and `sigma check` reports no errors.
 
@@ -361,14 +369,18 @@ filter:
   condition: not selection
 ```
 
-Each month, open a ticket for each filter with an overdue or missing review date. The build check fails on the `expires` date. The `review` date tells the owner when to reconsider the filter. In either case the exclusion stays active until you replace the saved search. The command below uses `awk` to compare ISO dates as text because the year comes first, followed by the month and day. Include the original ticket in the filter's reason.
+An exception with an `expires` date has an agreed end. A `review` date serves a different purpose. It gives the owner a chance to decide whether the exception still makes sense while the saved search continues to apply it.
+
+Each month, open a ticket for each filter with an overdue or missing date. The command below uses `awk` to compare ISO dates as text, which works because the year comes first, followed by the month and day.
 
 ```bash
 grep -H '^review:' filters/*.yml | awk -v today="$(date +%F)" '$2 < today'
 grep -L '^review:' filters/*.yml
 ```
 
-At review, the owner reads the filter beside the rule's recent alerts, then renews it with a new date, narrows it to fields an attacker can't control, or deletes it. Require a second reviewer on `filters/` with `CODEOWNERS`, as [Detection as code](/docs/detection-as-code#ownership-and-review) shows. Export exclusions kept in a managed platform's console each quarter and track the same three fields in tickets.
+The owner can then compare the filter with recent alerts and decide whether to renew it with a new date, narrow it to fields an attacker can't control or remove it. Require a second reviewer on `filters/` with `CODEOWNERS`, as [Detection as code](/docs/detection-as-code#ownership-and-review) shows.
+
+If some exceptions live in a managed platform's console, export them each quarter and track the same three fields in tickets so those exceptions get a review too.
 
 ## References
 

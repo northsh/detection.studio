@@ -6,9 +6,9 @@ badges: ["event_count", "group-by", "timespan", "filters"]
 attack: ["T1059.004"]
 ---
 
-If an administrator and an LLM agent run the same recon commands, look at the pauses between them. An agent with a shell can run a burst of commands seconds apart without stopping to read the output. By the time you open the alert, the burst is over.
+On a busy bastion, an administrator and an LLM agent can run much the same reconnaissance commands. What often differs is the time between them. Where a person might pause to read the output before deciding what to try next, an agent with a shell can finish a whole burst before you open the alert.
 
-An autonomous attacker has to slow its own loop to change that pattern. That puts tempo high on the [Pyramid of Pain](/docs/behaviour).
+A burst alone won't tell you who ran the commands. You'll need to compare it with the pace of your administrators and account for routine automation. An autonomous attacker would have to slow its own loop to change that pattern, which puts tempo high on the [Pyramid of Pain](/docs/behaviour).
 
 > [!TIP] Page summary
 > Count recon commands per session, over 30 seconds, and alert at a threshold above your fastest human. Group by host, user and logon session, not by host alone. Exclude automation with a [filter file](/docs/filtering) that matches account and parent together.
@@ -99,7 +99,7 @@ Before reading on, try to fix the correlation. Decide what one actor is on a Lin
 ## Count per session
 
 > [!SUCCESS]- Show the answer
-> The fixed rule groups by `Computer`, `User` and `LogonId`, so each shell session gets its own count. It also shrinks the window to 30 seconds, which is long enough to hold a burst and too short for a human to type eight commands. The filter removes the automation before counting.
+> Grouping by `Computer`, `User` and `LogonId` gives each logon session its own count. The 30-second window in this example fits the burst and leaves little time for someone to type eight commands by hand. The filter removes routine automation before the count begins.
 
 ```sigma live focus="30-36"
 title: Interactive recon command
@@ -218,7 +218,7 @@ Agents that open a new SSH connection per command defeat the session key. If you
 
 ## Pick the window and threshold
 
-Take both numbers from your own admins. Run the base rule with the filter applied over 30 days and count commands per session in 30-second buckets. Then look at the highest counts that real admins produced. Set the threshold just above that value, and replay a red team agent run to check that it clears it.
+Use your own administrators' activity to choose the window and threshold. Start with 30 days of results from the base rule with its filter applied. Count commands per session in 30-second buckets and look at the highest counts you can attribute to real administrators. Set the threshold a little above that figure, then replay a red team agent run to see whether it crosses it.
 
 Three effects push the counts around:
 

@@ -11,9 +11,9 @@ attack: ["T1543.001", "T1543.004"]
 > - Compare new daemons with the packages you deploy, because a `.pkg` writes its files through Apple's installer.
 > - Ask for background task events, which name the program a launch item starts.
 
-A new property list for `launchd` can tell you whose privileges a program will have after a Mac restarts. Malware uses this background job manager to start again after a reboot.
+A program that reappears each time a Mac starts may have registered a background job with `launchd`. The property list that describes the job can help you work out whose privileges the program will have. To judge whether it belongs on the machine, you'll also want to know how it got there.
 
-Check where the file appeared. A daemon in `/Library/LaunchDaemons` runs as root and takes root to install. An agent in `~/Library/LaunchAgents` runs as the user who logs in, and that user can create it.
+Start with the folder. A daemon in `/Library/LaunchDaemons` normally runs as root and needs root privileges to install. An agent in `~/Library/LaunchAgents` runs as the user who logs in, and that user can create it.
 
 | Malware | Property list | Starts |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Check where the file appeared. A daemon in `/Library/LaunchDaemons` runs as root
 
 ## Common rule failures
 
-A rule on shells and copy tools that write to the launch folders catches malware delivered as a script. Two of the attacks below get past it. Look at the program that wrote each file.
+If a script installs a launch item, you may see a shell or a copy tool write the file. The first rule looks for those programs. As you compare the events, check which program the sensor recorded as the writer in the two cases the rule misses.
 
 ```sigma live exercise focus="7-30"
 title: Launch item written by a shell or script tool
@@ -128,27 +128,33 @@ level: high
 ]
 ```
 
-Apple's own optional downloads can set this rule off, and each needs a filter on its exact path.
+Apple's optional downloads can trigger the rule too. If you confirm that a file came from one of those downloads, limit the exception to its exact path.
 
 Names such as `com.google.` need a signature check, because Google's updater writes to the same folders. Elastic's [rule for masqueraded property lists](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/macos/persistence_persistence_via_a_masqueraded_plist_filename.toml) pairs Google, Microsoft and Adobe names with an unsigned or untrusted writer. Do the same if your sensor puts the code signature on file events.
 
 ## Packages and trusted writers
 
-When software arrives in a `.pkg`, the file event names Apple's installer as the writer. That tells you little about who supplied the package. The writer rule stays quiet, and the name rule helps only if the package borrows an Apple name. Compare the remaining new daemons with the packages you deploy.
+For software delivered in a `.pkg`, the file event may tell you that Apple's installer wrote the file without giving you any reason to trust the person who put the package together. The writer rule stays quiet. If the package doesn't borrow an Apple name either, the best evidence you have for deciding whether the new daemon belongs on that Mac may be the record of which packages your team deployed to it.
 
-Packages that copy a daemon from a script are the noise in the writer rule. Filter each one on its full path. Homebrew's entry is weaker, because its folders belong to the user who installed it and malware that runs as that user can put its own `ruby` there, so leave the entry out on Macs without Homebrew.
+Some packages use a script to copy a daemon into place. Those installations can trigger the writer rule, so check each package against your deployment records before adding an exception for its full path.
+
+Take particular care with the Homebrew entry. The user who installed Homebrew owns its directories, which means software running under that account can put a different copy of `ruby` there. Leave the exception out on Macs where you don't use Homebrew.
 
 `defaults write` gets past the list too. It hands the change to `cfprefsd`, which then shows up as the writer, so look for `defaults` with a launch folder in process events.
 
 ## Background task events
 
-Since macOS 13, Endpoint Security has reported each launch item that macOS registers in one event, [`btm_launch_item_add`](https://developer.apple.com/documentation/endpointsecurity/es_event_btm_launch_item_add_t). It holds the property list's URL, the program it starts and the process that asked for it, which a file event splits across the file's contents and the writer. Print them on a test Mac while you install something.
+A file event tells you who wrote the property list, but you usually have to open the file to see which program it starts. Since macOS 13, Endpoint Security can bring those details together when the system registers a launch item. The [`btm_launch_item_add`](https://developer.apple.com/documentation/endpointsecurity/es_event_btm_launch_item_add_t) event includes the URL of the property list and can also identify the program and the process that requested registration.
+
+Run the command below on a test Mac while you install a package. Compare the registration with the file event to see which details you can use in a rule.
 
 ```bash
 sudo eslogger btm_launch_item_add
 ```
 
-The same item can be reported more than once without a change, and the program path and requesting process are optional fields. Ask your endpoint detection and response (EDR) vendor whether the event is collected. Nebulock's rule in the table below reads it under a `background_task` category, which your pipeline has to map. It checks the program and not the arguments, so by its own description it leaves out `/bin/bash` with a script, the way AMOS starts.
+You may get several reports for one registration even when nothing has changed. The program path and requesting process are optional, so ask your endpoint detection and response (EDR) vendor whether it collects this event and check which fields arrive.
+
+Nebulock's rule in the table below reads the event under a `background_task` category that your pipeline needs to map. As the rule description explains, checking the program alone can miss a launch where the evidence you need is in the arguments, as it is when AMOS uses `/bin/bash` to run a script.
 
 ## Hunting tips
 

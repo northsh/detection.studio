@@ -4,7 +4,9 @@ title: Thresholds and aggregation
 description: Pick what a rule counts, which field it groups by and the number it alerts on, with event counts, distinct values, volume and ratios.
 ---
 
-Before raising the threshold on a noisy rule, check what it counts and whose events it groups together. The number that triggers the alert often gets the most attention, yet changing it can't repair a count based on the wrong events.
+A service downloading small files all day can make more requests to S3 than someone copying out a large amount of data in a few minutes. If the service keeps triggering your rule, raising the threshold may quieten the alerts while making the copy even harder to spot.
+
+Before choosing a number, decide what you want to measure and which events belong together. The table shows how the choice of measure affects what the rule can miss. We'll try those choices against sample events and use the results to set a threshold.
 
 | Question | Count | Sigma type | Miscounts when |
 | --- | --- | --- | --- |
@@ -113,7 +115,7 @@ level: high
 ]
 ```
 
-IAM users have no `sessionIssuer`. Fall back to `userIdentity.arn` for them, as the queries below do. Splunk's `stats` drops events whose group field is empty, while KQL and ES|QL put them all in one shared group.
+Check what happens when the caller is an IAM user. There's no `sessionIssuer` to group by, so the queries below fall back to `userIdentity.arn`. Without that fallback, Splunk's `stats` drops events with an empty grouping field, while KQL and ES|QL can put unrelated callers in the same group.
 
 ### Volume in Splunk and Sentinel
 
@@ -138,7 +140,7 @@ AWSCloudTrail
 
 ## Ratios and small samples
 
-A stolen AWS key gives itself away by how much it gets wrong. Whoever holds it doesn't know what it may do, so an enumeration script collects `AccessDenied` on most calls. A plain count of denials ranks a busy service with one broken permission above it.
+A count of failed AWS calls can put a busy service with one broken permission at the top of your results. Someone trying to discover what a stolen key allows may make far fewer calls, yet get `AccessDenied` on most of them. In that case it's the proportion of failures that helps you distinguish the two callers.
 
 | Caller | Calls in an hour | Denied | Share |
 | --- | --- | --- | --- |
@@ -146,7 +148,7 @@ A stolen AWS key gives itself away by how much it gets wrong. Whoever holds it d
 | `user/ci-legacy`, stolen key | 190 | 152 | 80% |
 | `role/report-lambda` | 3 | 3 | 100% |
 
-Sigma has no ratio type. The share of denied calls takes a native query. The floor on `total` is what keeps the Lambda function out. Without it, every job that fails its first call reaches 100%.
+You'll need a native query for the proportion of denied calls because Sigma has no ratio type. Look at the minimum value for `total` in the query. Without that lower bound, a Lambda function whose first and only call failed would rank at 100%.
 
 ```spl [Splunk]
 index=aws sourcetype=aws:cloudtrail
@@ -167,7 +169,7 @@ KQL divides two whole numbers into a whole number, so without the `1.0 *` a shar
 
 ## Setting the number
 
-Read the number off your own logs. This search takes 30 days of the same hourly sums and shows how close each caller comes to the limit:
+To decide what counts as a large download for your callers, go back to the S3 example. The search below calculates the same hourly sums over 30 days so you can compare each caller's usual volume with the proposed limit.
 
 ```spl
 index=aws sourcetype=aws:cloudtrail eventSource="s3.amazonaws.com" eventName="GetObject" earliest=-30d
@@ -178,7 +180,7 @@ index=aws sourcetype=aws:cloudtrail eventSource="s3.amazonaws.com" eventName="Ge
 | sort - max
 ```
 
-Hours with no downloads produce no row, so the percentiles describe active hours only. A caller with four active hours in a month has no useful p99, and `active_hours` shows you which ones those are.
+An hour with no downloads contributes no row, so the percentiles describe active hours only. Check `active_hours` before relying on the result. Four active hours in a month give you too little evidence to estimate a caller's p99.
 
 | Shape of the result | Setting |
 | --- | --- |
@@ -186,7 +188,7 @@ Hours with no downloads produce no row, so the percentiles describe active hours
 | One or two callers, such as a backup role, dwarf the rest | [Filter](/docs/filtering) them out by role, and give each a rule with its own limit |
 | Peaks spread evenly over every size | A fixed limit won't separate them, so compare each caller with its own history, as in [baselining](/docs/baselining) |
 
-An attacker who copies 4 GB an hour stays under the limit all day and leaves with 96 GB. Run the same rule a second time with a 24-hour `timespan` and a limit of about 20 GB.
+Look beyond the busiest hour. If someone copies 4 GB every hour and you only check whether the total in any one hour crosses the threshold, they could transfer 96 GB in a day without raising an alert. To catch that pattern too, run a second copy of the rule with a 24-hour `timespan` and a limit of about 20 GB.
 
 ## Approximate distinct counts
 

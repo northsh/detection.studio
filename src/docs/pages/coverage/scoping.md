@@ -4,9 +4,9 @@ title: Scoping ATT&CK
 description: Scope ATT&CK to the systems you run, the threats against them and the trust boundaries between them, then count which techniques your rules and logs reach.
 ---
 
-If you score against the whole ATT&CK matrix, a Kubernetes team gets a lower coverage score for missing Office macro rules. A Windows team gets credit for rules that depend on logs it doesn't collect. Neither score helps the team decide what to fix first.
+A Kubernetes team can lose marks on an ATT&CK coverage report because it has no rules for Office macros. Meanwhile the team looking after the Windows workstations may get credit for rules it can't run because the logs they depend on fail to reach the SIEM.
 
-The problem is counting all 706 ATT&CK techniques and sub-techniques when only some apply to your systems. Before you measure coverage, narrow the matrix to the systems you run, the threats they face and the trust boundaries an attacker could cross.
+Both teams need to know where an intrusion might start and how it could reach the systems they look after. We'll use that path to decide which of the 706 ATT&CK techniques and sub-techniques apply to each team, then compare the rules they've written with the activity their logs can show.
 
 ## Systems, threats and boundaries
 
@@ -26,7 +26,9 @@ Find the row closest to your environment and follow it from the boundary an atta
 
 ## Office macros and Kubernetes
 
-An Office macro on an administrator's workstation can reach a Kubernetes cluster whose scope rightly drops T1059.005 Visual Basic and T1204.002 Malicious File. No container opens a Word document. The administrators who run `kubectl` against that cluster do, on Windows workstations that hold a kubeconfig file and a cluster-admin token. The attacker touches no in-scope technique until they run T1609 with stolen credentials.
+Consider the workstation an administrator uses to manage a Kubernetes cluster. You might reasonably leave T1059.005 Visual Basic and T1204.002 Malicious File out of the cluster's scope because its containers don't open Word documents.
+
+The administrator may well open Word documents on the Windows workstation they use for `kubectl`. That machine also holds a kubeconfig file and a cluster-admin token. If someone compromises that machine through a macro, the first technique you see inside the cluster may be T1609 using the stolen credentials.
 
 Scope by attack path as well as by asset. The macro technique belongs in the workstation segment, with the cluster named as its impact, and the cluster's scope starts at the API server audit log where the stolen token first appears as a `kubectl exec` request from an administrator's workstation address. A scope drawn around assets alone misses every path that enters through a system outside the boundary.
 
@@ -43,7 +45,7 @@ Scope by attack path as well as by asset. The macro technique belongs in the wor
 | 7. Evidence of effectiveness | A state per technique, from Applicable to Monitored | [Measuring effectiveness](/docs/coverage/effectiveness) |
 | 8. Gaps | Applicable techniques with no rule, no log or no evidence, each with an owner | [Reporting to leadership](/docs/coverage/effectiveness#reporting-to-leadership) |
 
-Steps 1 to 3 shrink the matrix, and steps 4 to 6 compare what exists against the shrunk one. Steps 7 and 8 record how much of it has evidence behind it.
+By the end of step 3 you'll have a list of techniques for each segment. Steps 4 to 6 let you compare what you'd expect to see with the logs and rules you have today. In steps 7 and 8, record the evidence behind each claim and agree who will follow up the gaps.
 
 ## Rules against ATT&CK
 
@@ -79,7 +81,7 @@ Every cell in the layer is [Hoped](/docs/coverage/effectiveness#proven-hoped-and
 
 ## Choosing sources by technique
 
-A rule's ATT&CK tag doesn't say whether its log arrives. In the rule set below, 53 of 281 rules read auditd, which the estate doesn't ship. [Counting rules with sigma analyze](#counting-rules-with-sigma-analyze) counts what the rules catch, and this section counts what the logs can observe.
+A tag can tell you where a rule fits on the matrix even when the source it needs is missing. In this set of 281 rules, 53 depend on auditd even though the machines in scope don't ship that log. To see how much of the matrix is observable, compare the inventory from [Counting rules with sigma analyze](#counting-rules-with-sigma-analyze) with the logs you receive.
 
 <Flow :steps="[
   { label: 'rules/', kind: 'file', sub: '281 Sigma rules', icon: 'rule' },
@@ -106,7 +108,9 @@ A rule's ATT&CK tag doesn't say whether its log arrives. In the rule set below, 
 | `service` | One log of that system | `security`, `cloudtrail`, `backstage_audit` |
 | `category` | One kind of event across products | `process_creation` (Sysmon 1 and Security 4688) |
 
-You can invent a log source. A value the [taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) doesn't list works once a [pipeline](/docs/data-quality/field-mapping) points it at storage. No key names an index or a table. The rule below catches an administrator creating an admin-scoped token for someone else ([T1098](https://attack.mitre.org/techniques/T1098/)), and `fieldref` drops tokens people create for themselves.
+An in-house service may write events that Sigma's standard categories don't describe. You can give that source a name of your own, even if it doesn't appear in the [taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md), and use a [pipeline](/docs/data-quality/field-mapping) to point the rule at storage. The rule itself needn't name an index or table.
+
+In the Backstage example below, you're looking for an administrator creating a token with admin scope for someone else ([T1098](https://attack.mitre.org/techniques/T1098/)). Watch how `fieldref` distinguishes a token the administrator creates for their own use.
 
 ```sigma live targets="splunk" focus="10-21"
 title: Admin API token created for another user in Backstage
@@ -235,7 +239,7 @@ curl -sO https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/en
 python3 reach.py enterprise-attack.json sources.yml rules/
 ```
 
-The "go dark" lines price a source outage in techniques, 160 for Sysmon.
+To see how much of that estimate depends on one log source, read the "go dark" lines. Losing Sysmon alone would take 160 techniques out of the count.
 
 <Cards>
 <Card href="/docs/data-quality/validation">Check that each source in sources.yml arrives with the fields the rules read.</Card>

@@ -4,11 +4,11 @@ title: Kubernetes sensors
 description: Compare what the audit log, Tetragon, Falco and Hubble record when a cluster is attacked, and pick two to start with.
 ---
 
-A request to the Kubernetes cluster appears in the audit log. To see which programs ran inside a pod, you'll need another source. Start with Tetragon alongside the audit log. Between them, they recorded all seven attacks in a Labs test.
+A Kubernetes audit entry can tell you which identity made a request to run a command in a pod, but you'll need another source to find out which programs actually ran inside it. Try collecting Tetragon events alongside the audit log. Between them, the two sources recorded all seven attacks in a Labs test.
 
 <LabsSensors />
 
-Treat the results as a starting point. These seven tests are too narrow a sample to rank the sensors, since they included neither a pod escape nor an attack over the network, where Hubble is strongest.
+The mix of tests matters here. If you're trying to decide which source would help you follow a connection across the network, where Hubble is particularly useful, these seven tests tell you very little because none involved an attack over the network. There was no pod escape either.
 
 ## API and pod activity
 
@@ -30,11 +30,11 @@ As you read the results, distinguish the request to the cluster from what happen
 
 ## Hubble with DNS and HTTP
 
-Hubble becomes more useful once it reads DNS and HTTP. In a second test it showed the address of a page, the program that asked for it (`curl/8.24.0`) and the server's answer. With HTTPS you get the name and the connection, and the page stays hidden.
+If you're investigating a connection, Hubble can give you more context when it can read DNS and HTTP. In a second test the recording included the page address, the client identifier (`curl/8.24.0`) and the server's response. With HTTPS you can still see the name and the connection, but the page itself stays hidden.
 
 ## Ordinary work in the same logs
 
-Many of these events are part of a normal day. Labs recorded 30 administrator tasks over half an hour, with no attack among them, and compared the alerts.
+The same requests and programs turn up during routine administration. To see how much work the alerts would create for an analyst, Labs recorded 30 administrative tasks over half an hour and compared the alerts from that run. There was no attack in the recording.
 
 | Event | Also caused by |
 | --- | --- |
@@ -43,7 +43,7 @@ Many of these events are part of a normal day. Labs recorded 30 administrator ta
 | New program started in a container | An administrator who installs a tool to look for a fault |
 | Service account token created | The cluster, for nearly every pod |
 
-Rules for the audit log need a list of who may do what. Put your deployment tools and controllers in a [filter file](/docs/filtering).
+For a rule on the audit log, check which identities normally make the request and what they're allowed to do. Once you've confirmed the expected activity of your deployment tools and controllers, record the exceptions in a [filter file](/docs/filtering).
 
 <Cards>
 <Card href="/docs/deeper/kubernetes-exec">Write a rule for commands run in a pod and for privileged pods.</Card>

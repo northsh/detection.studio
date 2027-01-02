@@ -5,6 +5,9 @@ description: Catch Word, Excel and Outlook starting script hosts and LOLBins, an
 badges: ["T1204.002", "T1566.001", "filters"]
 attack: ["T1204.002", "T1566.001", "T1218"]
 ---
+If a suspicious document ran a command, you might expect to see Word or Excel as the parent of the new process. That depends on which program created it. A macro can also ask another service to do the work, leaving the service's name in the parent field.
+
+It helps to compare a direct launch with one made through Windows Management Instrumentation (WMI). The difference tells you where to look for evidence linking the command back to the document.
 
 > [!TIP] Page summary
 > - Alert when Word, Excel, PowerPoint, OneNote or Outlook starts a shell, script host or LOLBin, and match the child on `OriginalFileName` as well as its path.
@@ -19,7 +22,7 @@ attack: ["T1204.002", "T1566.001", "T1218"]
 
 On most networks, `WINWORD.EXE` starting `powershell.exe` is unusual enough to warrant a high-severity alert. A macro can run a program directly with `Shell` or `CreateObject("WScript.Shell").Run`. In either case, Office appears as the parent.
 
-Red teams often try to break that link. Follow the parent column down the table to see when a rule that looks for Office will stop matching.
+Follow the parent column down the table. The same command can leave a different parent in the process event depending on how the macro started it.
 
 | Operator's launch method | Parent of the payload | What still catches it |
 | --- | --- | --- |
@@ -29,7 +32,7 @@ Red teams often try to break that link. Follow the parent column down the table 
 | COM `ShellWindows` or `ShellBrowserWindow` | `explorer.exe` | Office loading the WMI or COM scripting DLLs, as a hunt |
 | An XLL add-in or a DLL loaded in process | None, the code runs inside Excel | Image loads and network connections from `EXCEL.EXE` |
 
-This page's rule covers the first two rows, which are the ones a commodity loader uses. The last three are what a red team switches to once they have seen your rule fire in an earlier exercise. The WMI row is the cheapest, as it's a one-line change to the macro, and its `WmiPrvSE.exe` parent is easy to alert on.
+The rule below covers the direct launches in the first two rows, common with commodity loaders. The last three illustrate indirect launches you may encounter during a red team exercise. In the WMI example a one-line change to the macro leaves `WmiPrvSE.exe` as the parent, a relationship you can check separately.
 
 ## Common rule failures
 
@@ -75,7 +78,7 @@ The Outlook launch and the renamed `rundll32.exe` get through. Before reading on
 > [!SUCCESS]- Show the answer
 > Outlook belongs in the parent list, along with OneNote. OneNote became a favourite carrier in early 2023, after Microsoft started blocking macros in files from the internet in 2022. `OriginalFileName` catches the renamed binary. It comes from the file's version resource and survives a rename. The [renamed binaries](/docs/deeper/renamed) page covers why that field is worth adding to every LOLBin rule.
 >
-> The filter excludes one exact command line, a month-end PowerShell script that a Contoso finance workbook runs from `C:\Program Files\Contoso\Finance`. An attacker who can reproduce it character for character would be running the finance team's own script, and only an administrator can change that script.
+> The filter excludes one exact command line, a month-end PowerShell script that a Contoso finance workbook runs from `C:\Program Files\Contoso\Finance`. An attacker who can reproduce it character for character would be running the finance team's own script, so check that only administrators can change that script on the machines where you apply the exception.
 
 ```sigma live focus="8-14,16-35"
 title: Office application starts a script host or LOLBin
@@ -146,7 +149,7 @@ An attacker who appends a second command to the approved one still sets off the 
 
 ## Hiding the parent with WMI
 
-A red team that has been caught by this rule once will move the launch into WMI. `Win32_Process.Create` hands the new process to `WmiPrvSE.exe` and the Office parent disappears from the process tree. The child then shows up in the [WMI execution](/docs/deeper/wmi-execution) rule instead, so make sure that rule covers script hosts as well as `cmd.exe`.
+If the Office rule misses a launch during a red team exercise, check whether the macro asked WMI to start the program. `Win32_Process.Create` hands the new process to `WmiPrvSE.exe` and the Office parent disappears from the process tree. If the child is one of the shells listed in the [WMI execution](/docs/deeper/wmi-execution) rule, you may see the launch there. Check which script hosts you need to cover in addition to `cmd.exe`.
 
 To tie the launch back to the document, hunt for Office loading the WMI scripting library. SigmaHQ deprecated its rule for this, [Windows Management Instrumentation DLL Loaded Via Microsoft Word](https://github.com/SigmaHQ/sigma/blob/master/deprecated/windows/image_load_susp_winword_wmidll_load.yml), which it had set to informational with a note about too many false positives from `wbemsvc.dll`. Run it as a weekly hunt over `wbemdisp.dll`, the scripting interface a macro needs for `GetObject("winmgmts:")`, and join the hits to `WmiPrvSE.exe` children on the same host within a minute.
 
@@ -193,7 +196,7 @@ To catch payloads your LOLBin list doesn't name, add a second selection for any 
 
 ## Testing with Atomic Red Team
 
-With Word on the host, this [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) runs a macro that writes a batch file to the temp folder and starts it with `cmd.exe`. The rule should alert on Word as the parent. If the ASR rule is in block mode, Defender stops `cmd.exe` and logs its own event in place of the alert.
+On a machine with Word installed, this [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) runs a macro that writes a batch file to the temp folder and starts it with `cmd.exe`. If the process starts, the rule should alert with Word as its parent. If the ASR rule blocks `cmd.exe`, look for Defender's own event before treating the missing child process alert as a detection failure.
 
 ```powershell
 $guid = '9215ea92-1ded-41b7-9cd6-79f9a78397aa'

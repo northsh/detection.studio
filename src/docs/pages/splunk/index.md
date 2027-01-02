@@ -55,7 +55,7 @@ Splunk Enterprise has no separate object for a detection rule, so most of these 
 
 ## Getting data in
 
-Splunk splits and timestamps an event once, when it is indexed, and extracts its fields again in every search. A wrong timestamp stays wrong, while a corrected field name also applies to old events.
+If a search misses a known event, check when Splunk interprets the part you're searching on. Splunk splits the input into events and assigns timestamps at indexing time. A correction to a search-time field extraction can help you find older events, but it won't change a timestamp assigned when the event was indexed.
 
 ### Props and transforms
 
@@ -230,7 +230,7 @@ An alert is a saved search with a schedule, a trigger condition and an action. T
 
 ### Alerting setup
 
-A converted rule alerts only when all seven of these are in place. Splunk stays quiet about most of the failures, so check them in this order.
+A search that works when you run it by hand can still leave the analyst's queue empty. Work through these seven checks to find out how far the scheduled search got. Several of the failures leave little evidence in the alert itself.
 
 | Requirement | Where it is set | Check |
 |---|---|---|
@@ -297,7 +297,7 @@ Set `earliest` from your worst forwarder's lag. This search covers a day of ever
 | sort - p95
 ```
 
-Run it as a daily report. A `p95` above your schedule interval means searches by `_time` already miss that source's events, and a `worst` that jumps from minutes to hours usually means a forwarder stopped and caught up.
+Run the search as a daily report and compare `p95` with the interval between searches. If the delay exceeds that interval, check whether the look-back on searches that use `_time` still covers those events. A sudden jump in `worst` from minutes to hours often means a forwarder stopped and then caught up.
 
 ### Throttle per host
 
@@ -454,7 +454,7 @@ Run the script in the same job as the [CI](/docs/detection-as-code/deployment) c
 
 ### Lookups or Sigma filters
 
-Exclusions for one rule belong in a Sigma filter. Use a lookup for lists of hosts or people that another team owns, and accept that an edit in the Splunk UI has no review and no history.
+Where you keep an exception depends on who can verify it. A Sigma filter keeps an exclusion for one rule alongside the rule itself. If another team maintains the list of hosts or people to exclude, they may find a lookup easier to manage. Agree how you'll review and record changes they make in the Splunk UI, since those edits won't appear in the rule's history.
 
 | Exclusion | Home | Owner |
 |---|---|---|
@@ -499,7 +499,7 @@ Compare each converted Sigma rule with the ESCU detection for the same technique
 
 ## Deployment layouts
 
-The layout decides whether alerts keep coming when a server fails. Splunk publishes [validated architectures](https://help.splunk.com/en/splunk-enterprise/get-started/splunk-validated-architectures/splunk-platform-indexing-and-search/topology-selection-guidance) with a code for each one, where the letter describes the indexers and the number describes the search heads.
+A search can also stop running because the server it depends on is unavailable. To find out which failures your deployment can tolerate, look up its code in Splunk's [validated architectures](https://help.splunk.com/en/splunk-enterprise/get-started/splunk-validated-architectures/splunk-platform-indexing-and-search/topology-selection-guidance). The letter describes the indexers and the number describes the search heads.
 
 | Code | Layout | Choose it when |
 |---|---|---|

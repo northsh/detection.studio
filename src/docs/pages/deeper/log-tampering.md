@@ -5,6 +5,9 @@ description: Catch cleared logs and disabled auditing on Windows, Linux and macO
 badges: ["1102", "104", "auditd", "journald", "filters"]
 attack: ["T1685.005", "T1685.001", "T1685.006", "T1685.004"]
 ---
+When a host stops sending events, one possibility is that someone changed what it records. Disabling auditing early in an intrusion can leave you with little evidence of what followed. Clearing a log later may remove evidence that was already on disk.
+
+To tell those cases apart, check what the operating system recorded about the change itself. A command line may tell you what someone tried to do even if the attempt failed.
 
 > [!TIP] Page summary
 > - Page on Windows events 1102 and 104. They fire whatever tool called the clearing API.
@@ -18,7 +21,7 @@ attack: ["T1685.005", "T1685.001", "T1685.006", "T1685.004"]
 
 ## Evidence per platform
 
-If a host stops sending events, check whether the operating system recorded a change to auditing or a log clear. Windows, auditd and journald leave records of their own. On macOS you have only the command. Look early in an intrusion for changes that disable auditing and later for attempts to clear logs.
+Use the table to choose where to start looking. Windows, auditd and journald can leave their own records of changes to logging. For the macOS examples here, you'll need the command line.
 
 | Platform | Log stores | Record of the clear | ATT&CK |
 | --- | --- | --- | --- |
@@ -42,7 +45,7 @@ Windows records its own clearing, with event 1102 for the Security log and event
 
 ### The cleared-log events
 
-Deploy the 1102 and 104 rules first. They don't depend on a command line, so they also catch an attacker who calls the clearing API from their own binary.
+Start with rules for 1102 and 104 to pick up completed clears. Since Windows writes these records regardless of which program called the clearing API, the rules can also catch a clear made with a custom binary.
 
 ```sigma live focus="6-9"
 title: Security event log cleared
@@ -86,7 +89,7 @@ level: high
 
 Check which other rules you deploy before you copy SigmaHQ's channel exclusion for event 104. It skips Security, System, PowerShell and Sysmon because a separate SigmaHQ rule covers them. If you run only the two rules above, leave that exclusion out.
 
-Windows writes each event after the clear finishes. That means the clear itself can't erase the record you're forwarding.
+Windows writes the event after it finishes clearing the log, which is why you can still forward evidence of that clear. A later change could remove the new record too, so the delay before forwarding matters.
 
 ### Clearing from the command line
 
@@ -245,7 +248,9 @@ filter:
   condition: not selection
 ```
 
-Most rule files open with `-D`, so every reload looks like an attacker flushing the rules. The obvious filter is `auid=4294967295`, the unset value a daemon like Puppet carries. A web shell carries it too, because systemd started the web server without a login. So the filter also needs `change_id`, a field your ingest pipeline adds while a Puppet run is open on that host.
+To see why a routine reload might trigger the rule, look at the first line of your audit policy. Many files start with `-D`, the same option you'd see when someone flushes the rules.
+
+Filtering on `auid=4294967295` would exclude a daemon such as Puppet, but a web shell can have the same unset value because systemd started the server without a login. The filter also checks `change_id`, which your pipeline adds while a Puppet run is open on that host.
 
 Ending the rule file with `-e 2` locks the configuration until the next reboot. The kernel then refuses the change and still logs the attempt with `res=0`, which is the third test event. Reboots write `DAEMON_END` as well, so join that selection to your maintenance calendar if it gets loud, and leave `kill -9` on the daemon to a [silent hosts](/docs/deeper/silent-hosts) rule because it writes nothing.
 

@@ -75,7 +75,7 @@ The engines that fail on an unknown field turn a typo into a rule error your [de
 
 ## Unreachable stored values
 
-An unmapped field exists in the stored event but not in the form the query reads, and each engine decides differently where a stored value becomes a field.
+Sometimes the value you're looking for is visible in the stored event but the query still can't reach it. The table shows when each engine makes that value available as a field and where to check the mapping if it doesn't.
 
 | Engine | The field becomes queryable through | A rule that misses it |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ To find an unmapped field on any engine, take one raw event that holds the value
 
 Event 4688 writes an empty `CommandLine` unless the "Include command line in process creation events" policy is on. The field is there but empty. A `contains` match fails on these as it would on a missing field, and an exclusion passes them in every engine, because an empty string differs from the excluded value.
 
-Treat an empty value as a collection fault, not as a quiet event. The `exists` modifier is no help here. Test for the empty share per source instead, as [Source and field validation](/docs/data-quality/validation#a-baseline-per-source) does.
+If you're expecting command lines from that source, an empty value is a reason to check collection. A test with the `exists` modifier can pass because the field is present. Measure how often it's empty for each source, as [Source and field validation](/docs/data-quality/validation#a-baseline-per-source) does.
 
 ## Testing bits in a mask
 
@@ -155,7 +155,9 @@ An LSASS filter that approves `svchost.exe` or `WerFault.exe` by name hides the 
 
 ## Test events for each state
 
-For every field a rule reads, add an event without it and an event where it is empty. Each state changes the result of a different condition. Packed values such as `GrantedAccess` need one event for every bit pattern the rule depends on, including a pattern a broker such as seclogon produces. Then grade each event against the converted query in the real engine as well as against the Sigma rule, since the engines disagree about the missing case and a passing Sigma test says nothing about ES|QL or SQL.
+Keep both cases. A test with an empty value won't tell you what happens if a source omits the field altogether, so save a second event without that field for each condition you rely on. For a packed value such as `GrantedAccess`, include the bit patterns your rule depends on, including one produced by a broker such as seclogon.
+
+Run those events against the Sigma rule and against the converted query in the real engine. The same missing field can give you a different result in ES|QL or SQL even when the Sigma tests pass.
 
 <Cards>
 <Card href="/docs/testing">Keep these events next to the rule.</Card>

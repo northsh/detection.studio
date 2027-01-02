@@ -5,6 +5,9 @@ description: Catch an attacker who winds the system clock back so their events f
 badges: ["4616", "auditd", "journald", "filters"]
 attack: ["T1070.006"]
 ---
+If you can find an event by widening the search to yesterday, it may seem that the forwarder took a day to deliver it. Check the time your SIEM received the event before you investigate the delay. The host's clock may have been wrong when it wrote the record.
+
+Comparing those two times can bring an event back into view. To establish why the clock moved, you'll also need to check what the host recorded about the change.
 
 > [!TIP] Page summary
 > - Alert on Security event 4616 from any process other than the Windows Time service, and exclude your hypervisor's guest tools in a [filter file](/docs/filtering).
@@ -20,7 +23,7 @@ attack: ["T1070.006"]
 
 Your SIEM can receive an event immediately and still file it under yesterday's date. Suppose an attacker rolls the clock back a day, dumps credentials and installs a service before restoring the time. Windows stamps the intervening events with the wrong date even though the Splunk forwarder or Elastic Agent sends them straight away.
 
-Compare real time with event time. Which events fall inside the window of the search that runs every 15 minutes?
+Follow the 15-minute searches down the table. Compare when each event happened with the timestamp the search uses to decide whether to include it.
 
 | Real time | Host clock | What happens | Event time |
 | --- | --- | --- | --- |
@@ -273,7 +276,7 @@ SecurityEvent
 
 Ordinary lag looks the same as tampering in these queries. A laptop that spent the weekend off the VPN sends two days of events on Monday morning. A forwarder restart replays its queue. [Measure lag per source](/docs/splunk#measure-lag) first, then set the threshold above the worst lag from healthy hosts.
 
-One hour is a sensible start, on servers and domain controllers only. They stay connected, so an hour of lag there usually means a broken forwarder or a wound-back clock. Both deserve a ticket. Leave laptops out, or give them a separate rule at 72 hours. When it fires, look for a 4616 on the same host, which separates the two causes.
+Start with one hour for servers and domain controllers that stay connected. A delay that long warrants a ticket whether the cause is a broken forwarder or a clock that moved backwards. Leave laptops out or give them a separate rule at 72 hours. On Windows, look for a 4616 on the same host to help distinguish a clock change from a delay in delivery.
 
 ## Hunting tips
 

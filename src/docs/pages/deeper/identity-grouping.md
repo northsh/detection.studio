@@ -8,12 +8,14 @@ attack: ["T1580", "T1526"]
 
 > [!TIP] Page summary
 > - Count discovery calls (`List*`, `Describe*`, `GetCallerIdentity`) and access-denied errors.
-> - Group by `userIdentity.arn`, the principal that signed the request.
+> - Group by `userIdentity.arn` to count calls under the same user or assumed-role session ARN.
 > - Alert on 10 or more distinct `eventName` values in 5 minutes, with `value_count`.
 > - Exclude known automation roles by role ARN and source range together, in a [filter file](/docs/filtering).
 > - Keep IP grouping for pre-authentication attacks such as [password spraying](/docs/deeper/spraying), where the attempt has no identity yet.
 
-A dozen API calls can look like a dozen unrelated requests if you count them by source address. Cloudflare Workers and residential proxies can give each request a different address. Check the identity behind the calls. CloudTrail records it in `userIdentity`, so a threshold on the principal still works as the addresses change.
+Imagine twelve calls to AWS. If you count them by source address, a caller using Cloudflare Workers or residential proxies could appear in your results as twelve different sources even though they signed each request with the same key.
+
+Look at the `userIdentity` object in CloudTrail. If the calls share a user ARN, you can count them together even as the address changes. An ARN identifies the caller. If that user has two access keys, check the access key ID as well before attributing all the calls to a particular key.
 
 On the [Pyramid of Pain](/docs/behaviour) the credential sits at the level of tools and behaviour instead of IP addresses.
 
@@ -26,7 +28,7 @@ On the [Pyramid of Pain](/docs/behaviour) the credential sits at the level of to
 
 ## Common rule failures
 
-Replay the calls from one leaked key and watch the groups the correlation creates. The base rule matches discovery calls and denied calls. As in many brute-force rules, the correlation groups by `sourceIPAddress` and counts distinct API names within each group. Watch the addresses change.
+Replay the calls from one leaked key and compare the events the base rule matches with what the correlation counts. The base rule looks for discovery calls and denied requests. The correlation groups those matches by `sourceIPAddress` before counting distinct API names in each group. Watch what happens to the count as the address changes.
 
 ```sigma live exercise focus="29-30"
 title: AWS discovery or denied call
@@ -104,7 +106,7 @@ Before reading on, try to change one line so the twelve calls fall in one group.
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Group by `userIdentity.arn`. Every call made with the leaked key carries `arn:aws:iam::111122223333:user/ci-deploy`, whichever Worker sent it, so the twelve calls in the replay form one group with twelve distinct names. The base rule and its `id` stay the same, so the filter file below still attaches to it.
+> Group by `userIdentity.arn`. Every call signed by the leaked key carries `arn:aws:iam::111122223333:user/ci-deploy`, whichever Worker sent it, so the twelve calls in the replay form one group with twelve distinct names. The base rule and its `id` stay the same, so the filter file below still attaches to it.
 
 ```sigma live focus="29-30"
 title: AWS discovery or denied call
@@ -211,7 +213,7 @@ The Splunk output runs unchanged, as Splunk's AWS add-on keeps CloudTrail's fiel
 
 ## IP grouping that still works
 
-Group by the field that costs the attacker most to change. Before authentication there is no trusted identity, only a claimed user name, so the source is the only stable key and per-IP counting is right. After authentication the credential is the stable key and the address is free.
+Before authentication, you may only have a claimed user name. Grouping failed attempts by source can show you someone trying several names from the same machine. After authentication you have another option, since CloudTrail can identify a caller even when the requests come from different addresses.
 
 | Stage | Stable key | Example |
 | --- | --- | --- |
@@ -230,9 +232,9 @@ Ten distinct API names in five minutes is a starting point, as engineers clickin
 
 ## Hunting tips
 
-Read the alert's access key prefix first. AWS documents `AKIA` as the prefix of a long-term access key and `ASIA` as the prefix of a temporary STS key, as listed in [IAM unique ID prefixes](https://github.com/awsdocs/iam-user-guide/blob/main/doc_source/reference_identifiers.md). An `AKIA` key enumerating from rotating addresses is a leaked static secret you can disable now. An `ASIA` key belongs to a temporary session, most often a role's, so also find what handed it out and revoke the role's active sessions.
+Read the alert's access key prefix first. AWS documents `AKIA` as the prefix of a long-term access key and `ASIA` as the prefix of a temporary STS key, as listed in [IAM unique ID prefixes](https://github.com/awsdocs/iam-user-guide/blob/main/doc_source/reference_identifiers.md). If you confirm that an `AKIA` key used from rotating addresses has leaked, disable the key. An `ASIA` key belongs to a temporary session, most often a role's, so also find what handed it out and revoke the role's active sessions.
 
-Attackers without agent tooling spread one key across addresses too. In Datadog's [attacker doth persist too much](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/) case, a leaked `AKIA` key in an organization management account was used from five distinct IP addresses within 150 minutes, and the attacker then built persistence in Identity Center and Lambda. A per-identity count of distinct `sourceIPAddress` values over that window groups those five addresses under one ARN, where a per-IP count splits them into five sources.
+Attackers without agent tooling spread one key across addresses too. In Datadog's [attacker doth persist too much](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/) case, a leaked `AKIA` key in an organisation management account was used from five distinct IP addresses within 150 minutes, and the attacker then built persistence in Identity Center and Lambda. A per-identity count of distinct `sourceIPAddress` values over that window groups those five addresses under one ARN, where a per-IP count splits them into five sources.
 
 Anonymous S3 reads carry no ARN to group on. Each session in Datadog's [ARTEX sightings](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/) opened with unauthenticated `GetObject` and `ListObjects` calls, which CloudTrail records with a `userIdentity.type` of `AWSAccount` and an `accountId` of `anonymous`. Group those by bucket and source address, and turn on S3 data events for the buckets, or CloudTrail won't record them.
 

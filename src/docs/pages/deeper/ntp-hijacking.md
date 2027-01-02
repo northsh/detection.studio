@@ -5,6 +5,9 @@ description: Catch an attacker who points a host at a rogue time source or loads
 badges: ["W32Time", "T1547.003", "filters"]
 attack: ["T1547.003", "T1070.006"]
 ---
+An unexpected change to Windows Time is worth investigating even if the clock still looks right. Someone might have changed which server the machine will consult at its next synchronisation. A change to a time provider can have a different purpose altogether, since the service loads code when it starts.
+
+The configuration records help you tell which setting changed and which other machines might be affected.
 
 > [!TIP] Page summary
 > - Alert on any write to a `DllName` value under `W32Time\TimeProviders`, and allow the two Microsoft DLLs by their exact registry data, not by key name.
@@ -29,7 +32,7 @@ A change to the time server can also shift the clock on a host or across a domai
 | TOTP codes | Codes drift out of the accepted window, or an old captured code falls back inside it |
 | SIEM scheduled searches | Events carry the false time and fall outside the search window |
 
-If you search for event 4616 at the moment the source changed, you won't find it. The clock moves later, through the Windows Time service. The 4616 rule on the [time tampering](/docs/deeper/time-tampering) page excludes that service to cut noise.
+A search for event 4616 around the configuration change can leave you looking in the wrong time window. The clock may move later, when the Windows Time service synchronises it. Even then the 4616 rule in [time tampering](/docs/deeper/time-tampering) excludes that service to keep the noise down.
 
 Use the rules below to catch the configuration change. For the rollback in the last row, the linked page also shows an index-time check that works whatever caused the clock to move.
 
@@ -114,7 +117,7 @@ Pinning the VMware exclusion to `msiexec.exe` keeps the alert when any other pro
 
 ## Hunting time source changes
 
-Repointed clocks show up in `w32tm` command lines, the `W32Time` settings and the Linux time config files.
+If the provider still looks as expected, check where the machine gets its time. On Windows you can compare the `w32tm` command line with the resulting `W32Time` settings. On Linux you'll need to check the configuration files for the service in use.
 
 - The normal way to set a peer is `w32tm`, and in a domain it belongs on the PDC emulator:
   ```batch

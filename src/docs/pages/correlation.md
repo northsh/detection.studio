@@ -4,9 +4,13 @@ title: Correlation and sequencing
 description: Count events, distinct values or rule matches per entity within a time window, chain quiet rules into one alert, and check which backends convert each correlation type.
 ---
 
-One failed logon may mean little until you see the same address trying many accounts. A single `| head -n 30` can also be hard to interpret until you see other signs of an intrusion on the same host.
+One failed logon might be a typo. Even if you see several more attempts in quick succession from the same address, you may still be looking at one person trying to remember which password they used the last time they signed in. It makes a difference whether those attempts were all for the same account or spread across dozens of accounts in a few minutes.
 
-Sigma expresses these patterns as [correlation rules](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md). A correlation rule refers to base rules by their `name` and groups matches by one or more fields within a `timespan`.
+To recognise a possible password spray, you need to compare events that your rule would otherwise see one at a time. Other clues need context too. A command ending in `| head -n 30` might only interest you if other commands on the same host show a similar pattern.
+
+Sigma lets you describe the relationship between those events in [correlation rules](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md). For the logons, start with a rule that recognises one failed attempt. The correlation refers to that base rule by its `name` and groups its matches by source address within a `timespan`.
+
+Look at the first two rows of the table. Counting attempts and counting distinct accounts can give you quite different answers for the same address.
 
 | Type | Fires when | Example on these docs |
 | --- | --- | --- |
@@ -16,7 +20,7 @@ Sigma expresses these patterns as [correlation rules](https://github.com/SigmaHQ
 | `temporal` | Every listed rule matches within the timespan, in any order | None yet |
 | `temporal_ordered` | Every listed rule matches within the timespan, in the listed order | [A spray followed by a success](/docs/deeper/spraying#spray-followed-by-a-success) |
 
-A correlation can name another correlation in its `rules`, so a spray count can feed an ordered sequence.
+Once you've identified a possible spray, you may want to know whether a successful logon followed it. A correlation can refer to another correlation in its `rules` list, so the spray count can become the first step in an ordered sequence.
 
 ## Windows and thresholds
 
@@ -28,7 +32,9 @@ Switch to a sliding window to see how the backend's choice of boundaries affects
 
 ## Chaining weak signals
 
-Make each common behaviour a `level: informational` rule with a `name`, and count distinct rule names per host with `value_count`. Counting events or summing scores fails. One rule firing hundreds of times on admin work crosses any threshold.
+Now imagine that the behaviour you're looking for involves several different commands on one host. An administrator might run one of them hundreds of times, which can put that host over a threshold based on the number of events or the sum of their scores.
+
+Give each behaviour a `level: informational` rule with a `name` and use `value_count` to count distinct rule names per host. Repeating the same command then contributes only one name to the count.
 
 An LLM agent reads output into its context, so it caps output and discards errors. The example is the agent in Sysdig's write-up of a May 2026 intrusion, from a marimo CVE to a dumped PostgreSQL database in under an hour.
 
@@ -171,7 +177,9 @@ filter:
 
 Sigma has no standard field for the matched rule. Splunk output sets `event_type` to the rule name, so `dc(event_type)` works, and [risk-based alerting](#risk-based-alerting) does the same job. ES|QL joins the base rules with `or` and sets no such field, so on Elastic emit each base rule as a building block rule (`generate: true`) and count distinct `kibana.alert.rule.name` per `host.name` in `.alerts-security.alerts-*`.
 
-Take the window from the attacker's tempo ([machine-speed sessions](/docs/deeper/machine-speed)). For the threshold, run the correlation with `gte: 1` for a month and alert one above the busiest legitimate host. Splunk and ES|QL count in fixed buckets. A burst from 10:28 to 10:33 splits in two unless a second correlation uses a 2-hour window.
+Choose a window that fits the pace of the activity you're looking for ([machine-speed sessions](/docs/deeper/machine-speed)). To get a starting threshold, run the correlation with `gte: 1` for a month and set the alert one above the busiest legitimate host.
+
+Check where your backend draws the boundaries. With fixed half-hour buckets in Splunk or ES|QL, a burst from 10:28 to 10:33 falls across the boundary at half past the hour. A second correlation with a 2-hour window can pick up that burst if it falls within one bucket, though the wider window has boundaries of its own.
 
 ## Risk-based alerting
 

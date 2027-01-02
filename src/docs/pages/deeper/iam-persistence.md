@@ -11,7 +11,9 @@ attack: ["T1098.001", "T1098.003", "T1136.003"]
 > - Compare against `responseElements`, which CloudTrail fills, not `requestParameters`, which the CLI leaves empty for your own key.
 > - Alert on any `AttachUserPolicy` with `AdministratorAccess`, and exclude your onboarding and key rotation roles in a [filter file](/docs/filtering).
 
-After you rotate a stolen AWS key, check whether someone has already created another way into the account. Session tokens expire in hours, but a new credential on an existing IAM user can keep working after both the session and the compromised key are gone. It's the quietest way to keep access.
+If you've rotated a stolen AWS key and the same user still appears in suspicious calls, look back at what happened before you revoked it. Session tokens expire in hours. A second key or a new password on an existing IAM user can keep working after both the original key and the session are gone.
+
+To decide which changes to investigate, you'll need to distinguish people managing their own credentials from someone granting access to another account. The distinction gets harder when the caller is a role or the request leaves out the user's name.
 
 The attacker gives `alice` a second access key, or a console password she didn't have before, and logs in as her. Pacu automates both with `iam__backdoor_users_keys` and `iam__backdoor_users_password`, and Stratus Red Team ships these as `aws.persistence.iam-backdoor-user` and `aws.persistence.iam-create-user-login-profile`. The louder option, creating a fresh user and attaching `AdministratorAccess`, turns up in real intrusions too, including [the one below](#lessons-from-a-real-intrusion).
 
@@ -54,7 +56,9 @@ level: high
 ]
 ```
 
-Alice's own key alerts when she leaves out `--user-name`, which is the most common way people create a key for themselves. `aws iam create-access-key` then creates a key for the caller, so CloudTrail records `requestParameters` as `null`. The comparison then has nothing to compare. Before reading on, try to change `filter_self` so that Alice's key is excluded however she asked for it.
+Look at Alice's request without `--user-name`. When she runs `aws iam create-access-key` that way, AWS creates the key for the caller and CloudTrail records `requestParameters` as `null`. The comparison is missing one of the names it needs, so Alice's own key triggers the rule.
+
+Before reading on, try adjusting `filter_self` so that Alice can create a key for herself either way without triggering the rule.
 
 ## How to fix it
 
@@ -99,7 +103,7 @@ level: high
 ]
 ```
 
-Every key or password created by a role counts as "for another user", because an assumed role has no `userIdentity.userName`. The last test case shows it. That's the right behaviour. A role creating long-lived IAM credentials is unusual. The few roles that do it belong in a filter file.
+In the last test, the caller is an assumed role. Since it has no `userIdentity.userName`, the rule treats any key or password it creates as a credential for another user. That's useful when roles rarely create long-lived IAM credentials. If you have a rotation job that needs to do it, record the role in a filter file.
 
 ```yaml [filters/onboarding-roles.yml]
 title: Contoso onboarding and key rotation roles
@@ -152,7 +156,7 @@ aws iam get-credential-report --query Content --output text | base64 -d |
 
 Attackers also grant admin rights through a group, so add `AttachGroupPolicy` with `AdministratorAccess` and `AddUserToGroup` on your admin groups to `selection_admin`. Datadog Security Labs traced an attacker who started from one leaked long-term access key. They created IAM users such as `adminslabs` and `git-lab965` and gave them admin rights either with `AttachUserPolicy` or through a group. They also tried `CreateLoginProfile` on IAM users, and the detection above already catches those.
 
-Revoking the key didn't end that intrusion. The attacker had deployed a Lambda function behind an API Gateway URL that created IAM users on request. Datadog notes that calls from Lambda carry `exec-env/AWS_Lambda` in `userAgent`. A `CreateUser` or `CreateAccessKey` with that `userAgent` value is rare enough to alert on. It shows a backdoor still running after the revocation.
+Revoking the key didn't end that intrusion. The attacker had deployed a Lambda function behind an API Gateway URL that created IAM users on request. Datadog notes that calls from Lambda carry `exec-env/AWS_Lambda` in `userAgent`. A `CreateUser` or `CreateAccessKey` with that `userAgent` value is rare enough to alert on. Check whether the function is part of your own automation or a way back into the account that still works after revocation.
 
 ## Prevention and testing
 

@@ -12,13 +12,17 @@ attack: ["T1606.002", "T1552.004", "T1484.002"]
 > - Turn on AD FS auditing so events 1200 and 1202 exist, then hunt for federated sign-ins that have no matching issuance on your AD FS farm.
 > - Watch the AD FS database pipe `\MICROSOFT##WID\tsql\query` and HTTP POSTs to `/adfs/services/policystoretransfer` from hosts outside the farm.
 
+If Microsoft 365 accepts a federated sign-in and you can't find the corresponding token on your AD FS servers, there are two possibilities to investigate. Your audit records may be incomplete, or someone may have signed a token outside the farm.
+
+To tell them apart, start by checking what each server records. You can then look for earlier access to the material used to sign tokens and compare the sign-in with the events you normally see when AD FS issues one.
+
 ## Logs to collect
 
 <LogsToCollect />
 
 ## Forged tokens from AD FS
 
-A federated app can accept a valid signature even when your AD FS farm has no record of issuing the token. The farm uses the same certificate to sign every SAML token it sends to Microsoft 365 and other federated apps. If someone steals that token-signing certificate, they can issue tokens on their own laptop for any user, with any claims and lifetime.
+A federated app can accept a valid signature even when your AD FS farm has no record of issuing the token. The farm uses the same certificate to sign every SAML token it sends to Microsoft 365 and other federated apps. If someone steals the private key for that token-signing certificate, they can issue tokens on their own laptop for any user, with any claims and lifetime.
 
 The forged token passes signature checks, skips the user's password and MFA prompt, and doesn't touch your AD FS servers again. CyberArk named this Golden SAML, and AADInternals and ADFSDump turned it into a couple of commands.
 
@@ -40,7 +44,7 @@ A domain controller logs reads of the secret as event 4662 only when both requir
 | Audit ACE for Read Property on the DKM container and its child contact objects | ACL editor on the container, in ADSI Edit |
 | `auditpol /set /subcategory:"Directory Service Access" /success:enable` | Domain controller audit policy |
 
-The rule below is a common first draft for catching any read of that container. It misses the theft even though it runs and converts.
+Once you've confirmed that reads reach your SIEM, compare how the rule identifies the container with how the domain controller describes it in the test events. The rule converts and runs, but it misses the read you're looking for.
 
 ```sigma live exercise focus="6-9"
 title: AD FS DKM container read

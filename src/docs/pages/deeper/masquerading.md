@@ -5,6 +5,9 @@ description: Catch malware named like a Windows system process or a Linux kernel
 badges: ["startswith", "ParentImage", "filters"]
 attack: ["T1036.005", "T1036.011"]
 ---
+A familiar name in a process list can save you time during triage, provided the program behind it is the one you expect. Someone can copy the name of a system process without putting the file in the usual folder or starting it the same way.
+
+On Windows you can check those details against the process creation event. On Linux, the presence of a process creation event can itself be the clue that a supposed kernel thread needs investigation.
 
 > [!TIP] Page summary
 > - Check system process names against exact folders with `startswith`, not `contains`.
@@ -20,7 +23,7 @@ attack: ["T1036.005", "T1036.011"]
 
 ### Names, folders and parents
 
-It's easy to skim past `svchost.exe` or `lsass.exe` in a long process list. Malware can borrow either name ([T1036.005](https://attack.mitre.org/techniques/T1036/005/)), but the path or parent usually gives it away. Each real process starts from one or two folders and has a known parent.
+Take `svchost.exe` and `lsass.exe`, two names you're likely to recognise on a Windows machine. Malware can borrow either name ([T1036.005](https://attack.mitre.org/techniques/T1036/005/)). Each process normally starts from one or two folders and has a characteristic parent, which gives you a way to check the name against the rest of the event.
 
 Use the SANS [Hunt Evil poster](https://www.sans.org/posters/hunt-evil/) to check the normal values. The table below covers the first ones to compare.
 
@@ -94,7 +97,9 @@ The lower-case path matches too, and the ES|QL output lowers the field before `s
 
 ### Checking the parent
 
-Your path check stops being useful once the attacker has administrator rights, because they can start the real `svchost.exe` in `System32` and inject into it. The parent then gives them away unless they [spoof it](/docs/process-relationships#parents-that-lie) as well, because `services.exe` starts nearly every real service host. SigmaHQ's [Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml) excludes the few other parents that show up in real fleets, such as [Microsoft Defender](/docs/defender)'s `MsMpEng.exe`. The version below trusts any parent ending in `\MsMpEng.exe`, which repeats the mistake from the first rule.
+An administrator can start the real `svchost.exe` in `System32` and inject into it, so even the correct path leaves a question about how the process started. The recorded parent is a clue, although someone can [spoof it](/docs/process-relationships#parents-that-lie). In most cases you'd expect to see `services.exe` start a service host.
+
+SigmaHQ's [Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml) allows a few other parents seen on real machines, including [Microsoft Defender](/docs/defender)'s `MsMpEng.exe`. As you read the rule below, consider what you're trusting if the exception accepts any path ending in `\MsMpEng.exe`.
 
 ```sigma live exercise focus="10-13"
 title: Svchost with an unexpected parent
@@ -167,7 +172,7 @@ filter:
   condition: not selection
 ```
 
-An empty `ParentImage`, which some sources produce, also alerts. A parentless `svchost.exe` is rare enough to investigate each one. SigmaHQ adds `filter_main_parent_null` to cut that noise, at the cost of hiding a process whose parent the attacker removed. Keeping the alert is the better default. Add the filter only for a log source you know drops the parent.
+An empty `ParentImage` also produces a match. Before dismissing it, check whether your source normally records the parent of `svchost.exe`. SigmaHQ adds `filter_main_parent_null` to reduce noise, but that can also hide a process whose parent someone removed. Leave the alert in place unless you know the source drops that field.
 
 > [!FIELD] Mandiant, 2020
 > In the SolarWinds intrusion, the attackers [replaced a legitimate utility](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor) with their own, ran it, and restored the original. Their tool had the right name in the right folder, so name and path checks saw nothing. Mandiant's suggested detection looked for SMB sessions that delete, create, execute, delete and create a file in quick succession.

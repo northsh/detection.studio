@@ -4,7 +4,9 @@ title: Logs to enable first
 description: Put log sources in order by the attack tests they add, for Windows, Linux and macOS.
 ---
 
-If you can collect only one log to begin with, record process starts with full command lines. On Windows, Linux and macOS, rules that read this log matched more of the tests recorded by Labs than rules on any other log. Switch a source off below to see which tests the remaining logs still cover.
+If you're deciding which log to collect first, the useful comparison is how many tests each source helps you recognise. On Windows, Linux and macOS, rules that read process starts with full command lines matched more of the tests recorded by Labs than rules on any other log.
+
+Once you have process starts, a second log that matches hundreds of tests may add very little if those are the same tests your process rules already pick up. Try switching a log off below. The tests you lose are the ones you'd have trouble recognising with the other sources alone.
 
 <LabsLogOrder />
 
@@ -15,7 +17,7 @@ Read the bars from the top down. Each bar adds only the tests that the logs abov
 
 ## Windows
 
-Windows logs little of this until you ask for it. The chart compares the same tests on the same system with five logging setups, from Windows as installed to Sysmon with nearly every event type switched on and hardly any filter.
+Windows records little of this activity by default. To see how much you gain at each step, compare the results of running the same tests on the same system under five configurations ranging from a fresh installation of Windows to Sysmon with almost every event type enabled and hardly any filtering.
 
 <LabsVolumes />
 
@@ -43,7 +45,7 @@ Apple's Endpoint Security events cover both logs. Process starts matched most of
 
 ## Check that it arrives
 
-A missing log and a quiet rule look the same in a SIEM. Test each log once, from the machine to the search.
+Once you've chosen your sources, check that a record makes it all the way from the machine to a search in your SIEM. If you skip that step, you may have trouble telling a quiet rule from one whose events aren't arriving.
 
 ```mermaid [One harmless event per log]
 flowchart TD

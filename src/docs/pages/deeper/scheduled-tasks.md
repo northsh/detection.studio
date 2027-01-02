@@ -6,7 +6,9 @@ badges: ["4698", "4702", "T1053.005", "filters"]
 attack: ["T1053.005"]
 ---
 
-A task you recognise from yesterday's maintenance run can start a different program today. Check the task's history to see whether someone changed its action, then look for evidence that it ran.
+A task you recognise from yesterday's maintenance run can start a different program today. If someone changes the action on an existing task, looking for new names in Task Scheduler won't tell you what changed.
+
+Start with the record of the update so you can see the command Windows was asked to run. A separate event will help you check whether the program started.
 
 > [!TIP] Page summary
 > - Turn on "Audit Other Object Access Events" and alert on Security event 4698 when the task XML points at a user-writable folder or a script host.
@@ -147,9 +149,9 @@ The filter needs the task name and the exact command to agree. The borrowed name
 
 An operator who knows about 4698 will edit an existing task instead. That writes 4702 with the new XML in `TaskContentNew`. You can deploy a second copy of the fixed rule with `EventID: 4702` and the field renamed, as SigmaHQ's [Suspicious Scheduled Task Update](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_scheduled_task_update.yml) does. You should give it high severity. Administrators rarely repoint a Microsoft task at `AppData`.
 
-Hiding a task needs SYSTEM and happens after creation. The 4698 event is already in your SIEM by then. Tarrask, the HAFNIUM tool Microsoft described in 2022, hid its tasks from `schtasks /query` and the Task Scheduler console by deleting the task's security descriptor from the registry. A related trick zeroes the task's `Index` value under `TaskCache\Tree`. SigmaHQ's [index tamper rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_hide_scheduled_task_via_index_tamper.yml) catches that one with Sysmon registry events.
+Hiding a task needs SYSTEM and happens after creation. If task auditing was enabled, look for the earlier 4698 on the host and check that your SIEM received it. Tarrask, the HAFNIUM tool Microsoft described in 2022, hid its tasks from `schtasks /query` and the Task Scheduler console by deleting the task's security descriptor from the registry. A related trick zeroes the task's `Index` value under `TaskCache\Tree`. SigmaHQ's [index tamper rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_hide_scheduled_task_via_index_tamper.yml) catches that one with Sysmon registry events.
 
-Only the 4702 copy and the index tamper rule should page anyone. The 4698 rule runs at medium and goes to triage. Enterprise software registers tasks all day. If 4698 stops arriving from a host altogether, you're looking at an audit policy change, which [Log tampering](/docs/deeper/log-tampering) covers with event 4719.
+Reserve paging for the 4702 and index tamper rules. Enterprise software registers tasks frequently, so start the 4698 rule at medium and send matches to triage. If a host that regularly registers tasks stops sending 4698, check for a change in audit policy using event 4719, as described in [Log tampering](/docs/deeper/log-tampering).
 
 ## Hunting tips
 
@@ -159,7 +161,9 @@ A path rule won't see a payload that sits under `C:\Windows`. In a ransomware ca
 
 ## Testing with Atomic Red Team
 
-The first [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) registers a task that decodes a PowerShell command from the registry, and the fixed rule should alert on its event 4698. The second shouldn't alert. It registers `calc.exe` through the PowerShell cmdlets, and the rule judges what a task runs. If neither one produces a 4698 at all, turn on the Other Object Access Events audit subcategory on that host.
+Compare the actions registered by these two tests. The first [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) creates a task that decodes a PowerShell command from the registry, which should trigger the fixed rule on event 4698. The second uses the PowerShell cmdlets to register `calc.exe`. The rule checks what the task will run, so this one should stay quiet.
+
+Look for a 4698 from each test even if the rule stays quiet. If neither appears, check that the host has the Other Object Access Events audit subcategory enabled.
 
 ```powershell
 $encoded = 'e895677d-4f06-49ab-91b6-ae3742d0a2ba'

@@ -10,7 +10,7 @@ When you ask Labs to run a test, Kubernetes keeps track of the request. A small 
 
 ## Kubernetes terms
 
-The sections below use four Kubernetes terms.
+You can follow a run without knowing much about Kubernetes. The four terms below tell you where to find the request and which part of the cluster is responsible for carrying it out.
 
 | Term | Meaning here |
 | --- | --- |
@@ -72,11 +72,11 @@ sequenceDiagram
   O->>K: status Succeeded
 ```
 
-Kubernetes holds the state of every run. If the operator restarts, it reads the records again and carries on with the machines that are still there.
+Kubernetes keeps a record of how far each run has got. If the operator restarts partway through a test, it can read that record and pick up work on the machines that are still there.
 
 ## Status of a run
 
-The record shows one phase at a time. `Deleting` comes before the final result, so a run that says `Succeeded` has no machine left.
+Kubernetes records one phase at a time. Watch the last two steps. By the time you see the operator move the run from `Deleting` to `Succeeded`, the machine is gone and the saved recording is your best chance of finding out what happened during the test.
 
 ```mermaid [Phases of a run]
 stateDiagram-v2
@@ -101,7 +101,7 @@ stateDiagram-v2
 
 ## A new machine each time
 
-An attack changes the machine it runs on. A leftover account or a stopped log service would spoil the next test, so machines aren't used for a second run.
+Imagine trying to measure a logging setting on a machine where the previous test stopped the log service. You'd have trouble deciding which change explained the missing events. A leftover account can cause similar confusion, so Labs gives each run a fresh machine.
 
 <Flow title="One Linux machine and its way out" :steps="[
   { label: 'Job', kind: 'process', sub: 'signs in over SSH', group: 'Kubernetes cluster' },
@@ -110,7 +110,7 @@ An attack changes the machine it runs on. A leftover account or a stopped log se
   { label: 'Internet', kind: 'service', sub: 'test downloads', via: 'HTTP, HTTPS' },
 ]" />
 
-The machine depends on the system under test.
+Labs chooses a machine that can run the operating system named in the request.
 
 | System | Machine |
 | --- | --- |
@@ -118,9 +118,9 @@ The machine depends on the system under test.
 | Windows | A rented virtual machine, deleted after the run |
 | macOS | A fresh copy of a virtual machine on a Mac, started outside the cluster |
 
-A rented machine costs money until it is gone. The operator removes it when the Job ends or the deadline passes, a clean-up task looks for forgotten ones every ten minutes, and the machine switches itself off at the deadline.
+Rented machines need particular care. If a Job fails and the machine stays up, the bill keeps growing. The operator removes the machine when the Job ends or the deadline passes. As a safeguard, a separate task checks for forgotten machines every ten minutes. Each machine also switches itself off at the deadline.
 
-The test has administrator rights on its machine, so the machine gets no secrets. It holds no password for the cluster or the log storage. The Job fetches the logs instead of the machine sending them.
+An attack running with administrator rights could read any credentials stored on the test machine. Labs keeps the passwords for the cluster and log storage off that machine, which is why the Job has to fetch the logs.
 
 ## References
 

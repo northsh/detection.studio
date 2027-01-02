@@ -13,14 +13,14 @@ attack: ["T1528", "T1566.002"]
 
 A user can sign in on Microsoft's own page, pass MFA and still give someone else access to their mailbox. The decision comes at the consent prompt.
 
-In a consent phishing campaign, the link takes the user to Microsoft's sign-in page for a multi-tenant app with a name like "Document Viewer". The attacker who registered it asks for `Mail.Read`, `Files.ReadWrite.All` and `offline_access`. If the user clicks Accept, the app gets a refresh token that lets it keep reading mail after a password reset.
+In a consent phishing campaign, the link takes the user to Microsoft's sign-in page for a multi-tenant app with a name like "Document Viewer". The attacker who registered it asks for `Mail.Read`, `Files.ReadWrite.All` and `offline_access`. If the user clicks Accept, the app can get a refresh token that may let it keep reading mail after a password reset.
 
-Microsoft and Proofpoint have both documented campaigns like this. ATT&CK lists the token theft under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
+Microsoft and Proofpoint have both documented campaigns like this. ATT&CK lists the token theft under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/). To find the grant, follow the user's decision into the audit log. The sign-in can look routine even when the app has gained access to sensitive files.
 
 <Screenshot src="/images/docs/oauth-consent/consent-prompt.png" alt="A consent prompt on login.microsoftonline.com for an unverified app called Document Viewer, asking amira.haddad@contoso.com to grant Mail.Read, Files.ReadWrite.All, offline_access and User.Read" caption="The unverified label at pin 1 is what the verified publishers consent setting checks. The scopes at pin 2 match the scope parameter in the URL, and Entra ID writes them to ConsentAction.Permissions when your user clicks Accept." />
 
 
-Entra ID writes one audit event per grant, with `OperationName` set to `Consent to application`. The interesting details sit inside `TargetResources[0].modifiedProperties`, as name and value pairs.
+Look for an Entra ID audit event with `OperationName` set to `Consent to application`. Each grant has its own event, but the permissions you need to assess it are tucked inside `TargetResources[0].modifiedProperties` as name and value pairs. Compare those pairs with the fields your SIEM gives you.
 
 | `modifiedProperties` name | Example value |
 | --- | --- |
@@ -150,7 +150,7 @@ Treat a hit on an app you don't recognise as phishing that has already succeeded
 
 An app role granted through admin consent gets past the rule above. No user clicks Accept. In the Midnight Blizzard intrusion, Microsoft [reported](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that the actor compromised a legacy test OAuth app with elevated access and used it to grant the Office 365 Exchange Online `full_access_as_app` role, which reads every mailbox. Alert on `Add app role assignment to service principal` naming `full_access_as_app`. SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) matches that operation for any role. Review every app that holds it or `EWS.AccessAsUser.All`, as Microsoft's guidance advises.
 
-Phishing through a first-party Microsoft app leaves no `Consent to application` event, because those apps are pre-consented. Push Security's ConsentFix research, as reported by NVISO and others, describes users signing in to the first-party Azure CLI app and pasting the `localhost` redirect URL, which carries the authorization code, into the attacker's page. Hunt in the Entra ID sign-in logs instead, for Azure CLI or Azure PowerShell sign-ins by users outside your engineering and admin groups. NVISO's test shows the attacker's half in `AADNonInteractiveUserSignInLogs`, with the same session ID as the victim's sign-in, so join the two tables on it and alert when the IP address differs.
+If a first-party Microsoft app already has consent for the requested access, the sign-in won't produce a new `Consent to application` event. Push Security's ConsentFix research, as reported by NVISO and others, describes users signing in to the first-party Azure CLI app and pasting the `localhost` redirect URL, which carries the authorization code, into the attacker's page. Hunt in the Entra ID sign-in logs instead, for Azure CLI or Azure PowerShell sign-ins by users outside your engineering and admin groups. NVISO's test shows the attacker's half in `AADNonInteractiveUserSignInLogs`, with the same session ID as the victim's sign-in, so join the two tables on it and alert when the IP address differs.
 
 ## Testing the rule
 
@@ -161,7 +161,7 @@ Connect-MgGraph -Scopes 'Mail.Read'
 Disconnect-MgGraph
 ```
 
-Accept the prompt and the rule should alert. If the user sees "Need admin approval" instead, your consent settings blocked the grant, which is the result you want in production. Remove the test grant under Enterprise applications, on the app's Permissions page.
+If the user can accept the prompt, look for the alert and then remove the test grant on the app's Permissions page under Enterprise applications. A user who sees "Need admin approval" couldn't make the grant. That's a useful result in production, although it leaves the rule for successful grants untested.
 
 ## Sigma rules on GitHub
 

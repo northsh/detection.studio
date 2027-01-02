@@ -10,13 +10,17 @@ badges: ["process_creation", "ParentImage"]
 > - Join processes on `ProcessGuid` or a PID plus its start time. A bare PID can name two different processes within an hour.
 > - Write a separate rule for each brokered launch route (WMI, DCOM, scheduled tasks), because each one hands the payload a different parent.
 
-A process creation event names the process that created the child. If a different process asked for the work, a rule that looks for it in the parent field can miss the activity.
+You're investigating a command on a web server and the process tree shows that a shell started it. That leaves you with much the same picture whether an administrator typed the command or a web application passed it to the shell.
 
-In Sysmon event 1, compare the child's `Image`, `CommandLine` and `ProcessGuid` with the parent's `ParentImage`, `ParentCommandLine` and `ParentProcessGuid`. Windows Security event 4688 gives you less to work with. Look for the creator's name in `ParentProcessName` (shown as Creator Process Name, available only on Windows 10 and Server 2016 or later) and its ID in `ProcessId`.
+To tell those cases apart, it helps to look one step further back and ask how the shell started. A process creation event usually gives you part of that history. We'll follow a command through the events it produces and look at when the recorded parent can lead you to the wrong conclusion.
+
+In Sysmon event 1, start with the child. Its `Image` and `CommandLine` tell you which program started and what it was asked to do. The `ProcessGuid` identifies that particular instance. Alongside those fields you'll find `ParentImage`, `ParentCommandLine` and `ParentProcessGuid` for the recorded parent.
+
+Windows Security event 4688 gives you less to work with. Look for `ParentProcessName` (shown as Creator Process Name on Windows 10 and Server 2016 or later) and the creator's ID in `ProcessId`.
 
 ## A rule that misses one hop
 
-A rule that looks for `w3wp.exe` starting a reconnaissance tool directly misses most web shells. They usually run the tool through `cmd.exe /c`. The direct relationship is tempting because web shells on Internet Information Services (IIS) run inside `w3wp.exe`, the application pool worker.
+A rule looking for `w3wp.exe` starting a reconnaissance tool directly can miss a launch through `cmd.exe /c`. On Internet Information Services (IIS), the web shell runs inside the application pool worker, `w3wp.exe`, but the command may pass through a shell before the tool starts. Compare the parent and child in each event below with the pair the rule expects.
 
 <Flow title="Web shell process chain in Sysmon event 1" :steps="[
   { label: 'w3wp.exe', kind: 'process', sub: 'IIS application pool, runs the web shell' },
@@ -52,7 +56,9 @@ level: high
 ]
 ```
 
-Only the direct launch of `whoami.exe` matches. The `cmd.exe /c` command produces two events. Neither has both `w3wp.exe` and `whoami.exe` in it. Before reading on, try to change the rule so the `cmd.exe` and PowerShell launches match while the compiler and the administrator's console stay quiet.
+Only the direct launch of `whoami.exe` matches. When the worker uses `cmd.exe /c`, you get two events and neither records `w3wp.exe` and `whoami.exe` as the parent and child images in the same event.
+
+Before reading on, try to pick up the `cmd.exe` and PowerShell launches while leaving the compiler and the administrator's console alone.
 
 ## Matching the first hop
 
@@ -99,13 +105,13 @@ level: high
 ]
 ```
 
-A web shell that writes a script to disk and runs `cmd.exe /c C:\inetpub\temp\r.bat` still gets past this rule, because the tool names are inside the batch file. On most IIS servers any shell started by `w3wp.exe` is rare enough to alert on by itself. Measure that before adding the command-line list. SigmaHQ's [Suspicious Web Server Child Process Reconnaissance Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_webserver_child_process_recon.yml) is the maintained version, and [Process lineage](/docs/deeper/lineage) applies the same shape to Linux servers, notebooks and agents.
+A web shell that writes a script to disk and runs `cmd.exe /c C:\inetpub\temp\r.bat` still gets past this rule, because the tool names are inside the batch file. Check how often `w3wp.exe` starts a shell on your IIS servers. If that happens rarely enough to warrant an alert, you may be able to leave out the list of tool names and still catch the batch file case. SigmaHQ's [Suspicious Web Server Child Process Reconnaissance Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_webserver_child_process_recon.yml) is the maintained version, and [Process lineage](/docs/deeper/lineage) applies the same shape to Linux servers, notebooks and agents.
 
 <ProcessTreeExplorer />
 
 ## Intermediaries between parent and payload
 
-Windows starts many processes on behalf of another one, and the recorded parent is then the broker instead of the requester. Each route below gives the payload a parent that says nothing about the document, web page or operator that asked for it.
+Sometimes following the parent takes you to a Windows service that starts programs on behalf of other processes. The service acts as an intermediary, often called a broker. For each route below, compare the parent you would see in the event with the document, web page or operator that prompted the request.
 
 <Flow title="Macro launching through WMI" :steps="[
   { label: 'WINWORD.EXE', kind: 'process', sub: 'macro asks WMI to start a process' },
@@ -123,7 +129,7 @@ Windows starts many processes on behalf of another one, and the recorded parent 
 | Scheduled tasks | `svchost.exe` hosting the Schedule service | Task registration events (4698, task scheduler operational log) |
 | Services | `services.exe` | Service installation (7045, 4697) |
 
-A rule that excludes `explorer.exe` as a parent excludes every double-clicked payload. `explorer.exe` is the parent of nearly every program a user starts from the desktop, Start menu or a mounted ISO. As a parent it carries almost no information.
+Consider what an exclusion for `explorer.exe` would remove. Many programs you start from the desktop, Start menu or a mounted ISO have `explorer.exe` as their parent. A malicious file opened with a double click can have the same parent, which makes the name a poor reason to dismiss the event.
 
 <Cards>
 <Card href="/docs/deeper/office-child-processes#office-as-a-parent-process" title="Office as a parent process">The routes red teams use to break an Office parent link.</Card>
@@ -134,7 +140,7 @@ On Linux, `sh -c` adds a shell between a server and its payload. A shell can als
 
 ## Process IDs and their reuse
 
-A PID names a process only while it runs. Windows reuses PIDs soon after a process exits, so a bare PID join across an hour of events on a busy file server can attach a child to an unrelated process that happened to get the same number. Use the identifier each platform provides for one process start.
+To follow the shell back to the web server, you need to find the event for that particular instance of the shell. A process ID (PID) identifies it only while it's running. On a busy Windows file server, the same number can belong to several unrelated processes over the course of an hour. Look for an identifier that the platform assigns to a single process start.
 
 | Source | Unique process key | Parent key |
 | --- | --- | --- |
@@ -143,25 +149,35 @@ A PID names a process only while it runs. Windows reuses PIDs soon after a proce
 | Microsoft Defender for Endpoint | `ProcessId` plus `ProcessCreationTime` | `InitiatingProcessId` plus `InitiatingProcessCreationTime` |
 | Elastic Defend (ECS) | `process.entity_id` | `process.parent.entity_id` |
 
-Event 4688 has no GUID, so a join from its data needs the PID and a time window, and it fails when the window is wide. Check what your source provides before writing a correlation.
+Event 4688 has no GUID. If you have to rely on a PID and a time window, check how often the host reuses that number before you decide how far back you can look for a parent without picking up a different process.
 
 ## Ancestry beyond one hop
 
 Most process events carry one hop of ancestry, and some carry two. Defender XDR's `DeviceProcessEvents` adds `InitiatingProcessParentFileName`, the grandparent, and Elastic Defend records the chain of ancestor entity IDs in `process.Ext.ancestry`. Sysmon gives one hop, plus `ParentCommandLine`, which is often enough when the intermediary is a shell that repeats its whole command.
 
-Anything deeper needs a join between events, which a scheduled search can only make when the ancestor's creation event falls inside the search window. `services.exe`, `w3wp.exe` and long-running agents started days before the alert, so their creation events are outside a one-hour window, and some started at boot before the sensor did and have no creation event in the SIEM. Join on the parent fields the child event already carries, and treat a missing ancestor event as normal for long-lived processes. Sigma [correlation rules](/docs/correlation) can relate two rules' events through `aliases`, which map `ProcessGuid` in one rule and `ParentProcessGuid` in the other to one group-by field.
+If you need to go back further, you'll have to find the earlier events and join them. A scheduled search that looks back an hour may find the child but miss the start of `services.exe`, `w3wp.exe` or an agent that's been running for days. A process started at boot may even predate the sensor.
+
+The child's record can still help. For a service that started before the first event your SIEM still holds, the parent fields on the child's creation event may be the only evidence you can search to establish a link between the two processes.
+
+Where you have both events, Sigma [correlation rules](/docs/correlation) let you use `aliases` to group the parent's `ProcessGuid` with the child's `ParentProcessGuid`.
 
 ## Parents that lie
 
-The parent field is set by the process that called `CreateProcess`, and the caller can choose it. `PROC_THREAD_ATTRIBUTE_PARENT_PROCESS` lets a process name any process it can open as the parent. The User Account Control (UAC) elevation service uses it to make `explorer.exe` the parent of an elevated program. Cobalt Strike's `ppid` command uses the same attribute, so a payload started from a macro can show `explorer.exe` as its parent ([T1134.004](https://attack.mitre.org/techniques/T1134/004/)).
+Even a complete chain of events can be misleading. On Windows, the process calling `CreateProcess` can specify another process as the parent through `PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`. It needs a handle to that process with permission to create a child.
 
-Sysmon and 4688 both record the spoofed parent. A parent-child rule that alerts on `WINWORD.EXE` starting `rundll32.exe` sees `explorer.exe` starting `rundll32.exe` instead, which is ordinary. Pair parent-child rules with rules that read the child alone: its path, [executable identity](/docs/executable-identity), command line and network activity.
+The User Account Control (UAC) elevation service uses this facility to make `explorer.exe` the parent of an elevated program. Cobalt Strike's `ppid` command can produce a similar relationship, so a program started from a macro can appear under `explorer.exe` in the process tree ([T1134.004](https://attack.mitre.org/techniques/T1134/004/)).
+
+Check which relationship your sensor reports before relying on the parent in Sysmon or event 4688. If it records the selected parent, a rule looking for `WINWORD.EXE` starting `rundll32.exe` may see `explorer.exe` starting `rundll32.exe` instead.
+
+Look for evidence you can check independently of that relationship. The child's path and [executable identity](/docs/executable-identity) help you identify the program, while its command line and network activity can help you work out what it did.
 
 ## Limits of one relationship
 
-A parent-child pair proves which process created another. It doesn't prove which process, document or user asked for it. The requester may be one hop up, behind a broker, outside the search window or replaced by a spoofed parent. Rules that hold up keep the parent condition for the cases where it is honest, and add conditions on the child, such as its signer, original file name or command line, that the attacker can't move into another process.
+A parent-child pair establishes which relationship your source recorded. On its own it may tell you very little about who requested the work, especially if a broker handled the request, an earlier event fell outside the search window or the caller selected a different parent.
 
-Test the parent condition and the child condition separately. Your test events should include the direct launch, the `cmd.exe /c` launch and the second hop, as the events above do.
+Keep the parent condition where it helps distinguish routine activity. To see what you could still detect if that relationship changed, look at the child's signer, original file name and command line.
+
+Test those conditions separately. In the web server example, keep the direct launch, the `cmd.exe /c` launch and the second hop in the test set so you can see which event each part of the rule picks up.
 
 <Cards>
 <Card href="/docs/testing">Keep those events next to the rule.</Card>

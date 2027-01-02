@@ -8,7 +8,7 @@ badges: ["okta", "System Log", "filters"]
 > [!TIP] Page summary
 > - Poll the System Log API with your SIEM's Okta integration, and add Log Streaming only if you need alerts within seconds. Okta returns 90 days of history, so ship it to your SIEM and keep it there.
 > - Alert on every policy, policy rule, network zone, identity provider and admin role change. SigmaHQ's policy rules miss `deactivate`, so use the fixed rule below.
-> - Alert when your log stream or event hook stops. It's the first control an attacker with admin rights will switch off.
+> - Alert when your log stream or event hook stops. Someone with admin rights could switch it off to hide what they do next.
 
 If someone takes over an Okta admin account, they can gain access to the SaaS apps that rely on it. In the System Log, the changes they make can look like routine administration.
 
@@ -27,16 +27,22 @@ As you compare the three ways to collect Okta events, check how each can lose ev
 | Log Streaming to Amazon EventBridge or Splunk Cloud | Seconds | Okta makes [two delivery attempts](https://help.okta.com/en-us/content/topics/reports/log-streaming/about-log-streams.htm), then deactivates the stream until an admin turns it back on. It can't replay the gap, so alert on `system.log_stream.lifecycle.deactivate` from a second source |
 | Event hooks | Seconds | One retry after a 3-second timeout, and only a subset of event types |
 
-Polling is the copy you should trust. Okta's docs define a polling request as one with no `until` and `sortOrder=ASCENDING`, which returns every event in the order Okta committed it, and they tell you to follow the `next` link instead of paging with `since` and `until`, as that skips or repeats events.
+Use polling to keep a reliable copy of the System Log. Okta defines a polling request as one that omits `until` and sets `sortOrder=ASCENDING`. That gives you events in the order Okta committed them.
+
+To continue where the last request left off, follow the `next` link in the response. Moving the time window yourself with `since` and `until` can skip events or give you the same ones twice.
 
 <Cards>
 <Card href="/docs/coverage/telemetry#api-and-webhook-sources" title="API and webhook sources">Cursors, checkpoints and 429s when you poll an API.</Card>
 <Card href="/docs/time#late-events" title="Late events">Set the rule's look-back past the delay.</Card>
 </Cards>
 
-Give the collector its own API token, as Okta's rate limit buckets are shared by every client in the org that calls the same endpoint. A separate token at least tells you, through `transaction.detail.requestApiTokenId`, which integration used up the quota. Your SIEM's integration does the polling: Splunk's add-on writes the sourcetype `OktaIM2:log`, Elastic's integration writes `logs-okta.system-*`, and Microsoft Sentinel's content hub has an Okta Single Sign-On solution. Alert on `system.org.rate_limit.warning` and `system.org.rate_limit.violation` too, which Okta writes to the System Log when a quota runs out.
+Give the collector its own API token. Clients calling the same endpoint in your organisation can share a rate limit, so when polling slows down you'll want to know which integration used up the quota. Look up the token in `transaction.detail.requestApiTokenId`.
 
-An incident you find on day 91 is gone from Okta, so your SIEM's retention for this source should be a year or more. A query that reaches past the 90 days Okta keeps succeeds, but only returns the events inside the window, and a `since` more than 180 days old fails.
+Your SIEM's integration handles the polling. Splunk's add-on writes the sourcetype `OktaIM2:log`, Elastic's integration writes `logs-okta.system-*` and Microsoft Sentinel's content hub has an Okta Single Sign-On solution. To find out when you're approaching a limit or have exceeded it, alert on `system.org.rate_limit.warning` and `system.org.rate_limit.violation` in the System Log.
+
+If someone reports an incident three months after it happened, a successful API request for the week in question might give you the impression that nothing happened when the evidence has already expired. Okta keeps 90 days. A query can reach back further and still succeed, returning only events inside that window. Once the `since` value is more than 180 days old, the request fails.
+
+Keep at least a year of Okta events in your SIEM so you have somewhere to look on day 91.
 
 ## System Log event triggers
 
@@ -46,7 +52,7 @@ An incident you find on day 91 is gone from Okta, so your SIEM's retention for t
 | Not written when | A user reuses an active Identity Engine session without another factor check, for `user.authentication.verify` |
 | Setting | `security.threat.detected` depends on ThreatInsight, in its log mode or its log and enforce mode |
 
-`user.session.start` records an attempt, so confirm access with `policy.evaluate_sign_on`. `FAILURE` includes requests a policy blocked before Okta checked any credentials, and `SUCCESS` can come before another factor prompt or a later denial.
+`user.session.start` records an attempt. Check the policy decision in `policy.evaluate_sign_on` and confirm access in the application log. `FAILURE` includes requests a policy blocked before Okta checked any credentials, and `SUCCESS` can come before another factor prompt or a later denial.
 
 The values of `outcome.result` depend on the event. `policy.evaluate_sign_on` uses `ALLOW`, `CHALLENGE` and `DENY`, so a rule on `FAILURE` misses a policy denial. `user.authentication.sso` is `SUCCESS` every time, even if the app then rejects the user. A denied push is `user.mfa.okta_verify.deny_push` in Classic Engine, and `user.authentication.auth_via_mfa` with reason `INVALID_CREDENTIALS` in Identity Engine.
 

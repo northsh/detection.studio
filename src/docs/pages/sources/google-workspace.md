@@ -26,7 +26,9 @@ Compare the four ways to collect Workspace audit events against the actions your
 
 Poll the Reports API with your SIEM's integration and treat it as your source of truth. Splunk's Add-on for Google Workspace (Splunkbase app 5556) writes sourcetypes such as `gws:reports:login`. Elastic's integration writes one data stream per application, such as `logs-google_workspace.admin-*`. Give the integration a service account with domain-wide delegation for the read-only reports scope and nothing else, and record its client ID. An attacker who adds scopes to it shows up as `AUTHORIZE_API_CLIENT_ACCESS` (see the hardening table).
 
-Google publishes Workspace events late. Elastic's detection rules warn of lag "ranging from minutes up to 3 days". The delay depends on the application. Elastic's integration holds back every request window by its `Lag Time` setting, 2 hours by default, and collects newer events on a later run. Your rules need the same allowance. Elastic's own Workspace rules run every 10 minutes over a 130-minute window, so copy that shape and read [Late events](/docs/time#late-events) before you shorten it.
+Allow for the time between a user action and its appearance in the Reports API. Elastic's rules warn of delays "ranging from minutes up to 3 days", depending on the application. To give events time to arrive, Elastic's integration holds each request window back by its `Lag Time` setting, 2 hours by default. It collects more recent events on a later run.
+
+The detection needs to look back far enough to include those events once they're searchable. Elastic's Workspace rules run every 10 minutes over a 130-minute window. That schedule won't recover an event delayed by three days. Measure the lag for each application and check [Late events](/docs/time#late-events) before you settle on a window.
 
 <Cards>
 <Card href="/docs/coverage/telemetry#api-and-webhook-sources" title="API and webhook sources">Cursors, checkpoints and 429s when you poll an API.</Card>
@@ -44,7 +46,7 @@ Your incident responders will rely on the SIEM copy. Google's help centre lists 
 
 The Reports API application that records a change decides which rule sees it. Turning off the 2-Step Verification requirement for the domain is an `admin` event, and a user turning off their own is `2sv_disable` in `login`. The `login` log also holds failed sign-ins, login challenges and `email_forwarding_out_of_domain`. A group edited at groups.google.com goes to the Enterprise Groups log, so cover both logs when you alert on group settings.
 
-A login event doesn't record which app the user signed in to. Sign-ins to SAML apps, failed ones included, are in the `saml` log, usually within an hour.
+If you're trying to find out which application someone accessed, the login event alone won't tell you. For SAML applications, look in the `saml` log, where both successful and failed sign-ins usually appear within an hour.
 
 <RulesReading source="gcp//google_workspace.admin" />
 

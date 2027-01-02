@@ -4,15 +4,21 @@ title: Behavioural detection
 description: Match what the attacker has to do on the host, so a recompiled or renamed tool still fires the rule, and pick the behaviours to cover from real intrusion reports.
 ---
 
-If someone recompiles a tool, the hash changes. If they rename it, a rule that looks for the tool by name can miss it too. For LSASS credential dumping ([T1003.001](https://attack.mitre.org/techniques/T1003/001/)), use David Bianco's [Pyramid of Pain](https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html) to compare a hash with the access every dumper needs.
+When you first write a detection for a particular tool, its filename or hash is often the easiest thing to look for. Both are readily available in many endpoint logs, and you can usually put together a working rule fairly quickly.
 
-Threat reports can help you choose which behaviours to cover. [Baselining](/docs/baselining) takes the behaviour rule from a hunt to an alert.
+The difficulty comes when someone uses a different build of the tool or changes its name. If you want the detection to survive those changes, you need to understand what the tool does on the machine and which parts of that activity you're able to observe.
+
+Take a report of someone dumping credentials from LSASS memory ([T1003.001](https://attack.mitre.org/techniques/T1003/001/)). David Bianco's [Pyramid of Pain](https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html) gives you a way to compare the evidence for a particular build with the evidence of a process trying to read that memory.
+
+There's a trade-off. As you move away from the details of a particular tool and start looking for an operation that several programs have in common, you're more likely to pick up legitimate software too. Once you've chosen a behaviour from a threat report, [Baselining](/docs/baselining) helps you decide which matches should reach an analyst.
 
 ## The pyramid
 
+Start at the bottom with a hash from the report. As you move up, consider what someone would have to change about the tool or the way they use it to avoid leaving each kind of evidence.
+
 <PyramidExplorer />
 
-As you move up the pyramid, consider how much more work it takes an attacker to change what your rule matches. Hashes, IP addresses and domains go stale within weeks, faster against an [agent-driven intrusion](/docs/deeper/machine-speed) that rebuilds its tools.
+The cost of making those changes helps explain why different rules stay useful for different lengths of time. Hashes, IP addresses and domains can go stale within weeks, or sooner in an [agent-driven intrusion](/docs/deeper/machine-speed) that rebuilds its tools.
 
 ## Matching the hash
 
@@ -38,7 +44,7 @@ level: high
 ]
 ```
 
-The rule misses a recompiled Mimikatz. It has a new hash. The [Defender](/docs/defender) tab turns `Hashes|contains` into `SHA256 startswith`, as Defender keeps each hash in its own column.
+Recompiling changes the hash. That's enough for the new build to escape this rule even if it behaves in the same way as the file in the report. To see how the same test translates to another source, open the [Defender](/docs/defender) tab. Each hash has its own column there, so the query changes from `Hashes|contains` to `SHA256 startswith`.
 
 ### Keeping IOCs out of rules
 
@@ -82,11 +88,13 @@ level: high
 ]
 ```
 
-The tool rule catches one of four dumping methods, all of which [Microsoft](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/) saw actors use in 2022. The alert is precise. It does not count as technique coverage.
+Compare the match with the four dumping methods [Microsoft](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/) reported in 2022. You can be quite precise about one of them and still miss the other three. To reach beyond that one tool, look for an operation several methods have in common.
 
 ## Matching the behaviour
 
-Every dumper opens `lsass.exe` with the right to read its memory, which Sysmon logs as [event ID 10](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-10-processaccess) with the rights in `GrantedAccess`. This rule lists the Mimikatz masks from [CAR-2019-04-004](https://car.mitre.org/analytics/CAR-2019-04-004), and misses the second and third events. Before reading on, try to make the rule catch every access that can read LSASS memory without listing more masks.
+A process that reads LSASS memory directly needs access to `lsass.exe` with permission to read its memory. Where Sysmon records that access, [event ID 10](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-10-processaccess) gives you the requested rights in `GrantedAccess`.
+
+The rule below lists the masks seen with Mimikatz in [CAR-2019-04-004](https://car.mitre.org/analytics/CAR-2019-04-004). It misses the second and third events even though the processes requested permission to read memory. Before reading on, try to recognise that permission in each event without listing more masks.
 
 ```sigma live exercise focus="8-12"
 title: LSASS memory read access
@@ -155,7 +163,7 @@ robustness: 4
 
 ## Choosing behaviours from reports
 
-Whether a rule fires depends on the binary, the flags in the operator's order, the host and the account a report gives. The ATT&CK ID only tags the rule.
+An ATT&CK ID tells you which technique the report describes. To turn it into a test, look for details you'd expect to find in an event, such as the binary and the flags in the order the operator used them. The host and account matter too, especially if a filter could exclude either of them.
 
 <Flow :steps="[
   { label: 'Threat report', kind: 'file', sub: 'advisory or incident review' },
@@ -229,7 +237,7 @@ Internal incident reviews go through the same script and table. A finding the SI
 
 ### Rules with no report
 
-A rule with no `references:` key is usually a matrix fill-in that its author can't tie to an intrusion. This lists them from the repository root.
+If a rule has no `references:` key, it can be difficult to tell whether it came from an incident or was written to fill a gap in the matrix. Run this command from the repository root to find rules whose authors may be able to supply that context.
 
 ```bash
 grep -rL '^references:' rules/

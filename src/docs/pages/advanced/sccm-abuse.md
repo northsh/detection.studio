@@ -12,6 +12,10 @@ attack: ["T1072", "T1187", "T1557.001", "T1552"]
 > - Turn off NTLM fallback and automatic site-wide client push, and replace the network access account with Enhanced HTTP. SpecterOps lists each fix next to the attack it stops.
 > - Forward the SMS Provider's audit status messages (30015, 30152, 30226, 40800) to your SIEM, as they record who created a deployment.
 
+A logon by your Configuration Manager service account can look routine even on a machine an attacker has chosen. To decide whether it belongs there, you'll need to know where the account normally connects from and which hosts record its logons.
+
+Follow the service account through the examples below, then compare the evidence of a logon with what the client records when a deployment starts.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -129,7 +133,9 @@ filter:
   condition: not selection
 ```
 
-The rule needs logons from every client. The push account logs on to whichever host the attacker names. Forward 4624 for these two accounts from your workstations as well as your servers, or the relay to a workstation raises no alert. Logons on the site server itself can carry `-` as the address. Exclude those with `Computer` as a second condition.
+Which clients send logons? If you collect event 4624 for the two accounts only from servers, you'll miss a relay to a workstation because the push account can log on to whichever client the attacker names.
+
+Local logons need care. A logon on the site server itself can show `-` for the address, so include `Computer` as a second condition to limit the exception to that server.
 
 ### Deployments from a share
 
@@ -188,7 +194,7 @@ level: high
 ]
 ```
 
-SharpSCCM and SharpDPAPI are compiled tools and leave no script block. Treat this rule as a backstop and fix the account itself.
+A quiet script block log tells you little about access by compiled tools such as SharpSCCM and SharpDPAPI. They leave no script block. Even if you've deployed the PowerShell rule, review the rights on the account itself.
 
 ## Hunting tips
 

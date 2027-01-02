@@ -5,6 +5,9 @@ description: Catch the recovery wipe that ransomware runs minutes before it encr
 badges: ["T1490", "ransomware", "vssadmin", "filters"]
 attack: ["T1490"]
 ---
+A backup agent deleting a snapshot it has finished reading is usually doing its job. The same operation across several machines in quick succession could be your first warning that someone is trying to prevent recovery from ransomware.
+
+To decide when to page the team, compare the scope of each deletion with the behaviour of your backup software.
 
 > [!TIP] Page summary
 > - Alert on the verbs, `shadow` with `delete`, from every tool that can do it: `vssadmin`, `wmic`, `diskshadow` and PowerShell.
@@ -17,7 +20,7 @@ attack: ["T1490"]
 
 ## The ransomware precursor
 
-A sudden wave of snapshot deletions may give you time to isolate hosts before ransomware encrypts their files. Most ransomware first removes local snapshots, the backup catalogue and the recovery environment to prevent a rollback.
+Ransomware often removes local snapshots, the backup catalogue and the recovery environment before encrypting files. Recognising the attempts early may give your team time to isolate affected hosts.
 
 Look for the commands below on each host the payload reaches. They often come from a script pushed to several hosts in the same minute. These examples come from [Atomic Red Team T1490](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1490/T1490.yaml).
 
@@ -139,7 +142,7 @@ filter:
   condition: not selection
 ```
 
-The false positives come from backup products. They create a snapshot, read from it and delete it afterwards. A well-written one deletes the snapshot it made by ID, and the filter allows that pattern and nothing wider, so an attacker who abuses the agent's remote execution feature to run `/all` still pages. Check how your own backup product deletes before you write the filter, and if it calls `/all`, push the vendor to change it before you allowlist it.
+Start with a routine backup. If the agent deletes the snapshot it created by ID, you can limit the exception to that pattern and still get a page when someone uses the same agent's remote execution feature to issue `/all`. If your product routinely calls `/all`, ask the vendor to change that behaviour before you allowlist it.
 
 ## Severity and deployment
 

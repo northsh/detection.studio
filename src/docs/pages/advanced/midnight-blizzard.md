@@ -12,6 +12,10 @@ attack: ["T1110.003", "T1078.004", "T1098.001", "T1098.003", "T1114.002"]
 > - Turn on `MailItemsAccessed` auditing and count distinct mailboxes per `ClientAppId` over EWS.
 > - List every app that holds `full_access_as_app` or `EWS.AccessAsUser.All`, and remove the ones without an owner. Microsoft gives the same advice in its responder guidance.
 
+An application with permission to read mail across a tenant can keep using that access long after the sign-in that led to the grant. If your rules miss the initial password spray, the application's audit history may give you another way to pick up the intrusion.
+
+The Midnight Blizzard investigation illustrates how to follow that history from a change in access to the mailboxes the app went on to read.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -88,7 +92,7 @@ postprocessing:
     replacement: "AuditLogs\n| where "
 ```
 
-Nothing matches, because the operation name is in `OperationName`. Rename the field and you get the opposite problem, as every app role grant fires at high, the HR sync included. Before reading on, try to match only grants of mailbox-wide roles, in Sentinel as well as Splunk.
+The operation name in these events appears in `OperationName`, so the rule misses the grant. Try renaming the field. You'll find that a routine grant for HR synchronisation now triggers the same high-severity match as a grant of access to mail across the tenant. Before reading on, try to narrow the rule to mailbox-wide roles in both Sentinel and Splunk.
 
 ## How to fix it
 
@@ -185,7 +189,11 @@ Expect noise from secret rotation pipelines. Put each pipeline's service princip
 
 ### Mailbox reads over EWS
 
-One app reading many mailboxes over EWS within minutes is the pattern to page on. Microsoft's guidance looks for apps that read mail "using sync operation or multiple email messages using bind operation". The base rule below picks out `MailItemsAccessed` from an app over EWS, and the correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes. It's the same shape as Splunk's "O365 Multiple Mailboxes Accessed via API" detection. Microsoft's [EWS deprecation notice](https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online) says Exchange Online began turning EWS off in October 2026 and finishes in April 2027, so build the same count for apps that read mail through Graph.
+Once you know which app to investigate, look at how many mailboxes it reads in a short period. Microsoft's guidance points to apps that read mail "using sync operation or multiple email messages using bind operation".
+
+The base rule picks out `MailItemsAccessed` events from an app using EWS. Watch the mailbox count in the replay. The correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes, much like Splunk's "O365 Multiple Mailboxes Accessed via API" detection.
+
+According to Microsoft's [EWS deprecation notice](https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online), Exchange Online began turning EWS off in October 2026 and finishes in April 2027. If your apps use Graph to read mail, you'll need the same count there.
 
 ```sigma live focus="6-10"
 title: App reads mail over EWS
@@ -237,7 +245,7 @@ Your mail backup and journaling apps can read five or more mailboxes on each run
 
 ## Hunting tips
 
-- Pull every service principal that holds `full_access_as_app`, `EWS.AccessAsUser.All` or a Graph `Mail.*` app role, with its owner and last sign-in. Anything without a living owner is the legacy test app in your tenant.
+- Pull every service principal that holds `full_access_as_app`, `EWS.AccessAsUser.All` or a Graph `Mail.*` app role, with its owner and last sign-in. If you can't find anyone responsible for the app, check whether a former test project still has access to production mail.
 - Join `Add app role assignment to service principal` to `AADServicePrincipalSignInLogs` on the app, and look at the first sign-in after the grant. A first sign-in from a residential ISP address is the pattern Microsoft describes.
 - Check test, dev and acquired tenants for accounts without MFA and for apps trusted by production.
 - Hunt for `Add user` followed by `Consent to application` from the same new account within a day. Microsoft says the actor created a user only to grant consent.

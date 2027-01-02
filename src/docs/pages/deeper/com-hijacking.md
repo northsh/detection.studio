@@ -11,13 +11,17 @@ attack: ["T1546.015"]
 > - Don't match `\Software\Classes\CLSID\`. It catches every MSI install in `HKLM` and misses the per-user hive.
 > - Exclude OneDrive, Teams and browser updates in a [filter file](/docs/filtering) that pairs the writing process with the DLL's folder.
 
+If a signed program loads an unfamiliar library for one user but behaves normally for other users, look at how Windows chose the library. The same program can use a different registration for each user of a shared machine.
+
+You can check the current registration directly. To work out when it changed and which program wrote it, you'll also need the registry events below.
+
 ## Logs to collect
 
 <LogsToCollect />
 
 ## Per-user classes win
 
-A signed Microsoft process can load an attacker's DLL even when the machine-wide registration looks right. Check the user's hive too. A single key there can change which DLL loads without requiring administrator rights or a new autostart entry.
+In a COM hijack, a signed Microsoft process can load an attacker's DLL even though the machine-wide registration looks right. A single key in the user's hive can change the result without requiring administrator rights or a new autostart entry.
 
 Windows builds `HKEY_CLASSES_ROOT` by merging `HKLM\Software\Classes` with `HKCU\Software\Classes`, and when the same CLSID is in both, the user's copy wins. Any user can write to their own hive, so the attacker picks a CLSID that `explorer.exe` or Office loads at every logon. The machine-wide key stays as it was. A check of `HKLM` finds nothing wrong.
 
@@ -25,7 +29,7 @@ Windows builds `HKEY_CLASSES_ROOT` by merging `HKLM\Software\Classes` with `HKCU
 
 COM hijacking turns up in real intrusions as well as red team kits. SigmaHQ's rule for hijacked system CLSIDs cites reports on Microsoft's Knotweed, RomCom's SnipBot and Kaspersky's ForumTroll, and ESET's write-up on RomCom's WinRAR zero-day (CVE-2025-8088) reports a shortcut that pointed a per-user `InprocServer32` key at a DLL called `msedge.dll` in `%TEMP%`.
 
-There are four values to watch, all under `CLSID\{GUID}` in the user's hive.
+As you read the four entries under `CLSID\{GUID}` in the user's hive, notice whether you should expect a path or another class identifier in the event.
 
 | Subkey | Value it holds | Effect |
 | --- | --- | --- |
@@ -129,11 +133,15 @@ filter:
   condition: not (onedrive or teams_classic or chrome_user)
 ```
 
-Each exclusion needs the writer and the registered location to agree, which keeps the fake `OneDrive.exe` in `Downloads` alerting. Elastic's prebuilt detection for the same behaviour excludes `OneDrive.exe`, `OneDriveSetup.exe`, `FileSyncConfig.exe`, `Teams.exe` and `MicrosoftEdgeUpdate.exe`, plus signers such as Google, Brave, Opera, Slack and Spotify. That's a good list to stack your own 30 days of events against. Build the filter from what you find instead of copying it. `TreatAs` writes carry a CLSID in `Details`, which none of these pairs can match.
+Compare the registered location with the program that wrote it. The exception requires both to agree, so you still see an alert for the copy of `OneDrive.exe` in `Downloads`.
+
+Elastic's prebuilt detection excludes `OneDrive.exe`, `OneDriveSetup.exe`, `FileSyncConfig.exe`, `Teams.exe` and `MicrosoftEdgeUpdate.exe` as well as signers such as Google, Brave, Opera, Slack and Spotify. Look at 30 days of events from your own hosts to see which of those writers and locations you recognise before adding them to a filter.
+
+One registration needs separate treatment. A `TreatAs` write carries a CLSID in `Details`, so a pair that expects a file path there won't match it.
 
 ## Hunting shadowed CLSIDs
 
-Hunt for the hijack on disk too, as the registry write happens once and the forwarder may have been down that day. Attackers pick a CLSID that exists in `HKLM`, is missing from `HKCU` and is created often, so that their DLL loads at each logon while the user sees no breakage. Researchers find them by filtering Process Monitor on `HKCU\Software\Classes\CLSID` lookups that return `NAME NOT FOUND`, and you can run the same capture on a gold image to learn which classes your build exposes. The PowerShell below lists the signed-in user's classes that shadow a machine-wide one, from the live response shell of your EDR (endpoint detection and response) tool.
+Hunt for the hijack on disk too, as the registry write happens once and the forwarder may have been down that day. Attackers pick a CLSID that exists in `HKLM`, is missing from `HKCU` and is created often, so that their DLL loads at each logon while the user sees no breakage. Researchers find them by filtering Process Monitor on `HKCU\Software\Classes\CLSID` lookups that return `NAME NOT FOUND`, and you can run the same capture on a gold image to learn which classes your build exposes. The PowerShell below lists the signed-in user's classes that shadow a machine-wide one, from the live response shell of your EDR (endpoint detection and response) tool. Check which user's hive the shell can see before interpreting an empty result.
 
 ```powershell
 Get-ChildItem 'HKCU:\Software\Classes\CLSID' -ErrorAction SilentlyContinue |
@@ -148,10 +156,10 @@ Get-ChildItem 'HKCU:\Software\Classes\CLSID' -ErrorAction SilentlyContinue |
   }
 ```
 
-The checks below suit a scheduled hunt, and most of them read a source other than Sysmon event 13:
+If the current registration looks suspicious, you can use the checks below to look for similar changes on a schedule. Most use evidence outside Sysmon event 13, which helps when you don't have a record of the original write.
 
 - Elastic's rule also watches `DelegateExecute` and `TypeLib` keys in the user hive. ATT&CK now lists the `TypeLib` variant, which points a type library at a remote script through the `script:` moniker, so add `\TypeLib\` with `script:` in `Details` once your noise is under control.
-- COM appends ` -Embedding` to the command line when it starts a `LocalServer32` program. A process in `AppData`, `Temp` or `Users\Public` whose command line ends in `-Embedding` is a hijacked local server running, and you can catch it in process creation even on hosts whose registry events you don't collect.
+- COM appends ` -Embedding` to the command line when it starts a `LocalServer32` program. A process in `AppData`, `Temp` or `Users\Public` whose command line ends in `-Embedding` may indicate a hijacked local server. You can investigate it through process creation events even on hosts whose registry events you don't collect.
 - Microsoft documents that an administrator process on a host with UAC turned off ignores the per-user store. Under UAC, a hijack in `HKCU` reaches the user's own processes, so look for the DLL loading into `explorer.exe`, Office and browsers more than into services.
 - `rundll32.exe -sta {CLSID}` and `rundll32.exe -localserver {CLSID}` start a class by its CLSID, and Atomic Red Team uses both to fire a hijack on demand. SigmaHQ's [Rundll32 Registered COM Objects](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_registered_com_objects.yml) covers it in process creation.
 - A hijack of the AMSI class `{fdb00e52-a214-4aa1-8fba-4357bb0072ec}` breaks script scanning instead of adding persistence. Treat it like the other [Defender tampering](/docs/deeper/defender-tampering) signals.

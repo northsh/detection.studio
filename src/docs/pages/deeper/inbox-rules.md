@@ -11,7 +11,9 @@ attack: ["T1564.008", "T1114.003"]
 > - Alert on `Set-Mailbox` with `ForwardingSmtpAddress` or `ForwardingAddress`, and allow your offboarding automation by account in a [filter file](/docs/filtering).
 > - Key the rule on what the inbox rule does, and drop keyword lists such as "invoice" and "payment". An attacker can match on the sender's domain instead, as in the case below.
 
-If a supplier's replies still go missing after a password reset, check the mailbox's inbox rules. Exchange Online runs them on the server, so they keep working even after you revoke the intruder's sessions.
+If a supplier's replies still go missing after a password reset, check the mailbox's inbox rules. Exchange Online runs them on the server, so they can keep working even after you revoke the intruder's sessions.
+
+Trace one missing message. If a rule moved the supplier's reply out of the inbox and marked it as read before the user opened their mail, that could explain why they didn't see a warning even when you find no sign of forwarding.
 
 An intruder with access to the mailbox can read finance threads and use a rule to hide the real supplier's replies and warnings such as "did you send this?" ATT&CK files it under [T1564.008 Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/) and the forwarding variant under [T1114.003](https://attack.mitre.org/techniques/T1114/003/).
 
@@ -42,7 +44,7 @@ Exchange Online writes rule changes made in Outlook on the web or with the Excha
 
 ## Common rule failures
 
-Many shared detections look for new inbox rules that mention finance words. That reads well and fits the business email compromise (BEC) story. The live block runs that idea against six events shaped like real audit records, four of them attacks.
+A search for finance terms can turn up useful leads in a business email compromise (BEC) investigation. It can also catch the rules a finance clerk uses to organise their inbox. Compare the six examples below, four of which represent attacks, and see how much you can tell from the words alone.
 
 ```sigma live exercise focus="6-13"
 title: Inbox rule with finance keywords
@@ -157,7 +159,7 @@ filter:
   condition: not offboarding
 ```
 
-The filter allows `Set-Mailbox` from the offboarding account only. Inbox rules created by that account still alert. A stolen service account can't hide behind its own exception.
+Check the scope of the exception for the offboarding account. It covers `Set-Mailbox` from that account, so a change made during offboarding can pass while a new inbox rule that deletes messages and was created with the same credentials still raises an alert.
 
 `Parameters.Name` and `Parameters.Value` are matched independently. "Archive" in any parameter counts, a rule named "Archive" included. Accept that as noise, because tying a name to its value needs a different query in each SIEM. The Splunk tab maps the paths to the add-on's `Parameters{}.Name` form through the page pipeline, and other SIEMs need their own mapping for the same array.
 
@@ -172,7 +174,7 @@ The filter allows `Set-Mailbox` from the offboarding account only. Inbox rules c
 
 ## Prevention and testing
 
-Block external auto-forwarding in the outbound spam policy, and set it to Off explicitly. The default, "Automatic - System-controlled", [has meant Off since 2021](https://learn.microsoft.com/en-us/defender-office-365/outbound-spam-policies-external-email-forwarding) for new organizations and for those that weren't using it, but a tenant that was already forwarding under that value can still have forwarding on. An explicit Off also makes a later change show up as a policy edit you can alert on.
+Block external auto-forwarding in the outbound spam policy, and set it to Off explicitly. The default, "Automatic - System-controlled", [has meant Off since 2021](https://learn.microsoft.com/en-us/defender-office-365/outbound-spam-policies-external-email-forwarding) for new organisations and for those that weren't using it, but a tenant that was already forwarding under that value can still have forwarding on. An explicit Off also makes a later change show up as a policy edit you can alert on.
 
 Test with a rule in a mailbox you own. It deletes only messages whose subject holds a phrase you won't receive, and the condition matches on `DeleteMessage`.
 
@@ -183,7 +185,7 @@ New-InboxRule @rule -SubjectContainsWords 'sigma-test-7f3a' -DeleteMessage $true
 Remove-InboxRule -Mailbox $rule.Mailbox -Identity $rule.Name -Confirm:$false
 ```
 
-The audit log can take an hour or more to deliver the event. Give the test that long before you call it a miss.
+Allow for delivery time. It can take an hour or more for the audit event to arrive, so check whether it's reached your SIEM before investigating a possible miss.
 
 ## Sigma rules on GitHub
 

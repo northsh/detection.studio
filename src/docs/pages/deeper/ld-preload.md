@@ -5,6 +5,9 @@ description: Catch writes to /etc/ld.so.preload and LD_PRELOAD on the command li
 badges: ["auditd", "process_creation", "T1574.006", "filters"]
 attack: ["T1574.006"]
 ---
+If a Linux rootkit can influence the program you use to read a file, an apparently clean copy on screen is weak evidence. One way this happens is through a library the system loads into the program before it starts.
+
+You can often get a better account of what changed from the kernel's audit trail. Start with the record of the write, then compare it with what your tools can still see on the host.
 
 > [!TIP] Page summary
 > - Watch `/etc/ld.so.preload` with auditd (`-w /etc/ld.so.preload -p wa -k ld_preload`) and alert on the key at high severity.
@@ -23,7 +26,7 @@ If your endpoint detection and response (EDR) agent reads files through libc, th
 
 ## Matching the PATH record
 
-SigmaHQ's [Modification of ld.so.preload](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/path/lnx_auditd_ld_so_preload_mod.yml) matches the `PATH` record that auditd writes for the file. The test events are three ways an attacker with root writes the file.
+To see what the audit trail gives you, compare three writes to the same file by a user with root privileges. SigmaHQ's [Modification of ld.so.preload](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/path/lnx_auditd_ld_so_preload_mod.yml) rule reads the `PATH` record that auditd produces for each write. Watch how the file name appears in each event.
 
 ```sigma live exercise focus="6-9"
 title: Modification of ld.so.preload
@@ -97,7 +100,7 @@ filter:
 
 Some APM and monitoring agents install themselves through this file, so Elastic's [Modification of Dynamic Linker Preload Shared Object](https://github.com/elastic/detection-rules/blob/main/rules/linux/privilege_escalation_ld_preload_shared_object_modif.toml) excludes Dynatrace's `oneagentinstallaction`. Find yours in a week of audit logs and put it in the filter by full `exe` path and the unset `auid` of `4294967295`, which marks a process that no login session started. 
 
-Even a legitimate install can still trigger an alert. The filter removes only `SYSCALL` records. The `PATH` record still matches. On hosts with the watch key you could drop `selection_path`, but keeping it costs you only one extra alert per agent upgrade.
+If an agent upgrade still raises an alert after you've added the filter, check which record matched. The exception covers `SYSCALL` records, while the `PATH` record from the same operation still matches. On hosts with the watch key you could remove `selection_path`, although keeping it usually means one extra alert per agent upgrade.
 
 > [!TIP] Run it in the lab
 > [The ld.so.preload test in the lab](/?lab=ld-preload) writes the file through an absolute and a relative path in a Linux guest in your browser, then grades this rule on the records auditd writes, and the write is harmless there because the guest's loader is musl, which doesn't read `/etc/ld.so.preload`.
@@ -167,7 +170,7 @@ On a host you suspect, run checks the rootkit can't hook. A statically linked Bu
 
 Writing the file takes root, so sudo rules and patching are the real defence. Where nothing on your servers uses it, create `/etc/ld.so.preload` empty and run `chattr +i` on it. Root can undo that, but the attempt is one more command to catch.
 
-An empty file loads nothing, so opening it for writing tests the watch safely. The second line sets the variable to an empty value for one command and should set off the command-line rule.
+You can test the watch without loading a library. An empty file has nothing for the loader to load, and opening it for writing should produce the audit record you need. The second line sets an empty value for one command to test the command-line rule separately.
 
 ```bash
 sudo sh -c ': >> /etc/ld.so.preload'

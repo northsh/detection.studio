@@ -4,7 +4,9 @@ title: Detection architectures
 description: Compare search-driven, schema-driven, endpoint-native, metric-driven, data lake and stream-driven platforms by where fields resolve, how rules run and how a converted rule fails.
 ---
 
-A field name that stops conversion on one platform can leave you with a deployed rule that returns nothing without warning on another. To choose a test, find out when the platform resolves field names and how its scheduler runs the query.
+Suppose you convert a rule that relies on a field your platform doesn't recognise. If the converter checks the target schema, you may find out about the problem before you have a query to run. Other systems let you schedule the query and leave you wondering why it comes back empty every time.
+
+To decide how to test the rule, find out when your platform resolves field names and how it schedules the query. The examples below follow those decisions through several common architectures, including the cases where a test in one part of your system won't tell you much about the others.
 
 ## Six architectures
 
@@ -31,11 +33,13 @@ If you use Defender on laptops and Splunk for firewall and cloud logs, you'll ne
 
 On Splunk and Loki a broken rule still runs and returns zero rows, because both store events first and work out fields when a search runs. In Splunk, a missing index, a field name in the wrong case or a window that skips late events all look like a working rule. The [Splunk guide](/docs/splunk) starts every search with a macro per log source, and schedules by `_indextime` so late events still reach a run. Converting with the `splunk_cim` pipeline moves the rule onto CIM data models and `tstats`. That turns some of the silence into errors, because `splunk_cim` refuses any Sigma field it can't map.
 
-Design your Loki labels before the first conversion. The stream selector decides how many bytes a rule reads. Loki indexes only stream labels such as `service_name` and `host`, and reads every line inside the selected streams. Windows event logs belong elsewhere. Every string comparison converts to a case-insensitive regex, as Sigma ignores case and LogQL's `|=` doesn't.
+In Loki, the labels you give each stream determine how much data a rule has to read. Loki indexes only the stream labels, such as `service_name` and `host`. If several servers write to one stream, a rule looking for activity on a single server may have to read every line from every server in the time window. Plan the labels before your first conversion.
+
+The cost of searching inside each line matters too. Sigma ignores case and LogQL's `|=` doesn't, so the backend converts string comparisons to case-insensitive regular expressions. For Windows event logs, consider a different store.
 
 ### Schema-driven
 
-A [pipeline](/docs/data-quality/field-mapping) that names the wrong schema converts without an error, so check it against the schema your logs are in. Sentinel, Elastic and Google SecOps map fields before a rule sees them, into Log Analytics tables, ECS or UDM.
+With a defined schema, check how the incoming events are mapped before you choose a [pipeline](/docs/data-quality/field-mapping). A pipeline for the wrong schema may still produce a query. Compare its field names with the ones in your Log Analytics tables for Sentinel, ECS for Elastic or UDM for Google SecOps.
 
 | Platform | Schema | Behaviour on an unmapped field |
 | --- | --- | --- |
@@ -55,7 +59,7 @@ A Sysmon-shaped rule converts for Defender, CrowdStrike Falcon and SentinelOne i
 | CrowdStrike Falcon | Process events carry only the parent's file name. Three of twenty SigmaHQ rules converted and matched nothing. | Any query without `#event_simpleName` |
 | SentinelOne | Both backends refuse `OriginalFileName`. In PowerQuery, `=` and `in` compare case and `contains` ignores it. | Brackets around every negated condition, if you convert with `sigma-cli` |
 
-The vendor also decides how far back and how much a query can read. Advanced Hunting holds 30 days, a query returns at most 100,000 rows, and FalconForce found DLL load events sampled heavily. Neither SentinelOne backend writes a deployable rule, so each guide shows the deployment step, from custom detections to the `crowdstrike_correlation_rule` Terraform resource.
+The vendor also decides how far back and how much a query can read. Advanced Hunting usually holds 30 days of data, or 90 days on supported tables with an eligible licence. A query returns at most 100,000 rows. FalconForce also found heavy sampling of DLL load events. Neither SentinelOne backend writes a deployable rule, so each guide shows the deployment step, from custom detections to the `crowdstrike_correlation_rule` Terraform resource.
 
 ### Metric-driven
 
@@ -69,7 +73,9 @@ Write correlation alerts for Loki by hand. In backend 0.17.0, the `ruler` and `g
 
 ### Data lake
 
-Keep alerting in the SIEM, and use the lake to [retro-hunt](/docs/datalake#retro-hunting-with-the-converted-predicate) a new rule over last spring's logs. Athena, Databricks and ClickHouse hold a year or more of logs as Parquet or Delta tables and bill by the byte scanned. None of them raises alerts the way a SIEM does.
+When you write a new rule, you may want to [retro-hunt](/docs/datalake#retro-hunting-with-the-converted-predicate) over last spring's logs. If you keep a year or more of events in Parquet or Delta tables, you can search them with an engine such as Athena, Databricks or ClickHouse. Keep your scheduled alerts in the SIEM, as these engines handle alerting differently.
+
+Before you run that search, check how you pay for it. On a plan that charges for bytes scanned, even a query that returns a single event can cost you a year's worth of reads if the engine has to scan every file.
 
 The three SQL dialects treat case differently, and a plain equality on ClickHouse doesn't ignore case. A lake detection needs a scheduler around it, such as the Databricks `lakewatch` or ClickHouse `clickdetect` output formats, or EventBridge Scheduler for Athena. Objects reach S3 in batches, so the query needs a look-back longer than its interval.
 
@@ -85,7 +91,9 @@ Enforcement points such as [Cloudflare WAF](/docs/edge/cloudflare) evaluate the 
 
 ## Platform setups
 
-Ask who fixes a log source when it stops arriving. If the vendor's support desk does, you're on a managed platform. If your team fixes some sources and a vendor fixes the rest, you're running a hybrid SIEM, and if your team fixes every one of them, from the collector to the alert, you rolled your own and own every failure.
+Think about the last time a log stopped arriving. If you had to open a support ticket with the vendor to restore it, that's a part of the system they manage. In a hybrid SIEM the answer depends on which source went quiet.
+
+Where your team built the system and operates it from collector to alert, you'll also need to decide who investigates a failure at each stage. The checks below reflect how much of that path you can inspect yourself.
 
 ### Managed platform
 
@@ -124,7 +132,9 @@ You should run a marker and canary rule per source family, as [detection health]
 
 ## Sigma and native queries
 
-A native query picks up index names, exclusions and a threshold in production, and after a few months you can't tell which part is the detection.
+The first version of a native query may be easy to recognise months later. Once you've added local index names, exceptions for routine jobs and a threshold for paging, it takes more effort to find the part that describes the activity.
+
+Follow the same rule through the examples below. At each step, look at which parts of the query would have to change if you moved it to another platform.
 
 ### One rule
 
@@ -282,7 +292,7 @@ The Defender tab now shows an error, because the `microsoft_xdr` pipeline reject
 
 ### A threshold
 
-A single `whoami` rarely justifies a page at night, but four different discovery commands from one user on one host within ten minutes usually is. A [correlation rule](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md) expresses that threshold and refers to the base rule by name, so the base rule stays unchanged.
+A single `whoami` rarely justifies a page at night, but four different discovery commands from one user on one host within ten minutes usually do. A [correlation rule](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md) expresses that threshold and refers to the base rule by name, so the base rule stays unchanged.
 
 ```sigma live targets="splunk@splunk_windows,esql@ecs_windows" focus="22-33"
 title: Windows discovery command
@@ -368,7 +378,9 @@ transformations:
 <Card href="/docs/correlation">The other correlation types.</Card>
 </Cards>
 
-The threshold now comes on the last line of the query. The exclusions are still in the middle of the first. Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`, and ES|QL adds `date_trunc` buckets and `count_distinct`. The replayed runs under the rule show the count at work: twenty `ipconfig.exe` launches are one distinct tool.
+Look at the Splunk query again. If you follow it from the two exclusions in the first line through `bin` and `stats dc(Image)` to the final `search value_count >= 4`, you can see which events contribute to the count and what has to happen for an alert to fire.
+
+ES|QL uses `date_trunc` buckets and `count_distinct`. In the replayed runs below the rule, twenty launches of `ipconfig.exe` count as one distinct tool.
 
 <Cards>
 <Card href="/docs/deeper/spraying">An explorer for correlation windows.</Card>
@@ -387,7 +399,9 @@ Commit the generated queries too, regenerated by CI, so a pull request shows the
 
 ## Native queries for hunting
 
-Use Sigma for the detections you keep, and skip it for one-off queries. A 2 a.m. hunting question needs a query that runs once. Let the assistant write it natively. Joins across tables, lookups against asset data and baselines also belong in the native language, kept in version control with test data.
+If you're trying to answer one question about an incident at two in the morning and you only expect to run the query once, you can ask the assistant to write it in the platform's native language.
+
+When you find yourself coming back to that query, consider which parts you could keep as a Sigma rule. You may still need the native language for joins across tables, asset lookups or baselines. Keep those queries in version control too, along with the data you use to test them.
 
 ## References
 

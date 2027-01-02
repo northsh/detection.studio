@@ -10,7 +10,11 @@ description: Measure what each log costs and which rules read it, then choose pe
 > - Filter by naming what to drop. A filter on a broad property takes events your rules read with it.
 > - Keep a copy in a bucket before you stop indexing a source.
 
-Before you cut the cost of indexing the Windows Security log, compare two events from that log. Event 5156 records a permitted network connection. Three SigmaHQ rules read it, and [Microsoft expects](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-filtering-platform-connection) a high volume of these events. Event 5145 records access to a shared file and feeds 17 rules. Follow each event separately through the decisions below.
+If the Windows Security log accounts for much of your indexing bill, it can be hard to tell which events you can afford to lose. Start with individual event IDs.
+
+Take event 5156, which records a permitted network connection. Three SigmaHQ rules read it, and [Microsoft expects](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-filtering-platform-connection) a high volume of these events. Event 5145 comes from the same log but records access to a shared file and feeds 17 rules.
+
+Follow each event through the diagram separately. Even if you can do without an event for detection, an investigator may still need to search it later.
 
 <Flow title="Choosing where an event goes" :steps="[
   { label: 'Event ID or type', kind: 'event', sub: 'with its daily volume' },
@@ -21,7 +25,7 @@ Before you cut the cost of indexing the Windows Security log, compare two events
 
 ## Volume per event
 
-Start with the totals. Once you've found an expensive sourcetype or table, use the second search to see which events account for the volume. The queries use each vendor's documented fields and haven't been run on a live SIEM.
+To decide where a change would save the most, start with the daily volume for each sourcetype or table. In Splunk, the first search gives you that figure and the second breaks down the Security log by event ID. The queries use each vendor's documented fields and haven't been run on a live SIEM.
 
 ```spl [Splunk: licence use per sourcetype]
 index=_internal source=*license_usage.log* type=Usage earliest=-7d@d latest=@d
@@ -54,7 +58,9 @@ FROM logs-system.security-*
 | SORT events DESC
 ```
 
-Splunk's `len(_raw)` counts characters, close enough to rank events. ES|QL counts events and not bytes, so take the size per data stream from [`GET _data_stream/_stats`](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-indices-data-streams-stats-1). Use a normal weekday. A patch night can put a different event on top.
+Check the units before you compare the results. Splunk's `len(_raw)` counts characters, which is usually close enough to rank events by size. ES|QL counts events. If you need the size of an Elastic data stream, use [`GET _data_stream/_stats`](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-indices-data-streams-stats-1).
+
+Choose a typical weekday. If you happen to measure during a patch night, the event at the top of the list may be one you rarely see the rest of the month.
 
 ## Rules per event
 
@@ -71,7 +77,7 @@ SigmaHQ's `rules/` folder held 3,163 rules on 22 December 2026, and 146 of them 
 | 5158, bind to a local port | 0 | Drop it | Which process held a port, for hosts with no EDR sensor |
 | 4688, process creation | 0 | Index it | 1,193 rules, as the text below shows |
 
-Event 4688 shows the trap in this count. Zero Security rules name it, yet 1,193 rules use the `process_creation` category, which a pipeline can map to 4688. Count categories as well as event IDs, over your own rule folder:
+Look closely at 4688. None of the Security rules name it directly, yet 1,193 rules use the `process_creation` category, which a pipeline can map to 4688. Run the script below on your own rule folder to see both categories and event IDs.
 
 ```python [scripts/rules_per_event.py]
 import collections, pathlib, sys, yaml
@@ -100,9 +106,11 @@ for (log, event), number in counts.most_common():
     print(f"{number:5}  {log}  {event}")
 ```
 
-Rules you wrote for an incident count for more than their number suggests, and so does an event that starts each investigation. The people who work the cases should agree before an event with a low count leaves the index.
+A single rule you wrote after an incident may be reason enough to keep an event. Ask the people who work those cases how they use it before you take it out of the index.
 
 ## Losses per cut
+
+The right place to cut costs depends on what you still need to do with the events. An archive takes longer to search. If you drop the event at the collector and an investigator asks a month later which connections a particular machine made, you'll need another copy of the original records to answer that question.
 
 | Cut | Saves | Loses | Fits |
 | --- | --- | --- | --- |
@@ -115,11 +123,13 @@ Rules you wrote for an incident count for more than their number suggests, and s
 
 Splunk says that events sent to `nullQueue` [don't count toward indexing volume](https://help.splunk.com/en/data-management/onboard-data-to-splunk-enterprise/forwarding-and-receiving-data/9.4/perform-advanced-configuration/route-and-filter-data). In Sentinel, a [split transformation](https://learn.microsoft.com/en-us/azure/sentinel/transformation-filter-split) sends the rows you choose to the analytics tier and the rest to the data lake tier only. Elastic's [frozen tier](https://github.com/elastic/docs-content/blob/main/manage-data/lifecycle/data-tiers.md) stays searchable, and is slower when it has to fetch data from the snapshot repository.
 
-A summary needs its own rule. Totals per host and hour can still show an upload of 40 GB, and the rule that looked for one connection to a rare port goes quiet.
+An hourly summary can still tell you that a host uploaded 40 GB, provided you write a rule that reads the totals. Consider a port rule. If an investigator needs to know which machine connected to a rare port during that hour, a total for the whole host won't tell them which of its connections to look at.
 
 ## A filter that breaks a rule
 
-A team that wants less CloudTrail in its SIEM drops each event with `readOnly: true`. The filter tab holds that drop as a Sigma filter, so you can test it against a rule before it reaches the collector. The rule looks for an IAM user, with a long-term access key, that reads a secret. Before reading on, try to change the filter so it still removes the KMS noise and the stolen key alerts.
+Suppose your team proposes dropping CloudTrail events with `readOnly: true` to reduce the volume reaching your SIEM. Before changing the collector, you can try out the same exclusion as a Sigma filter in the filter tab.
+
+The rule should pick up an IAM user reading a secret with a stolen long-term access key. Before reading on, try to adjust the filter so that you still see that event while excluding the KMS noise.
 
 ```sigma live exercise open="filter"
 title: IAM user reads a secret
@@ -200,11 +210,11 @@ filter:
   condition: not selection
 ```
 
-Drop these on the way into the SIEM and leave the trail alone. "Exclude AWS KMS events" on the trail also removes `ScheduleKeyDeletion` and `DisableKey`, and the bucket then has no copy of either. The narrow filter has a price too. Finding out who decrypted what now means a search of the bucket.
+Apply the filter on the way to the SIEM and leave the trail intact. If you select "Exclude AWS KMS events" on the trail itself, you also lose `ScheduleKeyDeletion` and `DisableKey` from the bucket. Even with the narrower filter, you'll need to search the bucket to find out who decrypted what.
 
 ## Filters at the collector
 
-Event 5158 is the easy case from the table, with no SigmaHQ rule reading it. Each platform can drop it before you pay for it.
+Back in the Windows Security log, none of the SigmaHQ rules in the table read event 5158. If your own review shows you can do without it, the settings below let you drop that event before indexing.
 
 ```ini [Splunk: inputs.conf, with renderXml = true]
 [WinEventLog://Security]
@@ -240,6 +250,8 @@ Where you pay for compute or bytes scanned, a rule's schedule matters as much as
 | Low-severity rules every 5 minutes | Once an hour | Up to an hour of delay on alerts that don't page |
 
 ## Before you switch a source off
+
+Before you stop collecting a whole source, make sure you can recover the events you still need and identify which detections will lose coverage.
 
 1. Convert your rules and list those that read the event. [Sentinel's version](/docs/sentinel#two-data-stores) counts event IDs in the output.
 2. Send the source to a [bucket with a retention period](/docs/coverage/telemetry#keep-the-original) first, and load one day back to prove that you can.

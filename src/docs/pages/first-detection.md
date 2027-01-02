@@ -4,24 +4,24 @@ title: Your first detection
 description: One CloudTrail detection from start to finish, from the attacker activity and its evidence to a Sigma rule tested with events it must match and ignore.
 ---
 
-Your automation creates AWS access keys as part of its normal work. How can you tell when someone with a stolen session creates one too?
+An alert tells you that someone has requested a new AWS access key. Your automation does that every time it rotates a key, but someone with a stolen session could make the same request. Before you decide when to alert, it helps to see how CloudTrail records who made the request and who received the key.
 
-Start with the evidence in CloudTrail and use it to write a Sigma rule. As you edit the rule, you can see it convert to SPL, ES|QL, KQL and SQL. You'll test it against events it should match and others it should ignore, then break it and fix it. The same sequence works with other log sources.
+We'll use one of those events to write a Sigma rule and a few more to test which requests it picks up. As you edit the rule you can see it convert to SPL, ES|QL, KQL and SQL. Later you'll deliberately break it and use the test results to work out what went wrong. You can follow the same sequence with other log sources.
 
 <StudioCta title="Follow along in the Studio" command="uvx --from sigma-cli --with pysigma-backend-splunk sigma convert -t splunk rules/">Open the Studio next to this page and paste each rule in as you go. It converts with the same pySigma backends as the examples here.</StudioCta>
 
 ## Choose an activity
 
-A stolen AWS session gives an attacker access until the session expires. If they use it to create a long-lived access key for an existing IAM user, the key keeps working even after the session ends or someone resets the user's password.
+A stolen session eventually expires. If someone uses it to create a long-lived access key for an existing IAM user before that happens, the key will keep working even after the session ends or someone resets the user's password.
 
 > [!FIELD] Datadog Stratus Red Team
 > Stratus Red Team emulates [creating an access key on an IAM user](https://github.com/DataDog/stratus-red-team/blob/main/docs/attack-techniques/AWS/aws.persistence.iam-backdoor-user.md) as a persistence step, citing Sysdig's SCARLETEEL 2.0 and Permiso's LUCR-3 write-ups. Its detection note warns that the `CreateAccessKey` event "can hardly be considered suspicious by itself", so the rule needs exceptions for the automation that creates keys every day.
 
-A `CreateAccessKey` event is ordinary, so the rule has to be precise about the event and explicit about the accounts allowed to cause it.
+A `CreateAccessKey` event gives you a starting point for the detection. First check that you can recognise the request itself. Once that works, you can decide which accounts are authorised to make it.
 
 ## Find the evidence
 
-A new access key reaches CloudTrail as a management event, with `eventSource: iam.amazonaws.com` and `eventName: CreateAccessKey`. The caller is in the nested `userIdentity` object and the user who receives the key is in `requestParameters.userName`, so a key that bob creates for alice shows two different names.
+Suppose bob creates a key for alice. Whose name will you see? CloudTrail records a management event with `eventSource: iam.amazonaws.com` and `eventName: CreateAccessKey`. To tell the two people apart, look for bob in the nested `userIdentity` object and alice in `requestParameters.userName`.
 
 <Flow title="One Stratus run on its way to the test events" :steps="[
   { label: 'stratus detonate', kind: 'process', sub: 'aws.persistence.iam-backdoor-user', group: 'Sandbox AWS account', icon: 'aws' },
@@ -31,17 +31,19 @@ A new access key reaches CloudTrail as a management event, with `eventSource: ia
   { label: 'Test events', kind: 'file', sub: 'copied beside the rule', accent: true },
 ]" />
 
-Generate the event and read the field names from it. Names taken from documentation alone can be wrong for your SIEM. In a sandbox account, this command creates an IAM user and its access key, then removes both:
+Your SIEM may store those fields under different names from the ones you see in the documentation. To get an example you can inspect, run the following command in a sandbox account. It creates an IAM user and an access key, then removes both.
 
 ```bash
 stratus detonate aws.persistence.iam-backdoor-user --cleanup
 ```
 
-Stratus puts a per-run correlation ID in the User-Agent of every AWS call, so you can find your run's `CreateAccessKey` in CloudTrail by `userAgent` and copy it into the test events with the nesting your SIEM stores in its index. Rules on `requestParameters` usually break on that nesting.
+Stratus includes a correlation ID for the run in the User-Agent of each AWS call. Find your `CreateAccessKey` event in CloudTrail by searching `userAgent`, then look at how the event appears in your SIEM. Preserve that nesting when you copy it into the test set. A small difference in how the SIEM stores `requestParameters` can be enough to prevent a match.
 
 ## Express the logic in Sigma
 
-Written out in words, the logic is an IAM `CreateAccessKey` call from any principal. The allowed principals go in a separate file later. To run the rule in more than one SIEM, write it once in Sigma, the common representation every example in this handbook uses. The [Sigma documentation](https://sigmahq.io/docs/basics/rules.html) covers every key, modifier and condition, and the four parts below are enough to read any rule here.
+For now, the rule should recognise an IAM `CreateAccessKey` call from any principal. We'll keep the list of approved callers in a separate file. Writing the detection in Sigma lets you use the same logic across several SIEMs.
+
+Before returning to CloudTrail, it's worth seeing how the parts of a rule fit together in a process creation event. The four parts below will help you read the examples throughout the handbook. The [Sigma documentation](https://sigmahq.io/docs/basics/rules.html) covers the full set of keys, modifiers and conditions.
 
 ### One rule, five languages
 
@@ -163,7 +165,7 @@ postprocessing:
 
 ### Converted queries
 
-A conversion that succeeds only proves the syntax. The menu above the query shows the rule in the language of each SIEM, and every backend spells `contains` in its own way. The events below test whether the rule matches the right activity.
+Try switching targets. The menu above the query lets you see how each backend translates `contains`, even though the rule you wrote hasn't changed. A successful conversion tells you the backend accepted that rule. The events below answer a different question about which requests it recognises.
 
 ### A positive event
 
@@ -182,7 +184,9 @@ Without a positive event, a rule can pass every negative test while matching not
 
 ## Exclude false positives
 
-The fixed rule still gives false positives in production, because your own automation creates access keys too. Every rotation pages someone. A `not` in the rule would work, but the exception is a fact about your accounts, and the rule may be shared or come from SigmaHQ. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) keeps the exception in its own file. It names the rules it applies to by `id`, and the converter adds its condition whenever it converts one of them.
+Think back to the automation that rotates your access keys. The revised rule still picks up each rotation, which could mean waking someone up for routine work. You could add a `not` condition to the rule, but another team using the same rule might have a different set of approved callers.
+
+A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) lets you keep those local exceptions in their own file, even when the rule comes from SigmaHQ. The filter lists each rule by `id` so the converter knows which queries should include the extra condition.
 
 > [!TASK] Finish the filter
 > The filter covers the key rotation role, but an onboarding role also creates keys. Before reading on, add it in the filter tab.
@@ -253,7 +257,7 @@ filter:
 > [!WARNING] Pin the whole role
 > `userIdentity.arn|contains: 'KeyRotation'` also passes a role an attacker names `NotKeyRotation`. Match from the start of the ARN, account ID included, and see [Filtering false positives](/docs/filtering) for other fields.
 
-Your rules stay identical to upstream when the exceptions live in a `filters/` folder next to `rules/`. Convert with `--filter filters/`, and review the exceptions in that one place. Keep the attack event in the test set. A later exclusion that swallows it then fails the bar at once.
+Your rules stay identical to upstream when the exceptions live in a `filters/` folder next to `rules/`. Convert with `--filter filters/`, and review the exceptions in that one place. Leave the attack event in the test set. If someone later broadens an exclusion to cover the very request you meant to catch, the change in the results bar will tell you which test to investigate.
 
 <Cards>
 <Card href="/docs/filtering">How filters match rules, when an exception belongs in a pipeline, and how exceptions expire.</Card>

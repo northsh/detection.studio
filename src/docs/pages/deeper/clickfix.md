@@ -12,6 +12,10 @@ attack: ["T1204.004", "T1059.001", "T1218.005"]
 > - Remove the Run dialog by Group Policy for staff who don't need it. Microsoft also suggests App Control rules that stop native binaries started from Run, which you can widen to script hosts for standard users.
 > - On Macs, alert on `curl` or `osascript` started by a shell with no arguments, and update to macOS 26.4 for its paste warning.
 
+Someone calls the help desk to report a strange verification prompt. By the time you speak to them, they've closed the page and can only remember pasting some text into a window.
+
+Ask which window they used. Windows can leave a copy of the command if they used the Run dialog, whereas a paste into File Explorer may send you looking for process events instead. The difference also explains why you'll need a separate approach on a Mac.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -41,14 +45,14 @@ A Run dialog paste leaves a `RunMRU` registry value and a script host started by
 | A new value under `HKCU\...\Explorer\RunMRU` | Sysmon event 13, Defender `DeviceRegistryEvents` | Values are named `a`, `b`, `c` and hold the command plus `\1`. `MRUList` stores the order |
 | `powershell.exe` or `mshta.exe` with `explorer.exe` as parent | Sysmon event 1, Security 4688 with command lines | The parent is the same as a Start menu launch |
 
-After a successful paste, your user's hive holds the full command, lure comment included, for the next responder to read. Microsoft notes that Windows only writes the `RunMRU` value when the command starts, so a typo leaves nothing.
+On a machine where the command started, look in the user's hive for the full line, including the lure comment. Microsoft notes that Windows writes the `RunMRU` value only when the command starts. If a typing error prevented it from running, the missing value won't tell you whether the user tried to paste anything.
 
 <Screenshot src="/images/docs/clickfix/runmru-regedit.png" alt="Registry Editor open at HKEY_CURRENT_USER RunMRU, with value a holding the PowerShell download command and lure comment, values b and c holding notepad and cmd, and MRUList set to acb" caption="Value a holds the full pasted command, and MRUList lists it first because it ran last. Ordinary entries such as notepad and cmd carry the same \1 suffix, which is why a bare powershell match fires on your admins." />
 
 
 ### Common rule failures
 
-The first rule most teams write keys on the word `powershell` in `RunMRU`, so try the events below against it.
+Since PowerShell appears in so many reports, it's tempting to search for `powershell` in `RunMRU`. As you try that rule against the events below, compare the alerts you'd have to investigate with the lures the user might have seen.
 
 ```sigma live exercise
 title: PowerShell pasted into the Run dialog

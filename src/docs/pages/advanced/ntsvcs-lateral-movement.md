@@ -12,6 +12,10 @@ attack: ["T1021.002", "T1569.002", "T1570"]
 > - Alert on event 7045 when the service binary sits under `C:\Users\`, `C:\ProgramData\` or a `Temp` folder.
 > - Alert when `WmiPrvSE.exe` renames a file to `.exe`, `.dll` or `.sys`.
 
+You may have a record of a service being created on another machine and still find nothing in the alert queue. A useful place to start is the name of the pipe the client used to request the service. Windows can accept more than one name for it.
+
+The example below lets you compare what appears in the file share audit log with what a network sensor can tell you about the request itself.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -98,7 +102,7 @@ level: medium
 ]
 ```
 
-Add every alias of a pipe your rules match by name. Windows keeps them in the registry. Run this on a build you manage:
+Check your own systems first. If you have several Windows builds to support, use the registry query below to check which aliases each one accepts for the pipe before you update the rules that refer to it by name.
 
 ```bash
 reg query "HKLM\SYSTEM\CurrentControlSet\Services\Npfs\Aliases"
@@ -108,7 +112,7 @@ Kopecký's article shows `ntsvcs REG_MULTI_SZ svcctl` from this key.
 
 ### Matching the RPC interface
 
-Zeek can identify the operation even when the pipe name changes. For a service created over `ntsvcs`, look for `endpoint: svcctl` in `dce_rpc.log`. Zeek records the RPC interface the client binds to. SMB encryption hides the call from Zeek.
+On a network where Zeek can read the request, you have another way to recognise service creation even when the pipe name changes. For a service created over `ntsvcs`, look for `endpoint: svcctl` in `dce_rpc.log`. That's the RPC interface the client binds to. If SMB encryption hides the call from Zeek, you'll need to rely on the host logs.
 
 This rule follows the `selection_svcctl` part of SigmaHQ's [DCE-RPC remote execution rule](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml), narrowed to service creation.
 
@@ -208,7 +212,7 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 
 - Check how your collector stores `AccessList`. Raw event XML holds access codes such as `%%4417` in place of `WriteData`, and a `contains 'WriteData'` then matches nothing. Look at one of your own 5145 events before you trust either rule above.
 - Join each 7045 on a server to the 5145 for `svcctl` or `ntsvcs` from the same account within 15 minutes. The source `IpAddress` in 5145 names the operator's host, which 7045 doesn't record.
-- Two-minute gaps defeat sequence rules with five-minute windows. Score each step instead and add the scores per host over a few hours, as in [chaining weak signals](/docs/correlation#chaining-weak-signals).
+- Even two-minute gaps between steps can add up to more than a five-minute window across a sequence. Score each step instead and add the scores per host over a few hours, as in [chaining weak signals](/docs/correlation#chaining-weak-signals).
 - Stack `RelativeTargetName` values in 5145 across your servers for a week. A pipe that only one source address opens should go to an analyst whatever its name.
 
 ## Lab plan

@@ -19,15 +19,19 @@ None of this is anti AI. Let it triage, let it summarise, let it write your firs
 
 ## Purpose and audience
 
-A renamed field can silence a rule. Would you notice? Even if the rule keeps firing, you may only find out during an incident that it misses a switch written with a slash instead of a dash, or that an exception for an admin account also hides activity by someone who stole it.
+You may have written a query that worked through months of incidents, only to find that it went quiet the day someone renamed a field. Other failures are harder to spot. A rule can keep firing while it misses a switch written with a slash instead of a dash, or hides activity by someone using an admin account you've excluded.
 
-These are the kinds of missed alerts behind the question in [Methodology](/docs/methodology). How do you know your detections work?
+Those are the kinds of problems behind the question in [Methodology](/docs/methodology). How do you know your detections work?
 
-You may already investigate incidents and write queries in your SIEM, yet have little practice testing and maintaining a whole collection of detections. The handbook assumes you're familiar with common attack techniques, Boolean logic, YAML, regular expressions and Git. For the full language, see the [Sigma documentation](https://sigmahq.io/docs/basics/rules.html).
+If you've spent most of your time investigating incidents and writing queries in your SIEM, you may have had few opportunities to see how another team tests its rules and keeps them working as the environment changes. You can try those tests here. The handbook assumes you're familiar with common attack techniques, Boolean logic, YAML, regular expressions and Git. We'll introduce the parts of Sigma you need for each example as we go. For the full language, see the [Sigma documentation](https://sigmahq.io/docs/basics/rules.html).
 
 ## Interactive examples
 
-Most pages build a Sigma rule that converts in your browser to SPL, KQL, ES|QL, LogQL or SQL as you edit it. The conversion uses the same pySigma backends and versions you would run in CI. Test events sit below each rule. Each is marked as one the rule must match or ignore, and the bar counts how many behave as expected. Change a modifier, delete an exclusion or edit an event, and the count moves. If your team writes native queries, the reasoning carries over, and every block opens in [Detection Studio](/docs/studio) for your own events.
+Most pages let you edit a Sigma rule and see it convert in your browser to SPL, KQL, ES|QL, LogQL or SQL. The examples use the same pySigma backends and versions you'd run in CI.
+
+Below each rule you'll find events marked with the result you should expect. Try changing a modifier or removing an exclusion and watch the bar that counts how many events behave as expected. If the count drops, open the event to see what changed.
+
+You can use the same reasoning if your team writes native queries. To try an example with events from your own environment, open it in [Detection Studio](/docs/studio).
 
 ## Getting started
 

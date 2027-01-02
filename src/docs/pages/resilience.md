@@ -4,13 +4,15 @@ title: Detection resilience
 description: Block a technique where a control exists, keep the rule as the check that the control still holds, and tell a blocked attempt from a success and a disabled control.
 ---
 
-Keep the detection rule even after you've blocked a technique. If the rule matches on a host where you expected a preventive control to stop the activity, you'll want to know whether that control failed or someone turned it off.
+Even when you've put a preventive control in place, there's usually a good reason to keep the detection rule running alongside it. A machine might have missed a policy update, an administrator might have temporarily disabled the control, or the activity might have succeeded in circumstances you hadn't accounted for.
 
-For each technique below, check the setting that blocks it against your record of where it's enforced.
+Suppose an Office application starts a child process on a laptop and your rule picks it up. If you open the policy console and see that the laptop belongs to a group where you've blocked Office from starting other programs, your first thought might be that someone found a way around the restriction.
+
+Check the laptop first. Which policy had it received when the process started, and was the setting in audit mode or block mode?
 
 ## Outcomes behind a control
 
-Before you respond, check which of these three signals the host sent. A blocked attempt calls for a different response from a failure of the control itself.
+Notice what the rule matched in the second row. You can say that the child process started because you have a record of Windows creating it, whereas an event that records an attempt to change a setting leaves the outcome open.
 
 | Outcome | Signal | Example |
 | --- | --- | --- |
@@ -18,11 +20,13 @@ Before you respond, check which of these three signals the host sent. A blocked 
 | The activity succeeded | The detection rule matches | The Office child process rule on a host where the ASR rule only audits |
 | The control was disabled | A configuration change, or the enforcement check below | The driver blocklist registry value set to `0` |
 
-A blocked attempt still shows intent. The [Defender tampering](/docs/deeper/defender-tampering#hunting-tips) page rates event 5013 at the same severity as a successful change. A successful match on a host where the control reads as enforced means a bypass or a rollback. The [last section](#enforcement-state-per-control) covers both.
+Defender event 5013 tells you that tamper protection blocked an attempted change. You may still want to investigate who tried to make it, which is why the [Defender tampering](/docs/deeper/defender-tampering#hunting-tips) page rates that event as highly as a successful change.
+
+If the activity did succeed, check the policy on the host at the time. The [last section](#enforcement-state-per-control) shows how to check enforcement before you investigate a possible rollback or bypass.
 
 ## Controls next to rules
 
-Each of these seven controls still leaves a rule with work to do. The linked technique pages source the controls and their limits.
+For each of the seven controls below, compare what the setting prevents with what the rule can still tell you. Follow the linked technique pages for the conditions under which each control works and where its protection ends.
 
 | Technique | Control that blocks it | Rule that still matters |
 | --- | --- | --- |
@@ -36,6 +40,8 @@ Each of these seven controls still leaves a rule with work to do. The linked tec
 
 ## The control turned off
 
+Notice the reboot in the diagram. Between the change to the blocklist and the moment it takes effect, you have an opportunity to investigate why someone wants the machine to accept a driver it would otherwise block.
+
 <Flow :steps="[
   { label: 'reg.exe', kind: 'process', sub: 'blocklist value set to 0', code: true, accent: true },
   { label: 'Reboot', kind: 'action', sub: 'change takes effect', via: 'next boot' },
@@ -43,7 +49,7 @@ Each of these seven controls still leaves a rule with work to do. The linked tec
   { label: 'Kernel access', kind: 'action', sub: 'EDR callbacks removed', via: 'driver' },
 ]" caption="The registry write is the one step before the driver load that leaves an event." />
 
-An administrator account turns the vulnerable driver blocklist off with one registry value, the change applies after the next reboot, and SigmaHQ's rule matches the write before any driver loads.
+Someone using an administrator account has changed the registry value that disables the vulnerable driver blocklist. Compare the values in the test events below to see which write SigmaHQ's rule picks up. To find out whether the host restarted or loaded a driver, look for those events separately.
 
 ```sigma live focus="7-10"
 title: Windows Vulnerable Driver Blocklist Disabled
@@ -68,6 +74,8 @@ level: high
 
 ## Enforcement state per control
 
+An assignment in a policy console tells you which machines should have received a setting. To check what reached them, compare the value on each machine with the evidence in the middle column.
+
 | Control | Enforced when | Read it from |
 | --- | --- | --- |
 | Office child process ASR rule | Action `1` (block) for `D4F940AB-401B-4EFC-AADC-AD5F3C50688A`, where `2` is audit | `Get-MpPreference` |
@@ -77,7 +85,9 @@ level: high
 | IMDSv2 | `MetadataOptions.HttpTokens` is `required` | `aws ec2 describe-instances` |
 | AES only, pre-authentication | No rows returned | `Get-ADUser` |
 
-A host where a control reads as off produces no blocked-attempt events. Its rule is the only coverage left there. Run this on each Windows host, through Intune remediations or an endpoint detection and response (EDR) live response session, and count the hosts per column.
+Suppose you check a week's worth of events and find that the host hasn't blocked a single attempt. Perhaps there was nothing to block. You'd see much the same thing if the control were switched off. An alert from the rule might then be your first indication that the activity took place.
+
+To find out which Windows hosts are in that position, run the check below on each one through Intune remediations or an endpoint detection and response (EDR) live response session. Count the hosts in each column so you can see which controls still have gaps.
 
 ```powershell [Get-ControlState.ps1]
 $asr  = Get-MpPreference
@@ -93,7 +103,7 @@ $bl   = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Config' -Err
 } | ConvertTo-Json -Compress
 ```
 
-Run the directory and cloud checks once, from an admin workstation with the ActiveDirectory module and from the AWS CLI. Every row returned is a service account, user or EC2 instance that the control does not cover.
+Run the directory and cloud checks once, from an admin workstation with the ActiveDirectory module and from the AWS CLI. For each service account, user or EC2 instance returned, check whether the control applies, including any defaults the object inherits.
 
 ```powershell
 # Service accounts still allowing RC4 (0x4) or with no AES bits (0x18) set
@@ -111,7 +121,11 @@ aws ec2 describe-instances \
   --output text
 ```
 
-A control at 100% whose rule fired means a bypass or a rollback, and that alert outranks every other match of the rule. Rules behind a control stay quiet. They need [tests](/docs/testing) to tell them apart from broken ones.
+Even a report showing 100% enforcement describes a particular moment. If the last check ran on Monday morning and someone changed the policy that afternoon, the report tells you very little about the protection in place when the rule matched an event on Tuesday.
+
+Give priority to a confirmed success on a machine where the control should have blocked it. Once you've established what was running at the time, you can investigate whether someone rolled the policy back or found a way around it.
+
+Where prevention works, you may go months without seeing a match on a rule that looks for success. Keep running its [tests](/docs/testing) so you can tell whether it would still recognise the activity if it did happen.
 
 ## References
 

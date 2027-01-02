@@ -32,7 +32,7 @@ Sentinel queries a Log Analytics workspace containing the sources you connect. D
 
 Microsoft now [recommends custom detections](https://learn.microsoft.com/en-us/azure/sentinel/compare-analytics-rules-custom-detections) for new rules on both stores, and existing analytics rules keep running. Sentinel leaves the Azure portal after [31 March 2027](https://www.helpnetsecurity.com/2026/01/30/microsoft-transitioning-sentinel-to-defender-timeline/). The [data lake tier](https://learn.microsoft.com/en-us/azure/sentinel/datalake/sentinel-lake-overview) is cheap, but analytics rules can't read it. Before you drop a table to save on ingestion, check which rules depend on it. They'll lose their source of events.
 
-Before you drop an event ID with an ingestion-time [filter transformation](https://learn.microsoft.com/en-us/azure/sentinel/transformation-filter-split), ask your rule folder which IDs it needs. The hand-written command below converts every rule and counts the IDs in the output, single values and lists alike, so a reviewer can see which rules stop working without 5156 from `SecurityEvent`.
+Suppose you're considering an ingestion-time [filter transformation](https://learn.microsoft.com/en-us/azure/sentinel/transformation-filter-split) to drop event 5156. Before you decide, run the hand-written command below on your rule folder. It counts how often each event ID comparison appears in the converted queries. Look for 5156 in lists as well as on its own, then trace the comparisons back to the rules that need this event from `SecurityEvent`.
 
 ```bash
 sigma convert -t kusto -p azure_monitor rules/ | grep -oE 'EventID (==|in~?) \(?[0-9", ]+' | sort | uniq -c
@@ -162,7 +162,7 @@ The IPv6 range matches nothing in all three queries until you change it to `ipv6
 
 ## Schedule and late events
 
-A scheduled rule runs every 5 minutes to 14 days (the frequency) and reads up to 14 days of data (the period). Sentinel applies the period as the time range, so you don't need a time filter in the converted query.
+A scheduled rule has two time settings. The frequency tells Sentinel how often to run the query, from every 5 minutes to every 14 days. The period tells it how far back to search, up to 14 days. Sentinel applies that range for you, so you can leave the time filter out of the converted query.
 
 | Frequency | Period | Result |
 |---|---|---|
@@ -171,7 +171,7 @@ A scheduled rule runs every 5 minutes to 14 days (the frequency) and reads up to
 | 1 hour | 2 hours | Late events are caught, but most events alert twice |
 | 1 day | 8 days | A baseline, as in Microsoft's [Excessive Windows Logon Failures](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Windows%20Security%20Events/Analytic%20Rules/ExcessiveLogonFailures.yaml) |
 
-Sentinel delays each run by five minutes, and an event later than that falls behind its window for good. Microsoft's [ingestion delay guide](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay) has you read a wider window by `TimeGenerated` and alert only on rows that arrived since the last run, the same fix [late events](/docs/time#late-events) describes for every SIEM.
+Sentinel waits five minutes before each run. If an event takes longer to arrive and the next search window has already moved past its timestamp, the rule can miss it. Microsoft's [ingestion delay guide](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay) addresses this by searching a wider range of `TimeGenerated` values and alerting only on rows that arrived since the last run. The [late events](/docs/time#late-events) example shows why both parts matter.
 
 ```kusto [Hand-written: ingestion-time window]
 let ingestion_delay = 10m;
@@ -196,7 +196,9 @@ Save [NRT rules](https://learn.microsoft.com/en-us/azure/sentinel/near-real-time
 
 ## Filters or watchlists
 
-Before you schedule, run the converted query over 14 days and group by host, parent and command line. Each benign pattern you find becomes an exclusion. Detection-as-code teams keep exclusions in [Sigma filters](/docs/filtering), reviewed and tested with the rule, while SOC (security operations centre) teams tend to prefer [watchlists](https://learn.microsoft.com/en-us/azure/sentinel/watchlists-queries), which analysts edit in the portal.
+Before scheduling the rule, run the converted query over 14 days and group the results by host, parent and command line. For each recurring pattern you can explain, decide what evidence would let you exclude it safely.
+
+Where you keep that exception depends on who looks after it. You can review and test [Sigma filters](/docs/filtering) alongside the rule, or use [watchlists](https://learn.microsoft.com/en-us/azure/sentinel/watchlists-queries) that analysts in the security operations centre (SOC) can edit in the portal.
 
 Keep structural exclusions, such as a build agent that fetches its certificate revocation list (CRL) daily, in Sigma filters. Use watchlists for lists that change weekly and that other teams own, such as approved scanners. A pipeline adds the watchlist check to every converted query.
 

@@ -13,7 +13,9 @@ attack: ["T1078.004", "T1528"]
 
 Start with successful Snowflake logins. In 2024, UNC5537 signed in to customer accounts with passwords collected by infostealers, some of which hadn't changed in four years. [Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion) and Snowflake notified about 165 organisations.
 
-Snowflake is ending password-only logins. Its [rollout plan](https://docs.snowflake.com/en/user-guide/security-mfa-rollout) set the last phase for August to October 2026, account by account, with extensions possible. Tokens and keys are what remains to steal.
+Snowflake is phasing out password-only logins. Its [rollout plan](https://docs.snowflake.com/en/user-guide/security-mfa-rollout) set the last phase for August to October 2026, account by account, with extensions possible. Even after that change, someone with a stolen token or private key may be able to sign in.
+
+To distinguish a vendor's routine connection from someone else using the same credentials, compare where the login came from with the queries that followed.
 
 ## Logs to collect
 
@@ -118,7 +120,7 @@ People can hold OAuth tokens too. Tableau, Looker and other [BI tools](https://d
 
 ## Triage
 
-Read what the session did before you ask who it was. `QUERY_HISTORY` carries the login's `EVENT_ID` in `AUTHN_EVENT_ID` and arrives sooner, within 45 minutes.
+If an integration signs in from an unfamiliar address, the queries it runs can help you decide how urgently to respond. Look in `QUERY_HISTORY` for the login's `EVENT_ID` in the `AUTHN_EVENT_ID` column. Query history can arrive before the login record, within 45 minutes.
 
 ```sql
 SELECT start_time, query_type, query_text,
@@ -132,7 +134,7 @@ ORDER BY start_time;
 
 ## Blind spots
 
-A thief who works from inside the vendor's network passes the filter, as the address is right. For your few accounts that read customer tables, baseline the volume in `QUERY_HISTORY` as well.
+An address check is less useful if someone uses the credentials from inside the vendor's network. For accounts with access to customer tables, establish how much activity you'd normally expect in `QUERY_HISTORY` so you can investigate unusual volumes too.
 
 Single sign-on logins aren't in the rule's list of factors. Snowflake sees the identity provider's assertion, so a hijacked Okta or Entra session belongs to the rules on [Okta](/docs/sources/okta) and [Entra ID](/docs/sources/entra-id) logs.
 

@@ -11,9 +11,9 @@ attack: ["T1552.001"]
 > - Exclude each store's owning tool from its own store with a [filter file](/docs/filtering), pinned to full paths.
 > - Alert when one login identity on one host reads 3 or more distinct stores within 10 minutes.
 
-A developer and an intruder might both read the same AWS credentials file. Look at which other stores the account opens over the next few seconds.
+A developer and an intruder might both read the same AWS credentials file. If you look at what the account opens over the next few seconds, you may find that a read that seemed routine was part of a search through several stores.
 
-On a developer laptop or build worker, an intruder often starts by reading the secrets within reach. A human might run a script. An autonomous agent might list the home directory, run `cat` on likely files and move to the next store.
+On a developer laptop or build worker, an intruder may start by reading whatever secrets are within reach. A person might use a script for this. An autonomous agent might list the home directory, run `cat` on likely files and move to the next store. You'll want the count to reflect how many stores the account visited, whichever program opened them.
 
 In its account of the 2026 Hugging Face breach, Elastic describes how an agent collected cloud and cluster credentials from a compromised worker and maps that activity to the detections that cover it ([Elastic Security Labs](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach)). ATT&CK tracks it as [T1552.001 Credentials In Files](https://attack.mitre.org/techniques/T1552/001/).
 
@@ -164,7 +164,9 @@ Compare the first two runs in the replay. In the first, one account reads AWS, K
 
 ## Choosing the grouping
 
-You should group the count by `auid`. A per-process count stays at 1 when an agent starts a new shell for every command. Each `cat` then has a fresh PID and parent. The login identity stays the same for the whole session, including after `sudo`. On build workers and containers `auid` is often unset (`4294967295`), which groups every daemon on the host together. On a worker that should not read these stores at all, you can drop the threshold to 1.
+The advantage of grouping by `auid` becomes clearer when each command starts in a new shell. A count per process may stay at 1 as each `cat` has a fresh PID and parent, while the login identity stays the same even after `sudo`.
+
+Check the login identity on build workers and in containers before applying the same threshold there. An unset `auid` (`4294967295`) groups the host's daemons together. If the worker has no reason to read any of these stores, a threshold of 1 may be appropriate.
 
 > [!FIELD] Elastic Security Labs, 2026
 > Elastic's [Hugging Face breach mapping](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach) argues for detections keyed on outcomes, such as credential paths, over trusting a whole tool or worker process tree. The agent ran across many short-lived sandboxes, so each host saw a short burst, and a 10-minute window fits that burst. A slow human operator needs a second rule with a longer window.

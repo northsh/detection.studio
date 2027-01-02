@@ -11,6 +11,10 @@ attack: ["T1574.001"]
 > - Alert when a process running from `AppData`, `ProgramData`, `Users\Public` or `Windows\Temp` loads an unsigned DLL from one of those folders.
 > - Put your per-user installs and in-house tools in a [filter file](/docs/filtering), keyed on the full path of the process and the DLL folder.
 
+If a vendor's program starts from a user's downloads folder, checking its signature may reassure you about the executable. It tells you much less about the libraries the program loads from the same folder.
+
+To investigate a possible case of DLL sideloading, compare the locations and signatures of both files. The examples below show why you'll also want to see what installed them.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -19,12 +23,12 @@ attack: ["T1574.001"]
 
 Your endpoint detection and response (EDR) agent shows a signed vendor program starting. To tell whether it's running someone else's code, check where it loaded its DLLs from. Unless a library is on the KnownDLLs list, Windows looks for it in the executable's own folder before it searches `System32`. The attacker copies a signed program into a folder they can write to, drops a library the program imports next to it, and runs the program.
 
-Search your repository for both `t1574.002` and `t1574.001` to measure [coverage](/docs/coverage/scoping#choosing-sources-by-technique). If you search only for the current ID, you'll miss older detections that still carry the revoked one. ATT&CK merged DLL Side-Loading (T1574.002) into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL", which covers sideloading, search order hijacking and phantom DLLs together.
+Search your repository for both `t1574.002` and `t1574.001` when reviewing the tags behind your [coverage](/docs/coverage/scoping#choosing-sources-by-technique). If you search only for the current ID, you'll miss older detections that still carry the revoked one. ATT&CK merged DLL Side-Loading (T1574.002) into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL", which covers sideloading, search order hijacking and phantom DLLs together.
 
 > [!FIELD] Google Threat Intelligence Group, 2025
 > UNC6384 sideloaded PlugX through a Canon printer tool. Its MSI held `cnmpaui.exe`, described as the Canon IJ Printer Assistant Tool, and a loader named `cnmpaui.dll` that GTIG tracks as CANONSTAGER. Running the tool loaded CANONSTAGER, which deployed SOGU.SEC, also known as PlugX, in memory. A Run key value named `CanonPrinter` pointed at `%APPDATA%\cnmpaui.exe` to start it again at logon.
 
-A trojanized `ManageEngine-OpManager.msi` sideloaded Bumblebee in a [2025 intrusion](https://thedfirreport.com/2025/08/05/from-bing-search-to-ransomware-bumblebee-and-adaptixc2-deliver-akira/) that ended in Akira ransomware. The DFIR Report describes how it installed the real product and loaded the malware as `msimg32.dll` through `consent.exe`. The people who ran it were IT administrators looking for the tool on Bing.
+A trojanised `ManageEngine-OpManager.msi` sideloaded Bumblebee in a [2025 intrusion](https://thedfirreport.com/2025/08/05/from-bing-search-to-ransomware-bumblebee-and-adaptixc2-deliver-akira/) that ended in Akira ransomware. The DFIR Report describes how it installed the real product and loaded the malware as `msimg32.dll` through `consent.exe`. The people who ran it were IT administrators looking for the tool on Bing.
 
 <Screenshot src="/images/docs/dll-sideloading/planted-dll.png" alt="File Explorer showing consent.exe and msimg32.dll side by side in a Temp folder under AppData with the same modified time, above the Properties dialogs of both files" caption="A copy of consent.exe (1) sits in a Temp folder beside msimg32.dll (2), and both were written in the same minute. The program carries a valid Microsoft Windows signature, while the DLL has no Digital Signatures tab at all (3), which is the pairing the fixed rule below looks for." />
 
@@ -127,7 +131,7 @@ Keep a name-based rule running beside this one. A payload with a stolen or purch
 
 The process selection keeps search order hijacking out of this rule. That case needs a different response. Without it, an application in `Program Files` that picks up an unsigned DLL from `AppData` through a writable `PATH` entry would alert too. The vulnerable program there is installed properly, and the fix is the `PATH` entry or the vendor's patch. Give hijacking its own rule so each alert tells the responder the case they're in.
 
-After an alert, pull the file creation events (Sysmon event 11) for both files. A sideload usually shows the executable and the DLL written into the same directory within seconds of each other, by an installer, an archiver or a script, and that parent process is where your timeline starts.
+To work back from a match, look for the file creation events (Sysmon event 11) for both files. Check the timestamps first. If the executable and the DLL appeared in the same directory within seconds of each other, you can often trace both writes back to the installer, archiver or script that started the sequence.
 
 ## Hunting tips
 

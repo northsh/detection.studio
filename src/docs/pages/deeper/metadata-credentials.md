@@ -8,7 +8,7 @@ attack: ["T1552.005"]
 
 A request to a cloud VM's metadata service can be part of a routine boot or an attempt to steal credentials. The VM uses that link-local service to fetch temporary credentials for its attached role. An attacker with a shell on the workload or an SSRF bug in its web app can make the same request.
 
-The stolen keys usually work from any network until they expire. ATT&CK tracks this as [T1552.005 Cloud Instance Metadata API](https://attack.mitre.org/techniques/T1552/005/).
+The distinction matters well beyond the VM. Stolen keys usually work from any network until they expire. To investigate [T1552.005 Cloud Instance Metadata API](https://attack.mitre.org/techniques/T1552/005/), look first at how the request reached the instance, then check the cloud logs for evidence of the role being used elsewhere.
 
 > [!TIP] Page summary
 > - On process logs, match the credential paths from the table below. SDKs and agents talk to `169.254.169.254` all day, and almost nothing legitimate puts a credential path on a command line.
@@ -104,7 +104,7 @@ filter:
 
 The filter excludes the one real caller on these hosts, AWS Systems Manager patching, which shells out to curl from a fixed working directory with an IMDSv2 token. Elastic's [IMDS command line rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_suspicious_instance_metadata_service_api_cli.toml) carries the same exception. Every field in the filter must match, so an attacker who copies the token header still has to run from that directory as curl.
 
-In Defender, key the exclusion on the parent command line. Its process table has no working directory, and the Kusto backend rejects this filter.
+The same exception needs a different field in Defender. Its process table doesn't include the working directory, so the Kusto backend rejects this filter. Use the parent command line to recognise the patching job there.
 
 Process logs record arguments after the shell expands them, so `p=iam; curl .../$p/...` still logs the full path.
 
@@ -120,7 +120,9 @@ An IMDSv2 token request is a weaker tell. `curl -X PUT .../latest/api/token` on 
 
 ## SSRF in web server logs
 
-SSRF starts no process, so the evidence is in the access log when the attacker passes the metadata URL in the query string. The server makes the request, and a URL sent in a `POST` body reaches only application or WAF logs. Here the address works as the indicator. No legitimate client sends `169.254.169.254` to your web app, and the path is often URL-encoded.
+With server-side request forgery (SSRF), the web application can make the request itself without starting a new process. Look in the access log if the client supplied the metadata URL in the query string. If the URL arrived in a `POST` body, you'll need application or WAF logs that capture it.
+
+The address is more useful here than it was in the boot script example. You'd rarely expect a client to send `169.254.169.254` to your web app, and it can be easier to recognise than a URL-encoded path.
 
 ```sigma live focus="6-11"
 title: Metadata address in a web request
@@ -146,7 +148,7 @@ level: high
 ]
 ```
 
-A match in the web log tells you someone tried. To find out whether it worked, check the process logs if the application started a shell. If the keys were used elsewhere, look for that activity in the cloud logs.
+Treat a web log match as evidence of an attempt. To find out what followed, look for process events if the application started a shell and check the cloud logs for signs that someone used the keys elsewhere.
 
 The encodings in this example come from Elastic's [web server SSRF rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml), which also lists octal and IPv4-mapped IPv6.
 

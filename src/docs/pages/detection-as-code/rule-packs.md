@@ -6,7 +6,7 @@ description: Start from a pinned SigmaHQ package, promote rules by status, fork 
 
 A single management tool can turn a SigmaHQ rule that was quiet elsewhere into hundreds of alerts a day on your network. With more than 3,000 rules in the [SigmaHQ repository](https://github.com/SigmaHQ/sigma), it helps to start with a release package you can track in Git.
 
-Tune the package without editing the upstream rules. Before you let a rule from another source page anyone, put it through the same tests.
+Keeping local exceptions separate lets you update the package without having to repeat your tuning each time. The same tests you use to decide which SigmaHQ rules can page the team will help you assess a rule from another publisher.
 
 > [!TIP] Page summary
 > - Pin `sigma_core.zip` from the [latest release](https://github.com/SigmaHQ/sigma/releases/latest) in `rules/upstream/`, minus log sources you don't collect, and leave its files unedited.
@@ -48,7 +48,9 @@ No package holds `low` or `informational` rules or the hunting and placeholder f
 
 ## Choose a starting pack
 
-Start with Core alone. A quiet Core deployment proves your [log sources](/docs/coverage/telemetry), mappings and pipelines work, while Core+ with 400 alerts on day one proves nothing, because mapping bugs and noisy rules look the same in the queue. Drop rules for log sources you don't collect, since a `registry_set` rule converts fine against an index with no registry events and then counts as coverage while matching nothing. Leave those folders out.
+Start with Core alone so you have room to investigate a few rules at a time. If you start with Core+ and get 400 alerts on the first day, it can be hard to tell a mapping mistake from a rule that needs tuning.
+
+A quiet deployment needs checking too. Confirm that your [log sources](/docs/coverage/telemetry) are arriving and that the mapped queries match known events. A `registry_set` rule can convert successfully against an index that contains no registry events. Leave out the folders for sources you don't collect so those rules don't inflate your coverage figures.
 
 ```bash
 unzip sigma_core.zip -x 'rules/windows/registry/*' -d rules/upstream
@@ -56,7 +58,7 @@ unzip sigma_core.zip -x 'rules/windows/registry/*' -d rules/upstream
 
 Filter or lower the level of any rule in SigmaHQ's [known-FPs.csv](https://github.com/SigmaHQ/sigma/blob/master/.github/workflows/known-FPs.csv) first. Those rules fire on a stock install. The file lists about 85 accepted matches from the [Goodlog Tests](https://github.com/SigmaHQ/sigma/blob/master/.github/workflows/goodlog-tests.yml), which run every Windows rule against Nextron's baseline event logs.
 
-Once Core is quiet, add the emerging threats package. Then add Core+ one rule at a time. Run Core++ only in [shadow mode](#promoting-by-status), with a few weeks of tuning per step.
+Once you've checked that Core is working and the alert volume is manageable, add the emerging threats package. Introduce Core+ one rule at a time and keep Core++ in [shadow mode](#promoting-by-status). Allow a few weeks of tuning at each step.
 
 ## Build your own gate
 
@@ -118,6 +120,8 @@ The gated runs need `-s` (`--skip-unsupported`). It skips refused rules, but it 
 
 ## Promoting by status
 
+Moving a rule out of shadow mode changes who has to respond to its matches. As you follow the status changes below, consider what you'd want to know about the volume and quality of those matches before asking someone to take a page.
+
 <Flow title="A rule's status from first commit to retirement" :steps="[
   { label: 'experimental', kind: 'state', sub: 'shadow mode, nobody paged' },
   { label: 'test', kind: 'state', sub: 'production at its stated level', via: 'two weeks reviewed' },
@@ -125,7 +129,9 @@ The gated runs need `-s` (`--skip-unsupported`). It skips refused rules, but it 
   { label: 'deprecated', kind: 'state', sub: 'replacement named in related', via: 'replaced' },
 ]" />
 
-Set a budget before you look at shadow-mode numbers. After tuning, a `high` rule should average under one alert a day across the estate, and a `medium` rule's matches should take a few minutes a day to review. A rule over budget stays in shadow mode while you add filters, becomes a scheduled hunt, or gets a lower `level`, since many upstream `medium` rules work better as investigation context.
+Agree on a budget first. For example, once you've finished tuning a `high` rule you might aim for fewer than one alert a day on average across the whole estate, while allowing a few minutes each day to review matches from a `medium` rule.
+
+If a rule exceeds that budget, keep it in shadow mode while you work on the filters or move it to a scheduled hunt. Lowering the `level` can also make sense for an upstream `medium` rule whose main value is the context it gives an investigator.
 
 Promotion is a one-line pull request that records the shadow-mode matches, the true positives and what was tuned. Update `modified` whenever a rule's title, detection, level, log source or status changes, because deprecation checks and SigmaHQ's promotion script rely on it.
 
@@ -137,7 +143,7 @@ Promotion is a one-line pull request that records the shadow-mode matches, the t
 | Git submodule in `vendor/sigma` | `git diff` between releases and a pinned commit |
 | Sparse checkout of the folders you deploy | Large repositories that need only `rules/windows` or `rules-emerging-threats` |
 
-Pin a release tag, not `master`, so every upgrade goes through review.
+Pin a release tag so the team has a chance to review each upgrade before it affects production. Following `master` would let the contents change between builds.
 
 ```bash
 git submodule add https://github.com/SigmaHQ/sigma.git vendor/sigma

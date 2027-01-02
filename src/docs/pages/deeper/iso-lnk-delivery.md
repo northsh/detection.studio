@@ -6,7 +6,7 @@ badges: ["T1553.005", "T1204.002", "filters"]
 attack: ["T1553.005", "T1204.002", "T1566.001"]
 ---
 
-A user opens a disk image and double-clicks a shortcut inside it. To look for signs that the shortcut started a program, check the working directory in the process event.
+A user tells you they opened an invoice, but the file they downloaded was a disk image. Inside the image was a shortcut that looked like a PDF. To find out whether they opened that too, you'll need to distinguish the evidence Windows leaves when it mounts the image from the evidence a program leaves when it starts.
 
 > [!TIP] Page summary
 > - Alert when a LOLBin such as `rundll32.exe` or `cmd.exe` starts with its working directory on any drive other than `C:`, and exclude your known data drives in a [filter file](/docs/filtering).
@@ -21,7 +21,7 @@ A user opens a disk image and double-clicks a shortcut inside it. To look for si
 
 Files inside a mounted disk image historically did not inherit the Mark of the Web, so a payload in an ISO skipped the checks that read it. The mark is a `Zone.Identifier` alternate data stream on a downloaded file, and SmartScreen, Office's macro block and the "are you sure" prompt all rely on it. An operator who wrapped a DLL and a shortcut in an ISO needed two double-clicks from the user, one on the image and one on the shortcut. Microsoft has closed some of these container gaps since 2022, but the delivery pattern stayed popular with loaders such as Bumblebee and IcedID because it still works on unpatched builds and against users who click through a single prompt.
 
-Follow the two clicks through the endpoint events below. Different loaders leave the same sequence of traces.
+There are two shortcuts to keep track of in this example. Explorer creates one in the Recent folder when the user opens the image. The other is the one inside the image that the user thinks is an invoice. Follow the two clicks through the table to see which events you can look for across different loaders.
 
 | Step | Evidence | Where to look |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Follow the two clicks through the endpoint events below. Different loaders leave
 | Explorer mounts it as the next free drive letter, often `E:` | Event 4663 on `\Device\CdRom0\...` if removable storage auditing is on | Security log |
 | The user clicks `invoice.lnk` inside the image | `rundll32.exe E:\data\x.dll,Start` or `cmd.exe /c start x.bat`, parent `explorer.exe`, working directory `E:\` | Sysmon event 1, `process_creation` |
 
-The last row tells you which process to alert on. Its `CurrentDirectory` points to the mounted drive. The person who made the shortcut couldn't know which letter Windows would assign, so the shortcut usually relies on a relative path from the root of the image.
+The working directory in the last row helps tie the process back to the image. Its `CurrentDirectory` points to the mounted drive because the shortcut usually names its target relative to the root of the image. Whoever made the shortcut couldn't know in advance which drive letter Windows would assign.
 
 <Screenshot src="/images/docs/iso-lnk-delivery/mounted-image.png" alt="File Explorer showing an image mounted as DVD Drive E with a hidden data folder and a shortcut named invoice with a PDF icon, next to the shortcut's Properties dialog whose target runs rundll32.exe on x.dll in the data folder" caption="The image mounts as drive E (1) with the payload in a hidden data folder (2). Explorer hides the .lnk extension, so the shortcut (3) reads as a PDF invoice, and its target (4) runs rundll32.exe on the DLL by a relative path." />
 
@@ -198,7 +198,7 @@ Invoke-AtomicTest T1553.005 -TestGuids $guid
 Invoke-AtomicTest T1553.005 -TestGuids $guid -Cleanup
 ```
 
-The image-open rule stays quiet, because the test mounts the image from PowerShell and Explorer writes nothing to the Recent folder. Double-click `AllTheThings.iso` in `C:\AtomicRedTeam\atomics\T1553.005\bin` to test it.
+You might expect the image-open rule to fire too. In this test PowerShell mounts the image, so Explorer doesn't write a shortcut to the Recent folder. To check that part of the sequence, double-click `AllTheThings.iso` in `C:\AtomicRedTeam\atomics\T1553.005\bin`.
 
 ## Recordings in Labs
 

@@ -11,6 +11,10 @@ attack: ["T1685"]
 > - Alert on any 5447 that adds a block filter on the ALE Connect layers with an application ID condition. Allow your own agents by `ProviderKey` in a [filter file](/docs/filtering).
 > - Run the [silent hosts](/docs/deeper/silent-hosts) check against your endpoint detection and response (EDR) console as well as your SIEM, as a silenced sensor stops reporting while the host stays online.
 
+A workstation is still online and its endpoint agent is running, yet the console hasn't received an event from it in hours. Before assuming the agent itself has failed, check whether Windows is letting it connect.
+
+Windows can record both a change to the filtering policy and an attempt to connect that the policy blocked. The examples below show how to use those records when you can't rely on the sensor to report its own loss of connectivity.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -150,7 +154,9 @@ level: high
 ]
 ```
 
-SigmaHQ's 5157 rule fires when WFP drops an EDR agent's connection, whichever tool added the filter. It lists about 70 agent binaries in `Application`. You need failure auditing on Filtering Platform Connection, which logs every dropped inbound connection as well. Check the volume on a few servers before you roll it out to the whole fleet.
+To find out whether Windows dropped a connection, look at event 5157. SigmaHQ's rule lists about 70 agent binaries in `Application` and can pick up a blocked connection whichever tool created the filter.
+
+You'll need failure auditing on Filtering Platform Connection. Try it on a few servers first. The same setting logs every dropped inbound connection, and the extra volume can be considerable.
 
 ## Hunting tips
 

@@ -5,6 +5,9 @@ description: Alert on RC4 service tickets for user service accounts, keyed on th
 badges: ["4769", "kerberos", "filters"]
 attack: ["T1558.003"]
 ---
+Kerberoasting can put a service account's password at risk without causing the failed logons you might expect to see when someone guesses a password. The guesses happen offline, after a domain controller has issued a Kerberos service ticket.
+
+The request for that ticket is your chance to spot the activity. To decide which requests deserve a closer look, you'll need to distinguish the account that asked for the ticket from the service it was issued for.
 
 > [!TIP] Page summary
 > - Alert on event 4769 with `TicketEncryptionType` `0x17`, excluding services that end in `$` and `krbtgt`. Don't exclude on the requesting account.
@@ -17,7 +20,7 @@ attack: ["T1558.003"]
 
 ## Event 4769 during a roast
 
-If someone tries to crack a service ticket offline, the evidence you can see is the request that came first. Look for event 4769 on the domain controller.
+On the domain controller, look for event 4769. A successful request can be routine, so it helps to understand which part of the ticket makes it useful to an attacker.
 
 Any domain user can request a Kerberos service ticket for an account with an SPN. Part of the ticket is encrypted with the service account's password hash, and an account lockout policy can't stop an offline attempt to crack it. Cracking tools prefer RC4 (`0x17`) because its key is an unsalted NT hash that cracks far faster than AES. Look for the encryption type in the table below.
 
@@ -29,7 +32,7 @@ Any domain user can request a Kerberos service ticket for an account with an SPN
 | `Status` | `0x0` | A failed request returns no ticket to crack |
 | `IpAddress` | `::ffff:198.51.100.40` | The client host |
 
-Computer accounts and `krbtgt` have long random passwords that attackers don't bother cracking. RC4 tickets for them are noise. The rule below for [T1558.003](https://attack.mitre.org/techniques/T1558/003/) tries to remove that machine noise, and it filters on the wrong field.
+Computer accounts and `krbtgt` usually have long, random passwords, which makes them less attractive targets. Their RC4 tickets can account for a lot of noise. As you test the [T1558.003](https://attack.mitre.org/techniques/T1558/003/) rule below, check whether its exclusion removes the tickets you intended to ignore.
 
 ```sigma live exercise focus="6-13"
 title: Kerberoasting with RC4 tickets
@@ -111,7 +114,7 @@ Look at the `esql@ecs_windows` tab before you deploy. `ServiceName` becomes `ser
 
 ## Severity and the AES gap
 
-You should run the RC4 rule at `medium`, and treat every filter entry as a ticket to fix the account. Set `msDS-SupportedEncryptionTypes` to AES only, rotate the password, and delete the filter line.
+An RC4 request alone tells you little about the caller's intentions, so start the rule at `medium`. Treat each entry in the filter as a ticket to fix the service account. Once the client can use AES, set `msDS-SupportedEncryptionTypes` to AES only, rotate the password and remove the exception.
 
 An AES ticket request during a roast can look like ordinary traffic. If you remove the encryption condition, the rule will pick up every service ticket in the domain. Pair the RC4 rule with a [honey SPN](/docs/deeper/honeytokens) instead. Legitimate users have no reason to request its ticket, so you can alert on a single request.
 
@@ -123,7 +126,7 @@ Accounts with Kerberos preauthentication turned off leak a crackable hash with n
 
 ## Hunting tips
 
-Leave `TicketOptions` out of the rule. TrustedSec's write-up on Orpheus describes Kerberoast detections that keyed on one Ticket Options value, and Orpheus wraps Impacket's `GetUserSPNs.py` so the operator can set any KDC option flag and switch between RC4 and AES-256. The rule above reads only the status, the encryption type and the service. Orpheus gets past it only by asking for AES, and the honey SPN covers that.
+Leave `TicketOptions` out of the rule. TrustedSec's write-up on Orpheus describes Kerberoast detections that keyed on one Ticket Options value, and Orpheus wraps Impacket's `GetUserSPNs.py` so the operator can set any KDC option flag and switch between RC4 and AES-256. The rule above reads only the status, the encryption type and the service. A request for an AES ticket falls outside the RC4 rule. The honey SPN can still give you a signal if the client asks for a ticket for that particular service.
 
 Every RC4-only account in your filter file is one that a Rubeus operator can roast with `/rc4opsec`. Setting AES on it beats any exclusion. The Rubeus README says `/rc4opsec` filters out AES-enabled accounts, and `/usetgtdeleg` "requests RC4 for AES accounts". `/nopreauth` roasts through an account without Kerberos preauthentication by sending AS-REQs, so you shouldn't count on a 4769 for it. Removing that flag from every account, as the [AS-REP roasting](/docs/deeper/asrep-roasting) page says, closes the path.
 
@@ -135,7 +138,7 @@ Your RC4 baseline shrinks on each domain controller that gets the 2026 updates, 
 
 Move services to group Managed Service Accounts, where Windows generates and changes the password. For services that can't use one, set a random password of 25 characters or more and turn on AES for the account.
 
-The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) requests a ticket for every service principal name in the domain, as an ordinary user. This rule alerts only for the accounts that still answer with RC4. The alerts you get are your list of accounts to fix.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) requests a ticket for each service principal name in the domain as an ordinary user. Compare the alerts with the accounts that still return RC4 tickets, allowing for any exclusions you've applied. Those accounts are good candidates for the next round of changes.
 
 ```powershell
 Invoke-AtomicTest T1558.003 -TestGuids 902f4ed2-1aba-4133-90f2-cff6d299d6da

@@ -29,7 +29,9 @@ Organisation owners can read the audit log in the web interface on any plan. To 
 
 Build on streaming. It sends audit and Git events for every organisation in the enterprise to Splunk, Azure Event Hubs, Azure Blob Storage, Amazon S3, Google Cloud Storage or Datadog. API request events, which record calls to security-relevant REST endpoints, only reach the stream, and only once you tick "Enable API Request Events". GitHub's org audit log page warns that without streaming, API request events and IP disclosure, your responders will have gaps in any incident.
 
-A stream that stays paused or broken loses events, so alert on the stream's own events below and pair them with a [silent source alert](/docs/deeper/silent-hosts). A paused stream keeps a seven-day buffer and resumes from one week back. One paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream. The stream then has six days to be fixed before events drop. Don't rely on that email.
+A paused stream can catch up from a seven-day buffer. If it stays paused for three weeks or more, it starts again at the current time. Once there's a gap, resuming the stream won't bring back the older events.
+
+GitHub checks the stream every 24 hours and emails enterprise owners if it's broken. That leaves six days to fix it before events start to drop. Alert on the stream events below and pair them with a [silent source alert](/docs/deeper/silent-hosts) so the response doesn't depend on someone reading that email.
 
 <Cards>
 <Card href="/docs/coverage/telemetry#api-and-webhook-sources" title="API and webhook sources">Cursors, checkpoints and 429s when you poll an API.</Card>
@@ -43,7 +45,9 @@ A stream that stays paused or broken loses events, so alert on the stream's own 
 | Not written when | A push made in the web interface or through the REST or GraphQL API writes no Git event |
 | Setting | None for web and Git events. `api.request` needs "Enable API Request Events" on an enterprise stream |
 
-Merging a pull request in the browser writes `pull_request.merge` and no `git.push`. A rule on changes to a branch needs both. `git.clone`, `git.fetch` and `git.push` record Git protocol traffic, and a source code archive leaves as `repo.download_zip`. GitHub drops Git events after seven days, so a mass clone you spot on day eight is gone unless it was streamed.
+A change to a branch can reach GitHub by more than one route. Merging a pull request in the browser records `pull_request.merge` without a corresponding `git.push`, so check for both kinds of event.
+
+The same distinction matters when you're investigating a copy of the source. The events `git.clone`, `git.fetch` and `git.push` describe Git protocol traffic, while an archive download appears as `repo.download_zip`. GitHub drops Git events after seven days. On day eight you'll need your streamed copy to investigate a mass clone.
 
 Exclude automation on the three Git events by `actor` or `programmatic_access_type`. GitHub's event catalogue lists no `actor_is_bot` field on them. A stream can deliver an event twice, so count distinct `_document_id` values in a threshold rule.
 
@@ -63,7 +67,7 @@ None of the pySigma backends ship a GitHub pipeline. Splunk gets the raw field n
 | `hashed_token`, `token_id`, `programmatic_access_type` | `github.hashed_token`, `github.token_id`, `github.programmatic_access_type` | Which token made the call, and its type |
 | `repo`, `visibility`, `previous_visibility` | `github.repo`, `github.visibility`, `github.previous_visibility` | Which repository, and whether it went public |
 
-Search on `hashed_token` first when a token leaks. It returns every action that token took in one result set. Hash the token, then search for `hashed_token:"VALUE"`, with the quotes:
+If a token leaks, start with `hashed_token` so you can follow actions taken with that token across repositories. Hash the token and use `hashed_token:"VALUE"` in the search, keeping the quotes shown below.
 
 ```bash
 echo -n TOKEN | openssl dgst -sha256 -binary | base64

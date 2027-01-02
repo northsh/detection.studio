@@ -9,7 +9,9 @@ attack: ["T1110", "T1213.006"]
 > [!TIP] Page summary
 > Alert on failures that someone with real knowledge of your environment wouldn't produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`). Put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
 
-If you see failed logons for accounts that don't exist, look at the names someone tried. An LLM agent may guess where a human intruder would check first, and each wrong guess leaves an error in a log. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials".
+A failed logon for an account that doesn't exist could be a typing error or a service trying to use an old name. Comparing it with the names your organisation assigns can help you recognise a guess by someone unfamiliar with the naming convention.
+
+An LLM agent can make the same mistake. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". The errors below give you a way to investigate that behaviour, though the name alone won't tell you who made the attempt.
 
 Neither Anthropic nor Sysdig publishes detections for these errors in the reports discussed here. The rules below are original to this handbook.
 
@@ -23,7 +25,7 @@ These errors sit high on the [Pyramid of Pain](/docs/behaviour). An attacker can
 
 On a domain controller, event 4776 records NTLM credential validation, and `Status` `0xC0000064` means the user name doesn't exist. An attempt over Kerberos leaves event 4768 with `Status` `0x6` instead. The rule below doesn't read it. Splunk's [ESCU rule](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_multiple_invalid_users_failed_to_authenticate_using_ntlm.yml) uses the same code and calls it "non-existent usernames". The [password spraying](/docs/deeper/spraying) page counts these per source. This page asks a different question: does the name itself look like a guess?
 
-The rule below alerts on every logon for a missing account.
+Try the broadest check first. As you read the matches for missing accounts, look for names that a colleague familiar with the domain might plausibly type by mistake.
 
 ```sigma live exercise targets="splunk,esql,esql@ecs_windows" focus="6-9"
 title: Logon for a non-existent account
@@ -115,7 +117,7 @@ The filter holds your naming convention, which an attacker doesn't know until th
 > [!NOTE] Machine accounts
 > The filter also drops names that end in `$`. The `guessed` prefixes match a computer account such as `SQL01$`. Splunk's version does the same with `TargetUserName!=*$`.
 
-One guessed name is enough for `level: high`. A burst of them from one `Workstation` is the spray shape. The [value_count correlation](/docs/deeper/spraying#counting-distinct-accounts) from the spraying page works unchanged on this rule as its base.
+One guessed name is enough for `level: high`. A burst of them from one `Workstation` is the spray shape. The [value_count correlation](/docs/deeper/spraying#counting-distinct-accounts) on the spraying page shows the pattern to use. Set this rule as the base and group by the workstation field available in these events.
 
 ## Queries for missing tables
 
@@ -174,7 +176,7 @@ Malware that asks a model for its next command produces different command lines 
 
 A file write rule on `%TEMP%\thinking_robot_log.txt` is a cheap way to catch PROMPTFLUX, which logs model responses there according to the same report. Later samples can change the name.
 
-Guessed AWS account IDs show up in CloudTrail. In an intrusion that [Sysdig](https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes) attributes to an LLM-assisted attacker, the `AssumeRole` calls included the accounts `123456789012` and `210987654321`, which were outside the victim's organization. Hunt for failed `AssumeRole` calls from your principals to account IDs you don't own.
+Guessed AWS account IDs show up in CloudTrail. In an intrusion that [Sysdig](https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes) attributes to an LLM-assisted attacker, the `AssumeRole` calls included the accounts `123456789012` and `210987654321`, which were outside the victim's organisation. Hunt for failed `AssumeRole` calls from your principals to account IDs you don't own.
 
 ## Testing the rules
 

@@ -79,7 +79,7 @@ security: 93 rows
 
 An equality such as `OriginalFileName='whoami.exe'` misses `WHOAMI.EXE` without `COLLATE NOCASE`. Convert with `-O collate_nocase=true` when you can't control the schema. The backend writes `contains`, `startswith` and `endswith` as `LIKE`, which ignores ASCII case.
 
-Check the time range first. An empty result over two hours proves little. A busy domain controller's Security log can roll over in hours.
+Before investigating an empty result, check how much time the export covers. On a busy domain controller the Security log can roll over in hours. A file covering the last two hours won't help you rule out activity from earlier in the day.
 
 ```bash
 sqlite3 -header -column hunt.db "SELECT 'process_creation' AS tbl, count(*) AS rows, min(timestamp) AS first, max(timestamp) AS last FROM process_creation UNION ALL SELECT 'security', count(*), min(timestamp), max(timestamp) FROM security"
@@ -142,7 +142,7 @@ low             57  Non Interactive PowerShell Process Spawned
   failed: Uncommon Child Process Of Conhost.EXE: no such column: Provider_Name
 ```
 
-Read the counts before the titles. Two rules account for 113 of the hits, the signature of a management agent. Start with the rest, which matched once or twice around certutil, an encoded PowerShell command and a `svchost.exe` outside `System32`.
+Start with the distribution of matches. Two rules account for 113 hits, a pattern consistent with a management agent. While you check that explanation, look at the rules that matched once or twice. Those bring you to certutil, an encoded PowerShell command and a copy of `svchost.exe` outside `System32`.
 
 ### Removing the agent noise
 
@@ -213,7 +213,7 @@ The 116 failures are rules for event IDs this export doesn't hold, such as 4662,
 
 ## Reading one rule's hits
 
-Wrap the converted `SELECT *` in a subquery to choose the columns without editing the rule. The SigmaHQ rule [Enumerate All Information With Whoami.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml) matched twice.
+To investigate a match, you'll usually want a smaller set of columns than the converted `SELECT *` gives you. Wrap the query in a subquery so you can choose what to display without editing the rule. Start with the two matches for [Enumerate All Information With Whoami.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml).
 
 ```bash
 sigma convert -t sqlite -p tables.yml sigma/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml -o whoami.sql
@@ -371,7 +371,7 @@ time      source    n   event
 02:09:11  process   1   CONTOSO\m.okafor C:\ProgramData\svchost.exe copy \\FS01\F
 ```
 
-The attacker needed about three minutes from the first failed logon to a desktop, and fourteen more to start copying the finance share.
+Putting the two tables in time order shows how quickly the incident developed. About three minutes separated the first failed logon from access to a desktop. Fourteen minutes later the attacker started copying the finance share.
 
 ## Spray followed by a success
 
@@ -468,7 +468,7 @@ group_keys                    windows  first_alert          max_users
 {"IpAddress":"203.0.113.45"}  14       2026-11-06 01:53:22  23
 ```
 
-The rule would have fired 94 seconds before the successful logon. Take that number to the team that owns the jump host.
+The count crossed the threshold 94 seconds before the successful logon. Compare that interval with the time it takes to collect the events, run the search and deliver an alert before you decide with the jump host team how to respond.
 
 ## Other offline tools
 
@@ -480,7 +480,7 @@ For SigmaHQ's verdict over a folder of EVTX files without the loading step, run 
 | [Chainsaw](https://github.com/WithSecureLabs/chainsaw) | Fast keyword search and Sigma hunting across EVTX, with a mapping file such as `mappings/sigma-event-logs-all.yml`. |
 | [Hayabusa](https://github.com/Yamato-Security/hayabusa) | A timeline of the incident, with noisy rules off by default. Add `--scan-all-evtx-files` for exports that merge channels. |
 
-When the case is over, write the useful queries as Sigma in the [Studio](/), with test events from `events.jsonl`, and convert them for your SIEM.
+When the case is over, pick the queries you'd want to run again if another host showed the same behaviour. Write those as Sigma rules in the [Studio](/), keep examples from `events.jsonl` as test events and convert the rules for your SIEM.
 
 ## References
 

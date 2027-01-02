@@ -6,9 +6,11 @@ badges: ["base64offset", "wide", "filters"]
 attack: ["T1027", "T1059.001"]
 ---
 
-A URL you can read in a decoded command may be missing from the command line in your log. Base64 can hide the URL or tool name from a literal search without stopping the command from running.
+Suppose you decode a command during an investigation and find a URL you recognise. When you search for the same address across your other hosts, even the event you started with can be missing from the results. The command line in the log still contains the Base64 text.
 
-Sigma's `base64` modifier encodes the string with padding at only one of three possible alignments. That misses most real commands. The `base64offset` modifier covers all three.
+You might try encoding the address before you search. The difficulty is that the same address can look different depending on where it falls in the command.
+
+Sigma's `base64` modifier encodes a value in isolation, including any padding. To recognise the value in a longer command, you can use `base64offset` to account for all three positions it can occupy in a group of bytes. The examples below show why those positions matter, first on Linux and then in PowerShell.
 
 ## Logs to collect
 
@@ -16,15 +18,19 @@ Sigma's `base64` modifier encodes the string with padding at only one of three p
 
 ## Base64 bit groups
 
-Base64 encodes three bytes at a time, so the same word comes out differently depending on the bytes in front of it. It splits those 24 bits into four groups of six and maps each group to one character of `A-Z`, `a-z`, `0-9`, `+` and `/`. For `htt`, the bytes `0x68 0x74 0x74` become the groups 26, 7, 17 and 52, which encode as `aHR0`. The trailing `p` starts a new group that gets padded with `=`, so `http` encodes to `aHR0cA==`. Hover a character in the explorer to trace its bits.
+Base64 takes three bytes at a time. It splits their 24 bits into four groups of six and maps each group to one character from `A-Z`, `a-z`, `0-9`, `+` and `/`.
+
+Take `htt` first. The bytes `0x68 0x74 0x74` split into the groups 26, 7, 17 and 52, which encode as `aHR0`. The final `p` starts a new group. Since the example ends there, the encoder adds `=` as padding, and `http` becomes `aHR0cA==`.
+
+Hover over a character in the explorer and follow the highlighted bits back to the letters they came from.
 
 <Base64Explorer text="http" :offsets="false" />
 
-Try tracing the letters back to their bits. A rule with `contains: 'http'` won't match because the encoded text doesn't contain the original string. Each output character can draw bits from neighbouring bytes, so the rule has to allow for the shift.
+Notice how a single output character can take bits from two neighbouring bytes. That explains why a literal search such as `contains: 'http'` misses the encoded text, and why moving the same word along by a byte changes the characters you need to look for.
 
 ## The naive rule
 
-The usual first rule looks for URLs on Linux command lines. Each test event decodes a script and pipes it straight into a shell, the way a dropper or a copy-pasted install one-liner would.
+Try the rule against the four Linux command lines below. Two decode a script and pipe it to a shell, while the Python example decodes the URL itself. You want to pick up all three and ignore the last command, which only reports uptime.
 
 ```sigma live exercise focus="7-10"
 title: URL hidden in Base64
@@ -52,7 +58,9 @@ Only the harmless event passes, and only because nothing in it looks like a URL.
 
 ## Fixing it with `base64offset`
 
-Your edit still matches nothing, because the `base64` modifier encodes the whole value once, padding included. `http://` becomes `aHR0cDovLw==`, and that string only appears when `http://` is the whole encoded value. In a real command the URL sits somewhere in the middle, and depending on how many bytes come before it, it falls at one of three positions in a three-byte group and encodes three different ways.
+The `base64` modifier encodes the whole value once, padding included. Encoding `http://` gives you `aHR0cDovLw==`. If the bytes for `http://` are followed by the rest of the address, the encoder has more input to work with and the padding disappears.
+
+Now consider what comes before the address. Count the bytes in front of it in each example below and see where the first letter falls in a group of three.
 
 | Bytes before `http://` | Example command | What `http://` becomes |
 | --- | --- | --- |
@@ -64,7 +72,7 @@ Your edit still matches nothing, because the `base64` modifier encodes the whole
 
 <Base64Explorer text="http://" :offset="1" />
 
-Change `|base64` to `|base64offset` in the editor and all four events pass. Here is the fixed rule.
+Try changing `|base64` to `|base64offset` in the editor. All four events should now behave as expected. Compare the patterns in the converted query with the fragments you saw in the explorer.
 
 ```sigma live focus="7-10"
 title: URL hidden in Base64
@@ -88,13 +96,15 @@ level: medium
 ]
 ```
 
-Let the modifier generate the patterns, as a hand-written list with one offset missing raises no error and skips every command that falls on it. The converted query turns the two values into six wildcard patterns. Keep plain `base64` for values at the start of the encoded text whose length is a multiple of three bytes, as shorter ones gain padding that isn't in the log.
+The converted query has six wildcard patterns. Each of the two values needs a pattern for each of the three offsets. If you wrote the list by hand and missed one, the query could still run while overlooking every command with that alignment.
+
+Plain `base64` can work when the value starts at the beginning of the encoded text and its length is a multiple of three bytes. Otherwise the padding added when you encode the value separately may be missing from the log.
 
 ## PowerShell and UTF-16
 
 PowerShell's [`-EncodedCommand`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh) switch expects Base64 of UTF-16LE text, which looks nothing like the Linux examples above. Every ASCII letter is followed by a zero byte. The `wide` modifier handles that by converting the value to UTF-16LE before `base64offset` encodes it. Matching the encoded content also means it does not matter whether the attacker spelled the switch `-e`, `-ec` or `-enc`.
 
-A monitoring agent that runs encoded PowerShell needs an exclusion, and the obvious first attempt uses the local URL it calls. In this example the agent runs a command against `http://127.0.0.1` every few minutes.
+Your monitoring agent also runs encoded PowerShell. Every few minutes it checks `http://127.0.0.1`, and you'd like those checks to stop triggering the rule. As you try an exclusion for that address, watch what happens to the other commands in the test events.
 
 ```sigma live exercise focus="15-19"
 title: Encoded PowerShell fetches a URL
@@ -128,12 +138,14 @@ level: high
 ]
 ```
 
-A decoy request to `http://127.0.0.1/` hides a real download from this rule, as the last event shows. `filter_local` matches anywhere in the command, so the script fetched from outside is excluded too. Any attacker who guesses the exclusion can add a local request and walk straight past the rule. Before reading on, try to fix it in the editor. The health check comes from one specific parent process, and the decoy does not.
+The last event contains a request to `http://127.0.0.1/` as well as a download from outside the machine. Since `filter_local` matches anywhere in the command, the exclusion hides both requests.
+
+Before reading on, try to keep the monitoring job quiet without losing that last event. Look at which program started PowerShell in each case.
 
 ## Excluding by parent
 
 > [!SUCCESS]- Show the answer
-> Anchor on the parent process, as the attacker can't write it into the command line. Then move the exclusion out of the rule and into a filter file. The monitoring agent is a fact about your environment rather than about the technique. It will trip your other PowerShell rules as well. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) names the rules it applies to by `id`, and the converter adds its condition to each of them.
+> Check the recorded parent process. Adding a second URL to the command won't change that field, though you'll still need to verify which process your sensor reports as the parent and whether you can trust that path. Keep the exclusion in a separate filter file. The monitoring agent is a fact about your environment rather than about the technique. It will trip your other PowerShell rules as well. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) names the rules it applies to by `id`, and the converter adds its condition to each of them.
 
 ```sigma live focus="2"
 title: Encoded PowerShell fetches a URL
@@ -177,7 +189,7 @@ filter:
   condition: not selection
 ```
 
-The filter becomes a `NOT (...)` clause on the converted query, and the decoy still alerts because it runs under `cmd.exe` rather than the monitoring agent. The next time the agent trips a different rule, you add one ID to `rules:` and you are done.
+In the converted query, look for the `NOT (...)` clause. The last event still alerts because the command runs under `cmd.exe`. If the monitoring agent triggers a different rule, you can add that rule's ID to `rules:` and convert it with the same filter.
 
 Keep exclusions for encoded rules in Sigma rather than in the SIEM, where a reviewer can't read them. The converted Splunk query for this rule and filter runs to 542 characters with nine encoded fragments. Your reviewer couldn't tell `http://127.0.0.1` from `http://127.0.0.2` in it, whereas in the filter file the same change is a one-line diff that anyone can read.
 

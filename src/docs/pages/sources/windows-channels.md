@@ -18,7 +18,9 @@ Check how much each channel can hold. Yamato Security lists a default of 1 MB fo
 
 Collect both System and Security to see which logs someone cleared. Clearing Security writes [its own event, 1102](/docs/deeper/log-tampering#the-cleared-log-events) to that log. The event log service itself writes 104.
 
-The cleared log's name is in a `Channel` field under `UserData`. The event header has a `Channel` field too, which reads `System` on every 104. SigmaHQ's 104 rules compare `Channel` with names such as `Microsoft-Windows-PowerShell/Operational`, so they need the first one. Check that your agent keeps it. Windows 11 24H2 and Server 2025 define a second version of the event that adds `ClientProcessId`, the process that asked for the clear.
+Check which `Channel` field your agent keeps. The one under `UserData` names the cleared log, whereas the `Channel` field in the event header reads `System` on every 104.
+
+If your agent keeps only the header value, a rule from SigmaHQ that compares `Channel` with a log name such as `Microsoft-Windows-PowerShell/Operational` will miss the clear even when you have the event in front of you. Windows 11 24H2 and Server 2025 define a second version of the event that adds `ClientProcessId`, the ID of the process that asked for the clear.
 
 <RulesReading source="windows//system#104" />
 
@@ -48,7 +50,9 @@ The cleared log's name is in a `Channel` field under `UserData`. The event heade
 
 A script passed to `-EncodedCommand` or `Invoke-Expression` becomes a block of its own, so its decoded text gets logged. The text is the source as PowerShell received it, and a string split as `'Down'+'load'` stays split.
 
-A rule that needs two strings in one `ScriptBlockText` can miss. PowerShell 7 cuts a block of 20,000 characters or more into parts of random size. The parts share a `ScriptBlockId`, and `MessageNumber` and `MessageTotal` give the order for joining them. PowerShell 7's source also logs a block that contains a listed string such as `Add-Type`, `VirtualAlloc` or `FromBase64String` at Warning level with the policy unset, but not with the policy set to disabled.
+A search for two strings in the same `ScriptBlockText` can miss a script even when the log contains both strings. PowerShell 7 splits blocks of 20,000 characters or more into parts of random size. Group the records by `ScriptBlockId` and use `MessageNumber` and `MessageTotal` to put the parts back in order.
+
+Seeing a script in the log doesn't necessarily mean the policy is enabled. With the policy unset, PowerShell 7 also logs a block at Warning level if it contains a listed string such as `Add-Type`, `VirtualAlloc` or `FromBase64String`. That behaviour changes if the policy is explicitly disabled.
 
 <RulesReading source="windows/ps_script/" />
 
@@ -61,7 +65,9 @@ A rule that needs two strings in one `ScriptBlockText` can miss. PowerShell 7 cu
 | Written on | The host, in `Microsoft-Windows-Windows Defender/Operational` |
 | Setting | None. The channel is on by default |
 
-An added Defender exclusion shows up in 5007, which reports a setting with the registry path and data before and after. 5001 reports a state and carries only the product name and version. Changing one real-time feature, such as behavior monitoring, writes 5004, and turning off virus scanning writes 5012.
+To see which exclusion someone added, start with 5007. It gives you the registry path and the data before and after the change. Event 5001 reports a state and supplies only the product name and version, so you won't find the same detail there.
+
+For a change to one real-time feature, such as behaviour monitoring, look for 5004. Turning off virus scanning produces 5012.
 
 An exclusion rule matches nothing until your [field mapping](/docs/data-quality/field-mapping) joins the raw 5007 field `New Value`, with a space, to the `NewValue` that Sigma rules write. Don't read the user in the event header as the culprit either. In SigmaHQ's recorded samples it is `S-1-5-18`, the LocalSystem account.
 
@@ -84,7 +90,9 @@ The event ID for an added firewall rule depends on the Windows build. The IDs in
 | Windows 11 22H2 (22621) | 2004, 2071 |
 | Server 2025, January 2026 update (26100.32230) | 2004, 2071, 2097 |
 
-Match all three IDs. Newer builds keep the older definitions. `Direction` is 1 for inbound and 2 for outbound, and `Action` is 2 for block and 3 for allow. `ModifyingApplication` names the process that made the change, but `New-NetFirewallRule` works through WMI and shows up as `WmiPrvSE.exe`.
+Include all three IDs since newer builds retain the older definitions. Read `Direction` as 1 for inbound and 2 for outbound, then check `Action` for 2 to block or 3 to allow.
+
+Take care when attributing the change to the program in `ModifyingApplication`. A command issued through `New-NetFirewallRule` goes through WMI, so the event can name `WmiPrvSE.exe`.
 
 <RulesReading source="windows//firewall-as" />
 
@@ -97,7 +105,9 @@ Match all three IDs. Newer builds keep the older definitions. `Direction` is 1 f
 | Written on | The host, in `Microsoft-Windows-Bits-Client/Operational` |
 | Setting | None. The channel is on by default |
 
-A BITS job's URL is in event 16403 as `RemoteName`, because event 3 records the job before any file is attached to it. Event 3 has `jobTitle`, `jobOwner`, `processPath` and `processId`. Both events carry `jobId`, so you can join them.
+If you're trying to find out where a BITS job downloaded a file from, look for event 16403. It records the URL in `RemoteName`.
+
+Event 3 records the job before anyone has attached a file to it. To see who requested the transfer and which program they used, take `jobTitle`, `jobOwner`, `processPath` and `processId` from event 3 and join the two events on their shared `jobId`.
 
 A rule on `processPath` matches nothing on Windows 7, 8.1 and Server 2008 R2, which define event 3 without it. The field holds the program that asked for the job, and Server 2016 and later have it. The requester chooses `jobTitle`, so an attacker can copy the name of a browser updater.
 

@@ -12,6 +12,10 @@ attack: ["T1685"]
 > - Allow your deployment tool's exclusions in a [filter file](/docs/filtering) by parent and exact path.
 > - On Linux and macOS, alert on `mdatp` commands that disable a protection or add an exclusion.
 
+If you find a command asking Microsoft Defender to stop scanning a folder, you'll want to know whether Defender accepted the change. A process event can help you identify who ran the command. On Windows you can compare it with Defender's own account of what happened, including attempts that tamper protection blocked.
+
+The examples below show what each rule can tell you, and where you'll need to rely on process evidence alone on Linux and macOS.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -35,7 +39,7 @@ SigmaHQ covers the first row with [Powershell Defender Disable Scan Feature](htt
 
 ### Matching the cmdlet by name
 
-Check which of the three attacks the rule catches when it requires both the cmdlet and the switch to appear in full.
+A rule that looks for a particular PowerShell command has to recognise how people write it. Compare the three attacks with the administrator's change below and check which ones match when the rule requires both the cmdlet and the switch in full.
 
 ```sigma live exercise focus="6-10"
 title: Defender real-time monitoring disabled
@@ -126,7 +130,9 @@ The filter for the deployment tool checks both the parent and the whole command 
 
 ### Backstop with Defender's own log
 
-However good the regex, encoded commands, registry writes and Group Policy all bypass a command-line rule. Back it with Defender's own log. Defender writes 5001 when real-time protection turns off and 5007 when any setting changes, with the registry path in `New Value`. Sigma rules write `NewValue`, so [map the field](/docs/sources/windows-channels#defender-antivirus) before you deploy the second rule. Neither event names the user or the process. Pair them with the process rule, which does.
+If someone changes a setting through Group Policy, a registry write or an encoded command, the process rule may have nothing useful to match. Check Defender's operational log for the result. Event 5001 records real-time protection turning off, while 5007 records a change to any setting and includes the registry path in `New Value`.
+
+Sigma rules use `NewValue`, so [map the field](/docs/sources/windows-channels#defender-antivirus) before deploying the second rule. Neither event identifies the user or process. Where you have both records, use the process event to investigate who made the change.
 
 ```sigma live focus="6-13"
 title: Defender protection changed
@@ -230,7 +236,7 @@ Push tamper protection to Macs in block mode from Intune or Jamf. A local admini
 
 The regex above expects `$true` or `1` after the switch, and PowerShell accepts any expression that evaluates to true. Micah Babinski's rule for Vice Society's Defender tampering turns the check around, as it matches `-DisableRealtimeMonitoring` with any value and drops script blocks where a later `$false` or `0` follows a space. Copy the approach with a tighter filter, as that regex also drops `(0 -eq $false)`, the example the rule was written for. Exclude only `$false` or `0` directly after the switch.
 
-Tamper protection turns some of these attempts into event 5013 in the same Defender operational log, which records the setting it blocked. SigmaHQ's stable Tamper Protection Trigger rule matches 5013 for real-time, behaviour, IOAV and script scanning values. A blocked change still tells you that someone with administrator rights tried to blind the host. Route 5013 at the same severity as a successful 5001.
+Tamper protection turns some of these attempts into event 5013 in the same Defender operational log, which records the setting it blocked. SigmaHQ's stable Tamper Protection Trigger rule matches 5013 for real-time, behaviour, IOAV and script scanning values. Use 5013 to investigate who attempted the change and why. Give it the same severity as 5001 while making clear in the alert that Defender blocked the attempt.
 
 A drive root, `C:\PerfLogs`, `C:\Users\Public` or `C:\Windows\Temp` in a 5007 `NewValue` deserves a page on any host. Storm-1175 used encoded PowerShell to [exclude the whole `C:\` drive](https://www.microsoft.com/en-us/security/blog/2026/04/06/storm-1175-focuses-gaze-on-vulnerable-web-facing-assets-in-high-tempo-medusa-ransomware-operations/), and Storm-2570 [excluded `C:\PerfLogs`](https://www.microsoft.com/en-us/security/blog/2026/09/24/beyond-ransomware-tracking-storm-2570-consistent-tradecraft-across-deployments/) before deploying ransomware.
 

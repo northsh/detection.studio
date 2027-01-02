@@ -11,7 +11,9 @@ attack: ["T1685.002", "T1685"]
 > - Exclude your infrastructure-as-code role by its role ARN in a [filter file](/docs/filtering), not by session name or user agent.
 > - Run the rule from a second account that owns an organization trail, because a member account can't stop that trail.
 
-An attacker with administrator keys in an AWS account can silence CloudTrail or GuardDuty with a single API call. They usually want both quiet before they start mining or copying S3 buckets, so that what comes next leaves no record and no findings. Stratus Red Team ships the CloudTrail half as ready-made techniques (`aws.defense-evasion.cloudtrail-stop`, `cloudtrail-delete`, `cloudtrail-event-selectors` and `cloudtrail-lifecycle-rule`). Expect a red team to run all four.
+If an AWS account stops sending audit events, you need a way to check whether someone changed the logging settings even when the trail itself has gone quiet. An administrator can interrupt CloudTrail or GuardDuty with a single API call. Check for those changes before you look for signs of mining or copying S3 buckets.
+
+Stratus Red Team includes four techniques for the CloudTrail part of the investigation (`aws.defense-evasion.cloudtrail-stop`, `cloudtrail-delete`, `cloudtrail-event-selectors` and `cloudtrail-lifecycle-rule`). During an exercise you may see all four.
 
 If a trail goes quiet, start with CloudTrail Event history. CloudTrail records the call that stops the trail, and each call in the table below is a management event. Even when the trail stops, the 90 days of management events in Event history can't be switched off. You can still find the evidence with `LookupEvents`.
 
@@ -123,7 +125,9 @@ level: high
 ]
 ```
 
-The rule drops every failed call on purpose, whatever its `errorCode`, because a denied or malformed `StopLogging` means the trail kept running. A denied call is still a strong sign of a stolen key probing its permissions. Count it in an [identity-grouped correlation](/docs/deeper/identity-grouping) rather than paging someone for it here. The Athena tab is there for the day the trail did stop. The S3 objects it delivered before the call are still queryable, and Athena reads them without a SIEM in the path.
+The rule focuses on successful changes. It drops events that carry an `errorCode`, whatever the value, since a denied or malformed `StopLogging` doesn't stop the trail. A denial may still tell you someone is testing what a stolen key can do. Include it in an [identity-grouped correlation](/docs/deeper/identity-grouping) so you can investigate the pattern without paging on each failure.
+
+If the trail did stop, look at the Athena tab. You can still query the objects already delivered to S3, even when that activity isn't available in your SIEM.
 
 ## Excluding the Terraform role
 
@@ -142,11 +146,13 @@ filter:
   condition: not selection
 ```
 
-If your Terraform role can be assumed from every CI job in the organization, this filter turns into a bypass for anyone who can push to a pipeline. In that case, keep the alert and route it to the platform team's channel at low severity. Rely on the change ticket to close it.
+If your Terraform role can be assumed from every CI job in the organisation, this filter turns into a bypass for anyone who can push to a pipeline. In that case, keep the alert and route it to the platform team's channel at low severity. Rely on the change ticket to close it.
 
 ## Severity and blind spots
 
-The tampering rule deserves a page. Each hit is either a planned change or an attacker hiding the next step. It misses two calls, as removing VPC flow logs (`DeleteFlowLogs`) and leaving the organization (`LeaveOrganization`) both blind you without touching CloudTrail or GuardDuty, so add them to the same rule once it is stable.
+Page on a successful change and check it against the work your team authorised. You may be looking at planned maintenance, a mistake or an attempt to conceal later activity.
+
+The rule won't pick up changes to other sources. Once it's stable, add removal of VPC flow logs (`DeleteFlowLogs`) and departure from the organisation (`LeaveOrganization`).
 
 Before you tune these rules, check whether your trail covers only one region. Switch to a multi-region trail to capture management events from global services and each enabled region, including regions where you wouldn't expect activity.
 

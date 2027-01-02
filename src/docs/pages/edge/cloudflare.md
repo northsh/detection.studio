@@ -5,18 +5,18 @@ description: Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
 badges: ["webserver", "cloudflare", "terraform"]
 ---
 
-If you find ARTEX probes in your web server logs, you can use the same Sigma rule to hunt for earlier visits and block new requests. ARTEX is an open-source penetration testing framework whose LLM-driven agents run nuclei, ffuf and sqlmap. Both [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have reported campaigns in which threat actors used it.
+If you find ARTEX probes in your web server logs, you'll probably want to know how long they've been there and how to stop the next ones. ARTEX is an open-source penetration testing framework whose LLM-driven agents run nuclei, ffuf and sqlmap. Both [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have reported campaigns in which threat actors used it.
 
-Look for requests to paths that don't exist on your site and for malformed OAuth callbacks. Some agents identify themselves in the user agent, but Wiz counted more than 15 strings from one actor, a new one for each burst. Expect the paths and callbacks to remain useful for longer.
+A familiar user agent can help you find the first few requests. It may be less useful for tracing earlier visits. Wiz counted more than 15 strings from one actor, a new one for each burst. Look for features that persist across those changes, such as requests to paths that don't exist on your site and malformed OAuth callbacks.
 
-Keeping a separate hunting query and WAF rule in step gets harder over the months. Write the ARTEX conditions once in Sigma, then convert them for your SIEM to search past requests and for Cloudflare to stop matching requests at the edge.
+Each time you refine those conditions, you'll want the web application firewall (WAF) to use the same ones you tested against your logs. Write them once in Sigma and you can convert them into a hunting query for your SIEM and a Cloudflare rule for incoming requests.
 
 > [!FIELD] Mandiant, 2023
-> A WAF rule written after disclosure protects you from then on, while the same logic run over stored web logs tells you whether you were already a victim. The earliest [MOVEit Transfer exploitation](https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft) Mandiant found was on 27 May 2023, four days before Progress announced the flaw.
+> A new WAF rule can only act on requests from the time you enable it. Searching your stored logs for the same activity gives you a chance to investigate earlier exposure. The earliest [MOVEit Transfer exploitation](https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft) Mandiant found was on 27 May 2023, four days before Progress announced the flaw.
 
 ## The rule
 
-One rule can serve a SIEM and a WAF because Sigma's generic `webserver` [log source](/docs/coverage/telemetry) uses W3C field names. Examples are `cs-user-agent`, `cs-uri-stem` and `cs-uri-query`. The indicators come from [ThreatDefence's ARTEX detections](https://github.com/ThreatDefence/agentic-attack-detections).
+To see how one rule can work with both sources, start with the W3C field names in Sigma's `webserver` [log source](/docs/coverage/telemetry). Follow `cs-user-agent`, `cs-uri-stem` and `cs-uri-query` through the conversions below. The indicators come from [ThreatDefence's ARTEX detections](https://github.com/ThreatDefence/agentic-attack-detections).
 
 ```sigma live targets="splunk,athena,esql,cloudflare" focus="5-16"
 title: ARTEX agent fingerprints
@@ -88,7 +88,7 @@ Sigma matches case-insensitively, so the rule catches the second test event, whi
 
 ## As a WAF expression
 
-Cloudflare's WAF evaluates custom rules in the [Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/), a filter syntax much like Wireshark's, where each rule pairs an expression with an action. [pySigma-backend-cloudflare](https://github.com/sifex/pySigma-backend-cloudflare) converts Sigma rules into those expressions, and the Cloudflare WAF tab in the editor above shows the rule as an expression.
+Switch to the Cloudflare WAF tab to see the expression Cloudflare would evaluate for incoming requests. Cloudflare evaluates custom rules in its [Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/), a filter syntax similar to Wireshark's. Each rule pairs an expression with an action. [pySigma-backend-cloudflare](https://github.com/sifex/pySigma-backend-cloudflare) supplies the expression, leaving you to choose what should happen to a matching request.
 
 ```txt [cloudflare-waf.txt]
 lower(http.user_agent) contains "artex-pentest/" or lower(http.user_agent) contains "artex-readonly/" or lower(http.user_agent) contains "artex-worker/" or lower(http.user_agent) contains "spa-api-recon" or lower(http.request.uri.path) contains "zzz-nonexistent" or lower(http.request.uri.path) contains "notexist-xyz" or lower(http.request.uri.query) contains "code=aaaa&state=notvalidb64!!"
@@ -129,7 +129,7 @@ With thirty rules taking different actions, a reviewer needs to see what will ch
 
 ### Actions per rule
 
-Each rule names its action in a `cloudflare_action` key. A rule without one takes the backend's `rule_action` option, which defaults to `log`, so a new rule soaks in log mode until a one-line pull request promotes it.
+You can set a different action for each rule using `cloudflare_action`. If you leave it out, the backend uses the `rule_action` option, which defaults to `log`. Where your plan supports logging, you can review the matches before promoting a rule with a one-line pull request.
 
 ```yaml [rules/artex-fingerprints.yml]
 title: ARTEX agent fingerprints
@@ -217,7 +217,9 @@ resource "cloudflare_ruleset" "sigma_custom_rules" {
 }
 ```
 
-Each rule's `ref` is its Sigma `id`, so the plan shows an edited rule as an in-place change. Rules keep the order sigma-cli reads them in, and `rules/*.yml` makes that file name order. Order matters because Cloudflare evaluates custom rules [top to bottom](https://developers.cloudflare.com/waf/custom-rules/) and `block` and `managed_challenge` stop evaluation, so a `log` rule sees only requests no earlier rule stopped.
+When you review the plan, look at both the change to the rule and its position in the list. The `ref` for each rule is its Sigma `id`, which lets Terraform recognise an edit as an in-place change.
+
+The rules keep the order in which sigma-cli reads them. With `rules/*.yml` that's file name order. Cloudflare evaluates custom rules [top to bottom](https://developers.cloudflare.com/waf/custom-rules/) and stops when a request triggers `block` or `managed_challenge`. A `log` rule further down the list will therefore see only the requests that made it past those earlier checks.
 
 The generated file sits beside a hand-written `main.tf` that pins the provider and keeps state.
 

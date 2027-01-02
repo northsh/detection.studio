@@ -11,6 +11,10 @@ attack: ["T1197"]
 > - Keep that allowlist in a [filter file](/docs/filtering) with full paths, built from a week of your own event 3 data.
 > - Treat any `bitsadmin /SetNotifyCmdLine` as high severity, whatever program it names.
 
+A proxy can tell you that a Windows machine downloaded a file without identifying the program that asked for it. If Windows handled the transfer on another application's behalf, you'll need a second record to work out where the request came from.
+
+Use the examples below to compare the creating process in the BITS client log with what appears in your process events. Pay particular attention to what starts after a transfer finishes or fails.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -33,7 +37,7 @@ SigmaHQ splits these events into several rules, such as [New BITS Job Created Vi
 
 ## Common rule failures
 
-The rule below keys on `bitsadmin.exe`, as SigmaHQ's does. The events cover each way to create a job.
+Start by checking how much of the activity you can see if you depend on `bitsadmin.exe`, as SigmaHQ's rule does. The events below show jobs created in different ways. Compare the program that requested each one with the name in the selection.
 
 ```sigma live exercise focus="6-8"
 title: BITS job created by an unexpected process
@@ -116,9 +120,11 @@ bitsadmin /SetNotifyCmdLine upd C:\Users\Public\p.exe NULL
 bitsadmin /resume upd
 ```
 
-Alert on `/SetNotifyCmdLine` alone at high severity. A software deployment has no reason to run it through `bitsadmin`. SigmaHQ's [Monitoring For Persistence Via BITS](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bitsadmin_potential_persistence.yml) only fires when the notify command names `cmd.exe`, `%COMSPEC%` or `regsvr32.exe`. The `/SetNotifyCmdLine` line above passes it and only the `/addfile` line, with its URL, alerts. You're better off dropping that second condition. Each false positive costs one look at a job list. The COM route sets the same property with no command line at all. During a response, also run `bitsadmin /list /allusers /verbose` on the host and read the notification command line of every job it lists.
+Start with a high-severity alert on `/SetNotifyCmdLine` and check whether your software deployment tools use it through `bitsadmin`. To see what you could lose by narrowing the rule, compare the commands above with SigmaHQ's [Monitoring For Persistence Via BITS](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bitsadmin_potential_persistence.yml). That rule expects a notification command naming `cmd.exe`, `%COMSPEC%` or `regsvr32.exe`. In the example, the `/SetNotifyCmdLine` line doesn't trigger the rule. Only `/addfile` with its URL raises an alert.
 
-A transfer that fails still starts the payload, so the job can point at a file that doesn't exist. In a 2020 Ryuk intrusion, Mandiant found a job named `System update` that pulled a file from `http://127.0.0.1/tst/12/`. Every attempt failed and the error state ran the KEGTAP backdoor as the notify command. The BITS client log showed event 3 for the job, event 61 when the transfer stopped, and event 64 when the notify launch failed and BITS scheduled a retry. You should alert on any event 64 and on any job whose URL names `127.0.0.1` or `localhost`. An updater has no reason to download from the host it runs on.
+Leaving out the second condition means you may need to check a few extra jobs. During an investigation, it's useful to inspect the list anyway, since a COM client can set the same property without leaving a command line. Run `bitsadmin /list /allusers /verbose` on the host and review the notification command for each job.
+
+A transfer that fails still starts the payload, so the job can point at a file that doesn't exist. In a 2020 Ryuk intrusion, Mandiant found a job named `System update` that pulled a file from `http://127.0.0.1/tst/12/`. Every attempt failed and the error state ran the KEGTAP backdoor as the notify command. The BITS client log showed event 3 for the job, event 61 when the transfer stopped, and event 64 when the notify launch failed and BITS scheduled a retry. You should alert on any event 64 and on any job whose URL names `127.0.0.1` or `localhost`. Check whether any of your updaters normally download from the host they run on.
 
 ## Catching the notify payload
 
@@ -150,11 +156,11 @@ level: high
 ]
 ```
 
-If Windows runs BITS in a shared `netsvcs` host, the parent's command line won't include `-s BITS`. The parent rule will miss those jobs. On these hosts, check the job list with `bitsadmin /list /allusers /verbose`.
+Check how the service runs on your hosts before you rely on that parent. Where BITS shares a `netsvcs` host with other services, the parent's command line doesn't include `-s BITS` and the rule misses those jobs. You'll need to inspect the job list with `bitsadmin /list /allusers /verbose` on those machines.
 
 ## Severity and noise
 
-The job rule belongs at medium on workstations, where the allowlist stays short. Servers that pull their own updates produce a noisier client list, and an [egress rule](/docs/deeper/egress) does more there. A program started by a BITS notification and `/SetNotifyCmdLine` on a command line both deserve high severity, since neither appears in a normal software rollout.
+The job rule belongs at medium on workstations, where the allowlist stays short. Servers that pull their own updates produce a noisier client list, and an [egress rule](/docs/deeper/egress) does more there. A program started by a BITS notification and `/SetNotifyCmdLine` on a command line both deserve high severity, where those actions are unusual for your deployment tools.
 
 ## Hunting tips
 

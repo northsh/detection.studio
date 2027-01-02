@@ -4,9 +4,9 @@ title: Detection as code
 description: Keep rules, filters and pipelines in Git with owners, tiers and review, plan the first 90 days, and route threat reports and model drafts through the same gate.
 ---
 
-If someone edits a rule in the SIEM console, how will the next person know why it changed or whether it still fires? A console edit skips your repository's history, review and tests.
+A colleague adds an exception in the SIEM console to stop a nightly job waking the team. The alerts stop, but the next deployment replaces the search and the phone rings again. Even if you can recover the edit, it's hard to tell which events your colleague tested before making it.
 
-Keep the rules alongside their exclusions and field mappings in a repository. Require a pull request for every change that goes into production.
+Keep the rule, its exclusions and the mappings for your SIEM together in a repository. Requiring a pull request for each production change gives the next person a record of why you made the exception and which tests it passed.
 
 > [!TIP] Page summary
 > - Keep rules in Git, gate every merge in [CI](/docs/detection-as-code/deployment), and [test](/docs/testing) each rule against a recorded attack before it pages anyone.
@@ -14,7 +14,7 @@ Keep the rules alongside their exclusions and field mappings in a repository. Re
 > - Onboard identity, then endpoint detection and response (EDR), then cloud control plane logs, with about 25 tested rules across them.
 > - Route every CTI report to a rule, a hunt, a filter change, a log gap ticket or nothing, and write the decision down.
 
-Make the closing reason a required dropdown on every alert. Its values are true positive, benign true positive, false positive and duplicate. Tiering, retirement and [risk scoring](/docs/scoring) all read it.
+You'll also need to know how the change worked out for the people who investigated the alerts. Give them a required dropdown with a choice of true positive, benign true positive, false positive or duplicate when they close an alert. Those decisions inform tiering, retirement and [risk scoring](/docs/scoring).
 
 ## Repository layout
 
@@ -75,7 +75,7 @@ Filter an ATT&CK heat map by status and level so shadow rules don't count as cov
 
 ## Tiering a large rule set
 
-The tier decides where an alert goes.
+The tier tells the team how quickly a match needs attention. Compare what happens to an experimental rule while you're measuring its noise with what happens once the team is prepared to take a call about it at night.
 
 | Tier | Status | Level | Destination | Review |
 | --- | --- | --- | --- | --- |
@@ -84,7 +84,7 @@ The tier decides where an alert goes.
 | 3 | `test` | `low` | Risk score only ([scoring](/docs/scoring)) | Quarterly |
 | Shadow | `experimental` | any | Recorded without paging | Until promotion or retirement |
 
-Retire rules quarterly on the closing reasons.
+Each quarter, look back at the closing reasons before you decide which rules to retire. Where a rule had no matches, check its log source and latest attack test first.
 
 | Signal over 90 days | Action |
 | --- | --- |
@@ -95,6 +95,8 @@ Retire rules quarterly on the closing reasons.
 | Owner left, unclaimed after 30 days | Remove it from the deployed set |
 
 ## The first 90 days
+
+If you're starting a collection from scratch, allow enough time to test each source before adding the next. The order below gives the team four weeks with each of the first three log families.
 
 <Flow title="Log families by week" :steps="[
   { label: 'Identity', kind: 'event', sub: 'weeks 1 to 4, Entra ID or Okta, AD', icon: 'okta' },
@@ -111,11 +113,11 @@ Onboard three log families and prove each with a rule that fires. An unqueried l
 | 5 to 8 | EDR process, network and file events on every host | 10 to 12: [LSASS access](/docs/command-line-matching), [encoded PowerShell](/docs/deeper/encoded), [Office child processes](/docs/deeper/office-child-processes), [LOLBin downloads](/docs/deeper/lolbin-downloads), [Defender tampering](/docs/deeper/defender-tampering), [log clearing](/docs/deeper/log-tampering) | Attack events per rule in CI, a weekly review of the noisiest rules |
 | 9 to 12 | CloudTrail, Azure Activity, GCP Audit | 5 to 8: [CloudTrail stopped](/docs/deeper/cloudtrail-stopped), [IAM persistence](/docs/deeper/iam-persistence), [metadata credential theft](/docs/deeper/metadata-credentials) | Shadow mode for new rules, scheduled tests on canary hosts |
 
-Identity goes first because most intrusions start with a stolen session or a phished login. Firewall, proxy and DNS logs wait until week 13, as EDR already records which process on the host opened each connection. Add a [honeytoken](/docs/deeper/honeytokens) per log family to prove on day one that an alert reaches a person.
+The plan starts with identity so you can investigate stolen sessions and phished logins early. It leaves firewall, proxy and DNS logs until week 13 on the assumption that your EDR already gives you useful evidence of which processes opened connections. Check how much of that activity you can see before deciding to wait. A [honeytoken](/docs/deeper/honeytokens) for each log family gives you a way to check on day one that an alert reaches a person.
 
 ## CTI intake
 
-Most threat reports should change nothing in the repository. Score each technique from 0 to 2 on three questions to show why, as the worked example in [behavioural detection](/docs/behaviour) does.
+A threat report can describe an important technique and still leave you with little reason to change a rule. To explain your decision to the next reviewer, score each technique from 0 to 2 on the questions below. The worked example in [behavioural detection](/docs/behaviour) shows how to use those scores.
 
 | Question | 0 | 1 | 2 |
 | --- | --- | --- | --- |
@@ -139,7 +141,7 @@ Check your filters before you write a rule for a well-known technique. A report 
 
 ## Models and agents
 
-Models draft rules and summarise alerts fast, and they invent field names. The [model-written rule](/docs/testing#model-written-rules) converts without an error and matches nothing, so it gets the same CI gate as a person's.
+A model can help draft a rule or summarise the alerts it produces. If it invents a plausible field name, the mistake can survive conversion. The [model-written rule](/docs/testing#model-written-rules) converts but matches nothing, illustrating why a draft needs the same CI checks whoever wrote it.
 
 | Task | Use a model | Keep a person on it |
 | --- | --- | --- |

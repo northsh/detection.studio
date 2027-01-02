@@ -6,7 +6,9 @@ badges: ["5136", "4768", "PKINIT", "filters"]
 attack: ["T1556"]
 ---
 
-An account can look unchanged even after someone has added a sign-in key and used it. To investigate, check the domain controller's events alongside the account's current settings.
+Checking the keys on an account today may tell you little about how someone signed in an hour ago. Anyone who could add a key, use it and remove it again might leave the account looking as it did before the sign-in.
+
+Compare the domain controller's record of changes to the account with its record of the sign-in. The timing can give you a reason to investigate even if the password hasn't changed.
 
 > [!TIP] Page summary
 > - Add an audit entry for writes to `msDS-KeyCredentialLink` on the domain root, so event 5136 covers user and computer objects.
@@ -64,7 +66,7 @@ The `B:828:` prefix is the length field of the DN-binary value, in hex character
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> The fixed rule matches the attribute and the "Value Added" operation (`%%14674`, per the SigmaHQ rule's comments), without the length prefix. Both writer filters go, and the exclusions move into a filter file with exact names. The relayed `WS042$` write stays an alert. FalconForce's [FalconFriday rule](https://github.com/FalconForceTeam/FalconFriday/blob/main/0xFF-0275-Shadow_Credentials_Added_to_Account-Win.md) excludes computers writing their own key, as enrollment does that, and lists the NTLM relay as the blind spot it accepts. You're better off keeping self-writes in. Resolve each one by its `SubjectLogonId`. A relayed logon comes from the attacker's address while an enrollment write comes from the computer itself.
+> The fixed rule matches the attribute and the "Value Added" operation (`%%14674`, per the SigmaHQ rule's comments), without the length prefix. Both writer filters go, and the exclusions move into a filter file with exact names. The relayed `WS042$` write stays an alert. FalconForce's [FalconFriday rule](https://github.com/FalconForceTeam/FalconFriday/blob/main/0xFF-0275-Shadow_Credentials_Added_to_Account-Win.md) excludes computers writing their own key, as enrolment does that, and lists the NTLM relay as the blind spot it accepts. You're better off keeping self-writes in. Resolve each one by its `SubjectLogonId`. A relayed logon comes from the attacker's address while an enrolment write comes from the computer itself.
 
 ```sigma live focus="8-12"
 title: Key credential added to an AD object
@@ -113,7 +115,7 @@ The filter follows the two exclusions in Elastic's [prebuilt rule](https://githu
 
 ## Hunting tips
 
-- Group 5136 on `ObjectDN` and look for a "Value Added" and a "Value Deleted" by the same `SubjectUserName` within a few minutes. That pair is Certipy's `shadow auto` and pyWhisker's `remove`, and an enrollment flow doesn't do it.
+- Group 5136 on `ObjectDN` and look for a "Value Added" and a "Value Deleted" by the same `SubjectUserName` within a few minutes. That pair is Certipy's `shadow auto` and pyWhisker's `remove`, and an enrolment flow doesn't do it.
 - Event 4768 carries `CertIssuerName`, `CertSerialNumber` and `CertThumbprint` when the request used a certificate, per Microsoft's event documentation. Search for accounts that get a certificate TGT for the first time in 30 days and join them to a 5136 on the same account in the hour before. SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) shows the `CertThumbprint` pattern for computer accounts.
 - Whisker writes a self-signed certificate. If your 4768 events show a certificate issuer for key trust logons, an issuer that matches none of your enterprise CAs should alert on Tier 0 accounts. Windows Hello for Business key trust [also signs in with a self-signed certificate](https://learn.microsoft.com/en-us/windows/security/identity-protection/hello-for-business/how-it-works-authentication), so leave out the accounts enrolled in it.
 - List every object with a key:
@@ -121,7 +123,7 @@ The filter follows the two exclusions in Elastic's [prebuilt rule](https://githu
   Get-ADObject -LDAPFilter '(msDS-KeyCredentialLink=*)' -Properties msDS-KeyCredentialLink
   ```
   A key on a domain controller, a service account or an admin without a Windows Hello enrollment is a finding by itself, and you can use the list as a [baseline](/docs/baselining#baselining-a-behaviour-rule) for the rule's alerts.
-- Give a [honeytoken](/docs/deeper/honeytokens) admin account an ACL that BloodHound shows as writable from a help desk group, and alert on any 5136 on that object.
+- Give a [honeytoken](/docs/deeper/honeytokens) account that looks like an administrator but has no administrative privileges an ACL that BloodHound shows as writable from a help desk group, and alert on any 5136 on that object.
 - Process and script block rules for `Whisker.exe`, `Invoke-Whisker`, `certipy shadow` and DSInternals' `Get-ADKeyCredential -Certificate` catch the run when it happens on a host with EDR (endpoint detection and response). pyWhisker and Certipy from a Linux box leave only the directory events.
 
 ## Prevention and testing
@@ -136,7 +138,7 @@ To test the rule, give a spare account a key with [Whisker](https://github.com/e
 .\Whisker.exe remove /target:keytest /deviceid:<DeviceID from the list>
 ```
 
-If no 5136 arrives, the audit entry is missing.
+If event 5136 is missing from your SIEM, check the domain controller's own log first. If it didn't record the change, check the audit entry on the object before adjusting the rule.
 
 ## Sigma rules on GitHub
 

@@ -5,9 +5,9 @@ description: The path from Elastic Agent to an alert in Kibana, then Sigma rules
 badges: ["windows / process_creation", "windows / security", "look-back", "exceptions", "elastalert"]
 ---
 
-If a converted Sigma rule misses an event in Elastic, start with the data stream the rule searches. Elastic sets the field names and types when it stores the event. Whether the scheduled query in Kibana matches it also depends on the language you convert to.
+You can have a Windows process event in Elasticsearch and a Sigma rule that matches the same event in a test, yet see nothing in Kibana's Alerts table. The difference can start as soon as Elastic stores the event. Your integration decides which data stream receives it, and the field names and types in that stream affect how a query compares the values.
 
-Follow one event from the agent to the alert, then check those choices as you deploy your Sigma rules.
+Pick an event you expected to find and follow it through the system. Once you know how to find it in the right stream, you can compare the converted queries and check what the scheduled rule did with the result.
 
 > [!TIP] Page summary
 > - Detections run in Kibana as scheduled queries. Elastic Defend is the exception and detects on the host.
@@ -19,7 +19,7 @@ Follow one event from the agent to the alert, then check those choices as you de
 
 ## Elastic architecture
 
-Look for the step in the diagram that renames fields. Elastic Agent collects and sends events, and an ingest pipeline renames the fields on arrival. Kibana's detection engine queries Elasticsearch on a schedule and writes the matches to an alerts index. A connector sends alerts on.
+In the diagram, look at what happens between Elastic Agent collecting the event and Elasticsearch storing it. During that short interval the ingest pipeline can rename a field you've used in your rule. Kibana's detection engine later queries Elasticsearch on a schedule, and the alerts it creates go into an alerts index. If your team expects a notification elsewhere, follow the last step through the connector as well.
 
 <Flow title="From a host to an alert" mode="push" :steps="[
   { label: 'Elastic Agent', kind: 'service', sub: 'integration policy', etl: ['extract', 'buffer'], group: 'Host', icon: 'elastic' },
@@ -47,11 +47,11 @@ Most Elastic terms describe how events are stored, which is where field names an
 
 ## Getting data in
 
-Each integration writes to its own data streams under ECS names, so a rule needs the right stream and the right field names.
+Each integration writes to its own data streams using Elastic Common Schema (ECS) field names. Check the names in a stored event before deciding which mapping to use, then restrict the rule to the streams where you found those fields.
 
 ### ECS fields
 
-Every Windows conversion needs the `ecs_windows` pipeline, which turns Sigma's Sysmon-style names into [ECS](https://www.elastic.co/docs/reference/ecs). The common process fields map one to one.
+For the Windows conversions here, use the `ecs_windows` pipeline, which turns Sigma's Sysmon-style names into [ECS](https://www.elastic.co/docs/reference/ecs). The common process fields map one to one.
 
 | Sigma | ECS |
 |---|---|
@@ -65,7 +65,7 @@ Some Security log fields have no ECS name, so check hand edits that touch them. 
 
 ### Data streams
 
-Name the streams in a pipeline. Without one, a converted ES|QL rule starts with `from *` and reads every index in the cluster. This one does it for every `process_creation` rule.
+Without a source specified in the pipeline, a converted ES|QL query starts with `from *` and can read across the cluster. To narrow the search, use the pipeline below to set the streams for each `process_creation` rule.
 
 ```sigma live targets="esql@ecs_windows"
 title: Certutil download
@@ -106,11 +106,11 @@ Add one step per [log source](/docs/coverage/telemetry) category, using the stre
 | Elastic Defend | `logs-endpoint.events.process-*` | `windows / process_creation` |
 
 > [!WARNING] Overlaps and gaps
-> A host running both Sysmon and Elastic Defend alerts twice, so pick one stream per group of hosts. Security events from Windows Event Forwarding go to `logs-windows.forwarded-*`, so a pipeline that names only `logs-system.security-*` misses every forwarded host.
+> If both Sysmon and Elastic Defend report the same process start, you could get two alerts. Pick one stream per group of hosts. Security events from Windows Event Forwarding go to `logs-windows.forwarded-*`, so a pipeline that names only `logs-system.security-*` misses every forwarded host.
 
 ### Custom ingest pipelines
 
-Your own parsing belongs in a `@custom` pipeline. An upgrade replaces the one that ships with the integration. The integration's pipeline calls a second one, named after the dataset with `@custom` on the end, if it exists. This is Elastic's counterpart to Splunk's [props and transforms](/docs/splunk#props-and-transforms). This one tags domain controllers, so a rule can filter on `labels.tier`.
+If you change the parsing in the pipeline that ships with an integration, you can lose your changes at the next upgrade. Put them in a separate `@custom` pipeline instead. When the integration finishes parsing a document, it looks for a pipeline named after the dataset with `@custom` on the end and runs it if it exists. You might recognise the idea from Splunk's [props and transforms](/docs/splunk#props-and-transforms). The example below tags domain controllers, so a rule can filter on `labels.tier`.
 
 ```json [Hand-written: PUT _ingest/pipeline/logs-system.security@custom]
 {
@@ -132,7 +132,7 @@ A new field also needs a mapping in the component template of the same name. Ela
 
 ### Three query languages
 
-Choose the language by the job, and check how each one treats case. Sigma promises that `contains` ignores case, so all of these queries should find the uppercase event below. The fourth target adds the Elastic Defend pipeline.
+A useful way to compare languages is to pick an event that differs from the rule only in case. Sigma's `contains` ignores case, so you'd expect each query to find the uppercase event below. Compare the operators in the three languages and check what changes when the fourth target adds the Elastic Defend pipeline.
 
 ```sigma live targets="esql@ecs_windows,eql@ecs_windows,lucene@ecs_windows,esql@ecs_windows+ecs_windows_elastic_defend" focus="7-9"
 title: Certutil download
@@ -174,11 +174,11 @@ On Elastic Defend data, add the `ecs_windows_elastic_defend` [pipeline](/docs/da
 
 ## Alerting
 
-An alert needs a rule type that fits the question, a window that covers late events and an action that tells somebody.
+Once you can find the event with a query, check whether the scheduled rule has the same access to the data. It also needs to run at a time when that event falls inside its search window.
 
 ### Alerting setup
 
-A converted rule alerts only when all eight of these are in place.
+If you're waiting for a notification, check Kibana's Alerts page first. An alert there means the rule has already matched and you can start by checking its action. The eight checks below also help you trace a missing alert back to the rule or the data it reads.
 
 | Requirement | Where it is set | When it is missing |
 |---|---|---|
@@ -210,7 +210,7 @@ Keep the encryption key in your secret store and use the same one on every Kiban
 
 ### Rule types
 
-Decide the Kibana rule type before you convert. A query written for one type rarely moves to another.
+Work out what should trigger the alert before you convert. For example, a query that finds a known string can be useful in two different kinds of rule, depending on whether you want to hear about each match or only the first appearance of a value.
 
 | You want to find | Rule type | Sigma source |
 |---|---|---|
@@ -223,7 +223,7 @@ Decide the Kibana rule type before you convert. A query written for one type rar
 > [!TIP] Turn a noisy Sigma rule into a new terms rule
 > Convert the rule to `lucene`, paste the query into a new terms rule, and set `new_terms_fields` to `["host.id", "user.name"]` with `history_window_start: now-30d`. A certutil rule that fires daily then alerts only when a user runs it on a host for the first time in 30 days. Keep fields such as `process.command_line` out, or every event looks new.
 
-Sequences are EQL's strength. They catch behaviour whose strings you can't predict. Five failed logons followed by a success takes three lines.
+If the order of events matters, use an EQL sequence. You can describe the activity even when you don't know which strings to look for in advance. The example below follows five failed logons through to a success.
 
 ```eql [EQL: failed logons, then a success]
 sequence by user.name with maxspan=10m
@@ -311,11 +311,13 @@ Raise **Max alerts per run** (`max_signals`, default 100) for the few rules that
 
 ## Shipping Sigma rules
 
-The next import overwrites any edits you make in Kibana. Keep those changes in the build by converting to `siem_rule_ndjson`, finishing the file with `jq` and importing it from CI.
+A change you make to a rule in Kibana might work perfectly until the next time someone merges an unrelated change and the build imports the whole collection again. The import overwrites your edit. Keep those changes in the build by converting to `siem_rule_ndjson`, finishing the file with `jq` and importing it from CI.
 
 ### Indices, override and actions
 
-The converter leaves three settings for you. Its Lucene and EQL rules search a default list of index patterns, no format sets a timestamp override, and every rule has `"actions": []`. Create the connector in Kibana first, then pass its ID to this filter, which finishes a file of `process_creation` rules.
+Before importing the file, check which events the rule will search and where an alert will go. The converter supplies default index patterns for Lucene and EQL, leaves the timestamp override unset in every format and writes `"actions": []` for every rule.
+
+Create the connector in Kibana first. The filter below takes its ID and fills in those settings for a file of `process_creation` rules.
 
 ```jq [Hand-written: finish.jq]
 .timestamp_override = "event.ingested"
@@ -360,7 +362,7 @@ Review converted rules for four habits that Elastic follows in its [prebuilt rul
 
 ### Exceptions or Sigma filters
 
-Keep lasting exclusions in Sigma [filters](/docs/filtering), and treat Elastic [exceptions](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/add-manage-exceptions.md) as an inbox. Analysts add exceptions during triage, and a weekly review moves the lasting ones into Git.
+Suppose an analyst has added an exception for a deployment agent during an overnight rollout. If the team wants to keep it after the rollout, put it through the same review as any other change to the rule. You can keep lasting exclusions in Sigma [filters](/docs/filtering), and treat Elastic [exceptions](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/add-manage-exceptions.md) as temporary. Once a week, look through the exceptions analysts added during triage and move the ones you still need into Git.
 
 | | Elastic exception | Sigma filter |
 |---|---|---|
@@ -378,11 +380,11 @@ Whichever one you use, match a full path. An exception on `process.parent.name` 
 
 ### Alert suppression
 
-Alert suppression suits a rule that is correct but noisy. A script that runs every minute on one host produces 1,440 identical alerts a day. [Suppression](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/alert-suppression.md) keeps one alert with a count per group of up to five fields (three before 9.2). Group process rules by `host.name` and `user.name`. The free Basic licence has no suppression, so use a narrow Sigma filter there.
+If you still want to know when a script runs, an exception could hide the very event you want to investigate. A script that runs every minute on one host could give you 1,440 alerts a day. You'd probably investigate the first one. [Suppression](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/alert-suppression.md) keeps one alert with a count per group of up to five fields (three before 9.2). Group process rules by `host.name` and `user.name`. The free Basic licence has no suppression. If you use a narrow Sigma filter instead, bear in mind that you lose even the first alert for the activity you exclude.
 
 ### Building block rules
 
-Weak signals belong in [building block rules](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/about-building-block-rules.md), whose alerts the Alerts table hides by default. They still count towards entity risk scores, and another rule can search them in `.alerts-security.alerts-*`. The converter doesn't set the flag, so this command adds it to every `low` rule before import, `informational` ones included, as both become `low` severity.
+Sometimes you need a record of an event because it helps you interpret another alert, even though you wouldn't ask an analyst to investigate that event on its own. For those events you can use [building block rules](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/about-building-block-rules.md), whose alerts the Alerts table hides by default. They still count towards entity risk scores, and another rule can search them in `.alerts-security.alerts-*`. The converter doesn't set the flag, so this command adds it to every `low` rule before import, `informational` ones included, as both become `low` severity.
 
 ```bash
 jq -c 'if .severity == "low" then . + {building_block_type: "default"} else . end' \
@@ -393,7 +395,7 @@ Keep the downstream rule in Sigma too, as a [correlation](/docs/correlation#chai
 
 ### Hunting with ES|QL
 
-Hunt in Discover's ES|QL mode by counting hosts per behaviour and reading the rarest values first. This hand-written query finds unusual parents of `certutil.exe` over two weeks. Rare parents are leads. The common ones are candidate exclusions.
+In Discover's ES|QL mode, count how many hosts show the same behaviour. The hand-written query below looks back two weeks for unusual parents of `certutil.exe`. Start with the rare parents when you investigate, then check what accounts for the common ones before you decide to exclude them.
 
 ```esql [ES|QL: rare certutil parents (hand-written)]
 from logs-endpoint.events.process-*, logs-windows.sysmon_operational-*
@@ -421,7 +423,7 @@ Add [ElastAlert 2](https://github.com/jertel/elastalert2) for the cases below. I
 
 ### Scaling ElastAlert
 
-ElastAlert has worked well for years as a single process, but it doesn't scale horizontally. Its maintainers describe each instance as [independent of the others](https://github.com/jertel/elastalert2/discussions/938), so two replicas with the same rules [send every alert twice](https://github.com/jertel/elastalert2/discussions/451).
+If you find that a single ElastAlert process can't finish its searches on time, you might be tempted to run another copy with the same configuration. Its maintainers describe each instance as [independent of the others](https://github.com/jertel/elastalert2/discussions/938), so two replicas with the same rules [send every alert twice](https://github.com/jertel/elastalert2/discussions/451).
 
 Leave the Helm chart's `replicaCount` at 1 and raise [`max_threads`](https://github.com/jertel/elastalert2/blob/master/docs/source/configuration.rst) from its default of 10 first. When one process can't keep up, split the rules between instances and give each its own `writeback_index`, as an instance also resends any unsent alert it finds in that index for a rule it knows. An Elasticsearch 8 upgrade [means recreating](https://github.com/jertel/elastalert2/blob/master/docs/source/recipes/faq.rst) those indices.
 
@@ -464,7 +466,7 @@ The layout decides whether rules keep running when a node or a Kibana instance f
 
 ### Layouts to avoid
 
-These common layouts stop rules during a failure, or alert twice.
+Adding another instance works differently for each service. When two Kibana instances share the rule queue you can restart one without interrupting the other, whereas two ElastAlert instances with the same rules will each send their own alert for every match. The table compares the risks in each layout.
 
 | Layout | Effect on detections | Replacement |
 |---|---|---|

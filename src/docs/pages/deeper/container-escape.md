@@ -11,6 +11,10 @@ attack: ["T1611", "T1610"]
 > - Add `nsenter` into PID 1 and `curl --unix-socket` against `docker.sock`, which reach the same result without the Docker CLI.
 > - Exclude your monitoring agents in a [filter file](/docs/filtering) by image name and parent together, and raise a match from a non-root interactive shell to critical.
 
+An alert about a privileged container tells you something about the access a workload may have to its host. To work out how it got that access, you'll need to know which program requested the container and whether your logs captured the options it used.
+
+The examples below compare what a process rule can see on the host with what you may have to look up in the container runtime or Kubernetes audit log.
+
 ## Logs to collect
 
 <LogsToCollect />
@@ -31,7 +35,7 @@ Look for process creation on the host, whichever runtime started the container. 
 
 ## Common rule failures
 
-The rule below follows Elastic's [Privileged Docker Container Creation](https://github.com/elastic/detection-rules/blob/main/rules/linux/execution_potentially_overly_permissive_container_creation.toml), which matches `docker run` with `--privileged`.
+Start with the case you'll recognise from the command line. The rule below follows Elastic's [Privileged Docker Container Creation](https://github.com/elastic/detection-rules/blob/main/rules/linux/execution_potentially_overly_permissive_container_creation.toml) and looks for `docker run` with `--privileged`. Compare the events it picks up with those where you have to look elsewhere to tell how the container was configured.
 
 ```sigma live exercise focus="6-11"
 title: Privileged container started
@@ -143,7 +147,7 @@ filter:
   condition: not selection
 ```
 
-The filter needs the image name, systemd as the parent and `root` as the user. The last two events borrow the image, one from a shell and one through `systemd --user`, which runs the same systemd binary for an ordinary member of the `docker` group. Writing a system unit takes root.
+Look at the last two events before deciding what to exclude. The filter checks the image name, systemd as the parent and `root` as the user. Both events use the expected image, but one starts from a shell and the other uses `systemd --user`. An ordinary member of the `docker` group can use the same systemd binary that way, whereas writing a system unit takes root.
 
 The new flags each hand the container a piece of the host. `--cap-add=ALL` grants every capability that `--privileged` would, `apparmor=unconfined` and `seccomp=unconfined` remove the two profiles that block most escapes, `--device` exposes a host disk the container can mount, and a bind mount of `docker.sock` lets the container ask the daemon for a privileged sibling.
 

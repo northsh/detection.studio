@@ -4,11 +4,15 @@ title: Baselining and rarity
 description: Stack-count a behaviour rule across the fleet, approve what belongs with a filter keyed on fields an attacker can't produce, and score tempo where a query can't.
 ---
 
-Your new [behaviour rule](/docs/behaviour) catches the activity you were looking for, but legitimate software does the same thing. Before you start paging people, run the rule as a hunt and count the matches across your fleet. That baseline helps you decide which rows to approve for a filter file.
+When you run a new [behaviour rule](/docs/behaviour) across a few weeks of historical events, you'll often find that a few applications account for most of the results. Grouping those events by application and counting how often each one appears is commonly called stack counting.
 
-Sometimes the clue lies in a pattern across many events, such as the pace of an agent's commands. Where a query can't express that pattern or rate, a model outside the SIEM can score it.
+It's a useful way to decide where to start investigating, although frequency alone tells you very little about whether an application belongs in your environment. An intruder who's been there for several weeks can appear in the same baseline.
+
+Before you turn the hunt into an alert, you'll need a way to recognise the routine work you're prepared to exclude. We'll start with an updater that runs across much of the fleet. Later, when the clue is the pace of commands within a session, we'll look at how to score a pattern that's hard to express in a single query.
 
 ## Baselining a behaviour rule
+
+Follow the results of the hunt through the diagram. The count helps you choose which rows to investigate, and your investigation determines which of those rows belong in a filter.
 
 <Flow title="Baselining rundll32 without arguments" :steps="[
   { label: 'Hunt', kind: 'query', sub: 'rule as a 35-day search' },
@@ -18,11 +22,13 @@ Sometimes the clue lies in a pattern across many events, such as the pace of an 
   { label: 'Alerts', kind: 'event', sub: 'everything else', via: 'sigma convert' },
 ]" />
 
-If you approve each row in the stack count, you'll approve any intruders already on the network too. Consider `rundll32.exe` started without arguments, which loads nothing. SigmaHQ's [no-parameters rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike beacons ([T1218.011](https://attack.mitre.org/techniques/T1218/011/)). Some software does it too.
+Consider what happens when a program starts `rundll32.exe` without arguments. There's nothing for it to load, yet you'll see legitimate software do this. SigmaHQ's [no-parameters rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) also associates this behaviour with Cobalt Strike beacons ([T1218.011](https://attack.mitre.org/techniques/T1218/011/)). Deciding which matches to exclude means finding out what started the process and under whose account.
 
 ## Stack-counting the fleet
 
-Search at least 35 days, as this hand-written SPL does, so Patch Tuesday and month-end jobs appear. Splunk's [PEAK baseline hunting](https://www.splunk.com/en_us/blog/security/peak-baseline-hunting) suggests 30 to 90 days for most sources, and a separate baseline for each group of similar systems, such as desktops and application servers. The [Sentinel](/docs/sentinel#filters-or-watchlists) and [Elastic](/docs/elastic#hunting-with-esql) pages run the same hunt.
+Give the search enough time to pick up jobs that run only occasionally. The hand-written SPL below looks back at least 35 days to include Patch Tuesday and the end of the month. Splunk's [PEAK baseline hunting](https://www.splunk.com/en_us/blog/security/peak-baseline-hunting) suggests 30 to 90 days for most sources.
+
+Build a separate baseline for groups of machines that do similar work. An application that's common on desktops may deserve a closer look on an application server. The [Sentinel](/docs/sentinel#filters-or-watchlists) and [Elastic](/docs/elastic#hunting-with-esql) pages show how to run the same hunt.
 
 ```spl
 index=sysmon EventCode=1 OriginalFileName=RUNDLL32.EXE earliest=-35d
@@ -31,7 +37,7 @@ index=sysmon EventCode=1 OriginalFileName=RUNDLL32.EXE earliest=-35d
 | sort - hosts
 ```
 
-On 4,000 hosts, one row covers most of the fleet:
+In this example there are 4,000 hosts. Look at how many machines run the updater from each path and which accounts they use. One path appears across most of the fleet.
 
 | ParentImage | Hosts | Users | Verdict |
 | --- | --- | --- | --- |
@@ -134,7 +140,9 @@ filter:
   condition: not selection
 ```
 
-In the Defender tab the account splits into `AccountName` and `AccountDomain`, and where the endpoint detection and response (EDR) agent records the parent's code signer, that signer makes a third field. Rerun the hunt when the golden image changes and diff it against this file in a pull request.
+Open the Defender tab to see how the account appears in the query. It splits into `AccountName` and `AccountDomain`. If your endpoint detection and response (EDR) agent also records who signed the parent program, you can check the signer as a third piece of evidence.
+
+When the golden image changes, run the hunt again and compare the results with this file in a pull request. A new version of the updater may have changed the pattern you approved.
 
 [Executable identity](/docs/executable-identity#choosing-the-key) ranks the fields a filter key can use by how stable they are and whether an attacker can produce them.
 
@@ -144,7 +152,9 @@ In the Defender tab the account splits into `AccountName` and `AccountDomain`, a
 
 ## Scoring anomalies in Python
 
-Sigma can't compute a rate across rows, so score session tempo in a script. This one scores 5-minute sessions with scikit-learn on a Basic cluster, where Elastic's anomaly jobs need Platinum, and writes the scores back. Use [RITA](https://github.com/activecm/rita) for beacons.
+Counting how often a program appears won't tell you how quickly someone issued a series of commands. For that you need to bring together events from the same session and measure the gaps between them.
+
+Since Sigma can't calculate that rate across rows here, the script below uses scikit-learn to score 5-minute sessions and writes the scores back to Elastic. You can run it on a Basic cluster, where Elastic's own anomaly jobs would require Platinum. For the timing of beacons, use [RITA](https://github.com/activecm/rita).
 
 ```python
 import sys
@@ -232,7 +242,7 @@ Run `python score.py https://es.example.com:9200` from cron every 5 minutes, or 
 -0.625  ws38.contoso.com   user8     cmds= 1 distinct= 1 median_gap=300.00s
 ```
 
-The four agent sessions rank first. The one-command session at -0.625 is rare and harmless, so the alert rule also requires a short gap.
+The four agent sessions rank first, but look further down at the session with one command and a score of -0.625. It's unusual and harmless. To distinguish sessions like that from commands arriving in quick succession, the alert also requires a short gap.
 
 ```sigma live focus="2,8-9"
 title: Machine-tempo command session
