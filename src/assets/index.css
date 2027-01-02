@@ -120,8 +120,8 @@
   --sidebar: oklch(0.975 0.008 281);
 
   /* A faint highlight along the top edge of bordered surfaces */
-  --shine: oklch(1 0 0 / 0.6);
-  --shine-mix: 35%;
+  --shine: oklch(1 0 0 / 0.18);
+  --shine-mix: 8%;
 }
 
 .dark {
